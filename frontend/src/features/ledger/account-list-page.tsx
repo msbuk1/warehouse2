@@ -15,6 +15,7 @@ import { deleteAccount, type AccountOut, type AccountType } from "./api";
 import { ACCOUNT_TYPES } from "./constants";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { allAccountsQueryOptions } from "./queries";
+import { sentenceCase } from "@/lib/wording";
 
 export interface AccountListPageProps {
   canEdit: boolean;
@@ -127,13 +128,13 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["ledger", "accounts"] });
       void queryClient.invalidateQueries({ queryKey: ["ledger", "account"] });
-      showToast("ACCOUNT DELETED PERMANENTLY.");
+      showToast("Account deleted permanently.");
       setPendingDelete(null);
       setDeleteError(null);
     },
     onError: (error) => {
       setDeleteError(
-        apiErrorMessage(error, "THE ACCOUNT COULD NOT BE DELETED."),
+        apiErrorMessage(error, "The account could not be deleted."),
       );
     },
   });
@@ -146,7 +147,7 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
   const columns: DataTableColumn<AccountTreeRow>[] = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: ({ row, depth }) => (
         <span
           className="sku"
@@ -159,7 +160,7 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
     },
     {
       key: "name",
-      header: "NAME",
+      header: "Name",
       render: ({ row }) => (
         <Link
           className="row-link"
@@ -172,22 +173,22 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
     },
     {
       key: "type",
-      header: "TYPE",
-      render: ({ row }) => row.account_type,
+      header: "Type",
+      render: ({ row }) => sentenceCase(row.account_type),
     },
     {
       key: "flags",
-      header: "FLAGS",
+      header: "Flags",
       render: ({ row }) => (
         <span className="row-flags">
           {row.is_header ? (
-            <StatusPill tone="muted">HEADER</StatusPill>
+            <StatusPill tone="muted">Header</StatusPill>
           ) : null}
           {row.is_control ? (
-            <StatusPill tone="muted">CONTROL</StatusPill>
+            <StatusPill tone="muted">Control</StatusPill>
           ) : null}
           {row.is_system ? (
-            <StatusPill tone="default">SYSTEM</StatusPill>
+            <StatusPill tone="default">System</StatusPill>
           ) : null}
           {!row.is_header && !row.is_control && !row.is_system ? "—" : null}
         </span>
@@ -195,16 +196,16 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
     },
     {
       key: "active",
-      header: "STATUS",
+      header: "Status",
       render: ({ row }) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: ({ row }) => (
         <span className="row-actions">
           <Link
@@ -212,7 +213,7 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
             to="/finance/accounts/$accountId"
             params={{ accountId: row.id }}
           >
-            {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
+            {canEdit ? "Edit" : "View"}
           </Link>
           {canEdit && !row.is_system ? (
             <button
@@ -224,7 +225,7 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
                 setPendingDelete(row);
               }}
             >
-              [ DELETE ]
+              Delete
             </button>
           ) : null}
         </span>
@@ -240,26 +241,26 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
   return (
     <>
       <PageHeader
-        title="ACCOUNTS"
-        subtitle="CHART OF ACCOUNTS · HEADER ACCOUNTS CANNOT BE POSTED TO"
-        breadcrumbs={[{ label: "FINANCE" }, { label: "ACCOUNTS" }]}
+        title="Accounts"
+        subtitle="Chart of accounts · Header accounts cannot be posted to"
+        breadcrumbs={[{ label: "Finance" }, { label: "Accounts" }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/finance/accounts/new">
-              [ NEW ACCOUNT ]
+              New account
             </Link>
           ) : (
             <span className="cell-sub" data-testid="account-list-read-only">
-              READ ONLY · accounting:account:edit REQUIRED
+              Read only · accounting:account:edit required
             </span>
           )
         }
       />
       <Panel aria-labelledby="accounts-title">
         <PanelHead
-          title="CHART OF ACCOUNTS"
+          title="Chart of accounts"
           id="accounts-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -279,17 +280,17 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="account-search">SEARCH</label>
+            <label htmlFor="account-search">Search</label>
             <Input
               id="account-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="SEARCH CODE OR NAME"
+              placeholder="Search code or name"
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="account-type">TYPE</label>
+            <label htmlFor="account-type">Type</label>
             <Select
               id="account-type"
               value={typeInput}
@@ -297,7 +298,7 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
                 setTypeInput(event.target.value as AccountType | "")
               }
             >
-              <option value="">ALL TYPES</option>
+              <option value="">All types</option>
               {ACCOUNT_TYPES.map((entry) => (
                 <option key={entry.value} value={entry.value}>
                   {entry.label}
@@ -306,7 +307,7 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="account-status">STATUS</label>
+            <label htmlFor="account-status">Status</label>
             <Select
               id="account-status"
               value={statusInput}
@@ -316,13 +317,13 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
                 )
               }
             >
-              <option value="all">ALL</option>
-              <option value="active">ACTIVE</option>
-              <option value="inactive">INACTIVE</option>
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -331,26 +332,25 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
                 setApplied({ search: "", accountType: "", isActive: undefined });
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING ACCOUNTS</strong>
-            READING THE CHART OF ACCOUNTS.
+            <strong>Loading accounts</strong>
+            Reading the chart of accounts.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(query.error, "THE ACCOUNT LIST COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The account list could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -361,24 +361,24 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
             rows={rows}
             getRowKey={({ row }) => row.id}
             caption="Chart of accounts with code, name, account type, header control and system flags and active status."
-            emptyTitle={filterActive ? "NO MATCHING ACCOUNTS" : "NO ACCOUNTS"}
+            emptyTitle={filterActive ? "No matching accounts" : "No accounts"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO ACCOUNTS HAVE BEEN CREATED YET."
+                ? "No matches for the current filters."
+                : "No accounts have been created yet."
             }
           />
         )}
       </Panel>
       <ConfirmDialog
         open={pendingDelete !== null}
-        title="DELETE ACCOUNT"
+        title="Delete account"
         description={
           pendingDelete
-            ? `${pendingDelete.code} · ${pendingDelete.name}. THIS IS PERMANENT AND IS ONLY POSSIBLE WHEN THE ACCOUNT HAS NO TRANSACTIONS, NO CHILDREN AND NO REFERENCES.`
+            ? `${pendingDelete.code} · ${pendingDelete.name}. This is permanent and is only possible when the account has no transactions, no children and no references.`
             : undefined
         }
-        confirmLabel="[ DELETE ]"
+        confirmLabel="Delete"
         busy={deleteMutation.isPending}
         error={deleteError}
         onConfirm={() => {

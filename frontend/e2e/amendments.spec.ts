@@ -1176,7 +1176,7 @@ test("account description field saves on create", async ({ page }) => {
   await page.locator("#account-name").fill("Petty Cash");
   await expect(page.locator("#account-description")).toBeVisible();
   await page.locator("#account-description").fill("Everyday spending account");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => postBody.current).not.toBeNull();
   expect(postBody.current).toMatchObject({
@@ -1195,19 +1195,19 @@ test("account delete is absent on system rows and confirm deletes a normal accou
   await page.goto("/finance/accounts");
   const table = page.locator(".data-table");
   const systemRow = table.getByRole("row").filter({ hasText: "1100" });
-  await expect(systemRow.getByRole("button", { name: "[ DELETE ]" })).toHaveCount(0);
+  await expect(systemRow.getByRole("button", { name: "Delete" })).toHaveCount(0);
   const normalRow = table.getByRole("row").filter({ hasText: "Assets" });
   await expect(
-    normalRow.getByRole("button", { name: "[ DELETE ]" }),
+    normalRow.getByRole("button", { name: "Delete" }),
   ).toBeVisible();
 
-  await normalRow.getByRole("button", { name: "[ DELETE ]" }).click();
+  await normalRow.getByRole("button", { name: "Delete" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "DELETE ACCOUNT" }),
+    dialog.getByRole("heading", { name: "Delete account" }),
   ).toBeVisible();
-  await expect(dialog.getByText(/PERMANENT/)).toBeVisible();
-  await dialog.getByRole("button", { name: "[ DELETE ]" }).click();
+  await expect(dialog.getByText(/permanent/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Delete" }).click();
 
   await expect.poll(() => deleteIds).toEqual([ACCOUNT_ASSETS_ID]);
   await expect(dialog).toBeHidden();
@@ -1225,10 +1225,10 @@ test("account delete 409 surfaces the server message and keeps the row", async (
   await table
     .getByRole("row")
     .filter({ hasText: "Assets" })
-    .getByRole("button", { name: "[ DELETE ]" })
+    .getByRole("button", { name: "Delete" })
     .click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "[ DELETE ]" }).click();
+  await dialog.getByRole("button", { name: "Delete" }).click();
 
   await expect(dialog.getByText(/has journal lines/)).toBeVisible();
   await expect(table.getByText("1000")).toBeVisible();
@@ -1328,7 +1328,7 @@ test("VAT code applies-to select saves on create", async ({ page }) => {
   await page.locator("#vat-name").fill("News");
   await expect(page.locator("#vat-applies-to")).toHaveValue("BOTH");
   await page.locator("#vat-applies-to").selectOption("PURCHASE");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => postBody.current).not.toBeNull();
   expect(postBody.current).toMatchObject({
@@ -1350,13 +1350,13 @@ test("VAT code delete cascades rates: DELETE called and row gone", async ({
   // The mocked STD code carries two rates; deleting it must still succeed.
   const stdRow = table.getByRole("row").filter({ hasText: "STD" });
   await expect(stdRow.getByText("02")).toBeVisible();
-  await stdRow.getByRole("button", { name: "[ DELETE ]" }).click();
+  await stdRow.getByRole("button", { name: "Delete" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "DELETE VAT CODE" }),
+    dialog.getByRole("heading", { name: "Delete VAT code" }),
   ).toBeVisible();
-  await expect(dialog.getByText(/ALL ITS RATES ARE DELETED TOO/)).toBeVisible();
-  await dialog.getByRole("button", { name: "[ DELETE ]" }).click();
+  await expect(dialog.getByText(/All its rates are deleted too/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Delete" }).click();
 
   await expect.poll(() => deleteIds).toEqual([VAT_STD_ID]);
   await expect(dialog).toBeHidden();
@@ -1374,10 +1374,10 @@ test("VAT code delete 409 on product reference surfaces the server message and k
   await table
     .getByRole("row")
     .filter({ hasText: "STD" })
-    .getByRole("button", { name: "[ DELETE ]" })
+    .getByRole("button", { name: "Delete" })
     .click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "[ DELETE ]" }).click();
+  await dialog.getByRole("button", { name: "Delete" }).click();
 
   await expect(dialog.getByText(/a product references it/)).toBeVisible();
   await expect(table.getByText("STD", { exact: true })).toBeVisible();

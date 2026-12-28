@@ -33,13 +33,13 @@ export function TemplateListPage({ canEdit }: TemplateListPageProps) {
     mutationFn: (template: JournalTemplateOut) =>
       deactivateJournalTemplateAndInvalidate(queryClient, template.id),
     onSuccess: () => {
-      showToast("TEMPLATE DEACTIVATED.");
+      showToast("Template deactivated.");
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE TEMPLATE COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The template could not be deactivated."),
       );
     },
   });
@@ -47,7 +47,7 @@ export function TemplateListPage({ canEdit }: TemplateListPageProps) {
   const columns: DataTableColumn<JournalTemplateOut>[] = [
     {
       key: "name",
-      header: "TEMPLATE",
+      header: "Template",
       render: (row) => (
         <Link
           className="row-link"
@@ -60,27 +60,27 @@ export function TemplateListPage({ canEdit }: TemplateListPageProps) {
     },
     {
       key: "description",
-      header: "DESCRIPTION",
+      header: "Description",
       render: (row) => row.description ?? "—",
     },
     {
       key: "lines",
-      header: "LINES",
+      header: "Lines",
       numeric: true,
       render: (row) => String(row.lines.length).padStart(2, "0"),
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -88,7 +88,7 @@ export function TemplateListPage({ canEdit }: TemplateListPageProps) {
             to="/finance/templates/$templateId"
             params={{ templateId: row.id }}
           >
-            {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
+            {canEdit ? "Edit" : "View"}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -99,7 +99,7 @@ export function TemplateListPage({ canEdit }: TemplateListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              [ DEACTIVATE ]
+              Deactivate
             </button>
           ) : null}
         </span>
@@ -110,46 +110,45 @@ export function TemplateListPage({ canEdit }: TemplateListPageProps) {
   return (
     <>
       <PageHeader
-        title="TEMPLATES"
-        subtitle="REUSABLE JOURNAL LINES · NO ACCOUNTING EFFECT · DEACTIVATED, NEVER DELETED"
-        breadcrumbs={[{ label: "FINANCE" }, { label: "TEMPLATES" }]}
+        title="Templates"
+        subtitle="Reusable journal lines · No accounting effect · Deactivated, never deleted"
+        breadcrumbs={[{ label: "Finance" }, { label: "Templates" }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/finance/templates/new">
-              [ NEW TEMPLATE ]
+              New template
             </Link>
           ) : (
             <span className="cell-sub" data-testid="template-list-read-only">
-              READ ONLY · accounting:template:edit REQUIRED
+              Read only · accounting:template:edit required
             </span>
           )
         }
       />
       <Panel aria-labelledby="templates-title">
         <PanelHead
-          title="JOURNAL TEMPLATES"
+          title="Journal templates"
           id="templates-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING TEMPLATES</strong>
-            READING THE JOURNAL TEMPLATES.
+            <strong>Loading templates</strong>
+            Reading the journal templates.
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 query.error,
-                "THE TEMPLATE LIST COULD NOT BE LOADED.",
+                "The template list could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -160,20 +159,20 @@ export function TemplateListPage({ canEdit }: TemplateListPageProps) {
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Journal templates with name, description, line count and active status."
-            emptyTitle="NO TEMPLATES"
-            emptyMessage="NO JOURNAL TEMPLATES HAVE BEEN CREATED YET."
+            emptyTitle="No templates"
+            emptyMessage="No journal templates have been created yet."
           />
         )}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="DEACTIVATE TEMPLATE"
+        title="Deactivate template"
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.name}. THE TEMPLATE IS DEACTIVATED, NOT DELETED, AND STOPS APPEARING FOR NEW SCHEDULES.`
+            ? `${pendingDeactivate.name}. The template is deactivated, not deleted, and stops appearing for new schedules.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

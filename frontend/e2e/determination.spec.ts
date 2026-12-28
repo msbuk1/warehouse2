@@ -642,7 +642,7 @@ test("posting accounts panel shows inherited source and CHANGE writes a product 
   await expect(panel).toBeVisible();
   const inventoryRow = panel
     .locator("tr")
-    .filter({ hasText: "INVENTORY" })
+    .filter({ hasText: "Inventory" })
     .first();
   await expect(inventoryRow).toContainText("1300 — Inventory");
   await expect(inventoryRow).toContainText("Inherited from category");
@@ -651,14 +651,14 @@ test("posting accounts panel shows inherited source and CHANGE writes a product 
   await inventoryRow.getByRole("button", { name: "Change" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT INVENTORY ACCOUNT" }),
+    dialog.getByRole("heading", { name: "Select inventory account" }),
   ).toBeVisible();
 
   // Header accounts are never eligible for a posting role.
-  await dialog.getByPlaceholder("SEARCH CODE OR NAME").fill("1000");
-  await expect(dialog.getByText("NO ELIGIBLE ACCOUNTS")).toBeVisible();
+  await dialog.getByPlaceholder("Search code or name").fill("1000");
+  await expect(dialog.getByText("No eligible accounts")).toBeVisible();
 
-  await dialog.getByPlaceholder("SEARCH CODE OR NAME").fill("1310");
+  await dialog.getByPlaceholder("Search code or name").fill("1310");
   await dialog.getByRole("row").filter({ hasText: "Inventory Spares" }).click();
 
   await expect.poll(() => state.createBody).not.toBeNull();
@@ -690,24 +690,24 @@ test("determination rules list renders and the form shows the ambiguity error ve
   await page.goto("/finance/determination");
 
   await expect(
-    page.getByRole("heading", { name: "ACCOUNT DETERMINATION", exact: true }),
+    page.getByRole("heading", { name: "Account determination", exact: true }),
   ).toBeVisible();
   const table = page.locator(".data-table");
-  await expect(table.getByText("INVENTORY", { exact: true })).toBeVisible();
+  await expect(table.getByText("Inventory", { exact: true })).toBeVisible();
   await expect(table.getByText("1300 — Inventory")).toBeVisible();
   await expect(table.getByText(/FG-001-01/)).toBeVisible();
 
-  await page.getByRole("link", { name: "[ NEW RULE ]" }).click();
+  await page.getByRole("link", { name: "New rule" }).click();
   await expect(
-    page.getByRole("heading", { name: "NEW DETERMINATION RULE" }),
+    page.getByRole("heading", { name: "New determination rule" }),
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Browse account" }).click();
   const accountDialog = page.getByRole("dialog");
   await expect(
-    accountDialog.getByRole("heading", { name: "SELECT ACCOUNT" }),
+    accountDialog.getByRole("heading", { name: "Select account" }),
   ).toBeVisible();
-  await accountDialog.getByPlaceholder("SEARCH CODE OR NAME").fill("1300");
+  await accountDialog.getByPlaceholder("Search code or name").fill("1300");
   await accountDialog
     .getByRole("row")
     .filter({ hasText: "Inventory" })
@@ -719,10 +719,10 @@ test("determination rules list renders and the form shows the ambiguity error ve
   await page.getByRole("button", { name: "Browse products" }).click();
   const productDialog = page.getByRole("dialog");
   await expect(
-    productDialog.getByRole("heading", { name: "SELECT PRODUCT" }),
+    productDialog.getByRole("heading", { name: "Select product" }),
   ).toBeVisible();
   await productDialog
-    .getByPlaceholder("SEARCH SKU OR DESCRIPTION")
+    .getByPlaceholder("Search SKU or description")
     .fill("FG-001-01");
   await productDialog
     .getByRole("row")
@@ -732,7 +732,7 @@ test("determination rules list renders and the form shows the ambiguity error ve
     "FG-001-01 · Industrial Bearing 6204",
   );
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect
     .poll(() => state.createBody)
@@ -773,7 +773,7 @@ test("determination rules list shows no raw UUID when a scope master is unresolv
 
   const table = page.locator(".data-table");
   const row = table.locator("tbody tr").first();
-  await expect(row).toContainText("PRODUCT UNKNOWN");
+  await expect(row).toContainText("Product unknown");
   await expect(row).not.toContainText(UNRESOLVED_PRODUCT_ID);
   await expect(row).not.toContainText("00000000-0000-0000-0000");
 });
@@ -794,23 +794,23 @@ test("simulate posting shows the resolved account and the rule trace", async ({
   await page.goto("/finance/simulate");
 
   await expect(
-    page.getByRole("heading", { name: "SIMULATE POSTING" }),
+    page.getByRole("heading", { name: "Simulate posting" }),
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Browse products" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT PRODUCT" }),
+    dialog.getByRole("heading", { name: "Select product" }),
   ).toBeVisible();
   await dialog
-    .getByPlaceholder("SEARCH SKU OR DESCRIPTION")
+    .getByPlaceholder("Search SKU or description")
     .fill("FG-001-01");
   await dialog.getByRole("row").filter({ hasText: "FG-001-01" }).click();
   await expect(page.getByTestId("simulate-product-display")).toHaveValue(
     "FG-001-01 · Industrial Bearing 6204",
   );
 
-  await page.getByRole("button", { name: "[ SIMULATE ]" }).click();
+  await page.getByRole("button", { name: "Simulate" }).click();
 
   await expect.poll(() => state.simulateBody).not.toBeNull();
   expect(state.simulateBody).toMatchObject({
@@ -824,16 +824,16 @@ test("simulate posting shows the resolved account and the rule trace", async ({
     "1300 — Inventory",
   );
   await expect(result).toContainText("Inherited from category");
-  await expect(result).toContainText("SELECTED");
-  await expect(result).toContainText("SUPERSEDED");
+  await expect(result).toContainText("Selected");
+  await expect(result).toContainText("Superseded");
 
-  const cancelLink = page.getByRole("link", { name: "[ CANCEL ]" });
+  const cancelLink = page.getByRole("link", { name: "Cancel" });
   await expect(cancelLink).toBeVisible();
   await cancelLink.click();
 
   await expect(page).toHaveURL(/\/finance\/determination$/);
   await expect(
-    page.getByRole("heading", { name: "ACCOUNT DETERMINATION", exact: true }),
+    page.getByRole("heading", { name: "Account determination", exact: true }),
   ).toBeVisible();
   await expect(page.locator(".data-table").getByText("1300 — Inventory")).toBeVisible();
 });
@@ -852,9 +852,9 @@ test("company settings GRNI picker and payment-run fields save together", async 
   await page.getByRole("button", { name: "Browse GRNI account" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT ACCOUNT" }),
+    dialog.getByRole("heading", { name: "Select account" }),
   ).toBeVisible();
-  await dialog.getByPlaceholder("SEARCH CODE OR NAME").fill("2150");
+  await dialog.getByPlaceholder("Search code or name").fill("2150");
   await dialog
     .getByRole("row")
     .filter({ hasText: "Goods Received Not Invoiced" })
@@ -866,7 +866,7 @@ test("company settings GRNI picker and payment-run fields save together", async 
   await page.locator("#settings-payment-run-sun").fill("SUN12345");
   await page.locator("#settings-originating-sort-code").fill("123456");
 
-  await page.getByRole("button", { name: "[ SAVE SETTINGS ]" }).click();
+  await page.getByRole("button", { name: "Save settings" }).click();
 
   await expect.poll(() => state.patchBody).not.toBeNull();
   expect(state.patchBody).toMatchObject({
@@ -879,5 +879,5 @@ test("company settings GRNI picker and payment-run fields save together", async 
     originating_sort_code: "123456",
     originating_account_number: null,
   });
-  await expect(page.getByText("ACCOUNTING SETTINGS SAVED.")).toBeVisible();
+  await expect(page.getByText("Accounting settings saved.")).toBeVisible();
 });

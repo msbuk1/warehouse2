@@ -55,7 +55,7 @@ function isOverdue(run: RecurringJournalRunOut): boolean {
 }
 
 function runLabel(run: RecurringJournalRunOut): string {
-  return run.recurring_name ?? "RECURRING JOURNAL";
+  return run.recurring_name ?? "Recurring journal";
 }
 
 type HistoryRow =
@@ -164,13 +164,13 @@ export function WorkbenchPage({
         toTemplateLineInputs(input.lines),
       ),
     onSuccess: () => {
-      showToast("SUGGESTED LINES SAVED.");
+      showToast("Suggested lines saved.");
       setEditingRun(null);
       setEditError(null);
     },
     onError: (error) => {
       setEditError(
-        apiErrorMessage(error, "THE SUGGESTED LINES COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The suggested lines could not be saved."),
       );
     },
   });
@@ -182,13 +182,13 @@ export function WorkbenchPage({
       setLastPosted({ runLabel: runLabel(run), journal });
       showToast(
         journal.journal_number
-          ? `JOURNAL ${journal.journal_number} POSTED.`
-          : "JOURNAL POSTED.",
+          ? `Journal ${journal.journal_number} posted.`
+          : "Journal posted.",
       );
     },
     onError: (error) => {
       setActionError(
-        apiErrorMessage(error, "THE SUGGESTION COULD NOT BE POSTED."),
+        apiErrorMessage(error, "The suggestion could not be posted."),
       );
     },
   });
@@ -197,13 +197,13 @@ export function WorkbenchPage({
     mutationFn: (input: { run: RecurringJournalRunOut; reason: string }) =>
       skipRecurringRunAndInvalidate(queryClient, input.run.id, input.reason),
     onSuccess: () => {
-      showToast("RUN SKIPPED.");
+      showToast("Run skipped.");
       setPendingSkip(null);
       setSkipError(null);
     },
     onError: (error) => {
       setSkipError(
-        apiErrorMessage(error, "THE RUN COULD NOT BE SKIPPED."),
+        apiErrorMessage(error, "The run could not be skipped."),
       );
     },
   });
@@ -219,7 +219,7 @@ export function WorkbenchPage({
         input.reason,
       ),
     onSuccess: () => {
-      showToast("SCHEDULED REVERSAL CANCELLED.");
+      showToast("Scheduled reversal cancelled.");
       setPendingCancel(null);
       setCancelError(null);
     },
@@ -227,7 +227,7 @@ export function WorkbenchPage({
       setCancelError(
         apiErrorMessage(
           error,
-          "THE SCHEDULED REVERSAL COULD NOT BE CANCELLED.",
+          "The scheduled reversal could not be cancelled.",
         ),
       );
     },
@@ -243,38 +243,38 @@ export function WorkbenchPage({
   const suggestedColumns: DataTableColumn<RecurringJournalRunOut>[] = [
     {
       key: "name",
-      header: "RECURRING JOURNAL",
+      header: "Recurring journal",
       render: (row) => runLabel(row),
     },
     {
       key: "dueDate",
-      header: "DUE DATE",
+      header: "Due date",
       render: (row) => formatDate(row.due_date),
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <span className="row-flags">
           <StatusPill tone={isOverdue(row) ? "warning" : "default"}>
-            SUGGESTED
+            Suggested
           </StatusPill>
           {isOverdue(row) ? (
-            <StatusPill tone="warning">OVERDUE</StatusPill>
+            <StatusPill tone="warning">Overdue</StatusPill>
           ) : null}
         </span>
       ),
     },
     {
       key: "totalDebit",
-      header: "DEBIT",
+      header: "Debit",
       numeric: true,
       render: (row) =>
         formatMoneyGBP(sumDecimalStrings(row.lines.map((line) => line.debit))),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           {canEditLines ? (
@@ -283,7 +283,7 @@ export function WorkbenchPage({
               className="row-action"
               onClick={() => openEditLines(row)}
             >
-              [ EDIT LINES ]
+              Edit lines
             </button>
           ) : null}
           {canPost ? (
@@ -296,7 +296,7 @@ export function WorkbenchPage({
                 postRun.mutate(row);
               }}
             >
-              [ POST ]
+              Post
             </button>
           ) : null}
           {canSkip ? (
@@ -308,7 +308,7 @@ export function WorkbenchPage({
                 setPendingSkip(row);
               }}
             >
-              [ SKIP ]
+              Skip
             </button>
           ) : null}
           {!canEditLines && !canPost && !canSkip ? "—" : null}
@@ -320,7 +320,7 @@ export function WorkbenchPage({
   const exceptionColumns: DataTableColumn<ScheduledReversalOut>[] = [
     {
       key: "original",
-      header: "ORIGINAL JOURNAL",
+      header: "Original journal",
       render: (row) => (
         <Link
           className="row-link"
@@ -333,17 +333,17 @@ export function WorkbenchPage({
     },
     {
       key: "dueDate",
-      header: "DUE DATE",
+      header: "Due date",
       render: (row) => formatDate(row.due_date),
     },
     {
       key: "status",
-      header: "STATUS",
-      render: () => <StatusPill tone="danger">EXCEPTION</StatusPill>,
+      header: "Status",
+      render: () => <StatusPill tone="danger">Exception</StatusPill>,
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) =>
         canCancelReversal ? (
           <span className="row-actions">
@@ -355,7 +355,7 @@ export function WorkbenchPage({
                 setPendingCancel(row);
               }}
             >
-              [ CANCEL ]
+              Cancel
             </button>
           </span>
         ) : (
@@ -367,26 +367,26 @@ export function WorkbenchPage({
   const historyColumns: DataTableColumn<HistoryRow>[] = [
     {
       key: "kind",
-      header: "TYPE",
-      render: (row) => (row.kind === "RUN" ? "RUN" : "REVERSAL"),
+      header: "Type",
+      render: (row) => (row.kind === "RUN" ? "Run" : "Reversal"),
     },
     {
       key: "name",
-      header: "ITEM",
+      header: "Item",
       render: (row) =>
         row.kind === "RUN"
           ? runLabel(row.run)
-          : (row.reversal.original_journal_number ?? "ORIGINAL JOURNAL"),
+          : (row.reversal.original_journal_number ?? "Original journal"),
     },
     {
       key: "dueDate",
-      header: "DUE DATE",
+      header: "Due date",
       render: (row) =>
         formatDate(row.kind === "RUN" ? row.run.due_date : row.reversal.due_date),
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => {
         const status = row.kind === "RUN" ? row.run.status : row.reversal.status;
         if (status === "POSTED") {
@@ -407,7 +407,7 @@ export function WorkbenchPage({
     },
     {
       key: "journal",
-      header: "JOURNAL",
+      header: "Journal",
       render: (row) => {
         if (row.kind === "RUN" && row.run.journal_entry_id) {
           return (
@@ -416,7 +416,7 @@ export function WorkbenchPage({
               to="/finance/journals/$journalId"
               params={{ journalId: row.run.journal_entry_id }}
             >
-              {row.run.journal_number ?? "VIEW JOURNAL"}
+              {row.run.journal_number ?? "View journal"}
             </Link>
           );
         }
@@ -427,7 +427,7 @@ export function WorkbenchPage({
               to="/finance/journals/$journalId"
               params={{ journalId: row.reversal.posted_journal_id }}
             >
-              VIEW POSTED JOURNAL
+              View posted journal
             </Link>
           );
         }
@@ -438,7 +438,7 @@ export function WorkbenchPage({
               to="/finance/journals/$journalId"
               params={{ journalId: row.reversal.original_journal_id }}
             >
-              {row.reversal.original_journal_number ?? "VIEW ORIGINAL"}
+              {row.reversal.original_journal_number ?? "View original"}
             </Link>
           );
         }
@@ -471,45 +471,44 @@ export function WorkbenchPage({
   return (
     <>
       <PageHeader
-        title="WORKBENCH"
-        subtitle="DUE SUGGESTIONS · OVERDUE ITEMS · REVERSAL EXCEPTIONS · POSTING IS THE CONTROL"
-        breadcrumbs={[{ label: "FINANCE" }, { label: "WORKBENCH" }]}
+        title="Workbench"
+        subtitle="Due suggestions · Overdue items · Reversal exceptions · Posting is the control"
+        breadcrumbs={[{ label: "Finance" }, { label: "Workbench" }]}
         actions={
           <Link className="btn" to="/finance/recurring">
-            [ RECURRING SCHEDULES ]
+            Recurring schedules
           </Link>
         }
       />
       {actionError ? (
         <div className="error-state" role="alert">
-          [!] {actionError}
+          {actionError}
         </div>
       ) : null}
       {lastPosted ? (
         <div className="error-state" role="status" data-testid="workbench-posted">
-          POSTED {lastPosted.runLabel} AS{" "}
+          Posted {lastPosted.runLabel} as{" "}
           <Link
             className="row-link"
             to="/finance/journals/$journalId"
             params={{ journalId: lastPosted.journal.id }}
           >
-            {lastPosted.journal.journal_number ?? "VIEW JOURNAL"}
+            {lastPosted.journal.journal_number ?? "View journal"}
           </Link>
         </div>
       ) : null}
 
       {anyPending ? (
         <div className="empty-state">
-          <strong>LOADING WORKBENCH</strong>
-          READING SUGGESTED RUNS AND SCHEDULED REVERSALS.
+          <strong>Loading workbench</strong>
+          Reading suggested runs and scheduled reversals.
         </div>
       ) : loadError ? (
         <Panel aria-labelledby="workbench-error-title">
-          <PanelHead title="WORKBENCH" id="workbench-error-title" meta="[!]" />
+          <PanelHead title="Workbench" id="workbench-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(loadError, "THE WORKBENCH COULD NOT BE LOADED.")}
+              {apiErrorMessage(loadError, "The workbench could not be loaded.")}
             </div>
             <div className="form-actions">
               <Button
@@ -519,11 +518,11 @@ export function WorkbenchPage({
                   void exceptionsQuery.refetch();
                 }}
               >
-                [ RETRY ]
+                Retry
               </Button>
               {isUnauthenticated(loadError) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -533,31 +532,31 @@ export function WorkbenchPage({
         <>
           <Panel aria-labelledby="workbench-due-title">
             <PanelHead
-              title="DUE & OVERDUE"
+              title="Due & overdue"
               id="workbench-due-title"
-              meta={`${suggestedRuns.length} SUGGESTED`}
+              meta={`${suggestedRuns.length} suggested`}
             />
             <DataTable
               columns={suggestedColumns}
               rows={suggestedRuns}
               getRowKey={(row) => row.id}
               caption="Suggested recurring journal runs that are due, including overdue items carried forward."
-              emptyTitle="NOTHING DUE"
-              emptyMessage="NO SUGGESTED RUNS ARE WAITING. DUE SCHEDULES APPEAR HERE AS SUGGESTIONS ONLY."
+              emptyTitle="Nothing due"
+              emptyMessage="No suggested runs are waiting. Due schedules appear here as suggestions only."
             />
           </Panel>
 
           <Panel aria-labelledby="workbench-exceptions-title">
             <PanelHead
-              title="EXCEPTIONS"
+              title="Exceptions"
               id="workbench-exceptions-title"
-              meta={`${exceptionReversals.length} EXCEPTIONS`}
+              meta={`${exceptionReversals.length} exceptions`}
             />
             <PanelBody>
               <p className="checks-note">
-                A SCHEDULED REVERSAL DUE IN A CLOSED PERIOD DOES NOT POST. THE
-                ORIGINAL JOURNAL REMAINS POSTED. REOPEN THE PERIOD SO THE
-                REVERSAL CAN POST, OR CANCEL THE REVERSAL WITH A REASON.
+                A scheduled reversal due in a closed period does not post. The
+                original journal remains posted. Reopen the period so the
+                reversal can post, or cancel the reversal with a reason.
               </p>
             </PanelBody>
             <DataTable
@@ -565,16 +564,16 @@ export function WorkbenchPage({
               rows={exceptionReversals}
               getRowKey={(row) => row.id}
               caption="Scheduled reversals that could not post because their period is closed."
-              emptyTitle="NO EXCEPTIONS"
-              emptyMessage="NO SCHEDULED REVERSAL IS BLOCKED BY A CLOSED PERIOD."
+              emptyTitle="No exceptions"
+              emptyMessage="No scheduled reversal is blocked by a closed period."
             />
           </Panel>
 
           <Panel aria-labelledby="workbench-history-title">
             <PanelHead
-              title="HISTORY"
+              title="History"
               id="workbench-history-title"
-              meta={`${historyRows.length} RECORDS`}
+              meta={`${historyRows.length} records`}
             />
             <DataTable
               columns={historyColumns}
@@ -583,8 +582,8 @@ export function WorkbenchPage({
                 row.kind === "RUN" ? `run-${row.run.id}` : `rev-${row.reversal.id}`
               }
               caption="Posted and skipped runs plus scheduled, posted and cancelled scheduled reversals."
-              emptyTitle="NO HISTORY"
-              emptyMessage="NO RUNS OR SCHEDULED REVERSALS HAVE BEEN RECORDED YET."
+              emptyTitle="No history"
+              emptyMessage="No runs or scheduled reversals have been recorded yet."
             />
           </Panel>
         </>
@@ -617,13 +616,13 @@ export function WorkbenchPage({
 
       <ReasonDialog
         open={pendingSkip !== null}
-        title="SKIP RUN"
+        title="Skip run"
         subject={
           pendingSkip
-            ? `${runLabel(pendingSkip)} DUE ${formatDate(pendingSkip.due_date)}. THE RUN IS RECORDED AS SKIPPED AND NEVER POSTS.`
+            ? `${runLabel(pendingSkip)} due ${formatDate(pendingSkip.due_date)}. The run is recorded as skipped and never posts.`
             : undefined
         }
-        confirmLabel="[ SKIP RUN ]"
+        confirmLabel="Skip run"
         busy={skipRun.isPending}
         error={skipError}
         onConfirm={(reason) => {
@@ -641,14 +640,14 @@ export function WorkbenchPage({
 
       <ReasonDialog
         open={pendingCancel !== null}
-        title="CANCEL SCHEDULED REVERSAL"
+        title="Cancel scheduled reversal"
         subject={
           pendingCancel
-            ? `ORIGINAL JOURNAL ${pendingCancel.original_journal_number ?? pendingCancel.original_journal_id} DUE ${formatDate(pendingCancel.due_date)}. THE ORIGINAL JOURNAL REMAINS POSTED.`
+            ? `Original journal ${pendingCancel.original_journal_number ?? pendingCancel.original_journal_id} due ${formatDate(pendingCancel.due_date)}. The original journal remains posted.`
             : undefined
         }
-        note="REOPEN THE PERIOD INSTEAD IF THE REVERSAL SHOULD STILL POST."
-        confirmLabel="[ CANCEL REVERSAL ]"
+        note="Reopen the period instead if the reversal should still post."
+        confirmLabel="Cancel reversal"
         busy={cancelReversal.isPending}
         error={cancelError}
         onConfirm={(reason) => {
@@ -720,13 +719,13 @@ function EditRunLinesBody({
     <>
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">SUGGESTION</span>
+          <span className="dialog-eyebrow">Suggestion</span>
           <h2 id={titleId} className="dialog-title">
-            EDIT LINES
+            Edit lines
           </h2>
           <p className="dialog-sub">
-            {runLabel}. EDITS CHANGE THIS SUGGESTION ONLY, NOT THE TEMPLATE
-            OR THE SCHEDULE.
+            {runLabel}. Edits change this suggestion only, not the template
+            or the schedule.
           </p>
         </div>
         <IconButton label="Close edit lines" size="sm" onClick={onClose}>
@@ -736,7 +735,7 @@ function EditRunLinesBody({
       <div className="dialog-body">
         {error ? (
           <div className="error-state" role="alert">
-            [!] {error}
+            {error}
           </div>
         ) : null}
         <JournalLineEditor
@@ -752,14 +751,14 @@ function EditRunLinesBody({
       </div>
       <div className="dialog-foot">
         <Button onClick={onClose} disabled={busy}>
-          [ CANCEL ]
+          Cancel
         </Button>
         <Button
           variant="primary"
           disabled={busy || !canSave}
           onClick={onSave}
         >
-          {busy ? "[ SAVING ... ]" : "[ SAVE LINES ]"}
+          {busy ? "Saving…" : "Save lines"}
         </Button>
       </div>
     </>

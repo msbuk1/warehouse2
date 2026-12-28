@@ -56,13 +56,13 @@ function ReverseJournalBody({
     <>
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">CONFIRM</span>
+          <span className="dialog-eyebrow">Confirm</span>
           <h2 id={titleId} className="dialog-title">
-            REVERSE JOURNAL
+            Reverse journal
           </h2>
           <p className="dialog-sub">
-            {journalLabel}. A LINKED REVERSING JOURNAL IS POSTED AND THIS
-            JOURNAL BECOMES REVERSED. IT CANNOT BE REVERSED AGAIN.
+            {journalLabel}. A linked reversing journal is posted and this
+            journal becomes reversed. It cannot be reversed again.
           </p>
         </div>
         <IconButton label="Close reversal confirmation" size="sm" onClick={onClose}>
@@ -72,31 +72,31 @@ function ReverseJournalBody({
       <div className="dialog-body">
         {error ? (
           <div className="error-state" role="alert">
-            [!] {error}
+            {error}
           </div>
         ) : null}
         <div className="field">
-          <label htmlFor={descriptionId}>REVERSAL DESCRIPTION (OPTIONAL)</label>
+          <label htmlFor={descriptionId}>Reversal description, optional</label>
           <Input
             id={descriptionId}
             value={description}
             autoComplete="off"
             disabled={busy}
-            placeholder="E.G. POSTED IN ERROR"
+            placeholder="e.g. Posted in error"
             onChange={(event) => setDescription(event.target.value)}
           />
         </div>
       </div>
       <div className="dialog-foot">
         <Button onClick={onClose} disabled={busy}>
-          [ CANCEL ]
+          Cancel
         </Button>
         <Button
           variant="danger"
           disabled={busy}
           onClick={() => onConfirm(description.trim())}
         >
-          {busy ? "[ WORKING ... ]" : "[ REVERSE ]"}
+          {busy ? "Working…" : "Reverse"}
         </Button>
       </div>
     </>
