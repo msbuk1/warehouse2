@@ -15,7 +15,7 @@ const STATUS_NUMBERS: Record<string, Record<number, string>> = {
  * Show a stored value as text, or null when the field is empty. Amounts keep
  * every stored digit, because the point is to see what is really held.
  */
-export function valueText(
+function valueText(
   { kind }: InspectorColumn,
   { value }: InspectorValue,
   table?: string,
@@ -37,7 +37,7 @@ export function valueText(
 }
 
 /** The code and name of a linked record, such as "NET30 · Net 30 days". */
-export function linkText({ link }: InspectorValue): string | null {
+function linkText({ link }: InspectorValue): string | null {
   return link ? [link.code, link.name].filter(Boolean).join(" · ") || null : null;
 }
 
@@ -48,4 +48,13 @@ export function recordHeading(record: InspectorRecord): { code: string; name: st
     return String(field?.content?.value ?? "");
   };
   return { code: read("code", "sku"), name: read("name", "description") };
+}
+
+/** The text the panel shows for a value, or null when the field is empty. */
+export function shownText(
+  column: InspectorColumn,
+  value: InspectorValue,
+  table?: string,
+): string | null {
+  return linkText(value) ?? valueText(column, value, table);
 }

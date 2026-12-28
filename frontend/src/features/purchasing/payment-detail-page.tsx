@@ -120,10 +120,10 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
       });
       setReverseOpen(false);
       setReverseReason("");
-      showToast("SUPPLIER PAYMENT REVERSED.");
+      showToast("Supplier payment reversed.");
     } catch (error) {
       setReverseError(
-        apiErrorMessage(error, "THE SUPPLIER PAYMENT COULD NOT BE REVERSED."),
+        apiErrorMessage(error, "The supplier payment could not be reversed."),
       );
     } finally {
       setReverseBusy(false);
@@ -134,17 +134,17 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
     return (
       <>
         <PageHeader
-          title="SUPPLIER PAYMENT"
-          subtitle="LOADING SUPPLIER PAYMENT"
+          title="Supplier payment"
+          subtitle="Loading supplier payment"
           breadcrumbs={[
-            { label: "BANKING" },
-            { label: "SUPPLIER PAYMENTS", to: "/purchasing/supplier-payments" },
-            { label: "DOCUMENT" },
+            { label: "Banking" },
+            { label: "Supplier payments", to: "/purchasing/supplier-payments" },
+            { label: "Document" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING SUPPLIER PAYMENT</strong>
-          READING THE PAYMENT.
+          <strong>Loading supplier payment</strong>
+          Reading the payment.
         </div>
       </>
     );
@@ -154,33 +154,32 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
     return (
       <>
         <PageHeader
-          title="SUPPLIER PAYMENT"
-          subtitle="THE SUPPLIER PAYMENT COULD NOT BE LOADED"
+          title="Supplier payment"
+          subtitle="The supplier payment could not be loaded"
           breadcrumbs={[
-            { label: "BANKING" },
-            { label: "SUPPLIER PAYMENTS", to: "/purchasing/supplier-payments" },
-            { label: "DOCUMENT" },
+            { label: "Banking" },
+            { label: "Supplier payments", to: "/purchasing/supplier-payments" },
+            { label: "Document" },
           ]}
         />
         <Panel aria-labelledby="payment-load-error-title">
-          <PanelHead title="SUPPLIER PAYMENT" id="payment-load-error-title" meta="[!]" />
+          <PanelHead title="Supplier payment" id="payment-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 detailQuery.error,
-                "THE SUPPLIER PAYMENT COULD NOT BE LOADED.",
+                "The supplier payment could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void detailQuery.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void detailQuery.refetch()}>Retry</Button>
               {isUnauthenticated(detailQuery.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
               <Link className="btn" to="/purchasing/supplier-payments">
-                [ BACK TO SUPPLIER PAYMENTS ]
+                Back to supplier payments
               </Link>
             </div>
           </PanelBody>
@@ -196,7 +195,7 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
   const allocationColumns: DataTableColumn<PaymentAllocationOut>[] = [
     {
       key: "invoice",
-      header: "INVOICE #",
+      header: "Invoice #",
       render: (row) => {
         if (!row.purchase_invoice_id) return "—";
         const invoice = invoiceById.get(row.purchase_invoice_id);
@@ -215,7 +214,7 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
     },
     {
       key: "supplierRef",
-      header: "SUPPLIER REF",
+      header: "Supplier ref",
       render: (row) =>
         row.purchase_invoice_id
           ? (invoiceById.get(row.purchase_invoice_id)?.invoice_reference ?? "—")
@@ -223,19 +222,19 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
     },
     {
       key: "source",
-      header: "SOURCE",
+      header: "Source",
       render: (row) =>
-        row.source_type === "PARTY_CREDIT" ? "SUPPLIER CREDIT" : "CASH",
+        row.source_type === "PARTY_CREDIT" ? "Supplier credit" : "Cash",
     },
     {
       key: "amount",
-      header: "AMOUNT",
+      header: "Amount",
       numeric: true,
       render: (row) => formatMoneyGBP(row.amount),
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.status === "ACTIVE" ? "default" : "danger"}>
           {row.status}
@@ -250,14 +249,14 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
         documentRail
         title={payment.document_number}
         subtitle={[
-          "SUPPLIER PAYMENT",
+          "Supplier payment",
           paymentStatusLabel(payment.status),
           supplier ? `${supplier.code} · ${supplier.name}` : "—",
           method ? `${method.code} · ${method.name}` : "—",
         ].join(" · ")}
         breadcrumbs={[
-          { label: "BANKING" },
-          { label: "SUPPLIER PAYMENTS", to: "/purchasing/supplier-payments" },
+          { label: "Banking" },
+          { label: "Supplier payments", to: "/purchasing/supplier-payments" },
           { label: payment.document_number },
         ]}
         actions={
@@ -268,7 +267,7 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
               </StatusPill>
             </span>
             <Link className="btn" to="/purchasing/supplier-payments">
-              [ BACK ]
+              Back
             </Link>
             {!isReversed && canReverse ? (
               <Button
@@ -279,7 +278,7 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
                   setReverseOpen(true);
                 }}
               >
-                [ REVERSE ]
+                Reverse
               </Button>
             ) : null}
           </>
@@ -287,18 +286,18 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
       />
       {isReversed ? (
         <div className="error-state" role="alert" data-testid="payment-reversed-notice">
-          [!] THIS SUPPLIER PAYMENT HAS BEEN REVERSED
-          {payment.reversed_by ? ` BY ${payment.reversed_by}` : ""}
-          {payment.reversed_at ? ` ON ${formatTimestamp(payment.reversed_at)}` : "."}
-          {" "}ALLOCATED INVOICES ARE REOPENED AND ANY SUPPLIER CREDIT IT
-          CREATED IS REVERSED.
-          {payment.reversal_reason ? ` REASON: ${payment.reversal_reason}` : ""}
+          This supplier payment has been reversed
+          {payment.reversed_by ? ` by ${payment.reversed_by}` : ""}
+          {payment.reversed_at ? ` on ${formatTimestamp(payment.reversed_at)}.` : "."}
+          {" "}Allocated invoices are reopened and any supplier credit it
+          created is reversed.
+          {payment.reversal_reason ? ` Reason: ${payment.reversal_reason}` : ""}
         </div>
       ) : null}
       {payment.is_late ? (
         <div className="error-state" role="alert" data-testid="payment-late-notice">
-          [!] LATE PAYMENT — BANK DATE {payment.document_date} IS PRESERVED;
-          POSTED IN ACCOUNTING PERIOD {payment.accounting_date}.
+          Late payment — bank date {payment.document_date} is preserved;
+          posted in accounting period {payment.accounting_date}.
         </div>
       ) : null}
 
@@ -306,40 +305,40 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
         <div className="stack">
           <Panel aria-labelledby="payment-detail-allocations-title">
             <PanelHead
-              title="ALLOCATIONS"
+              title="Allocations"
               id="payment-detail-allocations-title"
-              meta={`${String(payment.allocations.length).padStart(2, "0")} LINES`}
+              meta={`${String(payment.allocations.length).padStart(2, "0")} lines`}
             />
             <DataTable
               columns={allocationColumns}
               rows={payment.allocations}
               getRowKey={(row) => row.id}
               caption="Allocations of this payment to supplier invoices, with cash or held-credit sourcing and live or reversed state."
-              emptyTitle="NO ALLOCATIONS"
-              emptyMessage="THIS PAYMENT SETTLED NO INVOICE DIRECTLY."
+              emptyTitle="No allocations"
+              emptyMessage="This payment settled no invoice directly."
             />
             <div className="doc-summary">
               <div className="doc-summary-left">
                 <p className="doc-summary-note">
                   {payment.allocations.length === 0
-                    ? "NO INVOICE WAS SETTLED BY THIS PAYMENT."
-                    : "CASH LINES DRAW ON THIS PAYMENT; CREDIT LINES DRAW ON HELD SUPPLIER CREDIT."}
+                    ? "No invoice was settled by this payment."
+                    : "Cash lines draw on this payment; credit lines draw on held supplier credit."}
                 </p>
               </div>
               <div className="doc-totals">
                 <dl className="totals-list">
                   <div className="totals-row">
-                    <dt>CASH ALLOCATED</dt>
+                    <dt>Cash allocated</dt>
                     <dd>{formatMoneyGBP(payment.allocated_amount)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>UNALLOCATED TO CREDIT</dt>
+                    <dt>Unallocated to credit</dt>
                     <dd data-testid="payment-unallocated-credit">
                       {formatMoneyGBP(payment.unallocated_amount)}
                     </dd>
                   </div>
                   <div className="totals-row is-total">
-                    <dt>PAYMENT</dt>
+                    <dt>Payment</dt>
                     <dd data-testid="payment-amount-total">
                       {formatMoneyGBP(payment.amount)}
                     </dd>
@@ -351,14 +350,14 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
 
           {payment.party_credit_id ? (
             <Panel aria-labelledby="payment-detail-credit-title">
-              <PanelHead title="SUPPLIER CREDIT CREATED" id="payment-detail-credit-title" meta="HELD" />
+              <PanelHead title="Supplier credit created" id="payment-detail-credit-title" meta="Held" />
               <PanelBody>
                 <p className="doc-summary-note" data-testid="payment-credit-created">
-                  THE UNALLOCATED REMAINDER OF{" "}
-                  {formatMoneyGBP(payment.unallocated_amount)} IS HELD AS
-                  SUPPLIER CREDIT ON THIS ACCOUNT.{" "}
+                  The unallocated remainder of{" "}
+                  {formatMoneyGBP(payment.unallocated_amount)} is held as
+                  supplier credit on this account.{" "}
                   <Link className="row-link" to="/purchasing/supplier-credits">
-                    [ VIEW SUPPLIER CASH ALLOCATION ]
+                    View supplier cash allocation
                   </Link>
                 </p>
               </PanelBody>
@@ -368,54 +367,54 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
 
         <aside className="rail" aria-label="Supplier payment rail">
           <Panel aria-labelledby="payment-detail-meta-title">
-            <PanelHead title="PAYMENT" id="payment-detail-meta-title" meta="P2P" />
+            <PanelHead title="Payment" id="payment-detail-meta-title" meta="P2P" />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>SUPPLIER</dt>
+                  <dt>Supplier</dt>
                   <dd>{supplier ? `${supplier.code} · ${supplier.name}` : "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>PAYMENT METHOD</dt>
+                  <dt>Payment method</dt>
                   <dd>{method ? `${method.code} · ${method.name}` : "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>REFERENCE</dt>
+                  <dt>Reference</dt>
                   <dd>{payment.reference ?? "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>BANK / DOCUMENT DATE</dt>
+                  <dt>Bank / document date</dt>
                   <dd>{payment.document_date}</dd>
                 </div>
                 <div className="kv">
-                  <dt>ACCOUNTING DATE</dt>
+                  <dt>Accounting date</dt>
                   <dd>
                     {payment.accounting_date}
-                    {payment.is_late ? <span className="cell-sub"> [!] LATE</span> : null}
+                    {payment.is_late ? <span className="cell-sub"> Late</span> : null}
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>LATE</dt>
-                  <dd>{payment.is_late ? "[ LATE ]" : "—"}</dd>
+                  <dt>Late</dt>
+                  <dd>{payment.is_late ? "Late" : "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>PREPAYMENT</dt>
-                  <dd>{payment.is_prepayment ? "[ PREPAYMENT ]" : "—"}</dd>
+                  <dt>Prepayment</dt>
+                  <dd>{payment.is_prepayment ? "Prepayment" : "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>CURRENCY</dt>
+                  <dt>Currency</dt>
                   <dd>{payment.currency_code}</dd>
                 </div>
                 <div className="kv">
-                  <dt>STATUS</dt>
+                  <dt>Status</dt>
                   <dd>{paymentStatusLabel(payment.status)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>AP ACCOUNT</dt>
+                  <dt>AP account</dt>
                   <dd>{accountLabel(payment.ap_gl_account_id, accountById)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>BANK ACCOUNT</dt>
+                  <dt>Bank account</dt>
                   <dd data-testid="payment-bank-account-name">
                     {payment.bank_account_id
                       ? (bankAccountById.get(payment.bank_account_id)?.name ??
@@ -424,39 +423,39 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>BANK GL ACCOUNT</dt>
+                  <dt>Bank GL account</dt>
                   <dd>{accountLabel(payment.bank_gl_account_id, accountById)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>JOURNAL</dt>
+                  <dt>Journal</dt>
                   <dd>
                     {payment.journal_entry_id
-                      ? (journal?.journal_number ?? "POSTED")
+                      ? (journal?.journal_number ?? "Posted")
                       : "—"}
                   </dd>
                 </div>
                 {payment.reversal_journal_entry_id ? (
                   <div className="kv">
-                    <dt>REVERSAL JOURNAL</dt>
-                    <dd>{reversalJournal?.journal_number ?? "POSTED"}</dd>
+                    <dt>Reversal journal</dt>
+                    <dd>{reversalJournal?.journal_number ?? "Posted"}</dd>
                   </div>
                 ) : null}
               </dl>
             </PanelBody>
           </Panel>
           <Panel aria-labelledby="payment-detail-audit-title">
-            <PanelHead title="AUDIT TRAIL" id="payment-detail-audit-title" meta="EVENTS" />
+            <PanelHead title="Audit trail" id="payment-detail-audit-title" meta="Events" />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>CREATED</dt>
+                  <dt>Created</dt>
                   <dd>
                     {formatTimestamp(payment.created_at)} · {payment.created_by}
                   </dd>
                 </div>
                 {isReversed ? (
                   <div className="kv">
-                    <dt>REVERSED</dt>
+                    <dt>Reversed</dt>
                     <dd>
                       {formatTimestamp(payment.reversed_at)} ·{" "}
                       {payment.reversed_by ?? "—"}
@@ -464,7 +463,7 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
                   </div>
                 ) : null}
                 <div className="kv">
-                  <dt>UPDATED</dt>
+                  <dt>Updated</dt>
                   <dd>{formatTimestamp(payment.updated_at)}</dd>
                 </div>
               </dl>
@@ -486,17 +485,17 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">CONFIRM</span>
+            <span className="dialog-eyebrow">Confirm</span>
             <h2 id={titleId} className="dialog-title">
-              REVERSE SUPPLIER PAYMENT
+              Reverse supplier payment
             </h2>
             <p className="dialog-sub">
               {payment.document_number} · {formatMoneyGBP(payment.amount)}
             </p>
             <p className="dialog-sub">
-              THE JOURNAL WILL BE REVERSED, ALLOCATIONS REMOVED AND INVOICES
-              REOPENED, AND ANY SUPPLIER CREDIT THIS PAYMENT CREATED WILL BE
-              REVERSED. THIS CANNOT BE UNDONE HERE.
+              The journal will be reversed, allocations removed and invoices
+              reopened, and any supplier credit this payment created will be
+              reversed. This cannot be undone here.
             </p>
           </div>
           <IconButton
@@ -512,18 +511,18 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
         <div className="dialog-body">
           {reverseError ? (
             <div className="error-state" role="alert">
-              [!] {reverseError}
+              {reverseError}
             </div>
           ) : null}
           <div className="field">
-            <label htmlFor={reasonId}>REASON (OPTIONAL)</label>
+            <label htmlFor={reasonId}>Reason (optional)</label>
             <Input
               id={reasonId}
               value={reverseReason}
               autoComplete="off"
               maxLength={500}
               disabled={reverseBusy}
-              placeholder="E.G. PAID DOUBLE"
+              placeholder="e.g. Paid double"
               onChange={(event) => setReverseReason(event.target.value)}
             />
           </div>
@@ -536,14 +535,14 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
             }}
             disabled={reverseBusy}
           >
-            [ CANCEL ]
+            Cancel
           </Button>
           <Button
             variant="danger"
             disabled={reverseBusy}
             onClick={() => void handleReverseConfirm()}
           >
-            {reverseBusy ? "[ REVERSING ... ]" : "[ REVERSE PAYMENT ]"}
+            {reverseBusy ? "Reversing…" : "Reverse payment"}
           </Button>
         </div>
       </Dialog>

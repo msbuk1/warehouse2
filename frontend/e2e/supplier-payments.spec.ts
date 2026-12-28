@@ -1423,7 +1423,7 @@ async function setup(page: Page, permissions: string[] = FULL_PERMISSIONS) {
 
 async function openPaymentEntry(page: Page) {
   await page.goto("/purchasing/supplier-payments/new");
-  await expect(page.getByRole("heading", { name: "NEW SUPPLIER PAYMENT" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New supplier payment" })).toBeVisible();
   await page.locator("#payment-supplier").selectOption(SUPPLIER_ID);
   await page.locator("#payment-method").selectOption(METHOD_BACS_ID);
 }
@@ -1442,9 +1442,9 @@ test("payment posts allocations across two invoices with an idempotency key", as
   await page.locator("#payment-alloc-0-amount").fill("120");
   await page.locator("#payment-alloc-1-amount").fill("60");
   await expect(page.getByTestId("payment-remainder-credit")).toContainText(
-    "NOTHING REMAINS UNALLOCATED",
+    "Nothing remains unallocated",
   );
-  await page.getByRole("button", { name: "[ POST PAYMENT ]" }).click();
+  await page.getByRole("button", { name: "Post payment" }).click();
 
   await expect(page.getByRole("heading", { name: /PAY-20261213-/ })).toBeVisible();
   await expect(page.getByTestId("payment-amount-total")).toContainText("£180.00");
@@ -1477,10 +1477,10 @@ test("partial allocation remainder becomes supplier credit with the explainer", 
   await page.locator("#payment-amount").fill("150");
   await page.locator("#payment-alloc-0-amount").fill("120");
   await expect(page.getByTestId("payment-remainder-credit")).toContainText(
-    "WILL BE HELD AS SUPPLIER CREDIT",
+    "will be held as supplier credit",
   );
   await expect(page.getByTestId("payment-remainder-credit")).toContainText("£30.00");
-  await page.getByRole("button", { name: "[ POST PAYMENT ]" }).click();
+  await page.getByRole("button", { name: "Post payment" }).click();
 
   await expect(page.getByRole("heading", { name: /PAY-20261213-/ })).toBeVisible();
   await expect(page.getByTestId("payment-credit-created")).toContainText("£30.00");
@@ -1498,12 +1498,12 @@ test("amount above open AP plus credit is blocked without prepayment and allowed
   await page.locator("#payment-amount").fill("300");
   await expect(page.getByTestId("payment-over-bound")).toContainText("£240.00");
   await expect(page.getByTestId("payment-prepayment-warning")).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ POST PAYMENT ]" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Post payment" })).toBeDisabled();
   expect(state.paymentBodies).toHaveLength(0);
 
   await page.locator("#payment-prepayment").check();
-  await expect(page.getByRole("button", { name: "[ POST PAYMENT ]" })).toBeEnabled();
-  await page.getByRole("button", { name: "[ POST PAYMENT ]" }).click();
+  await expect(page.getByRole("button", { name: "Post payment" })).toBeEnabled();
+  await page.getByRole("button", { name: "Post payment" }).click();
   await expect(page.getByRole("heading", { name: /PAY-20261213-/ })).toBeVisible();
   expect(state.paymentBodies[0]).toMatchObject({ amount: "300", is_prepayment: true });
 });
@@ -1516,13 +1516,13 @@ test("credit-sourced allocation line draws on a named held credit row", async ({
   await page.locator("#payment-alloc-1-credit").selectOption(CREDIT_SEED_ID);
   await page.locator("#payment-alloc-1-amount").fill("60");
   // 60 exceeds the £50 credit row: blocked client-side.
-  await expect(page.getByRole("button", { name: "[ POST PAYMENT ]" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Post payment" })).toBeDisabled();
   await page.locator("#payment-alloc-1-amount").fill("50");
-  await page.getByRole("button", { name: "[ POST PAYMENT ]" }).click();
+  await page.getByRole("button", { name: "Post payment" }).click();
 
   await expect(page.getByRole("heading", { name: /PAY-20261213-/ })).toBeVisible();
   await expect(
-    page.locator("tbody").getByText("SUPPLIER CREDIT", { exact: true }),
+    page.locator("tbody").getByText("Supplier credit", { exact: true }),
   ).toBeVisible();
   const allocations = state.paymentBodies[0]?.allocations as Array<Record<string, unknown>>;
   expect(allocations).toHaveLength(1);
@@ -1536,23 +1536,23 @@ test("credit-sourced allocation line draws on a named held credit row", async ({
 test("apply-credit flow settles an invoice from held credit", async ({ page }) => {
   const state = await setup(page);
   await page.goto("/purchasing/supplier-credits");
-  await expect(page.getByRole("heading", { name: "SUPPLIER CASH ALLOCATION" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Supplier cash allocation" })).toBeVisible();
   await expect(page.getByText("PAY-20261211-001")).toBeVisible();
 
   await page.getByRole("button", { name: /Allocate cash of/ }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "ALLOCATE SUPPLIER CASH" })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "Allocate supplier cash" })).toBeVisible();
   const invoiceSelect = dialog.locator("select").first();
   await invoiceSelect.selectOption(INV_1_ID);
   await expect(page.getByTestId("apply-credit-open-balance")).toContainText("£120.00");
   const amountInput = dialog.locator("input").first();
   await amountInput.fill("60");
   // £60 exceeds the £50 cash on account.
-  await expect(page.getByRole("button", { name: "[ ALLOCATE CASH ]" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Allocate cash", exact: true })).toBeDisabled();
   await amountInput.fill("50");
-  await dialog.getByRole("button", { name: "[ ALLOCATE CASH ]" }).click();
+  await dialog.getByRole("button", { name: "Allocate cash", exact: true }).click();
 
-  await expect(page.getByText(/CASH ALLOCATED/)).toBeVisible();
+  await expect(page.getByText(/Cash allocated/)).toBeVisible();
   expect(state.creditApplyBodies[0]).toMatchObject({
     purchase_invoice_id: INV_1_ID,
     amount: "50",
@@ -1566,15 +1566,15 @@ test("reverse flow reopens the payment with a reason and confirm dialog", async 
   const state = await setup(page);
   await page.goto(`/purchasing/supplier-payments/${PAY_SEED_ID}`);
   await expect(page.getByRole("heading", { name: "PAY-20261210-001" })).toBeVisible();
-  await page.getByRole("button", { name: "[ REVERSE ]" }).click();
+  await page.getByRole("button", { name: "Reverse" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "REVERSE SUPPLIER PAYMENT" })).toBeVisible();
-  await expect(dialog).toContainText("INVOICES REOPENED");
+  await expect(dialog.getByRole("heading", { name: "Reverse supplier payment" })).toBeVisible();
+  await expect(dialog).toContainText("invoices reopened");
   await dialog.locator("input").fill("Paid the wrong amount");
-  await dialog.getByRole("button", { name: "[ REVERSE PAYMENT ]" }).click();
+  await dialog.getByRole("button", { name: "Reverse payment" }).click();
 
-  await expect(page.getByTestId("payment-reversed-notice")).toContainText("HAS BEEN REVERSED");
-  await expect(page.getByRole("button", { name: "[ REVERSE ]" })).toHaveCount(0);
+  await expect(page.getByTestId("payment-reversed-notice")).toContainText("has been reversed");
+  await expect(page.getByRole("button", { name: "Reverse" })).toHaveCount(0);
   expect(state.paymentReverseBodies[0]).toEqual({ reason: "Paid the wrong amount" });
 });
 
@@ -1585,18 +1585,18 @@ test("reverse button is absent without purchasing:payment:reverse", async ({ pag
   await setup(page, permissions);
   await page.goto(`/purchasing/supplier-payments/${PAY_SEED_ID}`);
   await expect(page.getByRole("heading", { name: "PAY-20261210-001" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ REVERSE ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Reverse" })).toHaveCount(0);
 });
 
 test("payment list filters by payment number", async ({ page }) => {
   await setup(page);
   await page.goto("/purchasing/supplier-payments");
-  await expect(page.getByRole("heading", { name: "SUPPLIER PAYMENTS" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Supplier payments" })).toBeVisible();
   await expect(page.getByText("PAY-20261210-001")).toBeVisible();
   await expect(page.getByText("PAY-20261211-001")).toBeVisible();
 
   await page.locator("#payment-list-search").fill("20261210");
-  await page.getByRole("button", { name: "[ APPLY ]" }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.locator(".data-table tbody tr")).toHaveCount(1);
   await expect(page.getByText("PAY-20261211-001")).toHaveCount(0);
 });
@@ -1606,7 +1606,7 @@ test("invoice detail shows allocated payments and the open balance", async ({ pa
   await page.goto(`/purchasing/purchase-invoices/${INV_3_ID}`);
   await expect(page.getByRole("heading", { name: "PIN-20261208-001" })).toBeVisible();
   await expect(page.getByTestId("invoice-open-balance")).toContainText("£60.00");
-  await expect(page.getByTestId("invoice-open-balance")).toContainText("PARTLY PAID");
+  await expect(page.getByTestId("invoice-open-balance")).toContainText("Partly paid");
   await expect(page.getByText("PAY-20261210-001").first()).toBeVisible();
 });
 
@@ -1618,9 +1618,9 @@ test("return entry from the invoice posts with GRN link and location default", a
   const state = await setup(page);
   await page.goto(`/purchasing/purchase-invoices/${INV_1_ID}`);
   await expect(page.getByRole("heading", { name: "PIN-20261206-001" })).toBeVisible();
-  await page.getByRole("link", { name: "[ RETURN GOODS ]" }).click();
+  await page.getByRole("link", { name: "Return goods" }).click();
 
-  await expect(page.getByRole("heading", { name: "NEW PURCHASE RETURN" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New purchase return" })).toBeVisible();
   await expect(page.locator("#return-invoice")).toHaveValue(INV_1_ID);
   await expect(page.locator("#return-line-0-grn-line")).toHaveValue(GRN_LINE_1_ID);
   await expect(page.locator("#return-line-0-location")).toHaveValue(LOCATION_A1_ID);
@@ -1629,7 +1629,7 @@ test("return entry from the invoice posts with GRN link and location default", a
 
   await page.locator("#return-line-0-quantity").fill("2");
   await page.locator("#return-reference").fill("RMA-4471");
-  await page.getByRole("button", { name: "[ POST RETURN ]" }).click();
+  await page.getByRole("button", { name: "Post return" }).click();
 
   await expect(page.getByRole("heading", { name: /PRT-20261213-/ })).toBeVisible();
   await expect(page.getByTestId("return-debit-note-number")).toContainText(/DBN-20261213-/);
@@ -1650,10 +1650,10 @@ test("return entry from the invoice posts with GRN link and location default", a
 test("late return keeps its document date, shows the debit note and reverses", async ({ page }) => {
   const state = await setup(page);
   await page.goto(`/purchasing/purchase-returns/new?purchaseInvoiceId=${INV_1_ID}`);
-  await expect(page.getByRole("heading", { name: "NEW PURCHASE RETURN" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New purchase return" })).toBeVisible();
   await page.locator("#return-document-date").fill("2026-11-15");
   await page.locator("#return-line-0-quantity").fill("1");
-  await page.getByRole("button", { name: "[ POST RETURN ]" }).click();
+  await page.getByRole("button", { name: "Post return" }).click();
 
   await expect(page.getByRole("heading", { name: /PRT-20261213-/ })).toBeVisible();
   await expect(page.getByTestId("return-late-notice")).toContainText("2026-11-15");
@@ -1661,12 +1661,12 @@ test("late return keeps its document date, shows the debit note and reverses", a
   await expect(page.getByTestId("return-debit-note-summary")).toContainText(/DBN-20261213-/);
   await expect(page.getByText("GRN-20261206-001").first()).toBeVisible();
 
-  await page.getByRole("button", { name: "[ REVERSE ]" }).click();
+  await page.getByRole("button", { name: "Reverse" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "REVERSE PURCHASE RETURN" })).toBeVisible();
-  await expect(dialog).toContainText("AP/VAT ARE RESTORED");
-  await dialog.getByRole("button", { name: "[ REVERSE RETURN ]" }).click();
-  await expect(page.getByTestId("return-reversed-notice")).toContainText("HAS BEEN REVERSED");
+  await expect(dialog.getByRole("heading", { name: "Reverse purchase return" })).toBeVisible();
+  await expect(dialog).toContainText("AP/VAT are restored");
+  await dialog.getByRole("button", { name: "Reverse return" }).click();
+  await expect(page.getByTestId("return-reversed-notice")).toContainText("has been reversed");
   expect(state.returnReverseBodies[0]).toEqual({});
 });
 
@@ -1678,18 +1678,18 @@ test("return reverse button is absent without purchasing:return:reverse", async 
   await page.goto(`/purchasing/purchase-returns/${RETURN_SEED_ID}`);
   await expect(page.getByRole("heading", { name: "PRT-20261212-001" })).toBeVisible();
   await expect(page.getByTestId("return-late-notice")).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ REVERSE ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Reverse" })).toHaveCount(0);
 });
 
 test("return list filters by return number", async ({ page }) => {
   await setup(page);
   await page.goto("/purchasing/purchase-returns");
-  await expect(page.getByRole("heading", { name: "PURCHASE RETURNS" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Purchase returns" })).toBeVisible();
   await expect(page.getByText("PRT-20261212-001")).toBeVisible();
   await page.locator("#return-list-search").fill("PRT-20261212");
-  await page.getByRole("button", { name: "[ APPLY ]" }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.locator(".data-table tbody tr")).toHaveCount(1);
-  await expect(page.getByTestId(`return-late-${RETURN_SEED_ID}`)).toContainText("[!] LATE");
+  await expect(page.getByTestId(`return-late-${RETURN_SEED_ID}`)).toContainText("Late");
 });
 
 // ---------------------------------------------------------------------------

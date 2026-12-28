@@ -322,6 +322,12 @@ test("the filter, hide empty and copy work", async ({ page, context }) => {
   await search.fill("net 30");
   await expect(rows).toHaveCount(1);
   await expect(panel(page).getByText("1 of 11 fields")).toBeVisible();
+  await search.fill("hidden");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Tax status");
+  await search.fill("no permission");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Default company bank account");
   await search.fill("nothing like this");
   await expect(panel(page).getByText("No fields match")).toBeVisible();
   await search.fill("");
@@ -330,7 +336,19 @@ test("the filter, hide empty and copy work", async ({ page, context }) => {
 
   await panel(page).getByRole("button", { name: "Copy Customer ID" }).click();
   await expect(page.getByText("Customer ID copied.")).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(CUSTOMER_ID);
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  expect(await clipboard()).toBe(CUSTOMER_ID);
+  // Every value copies as it is shown.
+  for (const [label, text] of [
+    ["Payment terms", "30D · Net 30"],
+    ["On credit hold", "No"],
+    ["Credit limit", "10000.0000"],
+    ["Created", "2026-01-01 09:30:05 UTC"],
+  ]) {
+    await panel(page).getByRole("button", { name: `Copy ${label}`, exact: true }).click();
+    await expect(page.getByText(`${label} copied.`)).toBeVisible();
+    expect(await clipboard()).toBe(text);
+  }
 });
 
 test("INS-03 related records open in pages and link to their own page", async ({ page }) => {
@@ -357,7 +375,9 @@ test("INS-04 opening the panel keeps unsaved edits and says so", async ({ page }
   await openTab(page).click();
   await expect(panel(page).getByText("This page has unsaved changes")).toBeVisible();
   await expect(panel(page).locator('[data-field="name"]')).toContainText("Northwind Traders");
-  await expect(panel(page).getByRole("link", { name: /30D/ })).toHaveAttribute("target", "_blank");
+  const link = panel(page).getByRole("link", { name: /30D/ });
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
   await page.keyboard.press("Escape");
   await expect(name).toHaveValue("Edited name");
 });

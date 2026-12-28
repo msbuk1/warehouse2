@@ -17,8 +17,8 @@ export const RECEIPT_REVERSE_PERMISSION = "purchasing:receipt:reverse";
 export const RECEIVABLE_PO_STATUSES: readonly number[] = [30, 40];
 
 export const GRN_STATUS_LABELS: Record<number, string> = {
-  30: "POSTED",
-  99: "REVERSED",
+  30: "Posted",
+  99: "Reversed",
 };
 
 export const GRN_STATUS_TONES: Record<number, StatusPillTone> = {
@@ -35,18 +35,18 @@ export function grnStatusTone(status: number): StatusPillTone {
 }
 
 export const GRN_STATUS_FILTER_OPTIONS = [
-  { value: "", label: "ALL" },
-  { value: "30", label: "POSTED" },
-  { value: "99", label: "REVERSED" },
+  { value: "", label: "All" },
+  { value: "30", label: "Posted" },
+  { value: "99", label: "Reversed" },
 ];
 
 export type DiscrepancyTypeCode = "QUANTITY" | "PRICE" | "CONDITION" | "WRONG_ITEM";
 
 export const DISCREPANCY_TYPE_LABELS: Record<string, string> = {
-  QUANTITY: "QUANTITY",
-  PRICE: "PRICE",
-  CONDITION: "CONDITION",
-  WRONG_ITEM: "WRONG ITEM",
+  QUANTITY: "Quantity",
+  PRICE: "Price",
+  CONDITION: "Condition",
+  WRONG_ITEM: "Wrong item",
 };
 
 export const DISCREPANCY_TYPE_TONES: Record<string, StatusPillTone> = {
@@ -65,16 +65,16 @@ export function discrepancyTypeTone(type: string): StatusPillTone {
 }
 
 export const DISCREPANCY_TYPE_FILTER_OPTIONS = [
-  { value: "", label: "ALL" },
-  { value: "QUANTITY", label: "QUANTITY" },
-  { value: "PRICE", label: "PRICE" },
-  { value: "CONDITION", label: "CONDITION" },
-  { value: "WRONG_ITEM", label: "WRONG ITEM" },
+  { value: "", label: "All" },
+  { value: "QUANTITY", label: "Quantity" },
+  { value: "PRICE", label: "Price" },
+  { value: "CONDITION", label: "Condition" },
+  { value: "WRONG_ITEM", label: "Wrong item" },
 ];
 
 export const DISCREPANCY_STATUS_FILTER_OPTIONS = [
-  { value: "", label: "ALL" },
-  { value: "OPEN", label: "OPEN" },
+  { value: "", label: "All" },
+  { value: "OPEN", label: "Open" },
 ];
 
 /** Manual discrepancy choices offered on GRN entry (never QUANTITY/PRICE). */
@@ -82,7 +82,7 @@ export const MANUAL_DISCREPANCY_OPTIONS: Array<{
   value: string;
   label: string;
 }> = [
-  { value: "", label: "NONE" },
-  { value: "CONDITION", label: "CONDITION" },
-  { value: "WRONG_ITEM", label: "WRONG ITEM" },
+  { value: "", label: "None" },
+  { value: "CONDITION", label: "Condition" },
+  { value: "WRONG_ITEM", label: "Wrong item" },
 ];

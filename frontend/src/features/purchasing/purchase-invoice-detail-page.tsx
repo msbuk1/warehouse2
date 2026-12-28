@@ -43,6 +43,7 @@ import {
   paymentQueryOptions,
   paymentsQueryOptions,
 } from "./payment-queries";
+import { plainCase, sentenceCase } from "@/lib/wording";
 
 export interface PurchaseInvoiceDetailPageProps {
   purchaseInvoiceId: string;
@@ -68,12 +69,12 @@ function accountLabel(
 }
 
 function chargeSourceLabel(charge: PurchaseInvoiceChargeOut): string {
-  if (charge.source_receipt_charge_id) return "FROM GOODS RECEIPT";
+  if (charge.source_receipt_charge_id) return "From goods receipt";
   if (charge.source_purchase_order_charge_id || charge.source_charge_id) {
-    return "FROM PURCHASE ORDER";
+    return "From purchase order";
   }
   return charge.source_fulfilment_type
-    ? `FROM ${charge.source_fulfilment_type.replaceAll("_", " ")}`
+    ? `From ${plainCase(charge.source_fulfilment_type.replaceAll("_", " "), false)}`
     : "—";
 }
 
@@ -179,10 +180,10 @@ export function PurchaseInvoiceDetailPage({
       });
       setVoidOpen(false);
       setVoidReason("");
-      showToast("PURCHASE INVOICE VOIDED.");
+      showToast("Purchase invoice voided.");
     } catch (error) {
       setVoidError(
-        apiErrorMessage(error, "THE PURCHASE INVOICE COULD NOT BE VOIDED."),
+        apiErrorMessage(error, "The purchase invoice could not be voided."),
       );
     } finally {
       setVoidBusy(false);
@@ -193,17 +194,17 @@ export function PurchaseInvoiceDetailPage({
     return (
       <>
         <PageHeader
-          title="PURCHASE INVOICE"
-          subtitle="LOADING PURCHASE INVOICE"
+          title="Purchase invoice"
+          subtitle="Loading purchase invoice"
           breadcrumbs={[
-            { label: "PURCHASING" },
-            { label: "PURCHASE INVOICES", to: "/purchasing/purchase-invoices" },
-            { label: "DOCUMENT" },
+            { label: "Purchasing" },
+            { label: "Purchase invoices", to: "/purchasing/purchase-invoices" },
+            { label: "Document" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING PURCHASE INVOICE</strong>
-          READING THE INVOICE.
+          <strong>Loading purchase invoice</strong>
+          Reading the invoice.
         </div>
       </>
     );
@@ -213,33 +214,32 @@ export function PurchaseInvoiceDetailPage({
     return (
       <>
         <PageHeader
-          title="PURCHASE INVOICE"
-          subtitle="THE PURCHASE INVOICE COULD NOT BE LOADED"
+          title="Purchase invoice"
+          subtitle="The purchase invoice could not be loaded"
           breadcrumbs={[
-            { label: "PURCHASING" },
-            { label: "PURCHASE INVOICES", to: "/purchasing/purchase-invoices" },
-            { label: "DOCUMENT" },
+            { label: "Purchasing" },
+            { label: "Purchase invoices", to: "/purchasing/purchase-invoices" },
+            { label: "Document" },
           ]}
         />
         <Panel aria-labelledby="invoice-load-error-title">
-          <PanelHead title="PURCHASE INVOICE" id="invoice-load-error-title" meta="[!]" />
+          <PanelHead title="Purchase invoice" id="invoice-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 detailQuery.error,
-                "THE PURCHASE INVOICE COULD NOT BE LOADED.",
+                "The purchase invoice could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void detailQuery.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void detailQuery.refetch()}>Retry</Button>
               {isUnauthenticated(detailQuery.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
               <Link className="btn" to="/purchasing/purchase-invoices">
-                [ BACK TO PURCHASE INVOICES ]
+                Back to purchase invoices
               </Link>
             </div>
           </PanelBody>
@@ -265,50 +265,50 @@ export function PurchaseInvoiceDetailPage({
     },
     {
       key: "description",
-      header: "DESCRIPTION",
+      header: "Description",
       render: (row) => (
         <>
           {row.product_description}
           <span className="cell-sub">
             {row.product_type_code}
-            {row.is_stock_line ? "" : " · NO STOCK LINE"}
+            {row.is_stock_line ? "" : " · No stock line"}
           </span>
         </>
       ),
     },
     {
       key: "quantity",
-      header: "INVOICED QTY",
+      header: "Invoiced qty",
       numeric: true,
       render: (row) => `${formatQuantity(row.quantity)} ${row.uom_code}`,
     },
     {
       key: "invoicedCost",
-      header: "INVOICED COST",
+      header: "Invoiced cost",
       numeric: true,
       render: (row) => formatMoneyGBP(row.unit_cost),
     },
     {
       key: "expectedCost",
-      header: "EXPECTED COST",
+      header: "Expected cost",
       numeric: true,
       render: (row) => formatMoneyGBP(row.expected_unit_cost),
     },
     {
       key: "priceVariance",
-      header: "PRICE VARIANCE",
+      header: "Price variance",
       numeric: true,
       render: (row) => formatMoneyGBP(row.price_variance_amount),
     },
     {
       key: "vatRate",
-      header: "VAT RATE",
+      header: "VAT rate",
       numeric: true,
       render: (row) => `${formatQuantity(row.vat_rate_pct)}%`,
     },
     {
       key: "net",
-      header: "NET",
+      header: "Net",
       numeric: true,
       render: (row) => formatMoneyGBP(row.net_amount),
     },
@@ -320,13 +320,13 @@ export function PurchaseInvoiceDetailPage({
     },
     {
       key: "gross",
-      header: "GROSS",
+      header: "Gross",
       numeric: true,
       render: (row) => formatMoneyGBP(row.gross_amount),
     },
     {
       key: "match",
-      header: "MATCH",
+      header: "Match",
       render: (row) => (
         <StatusPill tone={matchResultTone(row.match_result)} done={row.match_result === "MATCHED"}>
           {matchResultLabel(row.match_result)}
@@ -335,7 +335,7 @@ export function PurchaseInvoiceDetailPage({
     },
     {
       key: "expenseAccount",
-      header: "EXPENSE ACCOUNT",
+      header: "Expense account",
       render: (row) =>
         row.is_stock_line
           ? "— GRNI"
@@ -346,33 +346,33 @@ export function PurchaseInvoiceDetailPage({
   const chargeColumns: DataTableColumn<PurchaseInvoiceChargeOut>[] = [
     {
       key: "definition",
-      header: "CHARGE",
+      header: "Charge",
       render: (row) =>
         `${row.definition_code}${row.definition_name ? ` · ${row.definition_name}` : ""}`,
     },
     {
       key: "source",
-      header: "SOURCE",
+      header: "Source",
       render: (row) => chargeSourceLabel(row),
     },
     {
       key: "basis",
-      header: "BASIS",
+      header: "Basis",
       render: (row) => `${row.basis} · ${row.applies_per}`,
     },
     {
       key: "amount",
-      header: "AMOUNT",
+      header: "Amount",
       numeric: true,
       render: (row) => formatMoneyGBP(row.amount),
     },
     {
       key: "override",
-      header: "OVERRIDE",
+      header: "Override",
       render: (row) =>
         row.is_overridden ? (
           <>
-            [ OVERRIDDEN ]
+            Overridden
             {row.override_reason ? (
               <span className="cell-sub">{row.override_reason}</span>
             ) : null}
@@ -383,7 +383,7 @@ export function PurchaseInvoiceDetailPage({
     },
     {
       key: "effective",
-      header: "EFFECTIVE",
+      header: "Effective",
       numeric: true,
       render: (row) => formatMoneyGBP(row.effective_amount),
     },
@@ -395,13 +395,13 @@ export function PurchaseInvoiceDetailPage({
     },
     {
       key: "gross",
-      header: "GROSS",
+      header: "Gross",
       numeric: true,
       render: (row) => formatMoneyGBP(row.gross_amount),
     },
     {
       key: "account",
-      header: "ACCOUNT",
+      header: "Account",
       render: (row) => accountLabel(row.resolved_account_id, accountById),
     },
   ];
@@ -409,7 +409,7 @@ export function PurchaseInvoiceDetailPage({
   const matchLineColumns: DataTableColumn<PurchaseInvoiceMatchLineOut>[] = [
     {
       key: "line",
-      header: "LINE",
+      header: "Line",
       numeric: true,
       render: (row) => String(row.line_number),
     },
@@ -420,31 +420,31 @@ export function PurchaseInvoiceDetailPage({
     },
     {
       key: "quantity",
-      header: "QTY",
+      header: "Qty",
       numeric: true,
       render: (row) => formatQuantity(row.quantity),
     },
     {
       key: "invoicedCost",
-      header: "INVOICED COST",
+      header: "Invoiced cost",
       numeric: true,
       render: (row) => formatMoneyGBP(row.unit_cost),
     },
     {
       key: "expectedCost",
-      header: "EXPECTED COST",
+      header: "Expected cost",
       numeric: true,
       render: (row) => formatMoneyGBP(row.expected_unit_cost),
     },
     {
       key: "variance",
-      header: "VARIANCE",
+      header: "Variance",
       numeric: true,
       render: (row) => formatMoneyGBP(row.price_variance_amount),
     },
     {
       key: "result",
-      header: "RESULT",
+      header: "Result",
       render: (row) => (
         <StatusPill tone={matchResultTone(row.match_result)} done={row.match_result === "MATCHED"}>
           {matchResultLabel(row.match_result)}
@@ -456,7 +456,7 @@ export function PurchaseInvoiceDetailPage({
   const paymentColumns: DataTableColumn<InvoicePaymentRow>[] = [
     {
       key: "payment",
-      header: "PAYMENT #",
+      header: "Payment #",
       render: (row) => (
         <Link
           className="row-link"
@@ -469,21 +469,21 @@ export function PurchaseInvoiceDetailPage({
     },
     {
       key: "source",
-      header: "SOURCE",
+      header: "Source",
       render: (row) =>
         row.allocation.source_type === "PARTY_CREDIT"
-          ? "SUPPLIER CREDIT"
-          : "CASH",
+          ? "Supplier credit"
+          : "Cash",
     },
     {
       key: "amount",
-      header: "AMOUNT",
+      header: "Amount",
       numeric: true,
       render: (row) => formatMoneyGBP(row.allocation.amount),
     },
     {
       key: "status",
-      header: "ALLOCATION",
+      header: "Allocation",
       render: (row) => (
         <StatusPill tone={row.allocation.status === "ACTIVE" ? "default" : "danger"}>
           {row.allocation.status}
@@ -492,12 +492,12 @@ export function PurchaseInvoiceDetailPage({
     },
     {
       key: "paymentStatus",
-      header: "PAYMENT STATUS",
+      header: "Payment status",
       render: (row) => (
         <StatusPill
           tone={row.payment.status === "POSTED" ? "default" : "danger"}
         >
-          {row.payment.status}
+          {sentenceCase(row.payment.status)}
         </StatusPill>
       ),
     },
@@ -509,14 +509,14 @@ export function PurchaseInvoiceDetailPage({
         documentRail
         title={invoice.document_number}
         subtitle={[
-          "PURCHASE INVOICE",
+          "Purchase invoice",
           invoiceStatusLabel(invoice.status),
           invoice.purchase_order_number ?? "—",
           invoice.invoice_reference,
         ].join(" · ")}
         breadcrumbs={[
-          { label: "PURCHASING" },
-          { label: "PURCHASE INVOICES", to: "/purchasing/purchase-invoices" },
+          { label: "Purchasing" },
+          { label: "Purchase invoices", to: "/purchasing/purchase-invoices" },
           { label: invoice.document_number },
         ]}
         actions={
@@ -527,7 +527,7 @@ export function PurchaseInvoiceDetailPage({
               </StatusPill>
             </span>
             <Link className="btn" to="/purchasing/purchase-invoices">
-              [ BACK ]
+              Back
             </Link>
             {!isVoid && canReturnGoods ? (
               <Link
@@ -535,7 +535,7 @@ export function PurchaseInvoiceDetailPage({
                 to="/purchasing/purchase-returns/new"
                 search={{ purchaseInvoiceId: invoice.id }}
               >
-                [ RETURN GOODS ]
+                Return goods
               </Link>
             ) : null}
             {!isVoid && canVoid && invoice.status === "RECORDED" ? (
@@ -547,7 +547,7 @@ export function PurchaseInvoiceDetailPage({
                   setVoidOpen(true);
                 }}
               >
-                [ VOID ]
+                Void
               </Button>
             ) : null}
           </>
@@ -555,24 +555,24 @@ export function PurchaseInvoiceDetailPage({
       />
       {isVoid ? (
         <div className="error-state" role="alert" data-testid="invoice-void-notice">
-          [!] THIS PURCHASE INVOICE HAS BEEN VOIDED
-          {invoice.voided_by ? ` BY ${invoice.voided_by}` : ""}
-          {invoice.voided_at ? ` ON ${formatTimestamp(invoice.voided_at)}` : "."}
-          {" "}THE ORIGINAL NUMBERS BELOW REMAIN VISIBLE. THE SUPPLIER REFERENCE
-          IS FREE TO REISSUE.
-          {invoice.void_reason ? ` REASON: ${invoice.void_reason}` : ""}
+          This purchase invoice has been voided
+          {invoice.voided_by ? ` by ${invoice.voided_by}` : ""}
+          {invoice.voided_at ? ` on ${formatTimestamp(invoice.voided_at)}.` : "."}
+          {" "}The original numbers below remain visible. The supplier reference
+          is free to reissue.
+          {invoice.void_reason ? ` Reason: ${invoice.void_reason}` : ""}
         </div>
       ) : null}
       {invoice.is_late ? (
         <div className="error-state" role="alert" data-testid="invoice-late-notice">
-          [!] LATE INVOICE — DOCUMENT DATE {invoice.document_date} IS PRESERVED;
-          POSTED IN ACCOUNTING PERIOD {invoice.accounting_date}.
+          Late invoice — document date {invoice.document_date} is preserved;
+          posted in accounting period {invoice.accounting_date}.
         </div>
       ) : null}
       {overallMatch === "PRICE_VARIANCE" && !isVoid ? (
         <div className="error-state" role="alert" data-testid="invoice-variance-notice">
-          [!] PRICE VARIANCE FLAGGED BY THE THREE-WAY MATCH — POSTING WAS NOT
-          BLOCKED. THE DIFFERENCE POSTED TO PURCHASE PRICE VARIANCE.
+          Price variance flagged by the three-way match — posting was not
+          blocked. The difference posted to purchase price variance.
         </div>
       ) : null}
 
@@ -580,13 +580,13 @@ export function PurchaseInvoiceDetailPage({
         <div className="stack">
           <Panel aria-labelledby="invoice-match-title">
             <PanelHead
-              title="THREE-WAY MATCH"
+              title="Three-way match"
               id="invoice-match-title"
-              meta={matchQuery.isPending ? "LOADING" : matchResultLabel(overallMatch)}
+              meta={matchQuery.isPending ? "Loading" : matchResultLabel(overallMatch)}
             />
             <PanelBody>
               <p className="doc-summary-note" data-testid="invoice-match-overall">
-                OVERALL RESULT:{" "}
+                Overall result:{" "}
                 <StatusPill
                   tone={matchResultTone(overallMatch)}
                   done={overallMatch === "MATCHED"}
@@ -594,21 +594,21 @@ export function PurchaseInvoiceDetailPage({
                   {matchResultLabel(overallMatch)}
                 </StatusPill>{" "}
                 {overallMatch === "PRICE_VARIANCE"
-                  ? "— FLAGGED, NOT BLOCKING. VARIANCES POST TO PPV."
+                  ? "— flagged, not blocking. Variances post to PPV."
                   : overallMatch === "MATCHED"
-                    ? "— INVOICED COSTS AGREE WITH THE RECEIPT COSTS WITHIN TOLERANCE."
+                    ? "— invoiced costs agree with the receipt costs within tolerance."
                     : ""}
               </p>
               {matchQuery.isError ? (
                 <p className="doc-summary-note">
-                  MATCH DETAIL UNAVAILABLE — PER-LINE RESULTS BELOW COME FROM
-                  THE INVOICE LINES.
+                  Match detail unavailable — per-line results below come from
+                  the invoice lines.
                 </p>
               ) : null}
               <p className="doc-summary-note">
                 {varianceLines.length > 0
-                  ? `${varianceLines.length} LINE(S) WITH VARIANCE`
-                  : "NO LINE VARIANCES"}
+                  ? `${varianceLines.length} line(s) with variance`
+                  : "No line variances"}
               </p>
             </PanelBody>
             {matchLines.length > 0 ? (
@@ -617,54 +617,54 @@ export function PurchaseInvoiceDetailPage({
                 rows={matchLines}
                 getRowKey={(row) => row.id}
                 caption="Per-line three-way match results with invoiced and expected costs."
-                emptyTitle="NO MATCH LINES"
-                emptyMessage="THIS INVOICE HAS NO MATCH LINES."
+                emptyTitle="No match lines"
+                emptyMessage="This invoice has no match lines."
               />
             ) : null}
           </Panel>
 
           <Panel aria-labelledby="invoice-detail-lines-title">
             <PanelHead
-              title="INVOICE LINES"
+              title="Invoice lines"
               id="invoice-detail-lines-title"
-              meta={`${String(invoice.lines.length).padStart(2, "0")} LINES`}
+              meta={`${String(invoice.lines.length).padStart(2, "0")} lines`}
             />
             <DataTable
               columns={lineColumns}
               rows={invoice.lines}
               getRowKey={(row) => row.id}
               caption="Invoiced lines with quantities, invoiced and expected costs, VAT, match results and expense accounts."
-              emptyTitle="NO INVOICE LINES"
-              emptyMessage="THIS INVOICE HAS NO LINES."
+              emptyTitle="No invoice lines"
+              emptyMessage="This invoice has no lines."
             />
             <div className="doc-summary">
               <div className="doc-summary-left">
                 <p className="doc-summary-note">
                   {invoice.lines.some((line) => !line.is_stock_line)
-                    ? "NON-STOCK LINES POST TO THE PURCHASE EXPENSE ACCOUNT SHOWN; STOCK LINES CLEAR GRNI."
-                    : "STOCK LINES CLEAR GRNI AT RECEIPT COST; THE COST DIFFERENCE POSTS TO PPV."}
+                    ? "Non-stock lines post to the purchase expense account shown; stock lines clear GRNI."
+                    : "Stock lines clear GRNI at receipt cost; the cost difference posts to PPV."}
                 </p>
               </div>
               <div className="doc-totals">
                 <dl className="totals-list">
                   <div className="totals-row">
-                    <dt>LINES NET</dt>
+                    <dt>Lines net</dt>
                     <dd>{formatMoneyGBP(invoice.line_net_total)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>LINES VAT</dt>
+                    <dt>Lines VAT</dt>
                     <dd>{formatMoneyGBP(invoice.line_vat_total)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>CHARGES NET</dt>
+                    <dt>Charges net</dt>
                     <dd>{formatMoneyGBP(invoice.charge_net_total)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>CHARGES VAT</dt>
+                    <dt>Charges VAT</dt>
                     <dd>{formatMoneyGBP(invoice.charge_vat_total)}</dd>
                   </div>
                   <div className="totals-row is-total">
-                    <dt>TOTAL</dt>
+                    <dt>Total</dt>
                     <dd data-testid="invoice-grand-total">
                       {formatMoneyGBP(invoice.grand_total)}
                     </dd>
@@ -676,12 +676,12 @@ export function PurchaseInvoiceDetailPage({
 
           <Panel aria-labelledby="invoice-detail-charges-title">
             <PanelHead
-              title="CHARGES"
+              title="Charges"
               id="invoice-detail-charges-title"
               meta={
                 invoice.charges.length > 0
-                  ? `${invoice.charges.length} COPIED · POSTED TO EXPENSE`
-                  : "NONE COPIED"
+                  ? `${invoice.charges.length} copied · Posted to expense`
+                  : "None copied"
               }
             />
             <DataTable
@@ -689,20 +689,20 @@ export function PurchaseInvoiceDetailPage({
               rows={invoice.charges}
               getRowKey={(row) => row.id}
               caption="Charges copied from the purchase order or goods receipts and posted to expense, with any override."
-              emptyTitle="NO CHARGES"
-              emptyMessage="THIS INVOICE COPIED NO CHARGES."
+              emptyTitle="No charges"
+              emptyMessage="This invoice copied no charges."
             />
           </Panel>
 
           <Panel aria-labelledby="invoice-payments-title">
             <PanelHead
-              title="PAYMENTS ALLOCATED"
+              title="Payments allocated"
               id="invoice-payments-title"
               meta={
                 canViewPayments
                   ? supplierPaymentsQuery.isPending
-                    ? "LOADING"
-                    : `${invoicePaymentRows.length} ALLOCATIONS`
+                    ? "Loading"
+                    : `${invoicePaymentRows.length} allocations`
                   : "P2P"
               }
             />
@@ -710,18 +710,18 @@ export function PurchaseInvoiceDetailPage({
               <>
                 <PanelBody>
                   <p className="doc-summary-note" data-testid="invoice-open-balance">
-                    OPEN BALANCE{" "}
+                    Open balance{" "}
                     <strong>
                       {formatMoneyGBP(
                         openBalance(invoice.grand_total, invoiceAllocatedTotal),
                       )}
                     </strong>{" "}
-                    OF {formatMoneyGBP(invoice.grand_total)} · ALLOCATED{" "}
+                    of {formatMoneyGBP(invoice.grand_total)} · Allocated{" "}
                     {formatMoneyGBP(invoiceAllocatedTotal)}
                     {invoice.status === "PAID"
-                      ? " · SETTLED IN FULL"
+                      ? " · Settled in full"
                       : invoice.status === "PARTIALLY_PAID"
-                        ? " · PARTLY PAID"
+                        ? " · Partly paid"
                         : ""}
                   </p>
                 </PanelBody>
@@ -730,16 +730,16 @@ export function PurchaseInvoiceDetailPage({
                   rows={invoicePaymentRows}
                   getRowKey={(row) => row.allocation.id}
                   caption="Payments allocated to this invoice with source, amount and live or reversed state."
-                  emptyTitle="NO PAYMENTS ALLOCATED"
-                  emptyMessage="NO PAYMENT OR SUPPLIER CREDIT HAS SETTLED THIS INVOICE YET."
+                  emptyTitle="No payments allocated"
+                  emptyMessage="No payment or supplier credit has settled this invoice yet."
                 />
               </>
             ) : (
               <PanelBody>
                 <p className="doc-summary-note">
-                  PAYMENT ALLOCATIONS NEED purchasing:payment:view. OPEN
-                  BALANCE {formatMoneyGBP(invoice.grand_total)} BEFORE ANY
-                  ALLOCATION.
+                  Payment allocations need purchasing:payment:view. Open
+                  balance {formatMoneyGBP(invoice.grand_total)} before any
+                  allocation.
                 </p>
               </PanelBody>
             )}
@@ -748,11 +748,11 @@ export function PurchaseInvoiceDetailPage({
 
         <aside className="rail" aria-label="Purchase invoice rail">
           <Panel aria-labelledby="invoice-detail-meta-title">
-            <PanelHead title="INVOICE" id="invoice-detail-meta-title" meta="P2P" />
+            <PanelHead title="Invoice" id="invoice-detail-meta-title" meta="P2P" />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>PURCHASE ORDER</dt>
+                  <dt>Purchase order</dt>
                   <dd>
                     <Link
                       className="row-link"
@@ -764,13 +764,13 @@ export function PurchaseInvoiceDetailPage({
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>SUPPLIER</dt>
+                  <dt>Supplier</dt>
                   <dd>
                     {supplier ? `${supplier.code} · ${supplier.name}` : "—"}
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>WAREHOUSE</dt>
+                  <dt>Warehouse</dt>
                   <dd>
                     {warehouse
                       ? `${warehouse.code}${warehouse.name ? ` · ${warehouse.name}` : ""}`
@@ -778,68 +778,68 @@ export function PurchaseInvoiceDetailPage({
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>SUPPLIER REFERENCE</dt>
+                  <dt>Supplier reference</dt>
                   <dd>{invoice.invoice_reference}</dd>
                 </div>
                 <div className="kv">
-                  <dt>DOCUMENT DATE</dt>
+                  <dt>Document date</dt>
                   <dd>{invoice.document_date}</dd>
                 </div>
                 <div className="kv">
-                  <dt>ACCOUNTING DATE</dt>
+                  <dt>Accounting date</dt>
                   <dd>
                     {invoice.accounting_date}
                     {invoice.is_late ? (
-                      <span className="cell-sub"> [!] LATE</span>
+                      <span className="cell-sub"> Late</span>
                     ) : null}
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>LATE</dt>
-                  <dd>{invoice.is_late ? "[ LATE ]" : "—"}</dd>
+                  <dt>Late</dt>
+                  <dd>{invoice.is_late ? "Late" : "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>CURRENCY</dt>
+                  <dt>Currency</dt>
                   <dd>{invoice.currency_code}</dd>
                 </div>
                 <div className="kv">
-                  <dt>STATUS</dt>
+                  <dt>Status</dt>
                   <dd>{invoiceStatusLabel(invoice.status)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>MATCH</dt>
+                  <dt>Match</dt>
                   <dd>{matchResultLabel(overallMatch)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>JOURNAL</dt>
+                  <dt>Journal</dt>
                   <dd>
                     {invoice.journal_entry_id
-                      ? (journal?.journal_number ?? "POSTED")
+                      ? (journal?.journal_number ?? "Posted")
                       : "—"}
                   </dd>
                 </div>
                 {invoice.reversal_journal_entry_id ? (
                   <div className="kv">
-                    <dt>REVERSAL JOURNAL</dt>
-                    <dd>POSTED</dd>
+                    <dt>Reversal journal</dt>
+                    <dd>Posted</dd>
                   </div>
                 ) : null}
               </dl>
             </PanelBody>
           </Panel>
           <Panel aria-labelledby="invoice-detail-audit-title">
-            <PanelHead title="AUDIT TRAIL" id="invoice-detail-audit-title" meta="EVENTS" />
+            <PanelHead title="Audit trail" id="invoice-detail-audit-title" meta="Events" />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>CREATED</dt>
+                  <dt>Created</dt>
                   <dd>
                     {formatTimestamp(invoice.created_at)} · {invoice.created_by}
                   </dd>
                 </div>
                 {isVoid ? (
                   <div className="kv">
-                    <dt>VOIDED</dt>
+                    <dt>Voided</dt>
                     <dd>
                       {formatTimestamp(invoice.voided_at)} ·{" "}
                       {invoice.voided_by ?? "—"}
@@ -847,7 +847,7 @@ export function PurchaseInvoiceDetailPage({
                   </div>
                 ) : null}
                 <div className="kv">
-                  <dt>UPDATED</dt>
+                  <dt>Updated</dt>
                   <dd>{formatTimestamp(invoice.updated_at)}</dd>
                 </div>
               </dl>
@@ -869,17 +869,17 @@ export function PurchaseInvoiceDetailPage({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">CONFIRM</span>
+            <span className="dialog-eyebrow">Confirm</span>
             <h2 id={voidTitleId} className="dialog-title">
-              VOID PURCHASE INVOICE
+              Void purchase invoice
             </h2>
             <p className="dialog-sub">
               {invoice.document_number} · {invoice.invoice_reference}
             </p>
             <p className="dialog-sub">
-              THE JOURNAL POSTED WITH THIS INVOICE WILL BE REVERSED AND THE
-              PURCHASE ORDER INVOICED QUANTITIES RESTORED. THE ORIGINAL
-              NUMBERS STAY VISIBLE. THIS CANNOT BE UNDONE HERE.
+              The journal posted with this invoice will be reversed and the
+              purchase order invoiced quantities restored. The original
+              numbers stay visible. This cannot be undone here.
             </p>
           </div>
           <IconButton
@@ -895,18 +895,18 @@ export function PurchaseInvoiceDetailPage({
         <div className="dialog-body">
           {voidError ? (
             <div className="error-state" role="alert">
-              [!] {voidError}
+              {voidError}
             </div>
           ) : null}
           <div className="field">
-            <label htmlFor={voidReasonId}>REASON (OPTIONAL)</label>
+            <label htmlFor={voidReasonId}>Reason (optional)</label>
             <Input
               id={voidReasonId}
               value={voidReason}
               autoComplete="off"
               maxLength={500}
               disabled={voidBusy}
-              placeholder="E.G. WRONG SUPPLIER REFERENCE"
+              placeholder="e.g. Wrong supplier reference"
               onChange={(event) => setVoidReason(event.target.value)}
             />
           </div>
@@ -919,14 +919,14 @@ export function PurchaseInvoiceDetailPage({
             }}
             disabled={voidBusy}
           >
-            [ CANCEL ]
+            Cancel
           </Button>
           <Button
             variant="danger"
             disabled={voidBusy}
             onClick={() => void handleVoidConfirm()}
           >
-            {voidBusy ? "[ VOIDING ... ]" : "[ VOID INVOICE ]"}
+            {voidBusy ? "Voiding…" : "Void invoice"}
           </Button>
         </div>
       </Dialog>

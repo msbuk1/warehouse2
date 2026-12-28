@@ -84,7 +84,7 @@ export function ReceivingDiscrepancyListPage() {
   const columns: DataTableColumn<ReceivingDiscrepancyOut>[] = [
     {
       key: "type",
-      header: "TYPE",
+      header: "Type",
       render: (row) => (
         <StatusPill tone={discrepancyTypeTone(row.discrepancy_type)}>
           {discrepancyTypeLabel(row.discrepancy_type)}
@@ -125,7 +125,7 @@ export function ReceivingDiscrepancyListPage() {
     },
     {
       key: "product",
-      header: "PRODUCT",
+      header: "Product",
       render: (row) => {
         const product = row.product_id ? productById.get(row.product_id) : undefined;
         return product ? `${product.sku} · ${product.description}` : "—";
@@ -133,62 +133,62 @@ export function ReceivingDiscrepancyListPage() {
     },
     {
       key: "expectedQty",
-      header: "EXPECTED QTY",
+      header: "Expected qty",
       numeric: true,
       render: (row) =>
         row.ordered_quantity !== null ? formatQuantity(row.ordered_quantity) : "—",
     },
     {
       key: "receivedQty",
-      header: "RECEIVED QTY",
+      header: "Received qty",
       numeric: true,
       render: (row) =>
         row.received_quantity !== null ? formatQuantity(row.received_quantity) : "—",
     },
     {
       key: "variance",
-      header: "QTY VARIANCE",
+      header: "Qty variance",
       numeric: true,
       render: (row) =>
         row.quantity_variance !== null ? formatQuantity(row.quantity_variance) : "—",
     },
     {
       key: "expectedCost",
-      header: "EXPECTED COST",
+      header: "Expected cost",
       numeric: true,
       render: (row) => formatMoneyGBP(row.expected_unit_cost),
     },
     {
       key: "recordedCost",
-      header: "RECORDED COST",
+      header: "Recorded cost",
       numeric: true,
       render: (row) => formatMoneyGBP(row.recorded_unit_cost),
     },
     {
       key: "notes",
-      header: "NOTES",
+      header: "Notes",
       render: (row) => (
         <span title={row.notes}>
           {row.notes}
           {row.evidence_reference ? (
-            <span className="cell-sub">EVIDENCE: {row.evidence_reference}</span>
+            <span className="cell-sub">Evidence: {row.evidence_reference}</span>
           ) : null}
         </span>
       ),
     },
     {
       key: "user",
-      header: "USER",
+      header: "User",
       render: (row) => row.recorded_by,
     },
     {
       key: "date",
-      header: "DATE",
+      header: "Date",
       render: (row) => formatTimestamp(row.created_at),
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone="warning">{row.status}</StatusPill>
       ),
@@ -205,15 +205,15 @@ export function ReceivingDiscrepancyListPage() {
   return (
     <>
       <PageHeader
-        title="RECEIVING DISCREPANCIES"
-        subtitle="PURCHASE TO PAY · INFORMATIONAL · NEVER BLOCKS POSTING"
-        breadcrumbs={[{ label: "PURCHASING" }, { label: "DISCREPANCIES" }]}
+        title="Receiving discrepancies"
+        subtitle="Purchase to pay · Informational · Never blocks posting"
+        breadcrumbs={[{ label: "Purchasing" }, { label: "Discrepancies" }]}
       />
       <Panel aria-labelledby="discrepancy-list-title">
         <PanelHead
-          title="DISCREPANCY WORKLIST"
+          title="Discrepancy worklist"
           id="discrepancy-list-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -232,7 +232,7 @@ export function ReceivingDiscrepancyListPage() {
         >
           <div className="filter-field">
             <span className="mini-label" id="discrepancy-type-label">
-              TYPE
+              Type
             </span>
             <SegmentedControl
               label="Discrepancy type"
@@ -242,14 +242,14 @@ export function ReceivingDiscrepancyListPage() {
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="discrepancy-po">PURCHASE ORDER</label>
+            <label htmlFor="discrepancy-po">Purchase order</label>
             <Select
               id="discrepancy-po"
               aria-label="Purchase order"
               value={poInput}
               onChange={(event) => setPoInput(event.target.value)}
             >
-              <option value="">ALL POS</option>
+              <option value="">All POs</option>
               {(purchaseOrdersQuery.data?.data ?? []).map((po) => (
                 <option key={po.id} value={po.id}>
                   {po.document_number} · {po.supplier_name ?? po.supplier_code ?? "—"}
@@ -259,7 +259,7 @@ export function ReceivingDiscrepancyListPage() {
           </div>
           <div className="filter-field">
             <span className="mini-label" id="discrepancy-status-label">
-              STATUS
+              Status
             </span>
             <SegmentedControl
               label="Discrepancy status"
@@ -269,7 +269,7 @@ export function ReceivingDiscrepancyListPage() {
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="discrepancy-date-from">FROM</label>
+            <label htmlFor="discrepancy-date-from">From</label>
             <Input
               id="discrepancy-date-from"
               aria-label="Recorded from date"
@@ -279,7 +279,7 @@ export function ReceivingDiscrepancyListPage() {
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="discrepancy-date-to">TO</label>
+            <label htmlFor="discrepancy-date-to">To</label>
             <Input
               id="discrepancy-date-to"
               aria-label="Recorded to date"
@@ -289,7 +289,7 @@ export function ReceivingDiscrepancyListPage() {
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setStatusInput("");
@@ -301,29 +301,28 @@ export function ReceivingDiscrepancyListPage() {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING DISCREPANCIES</strong>
-            READING THE RECEIVING DISCREPANCY LIST.
+            <strong>Loading discrepancies</strong>
+            Reading the receiving discrepancy list.
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 query.error,
-                "THE DISCREPANCY LIST COULD NOT BE LOADED.",
+                "The discrepancy list could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -334,11 +333,11 @@ export function ReceivingDiscrepancyListPage() {
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Receiving discrepancies with type, purchase order and goods receipt references, expected and received quantities and costs, notes, user, date and status."
-            emptyTitle={filterActive ? "NO MATCHING DISCREPANCIES" : "NO DISCREPANCIES"}
+            emptyTitle={filterActive ? "No matching discrepancies" : "No discrepancies"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : `NO RECEIVING DISCREPANCIES RECORDED UP TO ${recordDate(new Date().toISOString())}.`
+                ? "No matches for the current filters."
+                : `No receiving discrepancies recorded up to ${recordDate(new Date().toISOString())}.`
             }
           />
         )}
@@ -349,7 +348,7 @@ export function ReceivingDiscrepancyListPage() {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="DISCREPANCIES"
+              unit="Discrepancies"
             />
           </PanelFoot>
         ) : null}
