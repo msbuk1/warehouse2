@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 import type { AuthUser } from "../src/features/auth/auth-adapter";
+import { overlappingCells } from "./column-overlap";
 
 const SUPPLIER_ID = "00000000-0000-0000-0000-000000000101";
 const WAREHOUSE_ID = "00000000-0000-0000-0000-000000005001";
@@ -1146,6 +1147,21 @@ test("manual discrepancy blocks posting until notes are entered", async ({ page 
   await expect(page.getByRole("button", { name: "Post receipt" })).toBeDisabled();
   await page.locator("#grn-line-0-discrepancy-notes").fill("Carton crushed on arrival");
   await expect(page.getByRole("button", { name: "Post receipt" })).toBeEnabled();
+});
+
+test("receipt line columns never overlap, with hints and a discrepancy (issue 111)", async ({ page }) => {
+  await setup(page);
+  await page.goto(`/purchasing/goods-receipts/new?purchaseOrderId=${PO_A_ID}`);
+  await page.locator("#grn-line-0-quantity").fill("1");
+  await page.locator("#grn-line-0-lot-number").fill("LOT-1");
+  await page.locator("#grn-line-0-discrepancy-type").selectOption("CONDITION");
+  await page.locator("#grn-line-0-discrepancy-notes").fill("Crushed");
+  for (const density of ["comfy", "compact"]) {
+    await page
+      .locator("html")
+      .evaluate((root, value) => root.setAttribute("data-density", value), density);
+    expect(await overlappingCells(page.locator(".doc-table"))).toEqual([]);
+  }
 });
 
 test("close short from PO detail closes the order with a reason", async ({ page }) => {

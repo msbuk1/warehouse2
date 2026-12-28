@@ -2595,6 +2595,12 @@ html[data-document-rail="hidden"] .document-layout > .rail {
   width: calc(100px * var(--col-scale));
 }
 
+/* Issue 111: the edit table's own .col-remove width won over the one below,
+   so Copy and Remove ran past the column. */
+.doc-table.doc-edit-table.journal-lines-table .col-remove {
+  width: calc(120px * var(--col-scale));
+}
+
 /* Issue 63: the LINE column carries Copy and Remove actions, so it needs
    more than the 46px a lone [ X ] button took. */
 .journal-lines-table th:nth-child(6),
@@ -2771,6 +2777,45 @@ html[data-document-rail="hidden"] .document-layout > .rail {
   min-height: var(--control-sm);
 }
 
+/* Hints and errors wrap under their control, not across the next column. */
+.doc-edit-table .field-hint,
+.doc-edit-table .field-error {
+  white-space: normal;
+}
+
+/* Issue 111: entry tables whose columns depend on the document. Columns fit
+   their content; controls carry a minimum width, because in an automatic
+   layout a full-width control would otherwise shrink to nothing. */
+.doc-table.entry-lines-table {
+  table-layout: auto;
+}
+
+.entry-lines-table .input,
+.entry-lines-table .select {
+  min-width: calc(116px * var(--col-scale));
+}
+
+.entry-lines-table .num .input {
+  min-width: calc(84px * var(--col-scale));
+}
+
+.entry-lines-table .input[type="date"] {
+  min-width: calc(124px * var(--col-scale));
+}
+
+.entry-lines-table td:first-child .lookup-control .input {
+  min-width: calc(240px * var(--col-scale));
+}
+
+/* The planned line shows the SKU alone. */
+.entry-lines-table.planned-lines-table td:first-child .lookup-control .input {
+  min-width: calc(160px * var(--col-scale));
+}
+
+.entry-lines-table .desc {
+  min-width: calc(140px * var(--col-scale));
+}
+
 .doc-edit-table .input:hover,
 .doc-edit-table .select:hover {
   border-color: var(--ink-dim);
@@ -2846,7 +2891,7 @@ html[data-document-rail="hidden"] .document-layout > .rail {
 }
 
 .doc-table.receipt-allocation-table {
-  min-width: calc(840px * var(--col-scale));
+  min-width: calc(860px * var(--col-scale));
 }
 
 .receipt-allocation-table thead th {
@@ -2856,7 +2901,7 @@ html[data-document-rail="hidden"] .document-layout > .rail {
 
 .receipt-allocation-table th:nth-child(1),
 .receipt-allocation-table td:nth-child(1) {
-  width: calc(118px * var(--col-scale));
+  width: calc(138px * var(--col-scale));
 }
 
 .receipt-allocation-table th:nth-child(2),

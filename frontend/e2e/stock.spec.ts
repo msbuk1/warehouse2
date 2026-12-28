@@ -598,6 +598,23 @@ test("receipt movement requires unit cost and posts the payload", async ({ page 
   ).toBeVisible();
 });
 
+for (const type of ["receipt", "transfer"]) {
+  test(`${type} line columns never overlap (issue 111)`, async ({ page }) => {
+    await mockSession(page, FULL_PERMISSIONS);
+    await mockMasterData(page);
+    await mockStock(page, freshState());
+    await page.goto(`/inventory/movements/new?type=${type}`);
+    await page.locator("#stock-warehouse").selectOption(WAREHOUSE_MAIN_ID);
+    await selectLineProduct(page, 1, "FG-001-01", "Industrial Bearing 6204");
+    for (const density of ["comfy", "compact"]) {
+      await page
+        .locator("html")
+        .evaluate((root, value) => root.setAttribute("data-density", value), density);
+      expect(await overlappingCells(page.locator(".doc-table"))).toEqual([]);
+    }
+  });
+}
+
 test("adjustment requires a reason, then posts counted quantities", async ({ page }) => {
   const state = freshState();
   await mockSession(page, FULL_PERMISSIONS);

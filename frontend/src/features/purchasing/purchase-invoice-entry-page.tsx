@@ -972,7 +972,7 @@ export function PurchaseInvoiceEntryPage({
                 </div>
               ) : (
                 <div className="table-scroll">
-                  <table className="data-table doc-table doc-edit-table">
+                  <table className="data-table doc-table doc-edit-table entry-lines-table">
                     <caption className="sr-only">
                       Charges copied from the purchase order or its goods
                       receipts, with optional amount overrides.
