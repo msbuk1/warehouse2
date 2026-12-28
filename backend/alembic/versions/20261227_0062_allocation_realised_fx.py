@@ -112,9 +112,7 @@ def upgrade() -> None:
     # 4. ``payment_allocation.funding_base`` has no document-currency
     #    counterpart: it is the base consumed from the funding source, so it
     #    is added on its own and backfilled from ``amount`` like the rest.
-    op.add_column(
-        "payment_allocation", sa.Column("funding_base", sa.Numeric(18, 4), nullable=True)
-    )
+    op.add_column("payment_allocation", sa.Column("funding_base", sa.Numeric(18, 4), nullable=True))
     bind.execute(sa.text("UPDATE payment_allocation SET funding_base = amount"))
     op.alter_column("payment_allocation", "funding_base", nullable=False)
 
