@@ -1201,6 +1201,7 @@ class CustomerService:
         vat_registration_number: str | None = None,
         tax_status: str | None = None,
         customer_group_id: uuid.UUID | None = None,
+        fulfilment_method_id: uuid.UUID | None = None,
         credit_hold: bool = False,
         credit_warn_only: bool = False,
         email: str | None = None,
@@ -1226,6 +1227,7 @@ class CustomerService:
         clean_name = _text(name, field="name", max_length=200)
         self._require_payment_term(payment_term_id)
         self._require_customer_group(customer_group_id)
+        self._require_fulfilment_method(fulfilment_method_id)
         _require_vat_code(self._session, vat_code_id)
         _require_default_bank_account(self._session, default_bank_account_id)
         if self.get_by_code(normalised) is not None:
@@ -1243,6 +1245,7 @@ class CustomerService:
             ),
             tax_status=_optional_text(tax_status, field="tax_status", max_length=50),
             customer_group_id=customer_group_id,
+            fulfilment_method_id=fulfilment_method_id,
             credit_hold=credit_hold,
             credit_warn_only=credit_warn_only,
             email=_optional_text(email, field="email", max_length=255),
@@ -1287,6 +1290,7 @@ class CustomerService:
         vat_registration_number: str | None = None,
         tax_status: str | None = None,
         customer_group_id: uuid.UUID | None = None,
+        fulfilment_method_id: uuid.UUID | _Unset | None = UNSET,
         credit_hold: bool | None = None,
         credit_warn_only: bool | None = None,
         email: str | None = None,
@@ -1330,6 +1334,9 @@ class CustomerService:
         if customer_group_id is not None:
             self._require_customer_group(customer_group_id)
             customer.customer_group_id = customer_group_id
+        if not isinstance(fulfilment_method_id, _Unset):
+            self._require_fulfilment_method(fulfilment_method_id)
+            customer.fulfilment_method_id = fulfilment_method_id
         if credit_hold is not None:
             customer.credit_hold = credit_hold
         if credit_warn_only is not None:
@@ -1474,6 +1481,15 @@ class CustomerService:
                 "Customer group does not exist.", details={"field": "customer_group_id"}
             )
 
+    def _require_fulfilment_method(self, fulfilment_method_id: uuid.UUID | None) -> None:
+        if fulfilment_method_id is None:
+            return
+        from app.domains.sales.fulfilment_methods.service import FulfilmentMethodService
+
+        FulfilmentMethodService(self._session).require_assignable(
+            fulfilment_method_id, field="fulfilment_method_id"
+        )
+
     @staticmethod
     def _snapshot(customer: Customer) -> dict[str, object]:
         return {
@@ -1485,6 +1501,7 @@ class CustomerService:
             "vat_registration_number": customer.vat_registration_number,
             "tax_status": customer.tax_status,
             "customer_group_id": customer.customer_group_id,
+            "fulfilment_method_id": customer.fulfilment_method_id,
             "credit_hold": customer.credit_hold,
             "credit_warn_only": customer.credit_warn_only,
             "email": customer.email,
