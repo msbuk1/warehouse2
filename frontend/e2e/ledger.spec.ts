@@ -1004,14 +1004,25 @@ test("journal entry loads an active template and posts edited lines", async ({
     "Accrual revenue",
   );
   await expect(page.locator("#journal-description")).toHaveValue("");
-  // The template line's dimension carries over selected; POST stays
+  // The template line's dimension carries over selected and the line
+  // summarises it behind the dimensions button (issue 46); POST stays
   // enabled either way (applicability is capture/default scope, DIM-03).
-  await expect(page.locator("#journal-line-1-dimension-DEPT")).toHaveValue(
-    OPS_VALUE_ID,
-  );
+  await expect(
+    page.getByTestId("journal-line-1-dimensions-button"),
+  ).toContainText("1 DIMENSION SET");
   await expect(
     page.getByTestId("journal-line-1-dimension-chip-DEPT"),
   ).toContainText("DEPT=OPS");
+  await page.getByTestId("journal-line-1-dimensions-button").click();
+  const dimensionDialog = page.getByRole("dialog");
+  await expect(
+    dimensionDialog.getByRole("heading", { name: "DIMENSIONS" }),
+  ).toBeVisible();
+  await expect(
+    dimensionDialog.locator("#journal-line-1-dimension-DEPT"),
+  ).toHaveValue(OPS_VALUE_ID);
+  await dimensionDialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText("[ BALANCED ]")).toBeVisible();
   await expect(page.getByRole("button", { name: "[ POST ]" })).toBeEnabled();
 
@@ -1040,6 +1051,105 @@ test("journal entry loads an active template and posts edited lines", async ({
     debit: "0.00",
     credit: "6000.00",
   });
+  expect(body.lines[1]?.dimensions).toEqual([
+    { dimension_id: DEPT_DIM_ID, value_id: OPS_VALUE_ID },
+  ]);
+  await expect(page).toHaveURL(
+    new RegExp(`/finance/journals/${NEW_JOURNAL_ID}$`),
+  );
+});
+
+test("journal line dimension modal confirms, cancels and discards on Escape (issue 46)", async ({
+  page,
+}) => {
+  const state: JournalMockState = { postBody: null, reverseId: null };
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccounts(page);
+  await mockJournals(page, state);
+  await mockDimRegistry(page);
+
+  await page.goto("/finance/journals/new");
+  await expect(
+    page.getByRole("heading", { name: "NEW JOURNAL" }),
+  ).toBeVisible();
+
+  // A balance-sheet line: DEPT is PL_ONLY, so nothing applies to it and the
+  // modal says so cleanly instead of rendering an empty form.
+  await selectLineAccount(page, 1, "1100", "Cash at Bank");
+  const lineOne = page.getByTestId("journal-line-0-dimensions-button");
+  await expect(lineOne).toContainText("NO DIMENSIONS SET");
+  await lineOne.click();
+  let dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByText("NO DIMENSIONS APPLY TO THIS LINE."),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(lineOne).toContainText("NO DIMENSIONS SET");
+
+  // An expense line prompts DEPT (DIM-03 hint stays as it was)...
+  await selectLineAccount(page, 2, "5100", "Cost of Sales");
+  const button = page.getByTestId("journal-line-1-dimensions-button");
+  await expect(button).toContainText("NO DIMENSIONS SET");
+  await expect(page.getByTestId("journal-dimension-hints")).toContainText(
+    "LINE 2: DEPT (Department) APPLIES HERE BUT IS NOT SET",
+  );
+
+  // ...and Cancel discards the edit made in the modal.
+  await button.click();
+  dialog = page.getByRole("dialog");
+  // The unset-dimension hint is shown while the field is still empty and
+  // drops as soon as the user picks a value.
+  await expect(dialog.getByText(/APPLIES HERE BUT IS NOT SET/)).toBeVisible();
+  await dialog
+    .getByLabel("Department (DEPT) for line 2")
+    .selectOption(OPS_VALUE_ID);
+  await expect(dialog.getByText(/APPLIES HERE BUT IS NOT SET/)).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(button).toContainText("NO DIMENSIONS SET");
+  await expect(
+    page.getByTestId("journal-line-1-dimension-chip-DEPT"),
+  ).toHaveCount(0);
+
+  // Escape discards it too, and focus goes back to the summary button.
+  await button.click();
+  dialog = page.getByRole("dialog");
+  await dialog
+    .getByLabel("Department (DEPT) for line 2")
+    .selectOption(OPS_VALUE_ID);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(button).toBeFocused();
+  await expect(button).toContainText("NO DIMENSIONS SET");
+
+  // Confirm writes the choice back to the line: the summary counts it and
+  // the chip shows it without reopening the modal.
+  await button.click();
+  dialog = page.getByRole("dialog");
+  await dialog
+    .getByLabel("Department (DEPT) for line 2")
+    .selectOption(OPS_VALUE_ID);
+  await dialog.getByRole("button", { name: "[ CONFIRM ]" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(button).toContainText("1 DIMENSION SET");
+  await expect(
+    page.getByTestId("journal-line-1-dimension-chip-DEPT"),
+  ).toContainText("DEPT=OPS");
+  await expect(page.getByTestId("journal-dimension-hints")).toHaveCount(0);
+
+  // The posted payload still carries the line dimension (write path
+  // unchanged by issue 46).
+  await page.locator("#journal-line-0-debit").fill("100.00");
+  await page.locator("#journal-line-1-credit").fill("100.00");
+  await page.getByRole("button", { name: "[ POST ]" }).click();
+  await expect.poll(() => state.postBody).not.toBeNull();
+  const body = state.postBody as {
+    lines: {
+      account_id: string;
+      dimensions?: { dimension_id: string; value_id: string }[];
+    }[];
+  };
   expect(body.lines[1]?.dimensions).toEqual([
     { dimension_id: DEPT_DIM_ID, value_id: OPS_VALUE_ID },
   ]);
