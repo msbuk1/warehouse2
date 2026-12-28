@@ -100,6 +100,7 @@ interface State {
   exportCreates: MockRecord[];
   exportStatusCalls: number;
   downloads: number;
+  profitLossQueries: string[];
 }
 
 interface SetupOptions {
@@ -306,6 +307,7 @@ async function mockApi(
       }
 
       if (path === "/reports/financial/profit-loss" && method === "GET") {
+        state.profitLossQueries.push(url.search);
         const comparatives =
           url.searchParams.get("show_comparatives") === "true";
         const rows: MockRecord[] = [
@@ -654,6 +656,7 @@ async function setup(
     exportCreates: [],
     exportStatusCalls: 0,
     downloads: 0,
+    profitLossQueries: [],
   };
   await mockApi(page, state, permissions, opts);
   return state;
@@ -739,6 +742,82 @@ test("profit and loss comparatives label the comparative dates", async ({ page }
   await expect(
     page.getByTestId("pl-comparative-profit-total"),
   ).toHaveText("£550.00");
+});
+
+test("profit and loss runs between the chosen start and end dates", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto("/reports/profit-loss");
+  await expect(page.getByTestId("pl-profit-total")).toHaveText("£600.00");
+
+  await page.locator("#pl-from").fill("2026-11-01");
+  await page.locator("#pl-to").fill("2026-11-30");
+  await page.getByRole("button", { name: "[ RUN ]" }).click();
+
+  await expect(page.locator(".page-sub")).toContainText(
+    "2026-11-01 TO 2026-11-30",
+  );
+  await expect(page).toHaveURL(/from_date=2026-11-01/);
+  await expect(page).toHaveURL(/to_date=2026-11-30/);
+  expect(
+    state.profitLossQueries.some(
+      (query) =>
+        query.includes("from_date=2026-11-01") &&
+        query.includes("to_date=2026-11-30"),
+    ),
+  ).toBe(true);
+});
+
+test("profit and loss refuses a start date after the end date", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto("/reports/profit-loss?from_date=2026-12-01&to_date=2026-12-31");
+  await expect(page.getByTestId("pl-profit-total")).toHaveText("£600.00");
+  const requestCount = state.profitLossQueries.length;
+
+  await page.locator("#pl-from").fill("2026-12-31");
+  await page.locator("#pl-to").fill("2026-12-01");
+  await page.getByRole("button", { name: "[ RUN ]" }).click();
+
+  const alert = page.getByTestId("pl-date-error");
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText("FROM DATE MUST BE ON OR BEFORE TO DATE.");
+  await expect(page.locator("#pl-from")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#pl-to")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#pl-from")).toHaveAttribute(
+    "aria-describedby",
+    "pl-date-error",
+  );
+  await expect(page.locator("#pl-to")).toHaveAttribute(
+    "aria-describedby",
+    "pl-date-error",
+  );
+  // The blocked run sends no request and keeps the previous applied window.
+  await expect(page).toHaveURL(/from_date=2026-12-01/);
+  await expect(page).toHaveURL(/to_date=2026-12-31/);
+  expect(state.profitLossQueries.length).toBe(requestCount);
+  expect(
+    state.profitLossQueries.filter((query) =>
+      query.includes("from_date=2026-12-31"),
+    ),
+  ).toHaveLength(0);
+
+  if (process.env.SCREENSHOT_DIR)
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/01-profit-loss-date-validation.png`,
+      fullPage: true,
+    });
+
+  await page.getByRole("button", { name: "[ RESET ]" }).click();
+  await expect(alert).toHaveCount(0);
+  await expect(page.locator("#pl-from")).toHaveValue("");
+  await expect(page.locator("#pl-to")).toHaveValue("");
+  await expect(page.locator("#pl-from")).not.toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(page.locator("#pl-to")).not.toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
 });
 
 test("balance sheet shows profit for the period to date inside equity", async ({ page }) => {
