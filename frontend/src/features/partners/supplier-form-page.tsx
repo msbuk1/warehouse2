@@ -17,6 +17,7 @@ import { LookupField } from "@/components/ui/lookup-field";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { SupplierProductsSection } from "@/features/supplier-items/supplier-products-section";
 import { SupplierPerformancePanel } from "@/features/purchasing/supplier-performance-panel";
 import { VatCodePicker } from "@/features/ledger/vat-code-picker";
 import { PostingAccountsPanel } from "@/features/ledger/posting-accounts-panel";
@@ -44,6 +45,10 @@ export interface SupplierFormPageProps {
   canViewBankDetails: boolean;
   canEditBankDetails: boolean;
   canViewVatCodes: boolean;
+  /** catalog:product:view — gates the products section. */
+  canViewProducts?: boolean;
+  /** catalog:product:edit — gates adding a product. */
+  canEditProducts?: boolean;
   /** accounting:determination:view — gates the posting-accounts panel. */
   canViewPostingAccounts?: boolean;
   /** accounting:determination:edit — gates CHANGE on the panel. */
@@ -141,6 +146,8 @@ export function SupplierFormPage({
   canViewBankDetails,
   canEditBankDetails,
   canViewVatCodes,
+  canViewProducts = false,
+  canEditProducts = false,
   canViewPostingAccounts,
   canEditPostingAccounts,
   canDesignDocuments = false,
@@ -682,6 +689,15 @@ export function SupplierFormPage({
               </div>
             </section>
 
+            {supplierId ? (
+              <SupplierProductsSection
+                supplierId={supplierId}
+                canView={canViewProducts}
+                canEdit={canEditProducts}
+                ordinal="05"
+              />
+            ) : null}
+
             <BankDetailsSection
               recordType="supplier"
               recordId={supplierId ?? ""}
@@ -691,7 +707,7 @@ export function SupplierFormPage({
               accountNumberMasked={supplier?.account_number_masked ?? null}
               canViewBankDetails={canViewBankDetails}
               canEditBankDetails={canEditBankDetails}
-              ordinal="05"
+              ordinal={editing ? "06" : "05"}
             />
 
             <PostingAccountsPanel
@@ -699,21 +715,21 @@ export function SupplierFormPage({
               supplierId={supplierId}
               canView={canViewPostingAccounts ?? false}
               canEdit={canEditPostingAccounts ?? false}
-              ordinal="06"
+              ordinal={editing ? "07" : "06"}
             />
 
             <DimensionDefaultsPanel
               ownerType="supplier"
               ownerId={supplierId}
               canEdit={canEdit}
-              ordinal="07"
+              ordinal={editing ? "08" : "07"}
             />
 
             {editing ? (
               <SupplierPerformancePanel
                 supplierId={supplierId}
                 canView={canViewPerformance}
-                ordinal="08"
+                ordinal="09"
               />
             ) : null}
 
@@ -721,7 +737,7 @@ export function SupplierFormPage({
               <PartyDesignSection
                 partyKind="supplier"
                 partyId={supplierId}
-                ordinal="09"
+                ordinal="10"
               />
             ) : null}
           </div>

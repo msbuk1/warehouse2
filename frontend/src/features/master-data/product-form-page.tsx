@@ -41,6 +41,7 @@ import {
   updateProduct,
   updateProductWarehouse,
 } from "@/lib/api/catalog";
+import { invalidateSupplierItems } from "@/features/supplier-items/queries";
 import {
   isValidUnsignedDecimal,
   normalizeDecimalText,
@@ -103,6 +104,8 @@ export interface ProductFormPageProps {
   canViewPlanningPolicy?: boolean;
   /** planning:policy:edit — gates editing the planning values in §04. */
   canEditPlanningPolicy?: boolean;
+  /** catalog:supplier-price:edit — changes the agreed price (SIT-07). */
+  canEditSupplierPrice?: boolean;
 }
 
 interface PolicyDraft {
@@ -194,6 +197,7 @@ export function ProductFormPage({
   canEditPostingAccounts,
   canViewPlanningPolicy = false,
   canEditPlanningPolicy = false,
+  canEditSupplierPrice = false,
 }: ProductFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -345,6 +349,7 @@ export function ProductFormPage({
     resolver: zodResolver(itemSupplierSchema),
     defaultValues: {
       supplierId: "",
+      supplierPartNumber: "",
       leadTimeDays: "",
       unitCost: "",
       moq: "",
@@ -624,10 +629,14 @@ export function ProductFormPage({
         throw new Error("Save the product before linking a supplier.");
       }
       const fields = {
+        supplier_part_number: values.supplierPartNumber || null,
         lead_time_days: values.leadTimeDays.trim()
           ? Number(values.leadTimeDays)
           : null,
-        unit_cost: values.unitCost.trim() || null,
+        // Left out without the permission, so the agreed price stays as it is.
+        ...(canEditSupplierPrice
+          ? { unit_cost: values.unitCost.trim() || null }
+          : {}),
         moq: values.moq.trim() || null,
         order_multiple: values.orderMultiple.trim() || null,
         is_default: values.isDefault,
@@ -647,15 +656,7 @@ export function ProductFormPage({
       });
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["master-data", "item-suppliers"],
-      });
-      void queryClient.invalidateQueries({
-        queryKey: ["master-data", "product"],
-      });
-      void queryClient.invalidateQueries({
-        queryKey: ["master-data", "products"],
-      });
+      invalidateSupplierItems(queryClient);
       showToast(
         editingItemSupplierId ? "Supplier link updated." : "Supplier linked.",
       );
@@ -663,6 +664,7 @@ export function ProductFormPage({
       setEditingItemSupplierVersion(undefined);
       resetItemSupplier({
         supplierId: "",
+        supplierPartNumber: "",
         leadTimeDays: "",
         unitCost: "",
         moq: "",
@@ -686,12 +688,7 @@ export function ProductFormPage({
       return deactivateItemSupplier(productId, row.id);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["master-data", "item-suppliers"],
-      });
-      void queryClient.invalidateQueries({
-        queryKey: ["master-data", "product"],
-      });
+      invalidateSupplierItems(queryClient);
       showToast("Supplier link deactivated.");
       setItemSupplierError(null);
     },
@@ -1006,6 +1003,11 @@ export function ProductFormPage({
       },
     },
     {
+      key: "partNumber",
+      header: "Supplier part number",
+      render: (row) => row.supplier_part_number ?? "—",
+    },
+    {
       key: "leadTime",
       header: "Lead, days",
       numeric: true,
@@ -1013,7 +1015,7 @@ export function ProductFormPage({
     },
     {
       key: "unitCost",
-      header: "Unit cost",
+      header: "Agreed price",
       numeric: true,
       render: (row) => row.unit_cost ?? "—",
     },
@@ -1059,6 +1061,7 @@ export function ProductFormPage({
                 setEditingItemSupplierVersion(row.version);
                 resetItemSupplier({
                   supplierId: row.supplier_id,
+                  supplierPartNumber: row.supplier_part_number ?? "",
                   leadTimeDays:
                     row.lead_time_days === null ? "" : String(row.lead_time_days),
                   unitCost: row.unit_cost ?? "",
@@ -2134,9 +2137,9 @@ export function ProductFormPage({
                     columns={itemSupplierColumns}
                     rows={itemSuppliersQuery.data?.data ?? []}
                     getRowKey={(row) => row.id}
-                    caption="Suppliers linked to this product, with lead time, unit cost, minimum order quantity, order multiple and default flag."
+                    caption="Suppliers linked to this product, with part number, lead time, agreed price, minimum order quantity, order multiple and default flag."
                     emptyTitle="No supplier links"
-                    emptyMessage="Link a supplier to record lead time and cost."
+                    emptyMessage="Link a supplier to record its part number, lead time and price."
                   />
                   {itemSupplierError ? (
                     <div className="panel-body">
@@ -2167,6 +2170,19 @@ export function ProductFormPage({
                           testId="item-supplier-display"
                         />
                         <Field
+                          label="Supplier part number"
+                          htmlFor="item-supplier-part-number"
+                          hint="Optional · The supplier's own code for this product"
+                          error={itemSupplierErrors.supplierPartNumber?.message}
+                        >
+                          <Input
+                            id="item-supplier-part-number"
+                            autoComplete="off"
+                            disabled={saveItemSupplier.isPending}
+                            {...registerItemSupplier("supplierPartNumber")}
+                          />
+                        </Field>
+                        <Field
                           label="Lead time, days"
                           htmlFor="item-supplier-lead"
                           hint="Optional · Whole days"
@@ -2182,15 +2198,20 @@ export function ProductFormPage({
                           />
                         </Field>
                         <Field
-                          label="Unit cost, GBP"
+                          label="Agreed price, GBP"
                           htmlFor="item-supplier-cost"
-                          hint="Optional · Decimal string, never a float"
+                          hint={
+                            canEditSupplierPrice
+                              ? "Optional · Excluding VAT, up to 4 decimal places"
+                              : "Read only · catalog:supplier-price:edit required"
+                          }
                           error={itemSupplierErrors.unitCost?.message}
                         >
                           <Input
                             id="item-supplier-cost"
                             inputMode="decimal"
                             autoComplete="off"
+                            readOnly={!canEditSupplierPrice}
                             disabled={saveItemSupplier.isPending}
                             {...registerItemSupplier("unitCost")}
                           />
@@ -2264,6 +2285,7 @@ export function ProductFormPage({
                               setEditingItemSupplierVersion(undefined);
                               resetItemSupplier({
                                 supplierId: "",
+                                supplierPartNumber: "",
                                 leadTimeDays: "",
                                 unitCost: "",
                                 moq: "",
