@@ -680,7 +680,7 @@ test("deny by default: signed-out deep links to a non-public route redirect to l
   await page.goto("/admin/users");
   await page.waitForURL("**/login");
   expect(new URL(page.url()).pathname).toBe("/login");
-  await expect(page.getByRole("heading", { name: "SIGN IN" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 
   expect(errors).toEqual([]);
 });
@@ -691,9 +691,9 @@ test("signed-in users without the route scope see the denied screen", async ({ p
 
   await page.goto("/admin/users");
   await page.waitForURL(/\/denied/);
-  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
   await expect(page.getByText("identity:users:view", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "NO PERMISSION" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No permission" })).toBeVisible();
 
   expect(errors).toEqual([]);
 });
@@ -752,10 +752,10 @@ test("the user detail screen is read-only without the manage scope", async ({ pa
 
   await page.goto(`/admin/users/${viewer.id}`);
 
-  await expect(page.getByRole("heading", { name: "EDIT USER" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Edit user" })).toBeVisible();
   await expect(page).not.toHaveURL(/\/denied/);
   await expect(page.getByTestId("user-read-only")).toBeVisible();
-  await expect(page.getByRole("button", { name: /SAVE/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Save/ })).toHaveCount(0);
   await expect(page.locator("#user-display-name")).toBeDisabled();
   await expect(page.getByTestId("roles-scope-missing")).toBeVisible();
   expect(rolesRequested).toBe(false);
@@ -787,8 +787,8 @@ test("the user detail loads roles only with the roles view scope", async ({ page
 
   await page.goto(`/admin/users/${editor.id}`);
 
-  await expect(page.getByRole("heading", { name: "EDIT USER" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /SAVE/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Edit user" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Save/ })).toBeVisible();
   await expect(page.locator("#user-display-name")).toBeEnabled();
   await expect(page.getByTestId("roles-scope-missing")).toBeVisible();
   expect(rolesRequested).toBe(false);
@@ -826,7 +826,7 @@ test("the SOD reason field is available to a grant manager without the roles vie
 
   await page.goto(`/admin/users/${manager.id}`);
 
-  await expect(page.getByRole("heading", { name: "EDIT USER" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Edit user" })).toBeVisible();
   await expect(page.locator("#user-sod-override-reason")).toBeVisible();
   await expect(page.getByTestId("roles-scope-missing")).toBeVisible();
   expect(rolesRequested).toBe(false);
@@ -857,16 +857,16 @@ test("guards redirect signed-out users and show no permission for a missing scop
 
   await page.goto("/");
   await page.waitForURL("**/login");
-  await expect(page.getByRole("heading", { name: "SIGN IN" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 
-  await page.getByLabel("LOGIN").fill("NOACCESS");
-  await page.getByLabel("PASSWORD").fill("demo");
-  await page.getByRole("button", { name: "[ SIGN IN ]" }).click();
+  await page.getByLabel("Login").fill("NOACCESS");
+  await page.getByLabel("Password").fill("demo");
+  await page.getByRole("button", { name: "Sign in" }).click();
 
   await page.waitForURL(/\/denied/);
-  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
   await expect(page.getByText("dashboard:view", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "NO PERMISSION" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No permission" })).toBeVisible();
   // Sign-in hydrates the theme from the user record.
   await expect(page.locator("html")).toHaveAttribute("data-theme", "colour-blind");
   await expect
@@ -908,9 +908,9 @@ test("UI-01 sign-in with null display preferences fall back to light and comfy",
     .poll(() => page.evaluate(() => document.documentElement.classList.contains("dark")))
     .toBe(true);
 
-  await page.getByLabel("LOGIN").fill("NULLPREF");
-  await page.getByLabel("PASSWORD").fill("demo");
-  await page.getByRole("button", { name: "[ SIGN IN ]" }).click();
+  await page.getByLabel("Login").fill("NULLPREF");
+  await page.getByLabel("Password").fill("demo");
+  await page.getByRole("button", { name: "Sign in" }).click();
 
   await page.waitForURL((url) => url.pathname === "/");
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
@@ -964,17 +964,17 @@ test("sign-in with MFA reaches the dashboard", async ({ page }) => {
 
   await page.goto("/");
   await page.waitForURL("**/login");
-  await page.getByLabel("LOGIN").fill("MSBUK1");
-  await page.getByLabel("PASSWORD").fill("demo");
-  await page.getByRole("button", { name: "[ SIGN IN ]" }).click();
+  await page.getByLabel("Login").fill("MSBUK1");
+  await page.getByLabel("Password").fill("demo");
+  await page.getByRole("button", { name: "Sign in" }).click();
 
   await page.waitForURL("**/mfa");
-  await expect(page.getByRole("heading", { name: "VERIFY" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Verify" })).toBeVisible();
   await expect(
     page.getByRole("img", { name: "QR code for authenticator enrolment" }),
   ).toHaveCount(0);
-  await page.getByLabel("AUTHENTICATOR CODE").fill("123456");
-  await page.getByRole("button", { name: "[ VERIFY ]" }).click();
+  await page.getByLabel("Authenticator code").fill("123456");
+  await page.getByRole("button", { name: "Verify" }).click();
 
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   if ((page.viewportSize()?.width ?? 0) > 1180) {
@@ -1020,18 +1020,18 @@ test("MFA enrolment renders a scannable QR code and URI fallback", async ({ page
 
   await page.goto("/");
   await page.waitForURL("**/login");
-  await page.getByLabel("LOGIN").fill("MSBUK1");
-  await page.getByLabel("PASSWORD").fill("demo");
-  await page.getByRole("button", { name: "[ SIGN IN ]" }).click();
+  await page.getByLabel("Login").fill("MSBUK1");
+  await page.getByLabel("Password").fill("demo");
+  await page.getByRole("button", { name: "Sign in" }).click();
 
   await page.waitForURL("**/mfa");
-  await expect(page.getByRole("heading", { name: "VERIFY" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Verify" })).toBeVisible();
 
   const qr = page.getByRole("img", { name: "QR code for authenticator enrolment" });
   await expect(qr).toBeVisible();
   await expect(qr).toHaveAttribute("width", "184");
   await expect(qr).toHaveAttribute("height", "184");
-  await expect(page.getByText("SCAN WITH YOUR AUTHENTICATOR APP")).toBeVisible();
+  await expect(page.getByText("Scan with your authenticator app")).toBeVisible();
   await expect(page.getByText(otpauthUri)).toBeVisible();
 
   const paths = qr.locator("path");
@@ -1057,8 +1057,8 @@ test("expired sessions land on the session-expired screen", async ({ page }) => 
 
   await page.goto("/");
   await page.waitForURL("**/session-expired");
-  await expect(page.getByRole("heading", { name: "SESSION EXPIRED" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ SIGN IN AGAIN ]" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Session expired" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in again" })).toBeVisible();
 
   expect(errors).toEqual([]);
 });
@@ -1099,7 +1099,7 @@ test("an mfa_required API error moves the user to the MFA challenge", async ({
 
   await page.goto("/admin/users");
   await page.waitForURL("**/mfa");
-  await expect(page.getByRole("heading", { name: "VERIFY" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Verify" })).toBeVisible();
 
   expect(
     errors.filter((message) => !message.includes("Failed to load resource")),
@@ -1136,13 +1136,13 @@ test("approval inbox renders empty and error states", async ({ page }) => {
   });
 
   await page.goto("/admin/approvals");
-  await expect(page.getByRole("heading", { name: "APPROVAL INBOX" })).toBeVisible();
-  await expect(page.getByText("NO APPROVALS")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Approval inbox" })).toBeVisible();
+  await expect(page.getByText("No approvals")).toBeVisible();
 
   fails = true;
   await page.reload();
-  await expect(page.getByText("[!] The inbox is unavailable.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ RETRY ]" })).toBeVisible();
+  await expect(page.getByText("The inbox is unavailable.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
 
   expect(
     errors.filter((message) => !message.includes("Failed to load resource")),

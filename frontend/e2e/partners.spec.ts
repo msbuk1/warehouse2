@@ -649,7 +649,7 @@ test("suppliers screen shows denied state without supplier view", async ({
 
   await page.goto("/master-data/suppliers");
 
-  await expect(page.getByText("NO PERMISSION")).toBeVisible();
+  await expect(page.getByText("No permission")).toBeVisible();
   await expect(page.getByText("partners:supplier:view")).toBeVisible();
 });
 

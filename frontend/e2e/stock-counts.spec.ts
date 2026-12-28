@@ -1395,7 +1395,7 @@ test("denied without inventory:count:view", async ({ page }) => {
 
   await page.waitForURL(/\/denied/);
   await expect(
-    page.getByRole("heading", { name: "ACCESS DENIED" }),
+    page.getByRole("heading", { name: "Access denied" }),
   ).toBeVisible();
   await expect(page.getByText("inventory:count:view")).toBeVisible();
 });

@@ -1727,7 +1727,7 @@ test("allocation and shipment routes are guarded by their scopes", async ({
   await page.goto("/sales/allocations");
   await page.waitForURL(/\/denied/);
   await expect(
-    page.getByRole("heading", { name: "ACCESS DENIED" }),
+    page.getByRole("heading", { name: "Access denied" }),
   ).toBeVisible();
   await expect(page.getByText("sales:allocation:view")).toBeVisible();
 

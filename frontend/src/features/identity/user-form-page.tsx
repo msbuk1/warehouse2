@@ -24,16 +24,16 @@ import {
 } from "@/features/identity/queries";
 
 const schema = z.object({
-  login: z.string().trim().min(1, "LOGIN IS REQUIRED.").max(50),
-  displayName: z.string().trim().min(1, "DISPLAY NAME IS REQUIRED.").max(100),
+  login: z.string().trim().min(1, "Login is required.").max(50),
+  displayName: z.string().trim().min(1, "Display name is required.").max(100),
   // Amendment: optional email for alerts/notifications; empty -> null.
   email: z
     .string()
     .trim()
-    .max(255, "EMAIL MUST BE 255 CHARACTERS OR FEWER.")
+    .max(255, "Email must be 255 characters or fewer.")
     .refine(
       (value) => value.trim() === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()),
-      "EMAIL MUST BE A VALID EMAIL ADDRESS.",
+      "Email must be a valid email address.",
     ),
   password: z.string(),
   isActive: z.boolean(),
@@ -161,14 +161,14 @@ export function UserFormPage({
     mutationFn: () => resetUserMfa(userId ?? ""),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: identityKeys.user(userId ?? "") });
-      showToast("MFA CREDENTIAL RESET. THE USER MUST ENROL AGAIN AT NEXT SIGN-IN.");
+      showToast("MFA credential reset. The user must enrol again at next sign-in.");
     },
     onError: (error) => {
       if (isReauthenticationRequired(error)) {
         setReauthOpen(true);
         return;
       }
-      setFormError(error instanceof ApiError ? error.message : "MFA RESET FAILED.");
+      setFormError(error instanceof ApiError ? error.message : "MFA reset failed.");
     },
   });
 
@@ -197,7 +197,7 @@ export function UserFormPage({
         const sodOverrideReason = values.sodOverrideReason.trim();
         if (grantsChanged && values.grantReason.trim().length < 3) {
           setFormError(
-            "A REASON OF AT LEAST 3 CHARACTERS IS REQUIRED WHEN EXPLICIT GRANTS CHANGE.",
+            "A reason of at least 3 characters is required when explicit grants change.",
           );
           return;
         }
@@ -207,7 +207,7 @@ export function UserFormPage({
           sodOverrideReason.length < 3
         ) {
           setFormError(
-            "A SEGREGATION-OF-DUTIES OVERRIDE REASON IS REQUIRED WHEN THE CHANGE INTRODUCES BOTH CREATE AND APPROVE DUTIES.",
+            "A segregation-of-duties override reason is required when the change introduces both create and approve duties.",
           );
           return;
         }
@@ -240,13 +240,13 @@ export function UserFormPage({
         const grantReason = values.grantReason.trim();
         if (canGrant && values.permissionCodes.length > 0 && grantReason.length < 3) {
           setFormError(
-            "A REASON OF AT LEAST 3 CHARACTERS IS REQUIRED WHEN EXPLICIT GRANTS ARE SELECTED.",
+            "A reason of at least 3 characters is required when explicit grants are selected.",
           );
           return;
         }
         if (sodConflict && values.sodOverrideReason.trim().length < 3) {
           setFormError(
-            "A SEGREGATION-OF-DUTIES OVERRIDE REASON IS REQUIRED WHEN THE EFFECTIVE PERMISSIONS INCLUDE BOTH CREATE AND APPROVE DUTIES.",
+            "A segregation-of-duties override reason is required when the effective permissions include both create and approve duties.",
           );
           return;
         }
@@ -274,34 +274,34 @@ export function UserFormPage({
         );
       }
       await queryClient.invalidateQueries({ queryKey: ["identity", "users"] });
-      showToast(editing ? "USER UPDATED." : "USER CREATED.");
+      showToast(editing ? "User updated." : "User created.");
       void navigate({ to: "/admin/users" });
     } catch (error) {
       if (isReauthenticationRequired(error)) {
         setReauthOpen(true);
         return;
       }
-      setFormError(error instanceof ApiError ? error.message : "SAVE FAILED.");
+      setFormError(error instanceof ApiError ? error.message : "Save failed.");
     }
   });
 
-  const title = editing ? "EDIT USER" : "NEW USER";
+  const title = editing ? "Edit user" : "New user";
   const canResetMfa = editing && userQuery.data?.mfa_enrolled;
 
   return (
     <>
       <PageHeader
         title={title}
-        subtitle="LOGIN · ROLES · MFA · LOCATION SCOPE"
+        subtitle="Login · Roles · MFA · Location scope"
         breadcrumbs={[
-          { label: "SYSTEM" },
-          { label: "USERS", to: "/admin/users" },
+          { label: "System" },
+          { label: "Users", to: "/admin/users" },
           { label: title },
         ]}
         actions={
           <>
             <Link className="btn" to="/admin/users">
-              [ CANCEL ]
+              Cancel
             </Link>
             {canManage ? (
               <Button
@@ -310,11 +310,11 @@ export function UserFormPage({
                 form="user-form"
                 disabled={isSubmitting}
               >
-                {isSubmitting ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {isSubmitting ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="user-read-only">
-                READ ONLY · identity:users:manage REQUIRED
+                Read only · identity:users:manage required
               </span>
             )}
           </>
@@ -325,17 +325,17 @@ export function UserFormPage({
           <div className="identity-span">
             {formError ? (
               <div className="error-state" role="alert">
-                [!] {formError}
+                {formError}
               </div>
             ) : null}
           </div>
           <Panel aria-labelledby="user-details-title">
-            <PanelHead title="IDENTITY" id="user-details-title" meta="01" />
+            <PanelHead title="Identity" id="user-details-title" meta="01" />
             <PanelBody>
               <div className="form-section identity-form-section">
                 <div className="form-grid identity-form-grid">
                   <Field
-                    label="LOGIN"
+                    label="Login"
                     htmlFor="user-login"
                     required
                     error={errors.login?.message}
@@ -348,7 +348,7 @@ export function UserFormPage({
                     />
                   </Field>
                   <Field
-                    label="DISPLAY NAME"
+                    label="Display name"
                     htmlFor="user-display-name"
                     required
                     error={errors.displayName?.message}
@@ -360,9 +360,9 @@ export function UserFormPage({
                     />
                   </Field>
                   <Field
-                    label="EMAIL"
+                    label="Email"
                     htmlFor="user-email"
-                    hint="OPTIONAL · ALERTS AND NOTIFICATIONS ONLY · LOGIN STAYS THE IDENTIFIER"
+                    hint="Optional · Alerts and notifications only · Login stays the identifier"
                     error={errors.email?.message}
                   >
                     <Input
@@ -375,10 +375,10 @@ export function UserFormPage({
                   </Field>
                   {!editing ? (
                     <Field
-                      label="PASSWORD"
+                      label="Password"
                       htmlFor="user-password"
                       required
-                      hint="AT LEAST 12 CHARACTERS"
+                      hint="At least 12 characters"
                       error={errors.password?.message}
                     >
                       <Input
@@ -388,15 +388,15 @@ export function UserFormPage({
                         {...register("password", {
                           validate: (value) =>
                             value.length >= 12 ||
-                            "THE PASSWORD MUST BE AT LEAST 12 CHARACTERS.",
+                            "The password must be at least 12 characters.",
                         })}
                       />
                     </Field>
                   ) : null}
                   <Field
-                    label="LOCATION SCOPE"
+                    label="Location scope"
                     htmlFor="user-location-scope"
-                    hint="COMMA-SEPARATED LOCATION CODES. LEAVE BLANK FOR ALL LOCATIONS."
+                    hint="Comma-separated location codes. Leave blank for all locations."
                   >
                     <Input
                       id="user-location-scope"
@@ -411,7 +411,7 @@ export function UserFormPage({
                       disabled={!canManage}
                       {...register("isActive")}
                     />
-                    <span>ACTIVE</span>
+                    <span>Active</span>
                   </label>
                   <label className="check-row">
                     <input
@@ -419,17 +419,17 @@ export function UserFormPage({
                       disabled={!canManage}
                       {...register("mfaRequired")}
                     />
-                    <span>REQUIRE MFA REGARDLESS OF ROLE</span>
+                    <span>Require MFA regardless of role</span>
                   </label>
                 </div>
                 {showSodOverride ? (
                   <Field
-                    label="SOD OVERRIDE REASON"
+                    label="SoD override reason"
                     htmlFor="user-sod-override-reason"
                     hint={
                       sodConflict
-                        ? "THE EFFECTIVE PERMISSIONS INCLUDE CREATE AND APPROVE DUTIES. RECORD WHY THIS IS SAFE."
-                        : "REQUIRED IF THE SERVER FINDS A CREATE AND APPROVE CONFLICT IN A HIDDEN ROLE BUNDLE."
+                        ? "The effective permissions include create and approve duties. Record why this is safe."
+                        : "Required if the server finds a create and approve conflict in a hidden role bundle."
                     }
                     className="field--full"
                   >
@@ -445,23 +445,23 @@ export function UserFormPage({
           </Panel>
 
           <Panel aria-labelledby="user-roles-title">
-            <PanelHead title="ROLES" id="user-roles-title" meta="02" />
+            <PanelHead title="Roles" id="user-roles-title" meta="02" />
             <PanelBody>
               {!canViewRoles ? (
                 <div className="empty-state" data-testid="roles-scope-missing">
-                  ROLE CATALOGUE REQUIRES identity:roles:view.
+                  Role catalogue requires identity:roles:view.
                   {(userQuery.data?.roles ?? []).length > 0
-                    ? ` ASSIGNED: ${userQuery.data?.roles.map((role) => role.code).join(", ")}.`
+                    ? ` Assigned: ${userQuery.data?.roles.map((role) => role.code).join(", ")}.`
                     : ""}
                 </div>
               ) : rolesQuery.isPending ? (
-                <div className="empty-state">LOADING ROLES ...</div>
+                <div className="empty-state">Loading roles…</div>
               ) : rolesQuery.isError ? (
                 <div className="error-state" role="alert">
-                  [!] ROLES COULD NOT BE LOADED.
+                  Roles could not be loaded.
                 </div>
               ) : assignableRoles.length === 0 ? (
-                <div className="empty-state">NO ROLES AVAILABLE.</div>
+                <div className="empty-state">No roles available.</div>
               ) : (
                 <div className="role-check-grid" data-testid="user-role-grid">
                   {assignableRoles.map((role) => (
@@ -483,14 +483,14 @@ export function UserFormPage({
             </PanelBody>
             {editing ? (
               <PanelFoot>
-                <span>MFA CREDENTIAL</span>
+                <span>MFA credential</span>
                 <Button
                   type="button"
                   variant="danger"
                   disabled={!canManage || !canResetMfa || resetMfa.isPending}
                   onClick={() => resetMfa.mutate()}
                 >
-                  [ RESET MFA ]
+                  Reset MFA
                 </Button>
               </PanelFoot>
             ) : null}
@@ -499,16 +499,16 @@ export function UserFormPage({
           {canGrant ? (
             <Panel aria-labelledby="user-grants-title" className="identity-span">
               <PanelHead
-                title="DIRECT PERMISSION GRANTS"
+                title="Direct permission grants"
                 id="user-grants-title"
-                meta="EXPLICIT · AUDITED"
+                meta="Explicit · Audited"
               />
               <PanelBody>
                 {permissionsQuery.isPending ? (
-                  <div className="empty-state">LOADING PERMISSIONS ...</div>
+                  <div className="empty-state">Loading permissions…</div>
                 ) : permissionsQuery.isError ? (
                   <div className="error-state" role="alert">
-                    [!] THE PERMISSION CATALOGUE COULD NOT BE LOADED.
+                    The permission catalogue could not be loaded.
                   </div>
                 ) : (
                   <>
@@ -520,9 +520,9 @@ export function UserFormPage({
                       name={permissionField.field.name}
                     />
                     <Field
-                      label="GRANT REASON"
+                      label="Grant reason"
                       htmlFor="user-grant-reason"
-                      hint="REQUIRED WHEN EXPLICIT GRANTS ARE SELECTED OR CHANGE"
+                      hint="Required when explicit grants are selected or change"
                       className="field--full identity-panel-field"
                     >
                       <Input
@@ -541,7 +541,7 @@ export function UserFormPage({
       <ReauthDialog
         open={reauthOpen}
         onClose={() => setReauthOpen(false)}
-        onAuthenticated={() => showToast("RE-AUTHENTICATED. SUBMIT THE CHANGE AGAIN.")}
+        onAuthenticated={() => showToast("Re-authenticated. Submit the change again.")}
       />
     </>
   );

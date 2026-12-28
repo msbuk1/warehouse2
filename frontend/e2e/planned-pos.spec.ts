@@ -1200,5 +1200,5 @@ test("planned-pos route denies a session without the planned PO view scope", asy
   await page.goto("/planning/planned-pos");
 
   await expect(page).toHaveURL(/\/denied/);
-  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
 });

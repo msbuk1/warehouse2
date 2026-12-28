@@ -594,14 +594,14 @@ test("user email field validates format and saves the address", async ({
   await expect(page.locator("#user-email")).toHaveValue("");
 
   await page.locator("#user-email").fill("not-an-email");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(
-    page.getByText(/EMAIL MUST BE A VALID EMAIL ADDRESS/),
+    page.getByText(/Email must be a valid email address/),
   ).toBeVisible();
   expect(patchBody).toBeNull();
 
   await page.locator("#user-email").fill("alerts@example.com");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => patchBody).not.toBeNull();
   expect(patchBody).toMatchObject({ email: "alerts@example.com" });
   await expect(page).toHaveURL(/\/admin\/users$/);
@@ -1067,7 +1067,7 @@ test("payment methods screen shows denied state without the view scope", async (
   await mockPaymentMethods(page, capture);
 
   await page.goto("/master-data/payment-methods");
-  await expect(page.getByText("NO PERMISSION")).toBeVisible();
+  await expect(page.getByText("No permission")).toBeVisible();
   await expect(page.getByText("partners:payment-method:view")).toBeVisible();
 });
 

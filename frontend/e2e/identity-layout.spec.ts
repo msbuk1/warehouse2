@@ -580,10 +580,10 @@ test("roles editor stacks full width with aligned CODE/NAME and responsive permi
 }) => {
   await setup(page);
   await page.goto("/admin/roles");
-  await expect(page.getByRole("heading", { name: "ROLES" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Roles" })).toBeVisible();
   await page.getByRole("row", { name: /ADMINISTRATOR/ }).click();
   await expect(
-    page.getByRole("heading", { name: "EDIT ADMINISTRATOR" }),
+    page.getByRole("heading", { name: "Edit ADMINISTRATOR" }),
   ).toBeVisible();
   await page
     .getByTestId("permission-section-select")
@@ -677,14 +677,14 @@ test("role permission search filters rows and per-domain select-all updates sele
   await page.goto("/admin/roles");
   await page.getByRole("row", { name: /ADMINISTRATOR/ }).click();
   await expect(
-    page.getByRole("heading", { name: "EDIT ADMINISTRATOR" }),
+    page.getByRole("heading", { name: "Edit ADMINISTRATOR" }),
   ).toBeVisible();
 
   const picker = page.getByTestId("permission-picker");
   await expect(picker.getByTestId("permission-picker-selected-count")).toHaveText(
-    "2 SELECTED",
+    "2 selected",
   );
-  await expect(page.getByText("2 SCOPES SELECTED")).toBeVisible();
+  await expect(page.getByText("2 scopes selected")).toBeVisible();
 
   const filter = picker.getByLabel("Filter permissions");
   await filter.fill("APPROVE PURCHASE");
@@ -702,7 +702,7 @@ test("role permission search filters rows and per-domain select-all updates sele
   ).toHaveCount(0);
   await expect(picker.getByTestId("permission-domain-identity")).toHaveCount(0);
   await expect(picker.getByTestId("permission-picker-visible-count")).toHaveText(
-    "SHOWING 1 OF 13",
+    "Showing 1 of 13",
   );
 
   await filter.fill("SALES:INVOICE");
@@ -734,13 +734,13 @@ test("role permission search filters rows and per-domain select-all updates sele
   await filter.fill("");
   await expect(picker.getByTestId("permission-domain-catalog")).toBeVisible();
   await expect(picker.getByTestId("permission-picker-visible-count")).toHaveText(
-    "SHOWING 13 OF 13",
+    "Showing 13 of 13",
   );
 
   const purchasingToggle = picker.getByTestId(
     "permission-domain-toggle-purchasing",
   );
-  await expect(purchasingToggle).toHaveText("[ SELECT ALL ]");
+  await expect(purchasingToggle).toHaveText("Select all");
   await purchasingToggle.click();
   await expect(
     picker.getByRole("checkbox", {
@@ -765,12 +765,12 @@ test("role permission search filters rows and per-domain select-all updates sele
   ).not.toBeChecked();
   await expect(
     picker.getByTestId("permission-domain-count-purchasing"),
-  ).toHaveText("3 / 3 SELECTED");
+  ).toHaveText("3 / 3 selected");
   await expect(picker.getByTestId("permission-picker-selected-count")).toHaveText(
-    "5 SELECTED",
+    "5 selected",
   );
-  await expect(page.getByText("5 SCOPES SELECTED")).toBeVisible();
-  await expect(purchasingToggle).toHaveText("[ CLEAR ]");
+  await expect(page.getByText("5 scopes selected")).toBeVisible();
+  await expect(purchasingToggle).toHaveText("Clear");
 
   await purchasingToggle.click();
   await expect(
@@ -787,23 +787,23 @@ test("role permission search filters rows and per-domain select-all updates sele
   ).toBeChecked();
   await expect(
     picker.getByTestId("permission-domain-count-purchasing"),
-  ).toHaveText("0 / 3 SELECTED");
+  ).toHaveText("0 / 3 selected");
   await expect(picker.getByTestId("permission-picker-selected-count")).toHaveText(
-    "2 SELECTED",
+    "2 selected",
   );
-  await expect(page.getByText("2 SCOPES SELECTED")).toBeVisible();
+  await expect(page.getByText("2 scopes selected")).toBeVisible();
 
   await picker.getByTestId("permission-domain-toggle-catalog").click();
   await picker
     .getByRole("checkbox", { name: "finance:journal:post", exact: true })
     .check();
   await expect(picker.getByTestId("permission-picker-selected-count")).toHaveText(
-    "5 SELECTED",
+    "5 selected",
   );
 
   await page.locator("#role-name").fill("Administrator Updated");
   await page.locator("#role-sod-override-reason").fill("SOD REVIEWED");
-  await page.getByRole("button", { name: "[ SAVE ROLE ]" }).click();
+  await page.getByRole("button", { name: "Save role" }).click();
 
   await expect.poll(() => state.roleUpdateBodies.length).toBe(1);
   await expect.poll(() => state.rolePermissionBodies.length).toBe(1);
@@ -828,7 +828,7 @@ test("role permission search filters rows and per-domain select-all updates sele
   expect(permissionBody.sod_override_reason).toBe("SOD REVIEWED");
   expect(state.reauthRequests).toBe(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByText("ROLE SAVED.")).toBeVisible();
+  await expect(page.getByText("Role saved.")).toBeVisible();
 });
 
 test("permission picker section dropdown defaults to the first domain, swaps sections and searches all sections", async ({
@@ -838,7 +838,7 @@ test("permission picker section dropdown defaults to the first domain, swaps sec
   await page.goto("/admin/roles");
   await page.getByRole("row", { name: /ADMINISTRATOR/ }).click();
   await expect(
-    page.getByRole("heading", { name: "EDIT ADMINISTRATOR" }),
+    page.getByRole("heading", { name: "Edit ADMINISTRATOR" }),
   ).toBeVisible();
 
   const picker = page.getByTestId("permission-picker");
@@ -851,26 +851,26 @@ test("permission picker section dropdown defaults to the first domain, swaps sec
     ).toHaveCount(0);
   }
   await expect(picker.getByTestId("permission-picker-visible-count")).toHaveText(
-    "SHOWING 2 OF 13",
+    "Showing 2 of 13",
   );
   await expect(section.locator("option")).toHaveText([
-    "ALL SECTIONS (13)",
-    "CATALOG (2)",
-    "FINANCE (2)",
-    "IDENTITY (4)",
-    "PURCHASING (3)",
-    "SALES (2)",
+    "All sections · 13",
+    "Catalog · 2",
+    "Finance · 2",
+    "Identity · 4",
+    "Purchasing · 3",
+    "Sales · 2",
   ]);
 
   await section.selectOption("finance");
   await expect(picker.getByTestId("permission-domain-finance")).toBeVisible();
   await expect(picker.getByTestId("permission-domain-catalog")).toHaveCount(0);
   await expect(picker.getByTestId("permission-picker-visible-count")).toHaveText(
-    "SHOWING 2 OF 13",
+    "Showing 2 of 13",
   );
   await expect(
     picker.getByTestId("permission-picker-selected-count"),
-  ).toHaveText("2 SELECTED");
+  ).toHaveText("2 selected");
 
   await section.selectOption("ALL");
   for (const domain of [
@@ -883,7 +883,7 @@ test("permission picker section dropdown defaults to the first domain, swaps sec
     await expect(picker.getByTestId(`permission-domain-${domain}`)).toBeVisible();
   }
   await expect(picker.getByTestId("permission-picker-visible-count")).toHaveText(
-    "SHOWING 13 OF 13",
+    "Showing 13 of 13",
   );
 
   await section.selectOption("catalog");
@@ -899,13 +899,13 @@ test("permission picker section dropdown defaults to the first domain, swaps sec
   ).toBeVisible();
   await expect(picker.getByTestId("permission-domain-catalog")).toHaveCount(0);
   await expect(picker.getByTestId("permission-picker-visible-count")).toHaveText(
-    "SHOWING 1 OF 13",
+    "Showing 1 of 13",
   );
 
   await filter.fill("");
   await expect(picker.getByTestId("permission-domain-catalog")).toBeVisible();
   await expect(picker.getByTestId("permission-picker-visible-count")).toHaveText(
-    "SHOWING 13 OF 13",
+    "Showing 13 of 13",
   );
 });
 
@@ -918,9 +918,9 @@ test("role sticky save bar shows the running scope count and stays in viewport a
 
   const bar = page.getByTestId("role-save-bar");
   await expect(bar).toBeVisible();
-  await expect(bar).toContainText("EDIT ADMINISTRATOR");
+  await expect(bar).toContainText("Edit ADMINISTRATOR");
   await expect(page.getByTestId("role-save-count")).toHaveText(
-    "2 SCOPES SELECTED",
+    "2 scopes selected",
   );
   expect(await bar.evaluate((element) => getComputedStyle(element).position)).toBe(
     "sticky",
@@ -930,7 +930,7 @@ test("role sticky save bar shows the running scope count and stays in viewport a
   await picker.getByTestId("permission-section-select").selectOption("ALL");
   await picker.getByTestId("permission-domain-toggle-purchasing").click();
   await expect(page.getByTestId("role-save-count")).toHaveText(
-    "5 SCOPES SELECTED",
+    "5 scopes selected",
   );
 
   const lastCheckbox = picker.getByRole("checkbox", {
@@ -953,7 +953,7 @@ test("role sticky save bar shows the running scope count and stays in viewport a
   }
   await expect(bar).toBeInViewport();
   await expect(page.getByTestId("role-save-count")).toBeInViewport();
-  const saveButton = page.getByRole("button", { name: "[ SAVE ROLE ]" });
+  const saveButton = page.getByRole("button", { name: "Save role" });
   await expect(saveButton).toBeInViewport();
   await expect(saveButton).toBeEnabled();
   await saveButton.click();
@@ -976,7 +976,7 @@ test("role sticky save bar shows the running scope count and stays in viewport a
   );
   expect(state.reauthRequests).toBe(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByText("ROLE SAVED.")).toBeVisible();
+  await expect(page.getByText("Role saved.")).toBeVisible();
 });
 
 test("creating a role submits the create payload directly without a reauth dialog", async ({
@@ -984,27 +984,27 @@ test("creating a role submits the create payload directly without a reauth dialo
 }) => {
   const state = await setup(page);
   await page.goto("/admin/roles");
-  await page.getByRole("button", { name: "[ NEW ROLE ]" }).click();
+  await page.getByRole("button", { name: "New role" }).click();
   await expect(
-    page.getByRole("heading", { name: "NEW ROLE" }),
+    page.getByRole("heading", { name: "New role" }),
   ).toBeVisible();
   const saveBar = page.getByTestId("role-save-bar");
-  await expect(saveBar).toContainText("NEW ROLE");
+  await expect(saveBar).toContainText("New role");
   await expect(page.getByTestId("role-save-count")).toHaveText(
-    "0 SCOPES SELECTED",
+    "0 scopes selected",
   );
 
   await page.locator("#role-code").fill("AUDITOR");
   await page.locator("#role-name").fill("Auditor");
   await page.locator("#role-description").fill("Read only audit access");
-  await page.getByRole("checkbox", { name: "REQUIRE MFA" }).check();
+  await page.getByRole("checkbox", { name: "Require MFA" }).check();
   await page
     .getByTestId("permission-domain-toggle-catalog")
     .click();
   await expect(page.getByTestId("role-save-count")).toHaveText(
-    "2 SCOPES SELECTED",
+    "2 scopes selected",
   );
-  await page.getByRole("button", { name: "[ SAVE ROLE ]" }).click();
+  await page.getByRole("button", { name: "Save role" }).click();
 
   await expect.poll(() => state.roleCreateBodies.length).toBe(1);
   expect(state.roleCreateBodies[0]).toMatchObject({
@@ -1021,7 +1021,7 @@ test("creating a role submits the create payload directly without a reauth dialo
   expect(state.rolePermissionBodies).toHaveLength(0);
   expect(state.reauthRequests).toBe(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByText("ROLE SAVED.")).toBeVisible();
+  await expect(page.getByText("Role saved.")).toBeVisible();
 });
 
 test("role save errors show in the normal error banner instead of a reauth dialog", async ({
@@ -1030,11 +1030,11 @@ test("role save errors show in the normal error banner instead of a reauth dialo
   const state = await setup(page);
   state.failRoleSaveWithReauth = true;
   await page.goto("/admin/roles");
-  await page.getByRole("button", { name: "[ NEW ROLE ]" }).click();
+  await page.getByRole("button", { name: "New role" }).click();
   await page.locator("#role-code").fill("AUDITOR");
   await page.locator("#role-name").fill("Auditor");
   await page.locator("#role-description").fill("Read only audit access");
-  await page.getByRole("button", { name: "[ SAVE ROLE ]" }).click();
+  await page.getByRole("button", { name: "Save role" }).click();
 
   await expect.poll(() => state.roleCreateBodies.length).toBe(1);
   await expect(page.getByRole("alert")).toContainText(
@@ -1042,7 +1042,7 @@ test("role save errors show in the normal error banner instead of a reauth dialo
   );
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(state.reauthRequests).toBe(0);
-  await expect(page.getByText("RE-AUTHENTICATE")).toHaveCount(0);
+  await expect(page.getByText("Re-authenticate")).toHaveCount(0);
 });
 
 test("user form roles and direct permissions render as wide grouped grids with select-all and submit payload", async ({
@@ -1050,7 +1050,7 @@ test("user form roles and direct permissions render as wide grouped grids with s
 }) => {
   const state = await setup(page);
   await page.goto("/admin/users/new");
-  await expect(page.getByRole("heading", { name: "NEW USER" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New user" })).toBeVisible();
   await expect(page.getByTestId("user-role-grid")).toBeVisible();
   const picker = page.getByTestId("permission-picker");
   await expect(picker).toBeVisible();
@@ -1114,7 +1114,7 @@ test("user form roles and direct permissions render as wide grouped grids with s
     picker.getByRole("checkbox", { name: "identity:roles:view", exact: true }),
   ).not.toBeChecked();
   await expect(picker.getByTestId("permission-picker-selected-count")).toHaveText(
-    "2 SELECTED",
+    "2 selected",
   );
 
   await picker
@@ -1124,7 +1124,7 @@ test("user form roles and direct permissions render as wide grouped grids with s
     .getByRole("checkbox", { name: "purchasing:order:approve", exact: true })
     .check();
   await expect(picker.getByTestId("permission-picker-selected-count")).toHaveText(
-    "4 SELECTED",
+    "4 selected",
   );
 
   await page.locator("#user-login").fill("new.auditor");
@@ -1133,16 +1133,16 @@ test("user form roles and direct permissions render as wide grouped grids with s
   await page.locator("#user-grant-reason").fill("ACCESS APPROVED");
   await expect(page.locator("#user-sod-override-reason")).toBeVisible();
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("alert")).toContainText(
-    "A SEGREGATION-OF-DUTIES OVERRIDE REASON IS REQUIRED",
+    "A segregation-of-duties override reason is required",
   );
   expect(state.userCreateBodies).toHaveLength(0);
 
   await page
     .locator("#user-sod-override-reason")
     .fill("APPROVED DUAL DUTY");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => state.userCreateBodies.length).toBe(1);
   expect(state.userCreateBodies[0]).toMatchObject({
@@ -1189,7 +1189,7 @@ test("user edit form keeps role/permission payloads, MFA reset panel and reauth 
     }),
   );
   await page.goto(`/admin/users/${EDIT_USER_ID}`);
-  await expect(page.getByRole("heading", { name: "EDIT USER" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Edit user" })).toBeVisible();
   await expect(
     page.getByRole("checkbox", { name: /SALES_CLERK/ }),
   ).toBeChecked();
@@ -1198,11 +1198,11 @@ test("user edit form keeps role/permission payloads, MFA reset panel and reauth 
     picker.getByRole("checkbox", { name: "catalog:product:view", exact: true }),
   ).toBeChecked();
   await expect(picker.getByTestId("permission-picker-selected-count")).toHaveText(
-    "1 SELECTED",
+    "1 selected",
   );
-  await expect(page.getByText("MFA CREDENTIAL")).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ RESET MFA ]" })).toBeEnabled();
-  await page.getByRole("button", { name: "[ RESET MFA ]" }).click();
+  await expect(page.getByText("MFA credential")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reset MFA" })).toBeEnabled();
+  await page.getByRole("button", { name: "Reset MFA" }).click();
   await expect.poll(() => state.mfaResetIds.length).toBe(1);
   expect(state.mfaResetIds[0]).toBe(EDIT_USER_ID);
 
@@ -1213,10 +1213,10 @@ test("user edit form keeps role/permission payloads, MFA reset panel and reauth 
     .getByRole("checkbox", { name: "finance:ledger:view", exact: true })
     .check();
   await expect(picker.getByTestId("permission-picker-selected-count")).toHaveText(
-    "3 SELECTED",
+    "3 selected",
   );
   await page.locator("#user-grant-reason").fill("GRANT REVIEW");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => state.userPatchBodies.length).toBe(1);
   await expect.poll(() => state.userRoleBodies.length).toBe(1);
@@ -1257,14 +1257,14 @@ test("user edit still opens the reauth dialog when user administration requires 
     }),
   );
   await page.goto(`/admin/users/${EDIT_USER_ID}`);
-  await expect(page.getByRole("heading", { name: "EDIT USER" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Edit user" })).toBeVisible();
   await page.getByRole("checkbox", { name: /WAREHOUSE_OPERATOR/ }).check();
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(
-    dialog.getByRole("heading", { name: "RE-AUTHENTICATE" }),
+    dialog.getByRole("heading", { name: "Re-authenticate" }),
   ).toBeVisible();
   expect(state.reauthRequests).toBe(0);
 });
