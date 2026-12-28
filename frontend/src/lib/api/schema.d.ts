@@ -1491,6 +1491,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/supplier-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List and search supplier items */
+        get: operations["list_supplier_items_api_v1_supplier_items_get"];
+        put?: never;
+        /** Create a supplier item */
+        post: operations["create_supplier_item_api_v1_supplier_items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one supplier item */
+        get: operations["get_supplier_item_api_v1_supplier_items__item_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a supplier item */
+        patch: operations["update_supplier_item_api_v1_supplier_items__item_id__patch"];
+        trace?: never;
+    };
     "/api/v1/warehouses": {
         parameters: {
             query?: never;
@@ -10995,6 +11031,8 @@ export interface components {
              * Format: uuid
              */
             supplier_id: string;
+            /** Supplier Part Number */
+            supplier_part_number?: string | null;
             /** Lead Time Days */
             lead_time_days?: number | null;
             /** Unit Cost */
@@ -11034,10 +11072,14 @@ export interface components {
              * Format: uuid
              */
             supplier_id: string;
+            /** Supplier Part Number */
+            supplier_part_number: string | null;
             /** Lead Time Days */
             lead_time_days: number | null;
             /** Unit Cost */
             unit_cost: string | null;
+            /** Currency Code */
+            currency_code: string;
             /** Moq */
             moq: string | null;
             /** Order Multiple */
@@ -11065,9 +11107,11 @@ export interface components {
         };
         /**
          * ItemSupplierUpdateRequest
-         * @description Change an editable item-supplier field; omitted fields are unchanged.
+         * @description Change a supplier item: a null clears a field, a field left out is unchanged.
          */
         ItemSupplierUpdateRequest: {
+            /** Supplier Part Number */
+            supplier_part_number?: string | null;
             /** Lead Time Days */
             lead_time_days?: number | null;
             /** Unit Cost */
@@ -12264,6 +12308,12 @@ export interface components {
         Page_StockLogOut_: {
             /** Data */
             data: components["schemas"]["StockLogOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[SupplierItemOut] */
+        Page_SupplierItemOut_: {
+            /** Data */
+            data: components["schemas"]["SupplierItemOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[SupplierOut] */
@@ -20414,6 +20464,105 @@ export interface components {
             is_active: boolean;
         };
         /**
+         * SupplierItemCreateRequest
+         * @description Create a supplier item for any product.
+         */
+        SupplierItemCreateRequest: {
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Supplier Part Number */
+            supplier_part_number?: string | null;
+            /** Lead Time Days */
+            lead_time_days?: number | null;
+            /** Unit Cost */
+            unit_cost?: number | string | null;
+            /** Moq */
+            moq?: number | string | null;
+            /** Order Multiple */
+            order_multiple?: number | string | null;
+            /**
+             * Is Default
+             * @default false
+             */
+            is_default: boolean;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+        };
+        /**
+         * SupplierItemOut
+         * @description A supplier item with the names a list needs (SIT-01).
+         */
+        SupplierItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Supplier Part Number */
+            supplier_part_number: string | null;
+            /** Lead Time Days */
+            lead_time_days: number | null;
+            /** Unit Cost */
+            unit_cost: string | null;
+            /** Currency Code */
+            currency_code: string;
+            /** Moq */
+            moq: string | null;
+            /** Order Multiple */
+            order_multiple: string | null;
+            /** Is Default */
+            is_default: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Product Sku */
+            product_sku: string;
+            /** Product Description */
+            product_description: string;
+            /** Supplier Code */
+            supplier_code: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Repeated Part Number Skus */
+            repeated_part_number_skus: string[];
+        };
+        /**
          * SupplierOut
          * @description A supplier as returned by the API; bank data is masked or absent.
          */
@@ -25411,6 +25560,157 @@ export interface operations {
                 };
             };
             /** @description Item supplier not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_supplier_items_api_v1_supplier_items_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                supplier_id?: string | null;
+                product_id?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SupplierItemOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_supplier_item_api_v1_supplier_items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierItemCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_supplier_item_api_v1_supplier_items__item_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierItemOut"];
+                };
+            };
+            /** @description Supplier item not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_supplier_item_api_v1_supplier_items__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemSupplierUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierItemOut"];
+                };
+            };
+            /** @description Supplier item not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

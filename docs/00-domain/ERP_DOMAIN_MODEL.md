@@ -790,7 +790,10 @@ flowchart LR
 | P2I-14 | `on_order` is updated transactionally when POs are confirmed, received, cancelled or closed. It is never manually editable except through an audited correction. | `INV` |
 | P2I-15 | Backorders and active allocations feed `committed`; reports must show on-hand, allocated, available, on-order and projected separately; `committed = allocated + open backordered qty`, derived and never stored. | `CALC` |
 | P2I-16 | The planning horizon is explicit: past actuals are immutable; present is a snapshot; near-future firm plans are approved POs/orders; far-future is forecast/tentative. | `POL` |
-| P2I-36 | `item_supplier(product_id, supplier_id, lead_time_days?, unit_cost?, moq?, order_multiple?, is_default)` is unique per (`product_id`, `supplier_id`), with at most one default per product. `product.default_supplier_id` is derived from the default row; its storage shape is the implementer's choice, the semantics are fixed here. | `INV` |
+| P2I-36 | `item_supplier(product_id, supplier_id, supplier_part_number?, lead_time_days?, unit_cost?, currency_code, moq?, order_multiple?, is_default, is_active)` is the supplier item: unique per (`product_id`, `supplier_id`), with at most one default per product, which must be active. `currency_code` is GBP until feature 32. `product.default_supplier_id` is derived from the default row; its storage shape is the implementer's choice, the semantics are fixed here. | `INV` |
+| SIT-01 | There is one supplier item for each supplier and product, and it is the only place that holds what differs by supplier. One supplier part number on two products is allowed with a warning, because a supplier may sell one part that is stocked in two ways. | `INV` |
+| SIT-02 | A blank field on a supplier item means "use the general value", never zero. Every optional field can be cleared. | `POL` |
+| SIT-07 | Setting, changing or clearing an agreed purchase price needs `catalog:supplier-price:edit`. Permission to edit products is not enough. | `POL` |
 
 ### 6.5 Inventory execution rules
 

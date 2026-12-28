@@ -109,25 +109,25 @@ export function toBuilderDefinition(
 /** Client-side checks mirroring the server compiler's basic rules. */
 export function validateBuilderState(state: BuilderState): string | null {
   if (!state.view) {
-    return "CHOOSE A REPORTING CUBE.";
+    return "Choose a reporting cube.";
   }
   const hasOutput =
     state.fields.length > 0 ||
     state.groupBy.length > 0 ||
     state.aggregates.length > 0;
   if (!hasOutput) {
-    return "ADD AT LEAST ONE FIELD, GROUP BY OR AGGREGATE.";
+    return "Add at least one field, group by or aggregate.";
   }
   for (const row of state.filters) {
     if (!row.field) {
-      return "A FILTER NEEDS A COLUMN.";
+      return "A filter needs a column.";
     }
     if (row.operator === "in_list") {
       if (splitList(row.valuesText).length === 0) {
-        return `FILTER ON ${row.field} NEEDS AT LEAST ONE VALUE.`;
+        return `Filter on ${row.field} needs at least one value.`;
       }
     } else if (operatorNeedsValue(row.operator) && row.value.trim() === "") {
-      return `FILTER ON ${row.field} NEEDS A VALUE.`;
+      return `Filter on ${row.field} needs a value.`;
     }
   }
   return null;

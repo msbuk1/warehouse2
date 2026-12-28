@@ -1,7 +1,8 @@
 # Feature 41 — Supplier Items, Delivery Terms and Goods-in Instructions
 
 **Status:** APPROVED 2026-12-27 on pull request 32, with the amendments below
-included. Not started on `main`.
+included. In progress: slice 1's server side is built (the fields, price
+permission, clearing and API). Its screens follow.
 
 **Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
 
@@ -281,7 +282,7 @@ Each slice is its own pull request.
 
 1. **Supplier item record:** part number, currency code, price permission, clearing,
    API, list and form, and the sections on the product and supplier forms. No
-   purchase order changes.
+   purchase order changes. Sent as two pull requests: server, then screens.
 2. **Delivery terms:** the list, its screen, and defaults on the supplier and
    supplier item. No purchase order changes.
 3. **Goods-in instructions** on the warehouse. No purchase order changes.

@@ -13,6 +13,7 @@ MASTER_DATA_SCOPES = {
     "catalog:uom:edit",
     "catalog:product:view",
     "catalog:product:edit",
+    "catalog:supplier-price:edit",
     "warehouse:warehouse:view",
     "warehouse:warehouse:edit",
     "warehouse:location:view",
@@ -22,6 +23,7 @@ MASTER_DATA_SCOPES = {
 EDIT_SCOPES = {
     "catalog:uom:edit",
     "catalog:product:edit",
+    "catalog:supplier-price:edit",
     "warehouse:warehouse:edit",
     "warehouse:location:edit",
 }

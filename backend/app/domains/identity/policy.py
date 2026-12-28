@@ -136,6 +136,12 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Create and update products, pricing and tracking policy.",
     ),
     PermissionDefinition(
+        "catalog:supplier-price:edit",
+        "catalog",
+        "Change agreed purchase prices",
+        "Set, change or clear the price agreed with a supplier for a product.",
+    ),
+    PermissionDefinition(
         "warehouse:warehouse:view", "warehouse", "View warehouses", "Read warehouses."
     ),
     PermissionDefinition(
@@ -1287,6 +1293,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "catalog:uom:edit",
             "catalog:product:view",
             "catalog:product:edit",
+            "catalog:supplier-price:edit",
             "warehouse:warehouse:view",
             "warehouse:warehouse:edit",
             "warehouse:location:view",
@@ -1585,7 +1592,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-28.18"
+PERMISSION_CATALOGUE_VERSION = "2026-12-28.19"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 
