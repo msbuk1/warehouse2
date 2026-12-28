@@ -1920,7 +1920,7 @@ test("PO print navigation carries the selected template_id", async ({ page }) =>
   await page
     .locator("#po-document-template")
     .selectOption(T_PO_GLOBAL_ALT);
-  await page.getByRole("button", { name: "[ PRINT ]" }).click();
+  await page.getByRole("button", { name: "Print" }).click();
   await expect(page).toHaveURL(
     new RegExp(
       `/purchasing/purchase-orders/${PO_ONE_ID}/print\\?template_id=${T_PO_GLOBAL_ALT}`,
@@ -1945,7 +1945,7 @@ test("PO PDF posts the selected template and downloads the file", async ({
     .locator("#po-document-template")
     .selectOption(T_PO_GLOBAL_ALT);
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "[ PDF ]" }).click();
+  await page.getByRole("button", { name: "PDF" }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("PO-20261205-001.pdf");
   await expect.poll(() => state.pdfRequests.length).toBe(1);

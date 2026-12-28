@@ -18,19 +18,19 @@ export function supplierPickerColumns(
   return [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row) => <span className="sku">{row.code}</span>,
     },
-    { key: "name", header: "SUPPLIER", render: (row) => row.name },
+    { key: "name", header: "Supplier", render: (row) => row.name },
     {
       key: "terms",
-      header: "TERMS",
+      header: "Terms",
       secondary: true,
       render: (row) => paymentTermLabel(row.payment_term_id),
     },
     {
       key: "location",
-      header: "LOCATION",
+      header: "Location",
       secondary: true,
       render: (row) =>
         [row.city, row.postcode].filter(Boolean).join(" ") || "—",

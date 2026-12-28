@@ -19,13 +19,13 @@ export const PO_CLOSE_PERMISSION = "purchasing:order:close";
 export type PurchaseOrderStatus = 10 | 20 | 30 | 40 | 50 | 90 | 99;
 
 export const STATUS_LABELS: Record<number, string> = {
-  10: "PLANNED",
-  20: "ENTERED",
-  30: "CONFIRMED",
-  40: "PART. RECEIVED",
-  50: "RECEIVED",
-  90: "CLOSED",
-  99: "CANCELLED",
+  10: "Planned",
+  20: "Entered",
+  30: "Confirmed",
+  40: "Partly received",
+  50: "Received",
+  90: "Closed",
+  99: "Cancelled",
 };
 
 export const STATUS_TONES: Record<number, StatusPillTone> = {
@@ -59,23 +59,23 @@ export interface WorkflowStatusStep {
 
 /** Canonical PO workflow order (DESIGN.md documents). */
 export const WORKFLOW_STEPS: WorkflowStatusStep[] = [
-  { status: 10, label: "PLANNED" },
-  { status: 20, label: "ENTERED" },
-  { status: 30, label: "CONFIRMED" },
-  { status: 40, label: "PART. RECEIVED" },
-  { status: 50, label: "RECEIVED" },
-  { status: 90, label: "CLOSED" },
+  { status: 10, label: "Planned" },
+  { status: 20, label: "Entered" },
+  { status: 30, label: "Confirmed" },
+  { status: 40, label: "Partly received" },
+  { status: 50, label: "Received" },
+  { status: 90, label: "Closed" },
 ];
 
 export const STATUS_FILTER_OPTIONS = [
-  { value: "", label: "ALL" },
-  { value: "10", label: "PLANNED" },
-  { value: "20", label: "ENTERED" },
-  { value: "30", label: "CONFIRMED" },
-  { value: "40", label: "PART. RECEIVED" },
-  { value: "50", label: "RECEIVED" },
-  { value: "90", label: "CLOSED" },
-  { value: "99", label: "CANCELLED" },
+  { value: "", label: "All" },
+  { value: "10", label: "Planned" },
+  { value: "20", label: "Entered" },
+  { value: "30", label: "Confirmed" },
+  { value: "40", label: "Partly received" },
+  { value: "50", label: "Received" },
+  { value: "90", label: "Closed" },
+  { value: "99", label: "Cancelled" },
 ];
 
 /** Product type codes whose lines never touch on-order quantities. */

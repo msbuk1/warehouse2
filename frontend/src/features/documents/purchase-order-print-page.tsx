@@ -11,6 +11,7 @@ import {
 } from "./api";
 import { DocumentRenderer } from "./document-renderer";
 import { poDocumentDataQueryOptions } from "./queries";
+import { sentenceCase } from "@/lib/wording";
 
 export interface PurchaseOrderPrintPageProps {
   purchaseOrderId: string;
@@ -65,7 +66,7 @@ export function PurchaseOrderPrintPage({
       downloadPdfBlob(blob, `${documentNumber ?? "purchase-order"}.pdf`);
     },
     onError: (error) => {
-      setPdfError(apiErrorMessage(error, "THE PDF COULD NOT BE GENERATED."));
+      setPdfError(apiErrorMessage(error, "The PDF could not be generated."));
     },
   });
 
@@ -73,16 +74,16 @@ export function PurchaseOrderPrintPage({
     return (
       <>
         <PageHeader
-          title="PURCHASE ORDER"
-          subtitle="LOADING DOCUMENT"
+          title="Purchase order"
+          subtitle="Loading document"
           breadcrumbs={[
-            { label: "PURCHASING" },
-            { label: "PRINT" },
+            { label: "Purchasing" },
+            { label: "Print" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING DOCUMENT</strong>
-          RESOLVING THE TEMPLATE AGAINST THIS ORDER.
+          <strong>Loading document</strong>
+          Resolving the template against this order.
         </div>
       </>
     );
@@ -92,24 +93,24 @@ export function PurchaseOrderPrintPage({
     return (
       <>
         <PageHeader
-          title="PURCHASE ORDER"
-          subtitle="THE DOCUMENT COULD NOT BE LOADED"
+          title="Purchase order"
+          subtitle="The document could not be loaded"
           breadcrumbs={[
-            { label: "PURCHASING" },
-            { label: "PRINT" },
+            { label: "Purchasing" },
+            { label: "Print" },
           ]}
         />
         <div className="error-state" role="alert">
-          [!] {apiErrorMessage(documentQuery.error, "THE DOCUMENT COULD NOT BE LOADED.")}
+          {apiErrorMessage(documentQuery.error, "The document could not be loaded.")}
         </div>
         <div className="form-actions no-print">
-          <Button onClick={() => void documentQuery.refetch()}>[ RETRY ]</Button>
+          <Button onClick={() => void documentQuery.refetch()}>Retry</Button>
           <Link
             className="btn"
             to="/purchasing/purchase-orders/$purchaseOrderId"
             params={{ purchaseOrderId }}
           >
-            [ BACK ]
+            Back
           </Link>
         </div>
       </>
@@ -121,12 +122,12 @@ export function PurchaseOrderPrintPage({
       <div className="no-print">
         <PageHeader
           title={data.template_name}
-          subtitle={`${data.document_type.toUpperCase()} · VERSION ${data.template_version}`}
+          subtitle={`${sentenceCase(data.document_type.toUpperCase())} · Version ${data.template_version}`}
           breadcrumbs={[
-            { label: "PURCHASING" },
-            { label: "PURCHASE ORDERS", to: "/purchasing/purchase-orders" },
+            { label: "Purchasing" },
+            { label: "Purchase orders", to: "/purchasing/purchase-orders" },
             {
-              label: "PRINT",
+              label: "Print",
             },
           ]}
           actions={
@@ -136,7 +137,7 @@ export function PurchaseOrderPrintPage({
                 to="/purchasing/purchase-orders/$purchaseOrderId"
                 params={{ purchaseOrderId }}
               >
-                [ BACK ]
+                Back
               </Link>
               <Button
                 variant="primary"
@@ -146,14 +147,14 @@ export function PurchaseOrderPrintPage({
                   pdfMutation.mutate();
                 }}
               >
-                {pdfMutation.isPending ? "[ PDF ... ]" : "[ PDF ]"}
+                {pdfMutation.isPending ? "PDF…" : "PDF"}
               </Button>
             </>
           }
         />
         {pdfError ? (
           <div className="error-state" role="alert" data-testid="print-pdf-error">
-            [!] {pdfError}
+            {pdfError}
           </div>
         ) : null}
       </div>

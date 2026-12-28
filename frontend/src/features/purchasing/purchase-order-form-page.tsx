@@ -51,6 +51,7 @@ import {
 import { activeTemplatesQueryOptions } from "@/features/documents/queries";
 import type { ProductRecord } from "@/lib/api/catalog";
 import type { ApiResult } from "@/lib/api/client";
+import { sentenceCase } from "@/lib/wording";
 import {
   itemSuppliersQueryOptions,
   productsQueryOptions,
@@ -686,7 +687,7 @@ export function PurchaseOrderFormPage({
         meta = detail.confirmed_at
           ? `${formatTimestamp(detail.confirmed_at)} · ${detail.confirmed_by ?? ""}`
           : detail.status < 30
-            ? "NOT SENT"
+            ? "Not sent"
             : undefined;
       } else if (step.status === 90 && detail.closed_at) {
         meta = `${formatTimestamp(detail.closed_at)} · ${detail.closed_by ?? ""}`;
@@ -703,7 +704,7 @@ export function PurchaseOrderFormPage({
   const currentEtag = (): string => {
     if (etag) return etag;
     if (detail) return `"${detail.version}"`;
-    throw new Error("THE RECORD ETAG IS NOT AVAILABLE. RELOAD THE RECORD AND TRY AGAIN.");
+    throw new Error("The record ETag is not available. Reload the record and try again.");
   };
 
   // Payload builders ----------------------------------------------------------
@@ -762,7 +763,7 @@ export function PurchaseOrderFormPage({
       return result.data;
     }
     if (!detail) {
-      throw new Error("THE PURCHASE ORDER IS NOT LOADED.");
+      throw new Error("The purchase order is not loaded.");
     }
     const id = detail.id;
     if (detail.status === 10 && intendedStatus === 20 && toggleVisible) {
@@ -817,10 +818,10 @@ export function PurchaseOrderFormPage({
       const saved = await savePurchaseOrder();
       showToast(
         saved.status === 10
-          ? "PURCHASE ORDER PLANNED."
+          ? "Purchase order planned."
           : saved.status === 30
-            ? "PURCHASE ORDER SAVED."
-            : "PURCHASE ORDER ENTERED.",
+            ? "Purchase order saved."
+            : "Purchase order entered.",
       );
       if (isNew) {
         void navigate({
@@ -833,7 +834,7 @@ export function PurchaseOrderFormPage({
       setFormError(
         error instanceof Error && !("status" in error)
           ? error.message
-          : poErrorMessage(error, "THE PURCHASE ORDER COULD NOT BE SAVED."),
+          : poErrorMessage(error, "The purchase order could not be saved."),
       );
       setSaveAttempted(true);
     } finally {
@@ -852,7 +853,7 @@ export function PurchaseOrderFormPage({
         detail.id,
       );
       showToast(
-        `ORDER COPIED. NEW DRAFT ${copied.data.document_number} OPENED.`,
+        `Order copied. New draft ${copied.data.document_number} opened.`,
       );
       void navigate({
         to: "/purchasing/purchase-orders/$purchaseOrderId",
@@ -862,7 +863,7 @@ export function PurchaseOrderFormPage({
       setFormError(
         error instanceof Error && !("status" in error)
           ? error.message
-          : poErrorMessage(error, "THE PURCHASE ORDER COULD NOT BE COPIED."),
+          : poErrorMessage(error, "The purchase order could not be copied."),
       );
       setSaveAttempted(true);
     } finally {
@@ -884,12 +885,12 @@ export function PurchaseOrderFormPage({
         detail.id,
       );
       applyResult(confirmed);
-      showToast("PURCHASE ORDER CONFIRMED.");
+      showToast("Purchase order confirmed.");
     } catch (error) {
       setFormError(
         error instanceof Error && !("status" in error)
           ? error.message
-          : poErrorMessage(error, "THE PURCHASE ORDER COULD NOT BE CONFIRMED."),
+          : poErrorMessage(error, "The purchase order could not be confirmed."),
       );
       setSaveAttempted(true);
     } finally {
@@ -909,10 +910,10 @@ export function PurchaseOrderFormPage({
       );
       applyResult(cancelled);
       setCancelOpen(false);
-      showToast("PURCHASE ORDER CANCELLED.");
+      showToast("Purchase order cancelled.");
     } catch (error) {
       setCancelError(
-        apiErrorMessage(error, "THE PURCHASE ORDER COULD NOT BE CANCELLED."),
+        apiErrorMessage(error, "The purchase order could not be cancelled."),
       );
     } finally {
       setCancelBusy(false);
@@ -939,10 +940,10 @@ export function PurchaseOrderFormPage({
             );
       applyResult(closed);
       setCloseTarget(null);
-      showToast("PURCHASE ORDER CLOSED SHORT.");
+      showToast("Purchase order closed short.");
     } catch (error) {
       setCloseError(
-        apiErrorMessage(error, "THE PURCHASE ORDER COULD NOT BE CLOSED SHORT."),
+        apiErrorMessage(error, "The purchase order could not be closed short."),
       );
     } finally {
       setCloseBusy(false);
@@ -959,10 +960,10 @@ export function PurchaseOrderFormPage({
         documentTemplateId || undefined,
       );
       downloadPdfBlob(blob, `${detail.document_number}.pdf`);
-      showToast("PURCHASE ORDER PDF GENERATED.");
+      showToast("Purchase order PDF generated.");
     } catch (error) {
       setPdfError(
-        poErrorMessage(error, "THE PURCHASE ORDER PDF COULD NOT BE GENERATED."),
+        poErrorMessage(error, "The purchase order PDF could not be generated."),
       );
     } finally {
       setPdfBusy(false);
@@ -1141,17 +1142,17 @@ export function PurchaseOrderFormPage({
     return (
       <>
         <PageHeader
-          title="PURCHASE ORDER"
-          subtitle="LOADING PURCHASE ORDER"
+          title="Purchase order"
+          subtitle="Loading purchase order"
           breadcrumbs={[
-            { label: "PURCHASING" },
-            { label: "PURCHASE ORDERS", to: "/purchasing/purchase-orders" },
-            { label: "DOCUMENT" },
+            { label: "Purchasing" },
+            { label: "Purchase orders", to: "/purchasing/purchase-orders" },
+            { label: "Document" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING PURCHASE ORDER</strong>
-          READING THE ORDER.
+          <strong>Loading purchase order</strong>
+          Reading the order.
         </div>
       </>
     );
@@ -1161,33 +1162,32 @@ export function PurchaseOrderFormPage({
     return (
       <>
         <PageHeader
-          title="PURCHASE ORDER"
-          subtitle="THE PURCHASE ORDER COULD NOT BE LOADED"
+          title="Purchase order"
+          subtitle="The purchase order could not be loaded"
           breadcrumbs={[
-            { label: "PURCHASING" },
-            { label: "PURCHASE ORDERS", to: "/purchasing/purchase-orders" },
-            { label: "DOCUMENT" },
+            { label: "Purchasing" },
+            { label: "Purchase orders", to: "/purchasing/purchase-orders" },
+            { label: "Document" },
           ]}
         />
         <Panel aria-labelledby="po-load-error-title">
-          <PanelHead title="PURCHASE ORDER" id="po-load-error-title" meta="[!]" />
+          <PanelHead title="Purchase order" id="po-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {poErrorMessage(
                 detailQuery.error,
-                "THE PURCHASE ORDER COULD NOT BE LOADED.",
+                "The purchase order could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void detailQuery.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void detailQuery.refetch()}>Retry</Button>
               {isUnauthenticated(detailQuery.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
               <Link className="btn" to="/purchasing/purchase-orders">
-                [ BACK TO PURCHASE ORDERS ]
+                Back to purchase orders
               </Link>
             </div>
           </PanelBody>
@@ -1196,10 +1196,10 @@ export function PurchaseOrderFormPage({
     );
   }
 
-  const title = detail?.document_number ?? "NEW PURCHASE ORDER";
+  const title = detail?.document_number ?? "New purchase order";
   const subtitleParts = [
-    "PURCHASE ORDER",
-    detail ? statusLabel(detail.status) : intendedStatus === 10 ? "PLANNED" : "ENTERED",
+    "Purchase order",
+    detail ? statusLabel(detail.status) : intendedStatus === 10 ? "Planned" : "Entered",
     detail?.warehouse_code ?? warehouseNameFor(warehouses, warehouseId),
     detail?.currency_code ?? "GBP",
   ].filter(Boolean);
@@ -1209,7 +1209,7 @@ export function PurchaseOrderFormPage({
     : supplierId && detail && detail.supplier_id === supplierId
       ? (detail.supplier_name ?? "")
       : supplierId && suppliersQuery.isPending
-        ? "LOADING ..."
+        ? "Loading…"
         : "";
   const warehouseFallback =
     warehouseId &&
@@ -1227,23 +1227,23 @@ export function PurchaseOrderFormPage({
   const auditEntries: Array<{ label: string; when: string; actor: string | null }> = [];
   if (detail) {
     if (detail.closed_at) {
-      auditEntries.push({ label: "CLOSED", when: detail.closed_at, actor: detail.closed_by });
+      auditEntries.push({ label: "Closed", when: detail.closed_at, actor: detail.closed_by });
     }
     if (detail.cancelled_at) {
       auditEntries.push({
-        label: "CANCELLED",
+        label: "Cancelled",
         when: detail.cancelled_at,
         actor: detail.cancelled_by,
       });
     }
     if (detail.confirmed_at) {
       auditEntries.push({
-        label: "CONFIRMED",
+        label: "Confirmed",
         when: detail.confirmed_at,
         actor: detail.confirmed_by,
       });
     }
-    auditEntries.push({ label: "CREATED", when: detail.created_at, actor: detail.created_by });
+    auditEntries.push({ label: "Created", when: detail.created_at, actor: detail.created_by });
   }
 
   const chargesPanelLines = pickedLines.map((line) => {
@@ -1269,9 +1269,9 @@ export function PurchaseOrderFormPage({
         title={title}
         subtitle={subtitleParts.join(" · ")}
         breadcrumbs={[
-          { label: "PURCHASING" },
-          { label: "PURCHASE ORDERS", to: "/purchasing/purchase-orders" },
-          { label: detail?.document_number ?? "NEW PO" },
+          { label: "Purchasing" },
+          { label: "Purchase orders", to: "/purchasing/purchase-orders" },
+          { label: detail?.document_number ?? "New PO" },
         ]}
         unsaved={editable && isDirty}
         actions={
@@ -1284,7 +1284,7 @@ export function PurchaseOrderFormPage({
               </span>
             ) : null}
             <Link className="btn" to="/purchasing/purchase-orders">
-              [ BACK ]
+              Back
             </Link>
             {!isNew && detail && canCreate ? (
               <Button
@@ -1292,7 +1292,7 @@ export function PurchaseOrderFormPage({
                 disabled={busyAction !== null}
                 onClick={() => void handleCopy()}
               >
-                {busyAction === "COPY" ? "[ COPYING ... ]" : "[ COPY ]"}
+                {busyAction === "COPY" ? "Copying…" : "Copy"}
               </Button>
             ) : null}
             {canPrint && detail ? (
@@ -1311,7 +1311,7 @@ export function PurchaseOrderFormPage({
                   }}
                 >
                   {documentTemplates.length === 0 ? (
-                    <option value="">NO ACTIVE TEMPLATE</option>
+                    <option value="">No active template</option>
                   ) : null}
                   {documentTemplates.map((template) => (
                     <option key={template.id} value={template.id}>
@@ -1338,14 +1338,14 @@ export function PurchaseOrderFormPage({
                     })
                   }
                 >
-                  [ PRINT ]
+                  Print
                 </Button>
                 <Button
                   type="button"
                   disabled={pdfBusy}
                   onClick={() => void handleDownloadPdf()}
                 >
-                  {pdfBusy ? "[ PDF ... ]" : "[ PDF ]"}
+                  {pdfBusy ? "PDF…" : "PDF"}
                 </Button>
               </>
             ) : null}
@@ -1355,7 +1355,7 @@ export function PurchaseOrderFormPage({
                 to="/purchasing/goods-receipts/new"
                 search={{ purchaseOrderId: detail.id }}
               >
-                [ RECEIVE GOODS ]
+                Receive goods
               </Link>
             ) : null}
             {showInvoiceAction && detail ? (
@@ -1364,7 +1364,7 @@ export function PurchaseOrderFormPage({
                 to="/purchasing/purchase-invoices/new"
                 search={{ purchaseOrderId: detail.id }}
               >
-                [ RECORD INVOICE ]
+                Record invoice
               </Link>
             ) : null}
             {showCloseOrderAction ? (
@@ -1377,7 +1377,7 @@ export function PurchaseOrderFormPage({
                   setCloseTarget({ type: "order" });
                 }}
               >
-                [ CLOSE SHORT ]
+                Close short
               </Button>
             ) : null}
             {editable ? (
@@ -1386,7 +1386,7 @@ export function PurchaseOrderFormPage({
                 disabled={busyAction !== null}
                 onClick={handleSave}
               >
-                {busyAction === "SAVE" ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {busyAction === "SAVE" ? "Saving…" : "Save"}
               </Button>
             ) : null}
             {showConfirmAsAction ? (
@@ -1396,7 +1396,7 @@ export function PurchaseOrderFormPage({
                 disabled={!confirmEnabled || busyAction !== null}
                 onClick={() => void handleConfirm()}
               >
-                {busyAction === "CONFIRM" ? "[ CONFIRMING ... ]" : "[ CONFIRM ]"}
+                {busyAction === "CONFIRM" ? "Confirming…" : "Confirm"}
               </Button>
             ) : null}
             {showCancelAction ? (
@@ -1409,7 +1409,7 @@ export function PurchaseOrderFormPage({
                   setCancelOpen(true);
                 }}
               >
-                [ CANCEL ]
+                Cancel
               </Button>
             ) : null}
           </>
@@ -1417,7 +1417,7 @@ export function PurchaseOrderFormPage({
       />
       {formError ? (
         <div className="error-state" role="alert">
-          [!] {formError}
+          {formError}
           {hintVisible ? (
             <p>Switch to Planned to save incomplete work.</p>
           ) : null}
@@ -1425,7 +1425,7 @@ export function PurchaseOrderFormPage({
       ) : null}
       {pdfError ? (
         <div className="error-state" role="alert" data-testid="po-pdf-error">
-          [!] {pdfError}
+          {pdfError}
         </div>
       ) : null}
 
@@ -1436,7 +1436,7 @@ export function PurchaseOrderFormPage({
           <section className="form-section" aria-labelledby="po-header-title">
             <div className="form-section-head">
               <span className="ordinal">01</span>
-              <h2 id="po-header-title">ORDER HEADER</h2>
+              <h2 id="po-header-title">Order header</h2>
               <span className="panel-meta">
                 {detail?.warehouse_code ?? "GBP"}
               </span>
@@ -1444,12 +1444,12 @@ export function PurchaseOrderFormPage({
             <div className="form-grid">
               <LookupField
                 id="po-supplier"
-                label="SUPPLIER"
+                label="Supplier"
                 required={toggleVisible ? intendedStatus >= 20 : status === 30}
                 value={supplierDisplay}
-                placeholder="SELECT SUPPLIER"
+                placeholder="Select supplier"
                 disabled={!editable}
-                hint="ACTIVE SUPPLIERS ONLY · PICKED, NEVER TYPED"
+                hint="Active suppliers only · Picked, never typed"
                 onBrowse={() => setSupplierPickerOpen(true)}
                 onClear={
                   editable
@@ -1461,7 +1461,7 @@ export function PurchaseOrderFormPage({
                 }
               />
               <Field
-                label="WAREHOUSE"
+                label="Warehouse"
                 htmlFor="po-warehouse"
                 required={toggleVisible ? intendedStatus >= 20 : status === 30}
               >
@@ -1472,7 +1472,7 @@ export function PurchaseOrderFormPage({
                   value={warehouseId}
                   onChange={(event) => handleWarehouseChange(event.target.value)}
                 >
-                  <option value="">SELECT WAREHOUSE</option>
+                  <option value="">Select warehouse</option>
                   {warehouseFallback ? (
                     <option value={warehouseFallback.id}>
                       {warehouseFallback.code}
@@ -1486,7 +1486,7 @@ export function PurchaseOrderFormPage({
                   ))}
                 </Select>
               </Field>
-              <Field label="ORDER DATE" htmlFor="po-order-date" required>
+              <Field label="Order date" htmlFor="po-order-date" required>
                 <Input
                   id="po-order-date"
                   type="date"
@@ -1500,9 +1500,9 @@ export function PurchaseOrderFormPage({
                 />
               </Field>
               <Field
-                label="EXPECTED"
+                label="Expected"
                 htmlFor="po-expected"
-                hint="APPLIED TO NEW LINES ONLY"
+                hint="Applied to new lines only"
               >
                 <Input
                   id="po-expected"
@@ -1516,7 +1516,7 @@ export function PurchaseOrderFormPage({
                   }}
                 />
               </Field>
-              <Field label="BUYER" htmlFor="po-buyer">
+              <Field label="Buyer" htmlFor="po-buyer">
                 <Input
                   id="po-buyer"
                   readOnly
@@ -1524,10 +1524,10 @@ export function PurchaseOrderFormPage({
                   value={buyerLabel ?? detail?.created_by ?? ""}
                 />
               </Field>
-              <Field label="CURRENCY" htmlFor="po-currency">
+              <Field label="Currency" htmlFor="po-currency">
                 <Input id="po-currency" readOnly disabled value={detail?.currency_code ?? "GBP"} />
               </Field>
-              <Field label="TERMS" htmlFor="po-terms">
+              <Field label="Terms" htmlFor="po-terms">
                 <Select
                   id="po-terms"
                   aria-label="Payment terms"
@@ -1550,7 +1550,7 @@ export function PurchaseOrderFormPage({
                   ))}
                 </Select>
               </Field>
-              <Field label="REFERENCE" htmlFor="po-reference">
+              <Field label="Reference" htmlFor="po-reference">
                 <Input
                   id="po-reference"
                   aria-label="Reference"
@@ -1558,7 +1558,7 @@ export function PurchaseOrderFormPage({
                   maxLength={100}
                   disabled={!editable}
                   value={reference}
-                  placeholder="E.G. REQ-2026-0412"
+                  placeholder="e.g. REQ-2026-0412"
                   onChange={(event) => {
                     setReference(event.target.value);
                     setIsDirty(true);
@@ -1566,12 +1566,12 @@ export function PurchaseOrderFormPage({
                 />
               </Field>
               {toggleVisible ? (
-                <Field label="STATUS" htmlFor="po-status-toggle">
+                <Field label="Status" htmlFor="po-status-toggle">
                   <SegmentedControl
                     label="Purchase order status"
                     options={[
-                      { value: "10", label: "PLANNED" },
-                      { value: "20", label: "ENTERED" },
+                      { value: "10", label: "Planned" },
+                      { value: "20", label: "Entered" },
                     ]}
                     value={String(intendedStatus)}
                     onChange={(value) => {
@@ -1586,9 +1586,9 @@ export function PurchaseOrderFormPage({
 
           <Panel aria-labelledby="po-lines-title">
             <PanelHead
-              title="ORDER LINES"
+              title="Order lines"
               id="po-lines-title"
-              meta={`${String(assessment.pickedCount).padStart(2, "0")} LINES`}
+              meta={`${String(assessment.pickedCount).padStart(2, "0")} lines`}
             />
             <div className="table-scroll">
               <table className="data-table doc-table doc-edit-table order-lines-table">
@@ -1599,30 +1599,30 @@ export function PurchaseOrderFormPage({
                 <thead>
                   <tr>
                     <th scope="col" className="col-sku">SKU</th>
-                    <th scope="col">DESCRIPTION</th>
-                    <th scope="col" className="num col-qty">QTY</th>
+                    <th scope="col">Description</th>
+                    <th scope="col" className="num col-qty">Qty</th>
                     <th scope="col" className="col-uom">UOM</th>
-                    <th scope="col" className="num col-unit">UNIT COST</th>
-                    <th scope="col" className="num col-disc">DISC %</th>
-                    <th scope="col" className="num col-total">LINE TOTAL</th>
-                    <th scope="col">EXPECTED</th>
+                    <th scope="col" className="num col-unit">Unit cost</th>
+                    <th scope="col" className="num col-disc">Disc %</th>
+                    <th scope="col" className="num col-total">Line total</th>
+                    <th scope="col">Expected</th>
                     <th scope="col">VAT</th>
                     {readOnly ? (
                       <>
-                        <th scope="col" className="num">RECEIVED</th>
-                        <th scope="col" className="num">INVOICED</th>
-                        <th scope="col" className="num">CLOSED</th>
-                        <th scope="col" className="num">OPEN</th>
+                        <th scope="col" className="num">Received</th>
+                        <th scope="col" className="num">Invoiced</th>
+                        <th scope="col" className="num">Closed</th>
+                        <th scope="col" className="num">Open</th>
                       </>
                     ) : null}
                     {showLineCloseAction ? (
-                      <th scope="col" className="col-remove">CLOSE</th>
+                      <th scope="col" className="col-remove">Close</th>
                     ) : null}
                     {activeDimensions.length > 0 ? (
-                      <th scope="col" className="col-dimensions">DIMENSIONS</th>
+                      <th scope="col" className="col-dimensions">Dimensions</th>
                     ) : null}
                     {editable ? (
-                      <th scope="col" className="col-remove">LINE</th>
+                      <th scope="col" className="col-remove">Line</th>
                     ) : null}
                   </tr>
                 </thead>
@@ -1670,7 +1670,7 @@ export function PurchaseOrderFormPage({
                                     ? product.sku
                                     : line.productSku
                                 }
-                                placeholder="SELECT PRODUCT"
+                                placeholder="Select product"
                                 onClick={() => setProductPickerIndex(index)}
                               />
                               <Button
@@ -1679,7 +1679,7 @@ export function PurchaseOrderFormPage({
                                 aria-label={`Browse product for line ${index + 1}`}
                                 onClick={() => setProductPickerIndex(index)}
                               >
-                                [ ... ]
+                                Browse
                               </Button>
                             </div>
                           ) : (
@@ -1708,7 +1708,7 @@ export function PurchaseOrderFormPage({
                                 }
                               />
                               {qtyError ? (
-                                <p className="field-error">[!] QTY MUST BE &gt; 0</p>
+                                <p className="field-error">Qty must be &gt; 0</p>
                               ) : null}
                             </>
                           ) : (
@@ -1818,7 +1818,7 @@ export function PurchaseOrderFormPage({
                                   setCloseTarget({ type: "line", index });
                                 }}
                               >
-                                [ CLOSE ]
+                                Close
                               </Button>
                             ) : (
                               "—"
@@ -1860,11 +1860,11 @@ export function PurchaseOrderFormPage({
                                           })
                                         }
                                       >
-                                        <option value="">NOT SET</option>
+                                        <option value="">Not set</option>
                                         {selectedValue && !selectedValue.is_active ? (
                                           <option value={selectedValue.id}>
                                             {selectedValue.code} · {selectedValue.name}{" "}
-                                            (INACTIVE)
+                                            (inactive)
                                           </option>
                                         ) : null}
                                         {activeValues.map((row) => (
@@ -1893,7 +1893,7 @@ export function PurchaseOrderFormPage({
                               aria-label={`Remove line ${index + 1}`}
                               onClick={() => requestRemoveLine(index)}
                             >
-                              [ X ]
+                              ×
                             </Button>
                           </td>
                         ) : null}
@@ -1907,43 +1907,43 @@ export function PurchaseOrderFormPage({
               <div className="doc-summary-left">
                 {editable ? (
                   <Button type="button" onClick={addLine}>
-                    [ ADD LINE ]
+                    Add line
                   </Button>
                 ) : null}
                 <p className="doc-summary-note">
                   <strong>
                     {String(assessment.pickedCount).padStart(2, "0")}
                   </strong>{" "}
-                  LINES · ALL PRICES GBP
+                  lines · All prices GBP
                 </p>
                 {showReceivingProgress && detail ? (
                   <p className="doc-summary-note" data-testid="po-received-pct">
-                    RECEIVING PROGRESS: RECEIVED{" "}
+                    Receiving progress: received{" "}
                     {formatReceivedPercent(detail.received_pct).label} ·{" "}
                     {formatQuantity(
                       sumDecimalStrings(
                         lines.map((line) => line.quantityReceived),
                       ),
                     )}{" "}
-                    RECEIVED ·{" "}
+                    received ·{" "}
                     {formatQuantity(
                       sumDecimalStrings(lines.map((line) => line.quantityClosed)),
                     )}{" "}
-                    CLOSED SHORT
+                    closed short
                   </p>
                 ) : null}
                 {showInvoicingProgress ? (
                   <p className="doc-summary-note" data-testid="po-invoiced-progress">
-                    INVOICING PROGRESS: INVOICED{" "}
-                    {formatQuantity(invoicingTotals.invoiced)} · REMAINING TO
-                    INVOICE {formatQuantity(invoicingTotals.remaining)}
+                    Invoicing progress: invoiced{" "}
+                    {formatQuantity(invoicingTotals.invoiced)} · Remaining to
+                    invoice {formatQuantity(invoicingTotals.remaining)}
                   </p>
                 ) : null}
               </div>
               <div className="doc-totals">
                 <dl className="totals-list">
                   <div className="totals-row">
-                    <dt>SUBTOTAL</dt>
+                    <dt>Subtotal</dt>
                     <dd data-testid="po-subtotal">{formatMoneyGBP(shownSubtotal)}</dd>
                   </div>
                   <div className="totals-row">
@@ -1953,19 +1953,19 @@ export function PurchaseOrderFormPage({
                     </dd>
                   </div>
                   <div className="totals-row">
-                    <dt>CHARGES NET</dt>
+                    <dt>Charges net</dt>
                     <dd data-testid="po-charges-net">
                       {formatMoneyGBP(shownChargesNet)}
                     </dd>
                   </div>
                   <div className="totals-row">
-                    <dt>VAT ON CHARGES</dt>
+                    <dt>VAT on charges</dt>
                     <dd data-testid="po-charges-vat">
                       {formatMoneyGBP(shownChargesVat)}
                     </dd>
                   </div>
                   <div className="totals-row is-total">
-                    <dt>TOTAL</dt>
+                    <dt>Total</dt>
                     <dd data-testid="po-grand-total">
                       {shownGrand === null ? "—" : formatMoneyGBP(shownGrand)}
                     </dd>
@@ -1993,14 +1993,14 @@ export function PurchaseOrderFormPage({
         <aside className="rail" aria-label="Purchase order rail">
           {editable ? (
             <Panel aria-labelledby="po-checks-title">
-              <PanelHead title="DOCUMENT CHECKS" id="po-checks-title" meta="LIVE" />
+              <PanelHead title="Document checks" id="po-checks-title" meta="Live" />
               <PanelBody>
                 <ul className="checks-list">
                   {[
-                    { label: "SUPPLIER", ok: assessment.supplierOk },
-                    { label: "LINES", ok: assessment.linesOk },
-                    { label: "QUANTITIES", ok: assessment.quantitiesOk },
-                    { label: "EXPECTED DATES", ok: assessment.expectedOk },
+                    { label: "Supplier", ok: assessment.supplierOk },
+                    { label: "Lines", ok: assessment.linesOk },
+                    { label: "Quantities", ok: assessment.quantitiesOk },
+                    { label: "Expected dates", ok: assessment.expectedOk },
                   ].map((check) => (
                     <li
                       key={check.label}
@@ -2009,40 +2009,40 @@ export function PurchaseOrderFormPage({
                       <StatusDot tone={check.ok ? "bright" : "faint"} />
                       <span className="check-label">{check.label}</span>
                       <span className="check-value">
-                        {check.ok ? "OK" : "ERROR"}
+                        {check.ok ? "OK" : "Error"}
                       </span>
                     </li>
                   ))}
                 </ul>
                 {!assessment.strictOk &&
                 ((toggleVisible && intendedStatus >= 20) || status === 30) ? (
-                  <p className="checks-note">CONFIRM BLOCKED WHILE ERRORS EXIST</p>
+                  <p className="checks-note">Confirm blocked while errors exist</p>
                 ) : null}
               </PanelBody>
             </Panel>
           ) : null}
 
           <Panel aria-labelledby="po-supplier-card-title">
-            <PanelHead title="SUPPLIER" id="po-supplier-card-title" meta="PARTNER" />
+            <PanelHead title="Supplier" id="po-supplier-card-title" meta="Partner" />
             <PanelBody>
               <p className="rail-name">
                 {liveSupplier?.name ?? detail?.supplier_name ?? "—"}
               </p>
               <dl>
                 <div className="kv">
-                  <dt>CONTACT</dt>
+                  <dt>Contact</dt>
                   <dd>{liveSupplier?.email ?? "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>PHONE</dt>
+                  <dt>Phone</dt>
                   <dd>{liveSupplier?.phone ?? "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>TERMS</dt>
+                  <dt>Terms</dt>
                   <dd>{termLabel(paymentTermId || detail?.payment_term_id || null)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>LOCATION</dt>
+                  <dt>Location</dt>
                   <dd>
                     {[
                       liveSupplier?.city ?? detail?.supplier_city,
@@ -2059,14 +2059,14 @@ export function PurchaseOrderFormPage({
                   to="/master-data/suppliers/$supplierId"
                   params={{ supplierId }}
                 >
-                  [ VIEW SUPPLIER ]
+                  View supplier
                 </Link>
               ) : null}
             </PanelBody>
           </Panel>
 
           <Panel aria-labelledby="po-related-title">
-            <PanelHead title="RELATED DOCUMENTS" id="po-related-title" meta="P2P" />
+            <PanelHead title="Related documents" id="po-related-title" meta="P2P" />
             <PanelBody>
               {canViewReceipts && relatedReceipts.length > 0 ? (
                 relatedReceipts.map((receipt) => (
@@ -2076,22 +2076,22 @@ export function PurchaseOrderFormPage({
                       to="/purchasing/goods-receipts/$goodsReceiptId"
                       params={{ goodsReceiptId: receipt.id }}
                     >
-                      [ {receipt.document_number} ·{" "}
-                      {grnStatusLabel(receipt.status)} ]
+                      {receipt.document_number} ·{" "}
+                      {sentenceCase(grnStatusLabel(receipt.status))}
                     </Link>
                   </p>
                 ))
               ) : (
-                <p className="cell-sub">[ NONE ]</p>
+                <p className="cell-sub">None</p>
               )}
             </PanelBody>
           </Panel>
 
           <Panel aria-labelledby="po-audit-title">
-            <PanelHead title="AUDIT TRAIL" id="po-audit-title" meta="EVENTS" />
+            <PanelHead title="Audit trail" id="po-audit-title" meta="Events" />
             <PanelBody>
               {auditEntries.length === 0 ? (
-                <p className="cell-sub">[ NONE ]</p>
+                <p className="cell-sub">None</p>
               ) : (
                 <dl>
                   {auditEntries.map((entry) => (
@@ -2105,7 +2105,7 @@ export function PurchaseOrderFormPage({
                   ))}
                   {detail?.cancel_reason ? (
                     <div className="kv">
-                      <dt>CANCEL REASON</dt>
+                      <dt>Cancel reason</dt>
                       <dd>{detail.cancel_reason}</dd>
                     </div>
                   ) : null}
@@ -2126,9 +2126,9 @@ export function PurchaseOrderFormPage({
 
       <EntityPicker
         open={supplierPickerOpen}
-        title="SELECT SUPPLIER"
+        title="Select supplier"
         searchLabel="Search suppliers"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Active suppliers that purchase orders can be raised against."
         records={suppliers}
         getKey={(row) => row.id}
@@ -2139,20 +2139,20 @@ export function PurchaseOrderFormPage({
         loading={suppliersQuery.isPending}
         error={
           suppliersQuery.isError
-            ? "THE SUPPLIER LIST COULD NOT BE LOADED."
+            ? "The supplier list could not be loaded."
             : undefined
         }
         addedKeys={supplierId ? [supplierId] : []}
-        emptyMessage="NO ACTIVE SUPPLIERS"
+        emptyMessage="No active suppliers"
         onSelect={(row) => handleSupplierSelect(row.id)}
         onClose={() => setSupplierPickerOpen(false)}
       />
 
       <EntityPicker
         open={productPickerIndex !== null}
-        title="SELECT PRODUCT"
+        title="Select product"
         searchLabel="Search products"
-        searchPlaceholder="SEARCH SKU OR DESCRIPTION"
+        searchPlaceholder="Search SKU or description"
         caption="Active products that can be ordered."
         records={products}
         getKey={(row) => row.id}
@@ -2165,19 +2165,19 @@ export function PurchaseOrderFormPage({
           },
           {
             key: "description",
-            header: "PRODUCT",
+            header: "Product",
             render: (row: ProductRecord) => row.description,
           },
           {
             key: "status",
-            header: "STATUS",
-            render: (row: ProductRecord) => (row.is_active ? "ACTIVE" : "INACTIVE"),
+            header: "Status",
+            render: (row: ProductRecord) => (row.is_active ? "Active" : "Inactive"),
           },
         ]}
         loading={productsQuery.isPending}
         error={
           productsQuery.isError
-            ? "THE PRODUCT LIST COULD NOT BE LOADED."
+            ? "The product list could not be loaded."
             : undefined
         }
         addedKeys={
@@ -2185,20 +2185,20 @@ export function PurchaseOrderFormPage({
             ? [lines[productPickerIndex].productId]
             : []
         }
-        emptyMessage="NO ACTIVE PRODUCTS"
+        emptyMessage="No active products"
         onSelect={(row) => handleProductSelect(row)}
         onClose={() => setProductPickerIndex(null)}
       />
 
       <ConfirmDialog
         open={removeIndex !== null}
-        title="REMOVE LINE"
+        title="Remove line"
         description={
           removeIndex !== null
-            ? `LINE ${removeIndex + 1}${lines[removeIndex]?.productSku ? ` · ${lines[removeIndex].productSku}` : ""} WILL BE REMOVED. THIS CANNOT BE UNDONE BEFORE SAVING.`
+            ? `Line ${removeIndex + 1}${lines[removeIndex]?.productSku ? ` · ${lines[removeIndex].productSku}` : ""} will be removed. This cannot be undone before saving.`
             : undefined
         }
-        confirmLabel="[ REMOVE ]"
+        confirmLabel="Remove"
         onConfirm={() => {
           if (removeIndex !== null) {
             actuallyRemoveLine(removeIndex);
@@ -2210,15 +2210,15 @@ export function PurchaseOrderFormPage({
       {detail ? (
         <ReasonDialog
           open={closeTarget !== null}
-          title="CLOSE SHORT"
+          title="Close short"
           subject={
             closeTarget?.type === "line"
-              ? `${detail.document_number} · LINE ${closeTarget.index + 1}${lines[closeTarget.index]?.productSku ? ` · ${lines[closeTarget.index].productSku}` : ""}`
+              ? `${detail.document_number} · Line ${closeTarget.index + 1}${lines[closeTarget.index]?.productSku ? ` · ${lines[closeTarget.index].productSku}` : ""}`
               : `${detail.document_number} · ${statusLabel(detail.status)}`
           }
-          note="THE OPEN QUANTITY IS CLOSED SHORT AND CANNOT BE RECEIVED AGAIN. THE ORDER MAY MOVE TO CLOSED."
-          confirmLabel="[ CLOSE SHORT ]"
-          busyLabel="[ CLOSING ... ]"
+          note="The open quantity is closed short and cannot be received again. The order may move to closed."
+          confirmLabel="Close short"
+          busyLabel="Closing…"
           busy={closeBusy}
           error={closeError}
           onConfirm={(reason) => void handleCloseConfirm(reason)}
@@ -2234,11 +2234,11 @@ export function PurchaseOrderFormPage({
       {detail ? (
         <ReasonDialog
           open={cancelOpen}
-          title="CANCEL PURCHASE ORDER"
+          title="Cancel purchase order"
           subject={`${detail.document_number} · ${statusLabel(detail.status)}`}
-          note="THE ORDER BECOMES CANCELLED AND CANNOT BE EDITED. CONFIRMED ON-ORDER QUANTITIES ARE RELEASED."
-          confirmLabel="[ CANCEL ORDER ]"
-          busyLabel="[ CANCELLING ... ]"
+          note="The order becomes cancelled and cannot be edited. Confirmed on-order quantities are released."
+          confirmLabel="Cancel order"
+          busyLabel="Cancelling…"
           busy={cancelBusy}
           error={cancelError}
           onConfirm={(reason) => void handleCancelConfirm(reason)}

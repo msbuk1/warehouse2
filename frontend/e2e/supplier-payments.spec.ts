@@ -1701,9 +1701,9 @@ test("supplier performance panel renders derived metrics and null rates as dashe
   await page.goto(`/master-data/suppliers/${SUPPLIER_ID}`);
   await expect(page.getByTestId("performance-fill-rate")).toContainText("83.3%");
   await expect(page.getByTestId("performance-on-time-rate")).toContainText("80%");
-  await expect(page.getByTestId("performance-on-time-rate")).toContainText("4 OF 5");
+  await expect(page.getByTestId("performance-on-time-rate")).toContainText("4 of 5");
   await expect(page.getByTestId("performance-price-variance")).toContainText("-£12.50");
-  await expect(page.getByTestId("performance-price-variance")).toContainText("2 VARIANCE");
+  await expect(page.getByTestId("performance-price-variance")).toContainText("2 variance");
   await expect(page.getByTestId("performance-return-rate")).toHaveText("—");
   await expect(page.getByTestId("performance-credit")).toContainText("£50.00");
 });

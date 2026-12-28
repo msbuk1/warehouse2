@@ -593,14 +593,14 @@ test("supplier deactivate confirm flow posts and updates list", async ({
     .locator(".data-table")
     .getByRole("row")
     .filter({ hasText: "SUP-001" })
-    .getByRole("button", { name: "[ DEACTIVATE ]" })
+    .getByRole("button", { name: "Deactivate" })
     .click();
 
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "DEACTIVATE SUPPLIER" }),
+    dialog.getByRole("heading", { name: "Deactivate supplier" }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "[ DEACTIVATE ]" }).click();
+  await dialog.getByRole("button", { name: "Deactivate" }).click();
 
   await expect.poll(() => capture.deactivateCount).toBe(1);
   await expect(dialog).toBeHidden();
