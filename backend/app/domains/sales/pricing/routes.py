@@ -41,6 +41,7 @@ from app.core.errors import NotFoundError, UnprocessableError
 from app.domains.catalog.models import Product
 from app.domains.finance.ledger.determination import UNSET
 from app.domains.partners.models import Customer
+from app.domains.sales.pricing.models import PriceList, PriceListRange
 from app.domains.sales.pricing.schemas import (
     DiscountCreateRequest,
     DiscountOut,
@@ -50,7 +51,15 @@ from app.domains.sales.pricing.schemas import (
     PriceListKind,
     PriceListOut,
     PriceListProductInput,
+    PriceListProductOut,
+    PriceListRangeCreateRequest,
     PriceListRangeInput,
+    PriceListRangeOut,
+    PriceListRangeProductBreaksUpdateRequest,
+    PriceListRangeProductsAddOut,
+    PriceListRangeProductsAddRequest,
+    PriceListRangeProductUpdateRequest,
+    PriceListRangeUpdateRequest,
     PriceListUpdateRequest,
     PricingPreviewOut,
     PricingPreviewRequest,
@@ -104,6 +113,54 @@ def _range_spec(row: PriceListRangeInput) -> PriceListRangeSpec:
         valid_from=row.valid_from,
         valid_to=row.valid_to,
         products=[_product_spec(product) for product in row.products],
+    )
+
+
+def _range_out(
+    price_range: PriceListRange, *, counts: tuple[int, int] | None = None
+) -> PriceListRangeOut:
+    """Present a range; summary callers pass saved counts and no products."""
+    if counts is None:
+        return PriceListRangeOut.model_validate(price_range)
+    product_count, break_count = counts
+    return PriceListRangeOut(
+        id=price_range.id,
+        valid_from=price_range.valid_from,
+        valid_to=price_range.valid_to,
+        products=[],
+        product_count=product_count,
+        break_count=break_count,
+    )
+
+
+def _price_list_out(
+    price_list: PriceList,
+    *,
+    include_products: bool,
+    counts: dict[uuid.UUID, tuple[int, int]] | None = None,
+) -> PriceListOut:
+    """Present a price list; the editor reads the summary without products."""
+    if include_products:
+        return PriceListOut.model_validate(price_list)
+    range_counts = counts or {}
+    return PriceListOut(
+        id=price_list.id,
+        name=price_list.name,
+        customer_id=price_list.customer_id,
+        customer_code=price_list.customer_code,
+        customer_name=price_list.customer_name,
+        is_active=price_list.is_active,
+        currency_code=price_list.currency_code,
+        prices_include_tax=price_list.prices_include_tax,
+        ranges=[
+            _range_out(price_range, counts=range_counts.get(price_range.id, (0, 0)))
+            for price_range in price_list.ranges
+        ],
+        version=price_list.version,
+        created_by=price_list.created_by,
+        updated_by=price_list.updated_by,
+        created_at=price_list.created_at,
+        updated_at=price_list.updated_at,
     )
 
 
@@ -176,10 +233,13 @@ def get_price_list(
     response: Response,
     session: Annotated[Session, Depends(get_db)],
     _permission: Annotated[PermissionScope, Depends(require_permission("sales:pricing:view"))],
+    include_products: Annotated[bool, Query()] = True,
 ) -> PriceListOut:
-    price_list = PriceListService(session).get(price_list_id)
+    service = PriceListService(session)
+    price_list = service.get(price_list_id)
     response.headers.update(etag_headers(price_list.version))
-    return PriceListOut.model_validate(price_list)
+    counts = None if include_products else service.range_counts(price_list_id)
+    return _price_list_out(price_list, include_products=include_products, counts=counts)
 
 
 @price_lists_router.patch(
@@ -197,6 +257,7 @@ def update_price_list(
     actor: Annotated[ActorContext, Depends(require_authenticated)],
     _permission: Annotated[PermissionScope, Depends(require_permission("sales:pricing:edit"))],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+    include_products: Annotated[bool, Query()] = True,
 ) -> PriceListOut:
     service = PriceListService(session)
     price_list = service.get(price_list_id)
@@ -216,12 +277,287 @@ def update_price_list(
         ),
         request_id=request_id(request),
     )
-    result = PriceListOut.model_validate(updated)
+    counts = None if include_products else service.range_counts(price_list_id)
+    result = _price_list_out(updated, include_products=include_products, counts=counts)
     headers = etag_headers(updated.version)
     idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
     session.commit()
     response.headers.update(headers)
     return result
+
+
+@price_lists_router.post(
+    "/{price_list_id}/ranges",
+    response_model=PriceListRangeOut,
+    status_code=201,
+    summary="Add an effective range to a price list",
+    responses={404: {"description": "Price list not found."}},
+)
+def add_price_list_range(
+    price_list_id: uuid.UUID,
+    payload: PriceListRangeCreateRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("sales:pricing:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> PriceListRangeOut:
+    service = PriceListService(session)
+    price_list = service.get(price_list_id)
+    _require_if_match_when_present(request, price_list.version)
+    price_range = service.add_range(
+        actor=actor.login,
+        price_list_id=price_list_id,
+        valid_from=payload.valid_from,
+        valid_to=payload.valid_to,
+        request_id=request_id(request),
+    )
+    result = _range_out(price_range, counts=(0, 0))
+    headers = etag_headers(price_list.version)
+    idempotency.complete(status_code=201, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+@price_lists_router.patch(
+    "/{price_list_id}/ranges/{range_id}",
+    response_model=PriceListRangeOut,
+    summary="Update one effective range's dates",
+    responses={404: {"description": "Price list or range not found."}},
+)
+def update_price_list_range(
+    price_list_id: uuid.UUID,
+    range_id: uuid.UUID,
+    payload: PriceListRangeUpdateRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("sales:pricing:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> PriceListRangeOut:
+    service = PriceListService(session)
+    price_list = service.get(price_list_id)
+    _require_if_match_when_present(request, price_list.version)
+    fields = payload.model_fields_set
+    updated = service.update_range(
+        actor=actor.login,
+        price_list_id=price_list_id,
+        range_id=range_id,
+        valid_from=payload.valid_from if "valid_from" in fields else UNSET,
+        valid_to=payload.valid_to if "valid_to" in fields else UNSET,
+        request_id=request_id(request),
+    )
+    counts = service.range_counts(price_list_id).get(range_id, (0, 0))
+    result = _range_out(updated, counts=counts)
+    headers = etag_headers(price_list.version)
+    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+@price_lists_router.delete(
+    "/{price_list_id}/ranges/{range_id}",
+    status_code=204,
+    summary="Remove an effective range from a price list",
+    responses={404: {"description": "Price list or range not found."}},
+)
+def delete_price_list_range(
+    price_list_id: uuid.UUID,
+    range_id: uuid.UUID,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("sales:pricing:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> Response:
+    service = PriceListService(session)
+    price_list = service.get(price_list_id)
+    _require_if_match_when_present(request, price_list.version)
+    service.delete_range(
+        actor=actor.login,
+        price_list_id=price_list_id,
+        range_id=range_id,
+        request_id=request_id(request),
+    )
+    headers = etag_headers(price_list.version)
+    idempotency.complete(status_code=204, body={}, headers=headers)
+    session.commit()
+    return Response(status_code=204, headers=headers)
+
+
+@price_lists_router.get(
+    "/{price_list_id}/ranges/{range_id}/products",
+    response_model=Page[PriceListProductOut],
+    summary="List products in one price-list range (server paged and searched)",
+    responses={404: {"description": "Price list or range not found."}},
+)
+def list_price_list_range_products(
+    price_list_id: uuid.UUID,
+    range_id: uuid.UUID,
+    session: Annotated[Session, Depends(get_db)],
+    paging: Annotated[PaginationParams, Depends(pagination)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("sales:pricing:view"))],
+    search: Annotated[str | None, Query(max_length=100)] = None,
+) -> Page[PriceListProductOut]:
+    rows, total = PriceListService(session).list_range_products(
+        price_list_id,
+        range_id,
+        offset=paging.offset,
+        limit=paging.limit,
+        search=search,
+        sort=paging.sort,
+        filter=paging.filter,
+    )
+    return _page([PriceListProductOut.model_validate(row) for row in rows], paging, total)
+
+
+@price_lists_router.post(
+    "/{price_list_id}/ranges/{range_id}/products",
+    response_model=PriceListRangeProductsAddOut,
+    status_code=201,
+    summary="Bulk-add products to one price-list range",
+    responses={404: {"description": "Price list or range not found."}},
+)
+def add_price_list_range_products(
+    price_list_id: uuid.UUID,
+    range_id: uuid.UUID,
+    payload: PriceListRangeProductsAddRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("sales:pricing:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> PriceListRangeProductsAddOut:
+    service = PriceListService(session)
+    price_list = service.get(price_list_id)
+    _require_if_match_when_present(request, price_list.version)
+    added, skipped = service.add_products(
+        actor=actor.login,
+        price_list_id=price_list_id,
+        range_id=range_id,
+        products=[_product_spec(row) for row in payload.products],
+        request_id=request_id(request),
+    )
+    result = PriceListRangeProductsAddOut(
+        added=[PriceListProductOut.model_validate(row) for row in added],
+        skipped_product_ids=skipped,
+    )
+    headers = etag_headers(price_list.version)
+    idempotency.complete(status_code=201, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+@price_lists_router.patch(
+    "/{price_list_id}/ranges/{range_id}/products/{product_row_id}",
+    response_model=PriceListProductOut,
+    summary="Edit one product row's base price in place",
+    responses={404: {"description": "Price list, range or product row not found."}},
+)
+def update_price_list_range_product(
+    price_list_id: uuid.UUID,
+    range_id: uuid.UUID,
+    product_row_id: uuid.UUID,
+    payload: PriceListRangeProductUpdateRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("sales:pricing:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> PriceListProductOut:
+    service = PriceListService(session)
+    price_list = service.get(price_list_id)
+    _require_if_match_when_present(request, price_list.version)
+    row = service.update_product_price(
+        actor=actor.login,
+        price_list_id=price_list_id,
+        range_id=range_id,
+        product_row_id=product_row_id,
+        unit_price=payload.unit_price,
+        request_id=request_id(request),
+    )
+    result = PriceListProductOut.model_validate(row)
+    headers = etag_headers(price_list.version)
+    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+@price_lists_router.put(
+    "/{price_list_id}/ranges/{range_id}/products/{product_row_id}/breaks",
+    response_model=PriceListProductOut,
+    summary="Replace a product row's quantity breaks as one unit",
+    responses={404: {"description": "Price list, range or product row not found."}},
+)
+def update_price_list_range_product_breaks(
+    price_list_id: uuid.UUID,
+    range_id: uuid.UUID,
+    product_row_id: uuid.UUID,
+    payload: PriceListRangeProductBreaksUpdateRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("sales:pricing:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> PriceListProductOut:
+    service = PriceListService(session)
+    price_list = service.get(price_list_id)
+    _require_if_match_when_present(request, price_list.version)
+    row = service.update_product_breaks(
+        actor=actor.login,
+        price_list_id=price_list_id,
+        range_id=range_id,
+        product_row_id=product_row_id,
+        breaks=[_break_spec(break_row) for break_row in payload.breaks],
+        request_id=request_id(request),
+    )
+    result = PriceListProductOut.model_validate(row)
+    headers = etag_headers(price_list.version)
+    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+@price_lists_router.delete(
+    "/{price_list_id}/ranges/{range_id}/products/{product_row_id}",
+    status_code=204,
+    summary="Remove a product row from a price-list range",
+    responses={404: {"description": "Price list, range or product row not found."}},
+)
+def delete_price_list_range_product(
+    price_list_id: uuid.UUID,
+    range_id: uuid.UUID,
+    product_row_id: uuid.UUID,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("sales:pricing:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> Response:
+    service = PriceListService(session)
+    price_list = service.get(price_list_id)
+    _require_if_match_when_present(request, price_list.version)
+    service.remove_product(
+        actor=actor.login,
+        price_list_id=price_list_id,
+        range_id=range_id,
+        product_row_id=product_row_id,
+        request_id=request_id(request),
+    )
+    headers = etag_headers(price_list.version)
+    idempotency.complete(status_code=204, body={}, headers=headers)
+    session.commit()
+    return Response(status_code=204, headers=headers)
 
 
 @price_lists_router.post(

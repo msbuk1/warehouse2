@@ -20,6 +20,7 @@ owns that audit).
 
 from __future__ import annotations
 
+import builtins
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -27,7 +28,7 @@ from datetime import date
 from decimal import ROUND_DOWN, Decimal
 from typing import Any, Protocol
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -327,6 +328,27 @@ class _CleanRange:
     products: tuple[_CleanProduct, ...]
 
 
+def _validate_breaks(specs: Sequence[PriceListBreakSpec]) -> list[_CleanBreak]:
+    clean_breaks: list[_CleanBreak] = []
+    seen_breaks: set[Decimal] = set()
+    for break_spec in specs:
+        min_qty = _break_quantity(break_spec.min_qty)
+        if min_qty in seen_breaks:
+            raise ConflictError(
+                "Duplicate quantity break for the same product.",
+                details={"field": "ranges", "reason": "duplicate_break"},
+            )
+        seen_breaks.add(min_qty)
+        clean_breaks.append(
+            _CleanBreak(
+                min_qty=min_qty,
+                unit_price=_price(break_spec.unit_price),
+            )
+        )
+    clean_breaks.sort(key=lambda item: item.min_qty)
+    return clean_breaks
+
+
 def _validate_ranges(session: Session, specs: Sequence[PriceListRangeSpec]) -> list[_CleanRange]:
     clean_ranges: list[_CleanRange] = []
     for spec in specs:
@@ -341,22 +363,7 @@ def _validate_ranges(session: Session, specs: Sequence[PriceListRangeSpec]) -> l
                     details={"field": "ranges", "reason": "duplicate_product"},
                 )
             seen_products.add(product_spec.product_id)
-            clean_breaks: list[_CleanBreak] = []
-            seen_breaks: set[Decimal] = set()
-            for break_spec in product_spec.breaks:
-                min_qty = _break_quantity(break_spec.min_qty)
-                if min_qty in seen_breaks:
-                    raise ConflictError(
-                        "Duplicate quantity break for the same product.",
-                        details={"field": "ranges", "reason": "duplicate_break"},
-                    )
-                seen_breaks.add(min_qty)
-                clean_breaks.append(
-                    _CleanBreak(
-                        min_qty=min_qty,
-                        unit_price=_price(break_spec.unit_price),
-                    )
-                )
+            clean_breaks = _validate_breaks(product_spec.breaks)
             clean_products.append(
                 _CleanProduct(
                     product_id=product_spec.product_id,
@@ -425,6 +432,13 @@ _PRICE_LIST_SORT_COLUMNS: dict[str, Any] = {
     "customer": Customer.code,
     "customer_name": Customer.name,
     "created_at": PriceList.created_at,
+}
+_PRICE_LIST_PRODUCT_SORT_COLUMNS: dict[str, Any] = {
+    "product_code": Product.sku,
+    "product_name": Product.description,
+    "unit_price": PriceListProduct.unit_price,
+    "product_rrp": Product.retail_price,
+    "created_at": PriceListProduct.created_at,
 }
 _DISCOUNT_SORT_COLUMNS: dict[str, Any] = {
     "scope_type": Discount.scope_type,
@@ -640,6 +654,445 @@ class PriceListService:
             .all()
         )
         return list(rows), int(total)
+
+    def _require_range(self, price_list_id: uuid.UUID, range_id: uuid.UUID) -> PriceListRange:
+        """Return one range owned by the price list, or 404."""
+        self.get(price_list_id)
+        price_range = self._session.execute(
+            select(PriceListRange).where(
+                PriceListRange.id == range_id,
+                PriceListRange.price_list_id == price_list_id,
+            )
+        ).scalar_one_or_none()
+        if price_range is None:
+            raise NotFoundError("Price list range not found.")
+        return price_range
+
+    def _require_product_row(
+        self, price_list_id: uuid.UUID, range_id: uuid.UUID, product_row_id: uuid.UUID
+    ) -> PriceListProduct:
+        """Return one product row owned by the range, or 404."""
+        self._require_range(price_list_id, range_id)
+        row = self._session.execute(
+            select(PriceListProduct).where(
+                PriceListProduct.id == product_row_id,
+                PriceListProduct.range_id == range_id,
+            )
+        ).scalar_one_or_none()
+        if row is None:
+            raise NotFoundError("Price list product not found.")
+        return row
+
+    def range_counts(self, price_list_id: uuid.UUID) -> dict[uuid.UUID, tuple[int, int]]:
+        """Whole-range product and break counts (never just the loaded page)."""
+        product_counts: dict[uuid.UUID, int] = {}
+        for range_id, count in self._session.execute(
+            select(PriceListRange.id, func.count(PriceListProduct.id))
+            .outerjoin(PriceListProduct, PriceListProduct.range_id == PriceListRange.id)
+            .where(PriceListRange.price_list_id == price_list_id)
+            .group_by(PriceListRange.id)
+        ).all():
+            product_counts[range_id] = int(count)
+        break_counts: dict[uuid.UUID, int] = {}
+        for range_id, count in self._session.execute(
+            select(PriceListRange.id, func.count(PriceListBreak.id))
+            .join(PriceListProduct, PriceListProduct.range_id == PriceListRange.id)
+            .join(PriceListBreak, PriceListBreak.price_list_product_id == PriceListProduct.id)
+            .where(PriceListRange.price_list_id == price_list_id)
+            .group_by(PriceListRange.id)
+        ).all():
+            break_counts[range_id] = int(count)
+        return {
+            range_id: (product_counts.get(range_id, 0), break_counts.get(range_id, 0))
+            for range_id in product_counts
+        }
+
+    def list_range_products(
+        self,
+        price_list_id: uuid.UUID,
+        range_id: uuid.UUID,
+        *,
+        offset: int,
+        limit: int,
+        search: str | None = None,
+        sort: str | None = None,
+        filter: str | None = None,
+    ) -> tuple[builtins.list[PriceListProduct], int]:
+        """Server-paged and server-searched product rows for one range."""
+        self._require_range(price_list_id, range_id)
+        filters: list[Any] = [PriceListProduct.range_id == range_id]
+        if search:
+            pattern = f"%{search.strip()}%"
+            filters.append(
+                or_(
+                    Product.sku.ilike(pattern),
+                    Product.description.ilike(pattern),
+                )
+            )
+        for field, value in parse_filter_terms(filter, frozenset({"product_id", "has_breaks"})):
+            if field == "product_id":
+                filters.append(PriceListProduct.product_id == parse_uuid(value, field="product_id"))
+            elif field == "has_breaks":
+                break_exists = exists().where(
+                    PriceListBreak.price_list_product_id == PriceListProduct.id
+                )
+                filters.append(
+                    break_exists if parse_bool(value, field="has_breaks") else ~break_exists
+                )
+        base = (
+            select(PriceListProduct)
+            .join(Product, Product.id == PriceListProduct.product_id)
+            .where(*filters)
+        )
+        total = self._session.execute(
+            select(func.count()).select_from(base.subquery())
+        ).scalar_one()
+        ordering = parse_sort(
+            sort,
+            _PRICE_LIST_PRODUCT_SORT_COLUMNS,
+            default=[Product.sku.asc(), PriceListProduct.id.asc()],
+        )
+        rows = (
+            self._session.execute(
+                base.order_by(*ordering, PriceListProduct.id).offset(offset).limit(limit)
+            )
+            .scalars()
+            .all()
+        )
+        return list(rows), int(total)
+
+    def _ensure_no_overlap(
+        self,
+        price_list_id: uuid.UUID,
+        valid_from: date | None,
+        valid_to: date | None,
+        *,
+        exclude_range_id: uuid.UUID | None = None,
+    ) -> None:
+        existing = self._session.execute(
+            select(PriceListRange).where(PriceListRange.price_list_id == price_list_id)
+        ).scalars()
+        for other in existing:
+            if exclude_range_id is not None and other.id == exclude_range_id:
+                continue
+            if _ranges_overlap((valid_from, valid_to), (other.valid_from, other.valid_to)):
+                raise ConflictError(
+                    "Price-list ranges must not overlap.",
+                    details={"field": "ranges", "reason": "overlapping_ranges"},
+                )
+
+    @staticmethod
+    def _product_row_snapshot(row: PriceListProduct, *, range_id: uuid.UUID) -> dict[str, object]:
+        return {
+            "range_id": str(range_id),
+            "product_row_id": str(row.id),
+            "product_id": str(row.product_id),
+            "unit_price": row.unit_price,
+            "breaks": [
+                {"min_qty": break_row.min_qty, "unit_price": break_row.unit_price}
+                for break_row in row.breaks
+            ],
+        }
+
+    def add_products(
+        self,
+        *,
+        actor: str,
+        price_list_id: uuid.UUID,
+        range_id: uuid.UUID,
+        products: Sequence[PriceListProductSpec],
+        request_id: str | None = None,
+    ) -> tuple[builtins.list[PriceListProduct], builtins.list[uuid.UUID]]:
+        """Bulk-add products to a range, skipping ones already present there."""
+        price_list = self.get(price_list_id)
+        price_range = self._require_range(price_list_id, range_id)
+        if not products:
+            return [], []
+        clean_products = _validate_ranges(
+            self._session,
+            [PriceListRangeSpec(products=products)],
+        )[0].products
+        existing_ids = set(
+            self._session.execute(
+                select(PriceListProduct.product_id).where(
+                    PriceListProduct.range_id == price_range.id
+                )
+            )
+            .scalars()
+            .all()
+        )
+        added_rows: list[PriceListProduct] = []
+        skipped_ids: list[uuid.UUID] = []
+        for clean in clean_products:
+            if clean.product_id in existing_ids:
+                skipped_ids.append(clean.product_id)
+                continue
+            row = PriceListProduct(
+                range_id=price_range.id,
+                product_id=clean.product_id,
+                unit_price=clean.unit_price,
+                breaks=[
+                    PriceListBreak(min_qty=break_row.min_qty, unit_price=break_row.unit_price)
+                    for break_row in clean.breaks
+                ],
+            )
+            self._session.add(row)
+            added_rows.append(row)
+        if not added_rows:
+            return [], skipped_ids
+        price_list.version += 1
+        price_list.updated_by = actor
+        _flush(self._session, "Product is already in this range.", field="products")
+        self._audit.record(
+            actor=actor,
+            action="sales.price_list_products_added",
+            entity_type="price_list",
+            entity_id=str(price_list.id),
+            after={
+                "range_id": str(price_range.id),
+                "added": [
+                    {
+                        "product_row_id": str(row.id),
+                        "product_id": str(row.product_id),
+                        "unit_price": row.unit_price,
+                    }
+                    for row in added_rows
+                ],
+                "skipped_product_ids": [str(product_id) for product_id in skipped_ids],
+                "version": price_list.version,
+            },
+            request_id=request_id,
+        )
+        self._session.flush()
+        return added_rows, skipped_ids
+
+    def update_product_price(
+        self,
+        *,
+        actor: str,
+        price_list_id: uuid.UUID,
+        range_id: uuid.UUID,
+        product_row_id: uuid.UUID,
+        unit_price: Decimal | int | str,
+        request_id: str | None = None,
+    ) -> PriceListProduct:
+        """Inline-edit one product row's base price (cell by cell)."""
+        price_list = self.get(price_list_id)
+        row = self._require_product_row(price_list_id, range_id, product_row_id)
+        clean_price = _price(unit_price)
+        before = self._product_row_snapshot(row, range_id=range_id)
+        row.unit_price = clean_price
+        price_list.version += 1
+        price_list.updated_by = actor
+        self._session.flush()
+        self._audit.record(
+            actor=actor,
+            action="sales.price_list_product_updated",
+            entity_type="price_list",
+            entity_id=str(price_list.id),
+            before=before,
+            after=self._product_row_snapshot(row, range_id=range_id),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return row
+
+    def update_product_breaks(
+        self,
+        *,
+        actor: str,
+        price_list_id: uuid.UUID,
+        range_id: uuid.UUID,
+        product_row_id: uuid.UUID,
+        breaks: Sequence[PriceListBreakSpec],
+        request_id: str | None = None,
+    ) -> PriceListProduct:
+        """Replace all quantity breaks for one product row as one unit."""
+        price_list = self.get(price_list_id)
+        row = self._require_product_row(price_list_id, range_id, product_row_id)
+        clean_breaks = _validate_breaks(breaks)
+        before = self._product_row_snapshot(row, range_id=range_id)
+        for old in list(row.breaks):
+            self._session.delete(old)
+        self._session.flush()
+        for break_row in clean_breaks:
+            self._session.add(
+                PriceListBreak(
+                    price_list_product_id=row.id,
+                    min_qty=break_row.min_qty,
+                    unit_price=break_row.unit_price,
+                )
+            )
+        _flush(self._session, "Quantity breaks conflict with existing data.", field="breaks")
+        self._session.expire(row, ["breaks"])
+        price_list.version += 1
+        price_list.updated_by = actor
+        self._audit.record(
+            actor=actor,
+            action="sales.price_list_breaks_updated",
+            entity_type="price_list",
+            entity_id=str(price_list.id),
+            before=before,
+            after={
+                "range_id": str(range_id),
+                "product_row_id": str(row.id),
+                "product_id": str(row.product_id),
+                "unit_price": row.unit_price,
+                "breaks": [
+                    {"min_qty": break_row.min_qty, "unit_price": break_row.unit_price}
+                    for break_row in clean_breaks
+                ],
+                "version": price_list.version,
+            },
+            request_id=request_id,
+        )
+        self._session.flush()
+        return row
+
+    def remove_product(
+        self,
+        *,
+        actor: str,
+        price_list_id: uuid.UUID,
+        range_id: uuid.UUID,
+        product_row_id: uuid.UUID,
+        request_id: str | None = None,
+    ) -> None:
+        """Remove one product row (and its breaks) from a range."""
+        price_list = self.get(price_list_id)
+        row = self._require_product_row(price_list_id, range_id, product_row_id)
+        before = self._product_row_snapshot(row, range_id=range_id)
+        self._session.delete(row)
+        price_list.version += 1
+        price_list.updated_by = actor
+        self._session.flush()
+        self._audit.record(
+            actor=actor,
+            action="sales.price_list_product_removed",
+            entity_type="price_list",
+            entity_id=str(price_list.id),
+            before=before,
+            after={
+                "range_id": str(range_id),
+                "product_row_id": str(product_row_id),
+                "version": price_list.version,
+            },
+            request_id=request_id,
+        )
+        self._session.flush()
+
+    def add_range(
+        self,
+        *,
+        actor: str,
+        price_list_id: uuid.UUID,
+        valid_from: date | None = None,
+        valid_to: date | None = None,
+        request_id: str | None = None,
+    ) -> PriceListRange:
+        """Add one (empty) effective range to an existing price list."""
+        price_list = self.get(price_list_id)
+        _validate_validity(valid_from, valid_to)
+        self._ensure_no_overlap(price_list_id, valid_from, valid_to)
+        price_range = PriceListRange(
+            price_list_id=price_list_id,
+            valid_from=valid_from,
+            valid_to=valid_to,
+        )
+        self._session.add(price_range)
+        price_list.version += 1
+        price_list.updated_by = actor
+        _flush(self._session, "Price-list range conflicts with existing data.", field="ranges")
+        self._audit.record(
+            actor=actor,
+            action="sales.price_list_range_added",
+            entity_type="price_list",
+            entity_id=str(price_list.id),
+            after={
+                "range_id": str(price_range.id),
+                "valid_from": price_range.valid_from,
+                "valid_to": price_range.valid_to,
+                "version": price_list.version,
+            },
+            request_id=request_id,
+        )
+        self._session.flush()
+        return price_range
+
+    def update_range(
+        self,
+        *,
+        actor: str,
+        price_list_id: uuid.UUID,
+        range_id: uuid.UUID,
+        valid_from: date | _Unset | None = UNSET,
+        valid_to: date | _Unset | None = UNSET,
+        request_id: str | None = None,
+    ) -> PriceListRange:
+        """Change one range's effective dates, keeping ranges non-overlapping."""
+        price_list = self.get(price_list_id)
+        price_range = self._require_range(price_list_id, range_id)
+        result_from = _resolve_date(valid_from, price_range.valid_from)
+        result_to = _resolve_date(valid_to, price_range.valid_to)
+        _validate_validity(result_from, result_to)
+        self._ensure_no_overlap(price_list_id, result_from, result_to, exclude_range_id=range_id)
+        before = {
+            "range_id": str(price_range.id),
+            "valid_from": price_range.valid_from,
+            "valid_to": price_range.valid_to,
+        }
+        price_range.valid_from = result_from
+        price_range.valid_to = result_to
+        price_list.version += 1
+        price_list.updated_by = actor
+        self._session.flush()
+        self._audit.record(
+            actor=actor,
+            action="sales.price_list_range_updated",
+            entity_type="price_list",
+            entity_id=str(price_list.id),
+            before=before,
+            after={
+                "range_id": str(price_range.id),
+                "valid_from": price_range.valid_from,
+                "valid_to": price_range.valid_to,
+                "version": price_list.version,
+            },
+            request_id=request_id,
+        )
+        self._session.flush()
+        return price_range
+
+    def delete_range(
+        self,
+        *,
+        actor: str,
+        price_list_id: uuid.UUID,
+        range_id: uuid.UUID,
+        request_id: str | None = None,
+    ) -> None:
+        """Remove a range and every product/break inside it."""
+        price_list = self.get(price_list_id)
+        price_range = self._require_range(price_list_id, range_id)
+        before = {
+            "range_id": str(price_range.id),
+            "valid_from": price_range.valid_from,
+            "valid_to": price_range.valid_to,
+        }
+        self._session.delete(price_range)
+        price_list.version += 1
+        price_list.updated_by = actor
+        self._session.flush()
+        self._audit.record(
+            actor=actor,
+            action="sales.price_list_range_removed",
+            entity_type="price_list",
+            entity_id=str(price_list.id),
+            before=before,
+            after={"range_id": str(range_id), "version": price_list.version},
+            request_id=request_id,
+        )
+        self._session.flush()
 
     def create(
         self,
