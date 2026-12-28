@@ -61,49 +61,49 @@ export function DashboardPage() {
   };
   if (sections.cash_at_bank) {
     pushKpi(
-      "CASH AT BANK",
+      "Cash at bank",
       formatMoneyGBP(sections.cash_at_bank.total),
-      `${sections.cash_at_bank.per_account.length} GL ACCOUNTS · PER GL ACCOUNT`,
+      `${sections.cash_at_bank.per_account.length} GL accounts · Per GL account`,
     );
   }
   if (sections.ar_overdue) {
     pushKpi(
-      "AR OVERDUE",
+      "AR overdue",
       formatMoneyGBP(sections.ar_overdue.total_overdue),
-      "PAST DUE · 1–120+ DAYS",
+      "Past due · 1–120+ days",
     );
   }
   if (sections.ap_due_30d) {
     pushKpi(
-      "AP DUE IN 30D",
+      "AP due in 30 days",
       formatMoneyGBP(sections.ap_due_30d.amount),
-      `CURRENT ${formatMoneyGBP(sections.ap_due_30d.current)}`,
+      `Current ${formatMoneyGBP(sections.ap_due_30d.current)}`,
     );
   }
   if (sections.stock_valuation) {
     pushKpi(
-      "STOCK VALUE",
+      "Stock value",
       formatMoneyGBP(sections.stock_valuation.total),
       isZeroDecimal(sections.stock_valuation.negative_total)
-        ? "AT WAC"
-        : `INCLUDES NEGATIVE ${formatMoneyGBP(sections.stock_valuation.negative_total)}`,
+        ? "At WAC"
+        : `Includes negative ${formatMoneyGBP(sections.stock_valuation.negative_total)}`,
     );
   }
 
   const agedRows: AgedBucketRow[] = sections.aged_summary
     ? [
-        { key: "current", label: "CURRENT", amount: sections.aged_summary.current },
-        { key: "1_30", label: "1–30 DAYS", amount: sections.aged_summary.days_1_30 },
-        { key: "31_60", label: "31–60 DAYS", amount: sections.aged_summary.days_31_60 },
-        { key: "61_90", label: "61–90 DAYS", amount: sections.aged_summary.days_61_90 },
-        { key: "91_120", label: "91–120 DAYS", amount: sections.aged_summary.days_91_120 },
-        { key: "over_120", label: "120+ DAYS", amount: sections.aged_summary.over_120 },
-        { key: "total", label: "TOTAL", amount: sections.aged_summary.total },
+        { key: "current", label: "Current", amount: sections.aged_summary.current },
+        { key: "1_30", label: "1–30 days", amount: sections.aged_summary.days_1_30 },
+        { key: "31_60", label: "31–60 days", amount: sections.aged_summary.days_31_60 },
+        { key: "61_90", label: "61–90 days", amount: sections.aged_summary.days_61_90 },
+        { key: "91_120", label: "91–120 days", amount: sections.aged_summary.days_91_120 },
+        { key: "over_120", label: "120+ days", amount: sections.aged_summary.over_120 },
+        { key: "total", label: "Total", amount: sections.aged_summary.total },
         ...(sections.ar_overdue
           ? [
               {
                 key: "overdue",
-                label: "OVERDUE",
+                label: "Overdue",
                 amount: sections.ar_overdue.total_overdue,
               },
             ]
@@ -112,10 +112,10 @@ export function DashboardPage() {
     : [];
 
   const agedColumns: DataTableColumn<AgedBucketRow>[] = [
-    { key: "bucket", header: "BUCKET", render: (row) => row.label },
+    { key: "bucket", header: "Bucket", render: (row) => row.label },
     {
       key: "amount",
-      header: "AMOUNT",
+      header: "Amount",
       numeric: true,
       render: (row) => formatMoneyGBP(row.amount),
     },
@@ -124,7 +124,7 @@ export function DashboardPage() {
   const reorderColumns: DataTableColumn<ReorderWatchRowOut>[] = [
     {
       key: "product",
-      header: "PRODUCT",
+      header: "Product",
       render: (row) => (
         <>
           <span className="sku">{row.product_code}</span>{" "}
@@ -140,24 +140,24 @@ export function DashboardPage() {
     },
     {
       key: "warehouse",
-      header: "WAREHOUSE",
+      header: "Warehouse",
       render: (row) => `${row.warehouse_code} · ${row.warehouse_name}`,
     },
     {
       key: "position",
-      header: "POSITION",
+      header: "Position",
       numeric: true,
       render: (row) => formatQuantity(row.inventory_position),
     },
     {
       key: "rop",
-      header: "EFFECTIVE ROP",
+      header: "Effective ROP",
       numeric: true,
       render: (row) => formatQuantity(row.effective_rop),
     },
     {
       key: "gap",
-      header: "GAP",
+      header: "Gap",
       numeric: true,
       render: (row) => formatQuantity(row.gap),
     },
@@ -168,18 +168,18 @@ export function DashboardPage() {
   >[] = [
     {
       key: "account",
-      header: "BANK ACCOUNT",
+      header: "Bank account",
       render: (row) => row.bank_account_name,
     },
     {
       key: "gl",
-      header: "GL ACCOUNT",
+      header: "GL account",
       render: (row) =>
         `${row.gl_account_code ?? "—"} · ${row.gl_account_name ?? "—"}`,
     },
     {
       key: "balance",
-      header: "BALANCE",
+      header: "Balance",
       numeric: true,
       render: (row) => formatMoneyGBP(row.balance),
     },
@@ -188,32 +188,31 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader
-        title="DASHBOARD"
+        title="Dashboard"
         subtitle={
           meta
-            ? `OPERATIONS OVERVIEW · AS OF ${meta.as_of} · GBP`
-            : "OPERATIONS OVERVIEW · GBP"
+            ? `Operations overview · As of ${meta.as_of} · GBP`
+            : "Operations overview · GBP"
         }
-        breadcrumbs={[{ label: "OVERVIEW", to: "/" }, { label: "DASHBOARD" }]}
+        breadcrumbs={[{ label: "Overview", to: "/" }, { label: "Dashboard" }]}
       />
 
       {query.isPending ? (
         <div className="loading-line" role="status" data-testid="dashboard-loading">
-          LOADING DASHBOARD
+          Loading dashboard
         </div>
       ) : query.isError ? (
         <Panel aria-labelledby="dashboard-error-title">
-          <PanelHead title="DASHBOARD" id="dashboard-error-title" meta="ERROR" />
+          <PanelHead title="Dashboard" id="dashboard-error-title" meta="Error" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 query.error,
-                "THE DASHBOARD COULD NOT BE LOADED.",
+                "The dashboard could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
             </div>
           </PanelBody>
         </Panel>
@@ -221,10 +220,10 @@ export function DashboardPage() {
         <>
           {!hasAnySection ? (
             <div className="empty-state" data-testid="dashboard-empty">
-              <strong>NO DASHBOARD SECTIONS PERMITTED</strong>
-              YOUR SESSION HOLDS NEITHER reports:financial:view NOR
-              reports:operational:view, SO NO FINANCIAL OR OPERATIONAL
-              FIGURES ARE SHOWN.
+              <strong>No dashboard sections permitted</strong>
+              Your session holds neither reports:financial:view nor
+              reports:operational:view, so no financial or operational
+              figures are shown.
             </div>
           ) : (
             <>
@@ -236,22 +235,22 @@ export function DashboardPage() {
                 {sections.aged_summary ? (
                   <Panel aria-labelledby="aged-summary-title">
                     <PanelHead
-                      title="AGED DEBTORS SUMMARY"
+                      title="Aged debtors summary"
                       id="aged-summary-title"
-                      meta={meta ? `AS OF ${meta.as_of}` : "DUE-DATE BUCKETS"}
+                      meta={meta ? `As of ${meta.as_of}` : "Due-date buckets"}
                     />
                     <DataTable
                       columns={agedColumns}
                       rows={agedRows}
                       getRowKey={(row) => row.key}
                       caption="Aged receivables and payables summary by due-date bucket."
-                      emptyTitle="NO OPEN BALANCES"
-                      emptyMessage="NO OPEN DEBTOR OR CREDITOR BALANCES."
+                      emptyTitle="No open balances"
+                      emptyMessage="No open debtor or creditor balances."
                     />
                     <PanelFoot>
-                      <span>BUCKETS BY DUE DATE</span>
+                      <span>Buckets by due date</span>
                       <span>
-                        TOTAL {formatMoneyGBP(sections.aged_summary.total)}
+                        Total {formatMoneyGBP(sections.aged_summary.total)}
                       </span>
                     </PanelFoot>
                   </Panel>
@@ -260,12 +259,12 @@ export function DashboardPage() {
                 {sections.stock_by_category ? (
                   <Panel aria-labelledby="stock-value-title">
                     <PanelHead
-                      title="STOCK VALUE BY CATEGORY"
+                      title="Stock value by category"
                       id="stock-value-title"
                       meta={
                         sections.stock_valuation
-                          ? `TOTAL ${formatMoneyGBP(sections.stock_valuation.total)}`
-                          : "AT WAC"
+                          ? `Total ${formatMoneyGBP(sections.stock_valuation.total)}`
+                          : "At WAC"
                       }
                     />
                     <div className="panel-body chart-body">
@@ -277,7 +276,7 @@ export function DashboardPage() {
                       />
                     </div>
                     <PanelFoot>
-                      <span>ON HAND × WAC</span>
+                      <span>On hand × WAC</span>
                       {sections.stock_valuation ? (
                         <span>
                           {formatMoneyGBP(sections.stock_valuation.total)}
@@ -292,19 +291,19 @@ export function DashboardPage() {
                 {sections.receipts_by_week ? (
                   <Panel aria-labelledby="goods-receipts-title">
                     <PanelHead
-                      title="GOODS RECEIPTS · 6 WEEKS"
+                      title="Goods receipts · 6 weeks"
                       id="goods-receipts-title"
-                      meta="UNITS RECEIVED"
+                      meta="Units received"
                     />
                     <div className="panel-body chart-body">
                       <div className="chart-legend">
                         <span>
                           <span className="swatch" aria-hidden="true" />
-                          UNITS RECEIVED
+                          Units received
                         </span>
                         <span>
                           <span className="swatch is-accent" aria-hidden="true" />
-                          CURRENT WEEK
+                          Current week
                         </span>
                       </div>
                       <GoodsReceiptsChart
@@ -315,10 +314,10 @@ export function DashboardPage() {
                       />
                     </div>
                     <PanelFoot>
-                      <span>UNITS RECEIVED PER WEEK</span>
+                      <span>Units received per week</span>
                       <span>
                         {sections.receipts_by_week.length > 0
-                          ? `WEEK OF ${sections.receipts_by_week[sections.receipts_by_week.length - 1]?.week_start ?? ""}`
+                          ? `Week of ${sections.receipts_by_week[sections.receipts_by_week.length - 1]?.week_start ?? ""}`
                           : ""}
                       </span>
                     </PanelFoot>
@@ -328,9 +327,9 @@ export function DashboardPage() {
                 {sections.reorder_watch ? (
                   <Panel aria-labelledby="reorder-watch-title">
                     <PanelHead
-                      title="REORDER WATCH"
+                      title="Reorder watch"
                       id="reorder-watch-title"
-                      meta={`${sections.reorder_watch.length} BELOW ROP`}
+                      meta={`${sections.reorder_watch.length} below ROP`}
                     />
                     <DataTable
                       columns={reorderColumns}
@@ -339,13 +338,13 @@ export function DashboardPage() {
                         `${row.product_id}:${row.warehouse_id}`
                       }
                       caption="Products at or below their effective reorder point with warehouse, inventory position, reorder point and gap."
-                      emptyTitle="NOTHING BELOW ROP"
-                      emptyMessage="NO PRODUCT-WAREHOUSE ROWS BELOW THE REORDER POINT."
+                      emptyTitle="Nothing below ROP"
+                      emptyMessage="No product-warehouse rows below the reorder point."
                     />
                     <PanelFoot>
-                      <span>BELOW REORDER POINT</span>
+                      <span>Below reorder point</span>
                       <Link className="text-action" to="/planning/suggestions">
-                        [ VIEW SUGGESTIONS ]
+                        View suggestions
                       </Link>
                     </PanelFoot>
                   </Panel>
@@ -356,17 +355,17 @@ export function DashboardPage() {
                 {sections.cash_at_bank ? (
                   <Panel aria-labelledby="cash-at-bank-title">
                     <PanelHead
-                      title="CASH AT BANK BY ACCOUNT"
+                      title="Cash at bank by account"
                       id="cash-at-bank-title"
-                      meta={`TOTAL ${formatMoneyGBP(sections.cash_at_bank.total)}`}
+                      meta={`Total ${formatMoneyGBP(sections.cash_at_bank.total)}`}
                     />
                     <DataTable
                       columns={cashColumns}
                       rows={sections.cash_at_bank.per_account}
                       getRowKey={(row) => row.bank_account_id}
                       caption="Cash at bank per GL account with bank account name, GL account and balance."
-                      emptyTitle="NO BANK ACCOUNTS"
-                      emptyMessage="NO BANK ACCOUNTS MAPPED TO A GL ACCOUNT."
+                      emptyTitle="No bank accounts"
+                      emptyMessage="No bank accounts mapped to a GL account."
                     />
                     <PanelFoot>
                       <span>{sections.cash_at_bank.note}</span>
@@ -377,15 +376,15 @@ export function DashboardPage() {
                 {sections.open_orders ? (
                   <Panel aria-labelledby="open-orders-title">
                     <PanelHead
-                      title="OPEN ORDERS"
+                      title="Open orders"
                       id="open-orders-title"
-                      meta="COUNTS"
+                      meta="Counts"
                     />
                     <PanelBody>
                       <div className="doc-meta-grid" data-testid="open-orders-counts">
                         <div className="doc-meta-cell">
                           <span className="doc-meta-label">
-                            PURCHASE ORDERS OPEN
+                            Purchase orders open
                           </span>
                           <span className="doc-meta-value">
                             {sections.open_orders.purchase_orders_open}
@@ -393,7 +392,7 @@ export function DashboardPage() {
                         </div>
                         <div className="doc-meta-cell">
                           <span className="doc-meta-label">
-                            SALES ORDERS OPEN
+                            Sales orders open
                           </span>
                           <span className="doc-meta-value">
                             {sections.open_orders.sales_orders_open}
@@ -403,10 +402,10 @@ export function DashboardPage() {
                     </PanelBody>
                     <PanelFoot>
                       <Link className="text-action" to="/reports/purchase-order-status">
-                        [ PO STATUS ]
+                        PO status
                       </Link>
                       <Link className="text-action" to="/reports/sales-order-fulfilment">
-                        [ SO FULFILMENT ]
+                        SO fulfilment
                       </Link>
                     </PanelFoot>
                   </Panel>

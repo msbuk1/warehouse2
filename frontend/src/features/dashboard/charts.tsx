@@ -79,8 +79,8 @@ export function StockValueChart({ categories }: { categories: StockCategoryBar[]
   if (categories.length === 0) {
     return (
       <div className="empty-state">
-        <strong>NO STOCK VALUE</strong>
-        NO CATEGORY VALUES AT WAC.
+        <strong>No stock value</strong>
+        No category values at WAC.
       </div>
     );
   }
@@ -183,8 +183,8 @@ export function GoodsReceiptsChart({ weeks }: { weeks: ReceiptWeekBar[] }) {
   if (weeks.length === 0) {
     return (
       <div className="empty-state">
-        <strong>NO RECEIPTS</strong>
-        NO UNITS RECEIVED IN THE LAST SIX WEEKS.
+        <strong>No receipts</strong>
+        No units received in the last six weeks.
       </div>
     );
   }
