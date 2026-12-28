@@ -255,8 +255,8 @@ export function PriceListTreeEditor({
     <div className="price-list-tree" data-testid="price-list-tree">
       <div className="price-list-tree-head">
         <p className="cell-sub">
-          EFFECTIVE DATES LIVE ON EACH RANGE; PRODUCTS AND QUANTITY BREAKS
-          INHERIT THE RANGE DATES. BASE PRICE APPLIES AT MIN QTY 1.
+          Effective dates live on each range; products and quantity breaks
+          inherit the range dates. Base price applies at min qty 1.
         </p>
         <Button
           type="button"
@@ -264,15 +264,15 @@ export function PriceListTreeEditor({
           disabled={disabled}
           onClick={addRange}
         >
-          [ ADD RANGE ]
+          Add range
         </Button>
       </div>
 
       {value.length === 0 ? (
         <div className="empty-state" data-testid="price-list-tree-empty">
-          <strong>NO EFFECTIVE RANGES</strong>
-          ADD A RANGE TO PRICE PRODUCTS. SAVING WITH NO RANGES KEEPS THE PRICE
-          LIST EMPTY.
+          <strong>No effective ranges</strong>
+          Add a range to price products. Saving with no ranges keeps the price
+          list empty.
         </div>
       ) : (
         value.map((range, rangeIndex) => {
@@ -290,11 +290,11 @@ export function PriceListTreeEditor({
                     {String(rangeIndex + 1).padStart(2, "0")}
                   </span>
                   <h3 id={`${idPrefix}-range-${rangeIndex}-title`}>
-                    RANGE {rangeIndex + 1}
+                    Range {rangeIndex + 1}
                   </h3>
                   <span className="panel-meta">
-                    {range.products.length} PRODUCT
-                    {range.products.length === 1 ? "" : "S"}
+                    {range.products.length} product
+                    {range.products.length === 1 ? "" : "s"}
                   </span>
                 </div>
                 <Button
@@ -305,7 +305,7 @@ export function PriceListTreeEditor({
                   data-testid={`price-list-range-${rangeIndex}-remove`}
                   onClick={() => removeRange(rangeIndex)}
                 >
-                  [ REMOVE RANGE ]
+                  Remove range
                 </Button>
               </div>
 
@@ -316,7 +316,7 @@ export function PriceListTreeEditor({
                       className="mini-label"
                       htmlFor={`${idPrefix}-range-${rangeIndex}-valid-from`}
                     >
-                      VALID FROM
+                      Valid from
                     </label>
                     <Input
                       id={`${idPrefix}-range-${rangeIndex}-valid-from`}
@@ -336,7 +336,7 @@ export function PriceListTreeEditor({
                     />
                     {rangeError?.validFrom?.message ? (
                       <p className="field-error">
-                        [!] {rangeError.validFrom.message}
+                        {rangeError.validFrom.message}
                       </p>
                     ) : null}
                   </div>
@@ -345,7 +345,7 @@ export function PriceListTreeEditor({
                       className="mini-label"
                       htmlFor={`${idPrefix}-range-${rangeIndex}-valid-to`}
                     >
-                      VALID TO
+                      Valid to
                     </label>
                     <Input
                       id={`${idPrefix}-range-${rangeIndex}-valid-to`}
@@ -365,7 +365,7 @@ export function PriceListTreeEditor({
                     />
                     {rangeError?.validTo?.message ? (
                       <p className="field-error">
-                        [!] {rangeError.validTo.message}
+                        {rangeError.validTo.message}
                       </p>
                     ) : null}
                   </div>
@@ -378,7 +378,7 @@ export function PriceListTreeEditor({
                   data-testid={`price-list-range-${rangeIndex}-add-products`}
                   onClick={() => setPickerRangeKey(range.key)}
                 >
-                  [ ADD PRODUCTS ]
+                  Add products
                 </Button>
               </div>
 
@@ -387,17 +387,17 @@ export function PriceListTreeEditor({
                   className="empty-state price-list-range-empty"
                   data-testid={`price-list-range-${rangeIndex}-empty`}
                 >
-                  NO PRODUCTS IN THIS RANGE. USE [ ADD PRODUCTS ] TO ADD THEM
-                  FROM THE PRODUCT MASTER.
+                  No products in this range. Use Add products to add them
+                  from the product master.
                 </div>
               ) : (
                 <div className="price-list-products">
                   <div className="price-list-products-head" aria-hidden="true">
                     <span>SKU</span>
-                    <span>PRODUCT</span>
+                    <span>Product</span>
                     <span>RRP</span>
-                    <span>BASE (MIN QTY 1)</span>
-                    <span>ACTION</span>
+                    <span>Base (min qty 1)</span>
+                    <span>Action</span>
                   </div>
                   {range.products.map((product, productIndex) => {
                     const productError = rangeError?.products?.[productIndex];
@@ -425,7 +425,7 @@ export function PriceListTreeEditor({
                               className="mini-label"
                               htmlFor={`${idPrefix}-range-${rangeIndex}-product-${productIndex}-base`}
                             >
-                              BASE (MIN QTY 1)
+                              Base (min qty 1)
                             </label>
                             <Input
                               id={`${idPrefix}-range-${rangeIndex}-product-${productIndex}-base`}
@@ -449,11 +449,11 @@ export function PriceListTreeEditor({
                             />
                             {productError?.unitPrice?.message ? (
                               <p className="field-error">
-                                [!] {productError.unitPrice.message}
+                                {productError.unitPrice.message}
                               </p>
                             ) : productError?.productId?.message ? (
                               <p className="field-error">
-                                [!] {productError.productId.message}
+                                {productError.productId.message}
                               </p>
                             ) : null}
                           </div>
@@ -468,13 +468,13 @@ export function PriceListTreeEditor({
                               removeProduct(rangeIndex, productIndex)
                             }
                           >
-                            [ REMOVE ]
+                            Remove
                           </Button>
                         </div>
 
                         <div className="price-list-breaks">
                           <div className="price-list-breaks-head">
-                            <span className="mini-label">QUANTITY BREAKS</span>
+                            <span className="mini-label">Quantity breaks</span>
                             <Button
                               type="button"
                               size="sm"
@@ -485,13 +485,13 @@ export function PriceListTreeEditor({
                                 addBreak(rangeIndex, productIndex)
                               }
                             >
-                              [ ADD BREAK ]
+                              Add break
                             </Button>
                           </div>
                           {product.breaks.length === 0 ? (
                             <p className="cell-sub">
-                              NO QUANTITY BREAKS · THE BASE PRICE APPLIES FOR
-                              ALL QUANTITIES.
+                              No quantity breaks · The base price applies for
+                              all quantities.
                             </p>
                           ) : (
                             <div className="price-list-break-list">
@@ -509,7 +509,7 @@ export function PriceListTreeEditor({
                                         className="mini-label"
                                         htmlFor={`${idPrefix}-range-${rangeIndex}-product-${productIndex}-break-${breakIndex}-min-qty`}
                                       >
-                                        MIN QTY (&gt;1)
+                                        Min qty (&gt;1)
                                       </label>
                                       <Input
                                         id={`${idPrefix}-range-${rangeIndex}-product-${productIndex}-break-${breakIndex}-min-qty`}
@@ -535,7 +535,7 @@ export function PriceListTreeEditor({
                                       />
                                       {breakError?.minQty?.message ? (
                                         <p className="field-error">
-                                          [!] {breakError.minQty.message}
+                                          {breakError.minQty.message}
                                         </p>
                                       ) : null}
                                     </div>
@@ -544,7 +544,7 @@ export function PriceListTreeEditor({
                                         className="mini-label"
                                         htmlFor={`${idPrefix}-range-${rangeIndex}-product-${productIndex}-break-${breakIndex}-unit-price`}
                                       >
-                                        UNIT PRICE
+                                        Unit price
                                       </label>
                                       <Input
                                         id={`${idPrefix}-range-${rangeIndex}-product-${productIndex}-break-${breakIndex}-unit-price`}
@@ -571,7 +571,7 @@ export function PriceListTreeEditor({
                                       />
                                       {breakError?.unitPrice?.message ? (
                                         <p className="field-error">
-                                          [!] {breakError.unitPrice.message}
+                                          {breakError.unitPrice.message}
                                         </p>
                                       ) : null}
                                     </div>
@@ -589,7 +589,7 @@ export function PriceListTreeEditor({
                                         )
                                       }
                                     >
-                                      [ REMOVE ]
+                                      Remove
                                     </Button>
                                   </div>
                                 );

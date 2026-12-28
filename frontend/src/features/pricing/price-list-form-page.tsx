@@ -125,7 +125,7 @@ export function PriceListFormPage({
     | "/sales/price-lists"
     | "/sales/customer-prices" =
     kind === "CUSTOMER" ? "/sales/customer-prices" : "/sales/price-lists";
-  const listLabel = kind === "CUSTOMER" ? "CUSTOMER PRICES" : "PRICE LISTS";
+  const listLabel = kind === "CUSTOMER" ? "Customer prices" : "Price lists";
 
   const listQuery = useQuery({
     ...priceListQueryOptions(priceListId ?? ""),
@@ -182,7 +182,7 @@ export function PriceListFormPage({
         : selectedCustomer
           ? customerLabel(selectedCustomer)
           : selectedCustomerId && customersQuery.isPending
-            ? "LOADING ..."
+            ? "Loading…"
             : ""
       : "";
 
@@ -194,11 +194,11 @@ export function PriceListFormPage({
     categoriesQuery.isPending ||
     productTypesQuery.isPending;
   const catalogsError = productsQuery.isError
-    ? "THE PRODUCT CATALOGUE COULD NOT BE LOADED."
+    ? "The product catalogue could not be loaded."
     : categoriesQuery.isError
-      ? "THE PRODUCT CATEGORIES COULD NOT BE LOADED."
+      ? "The product categories could not be loaded."
       : productTypesQuery.isError
-        ? "THE PRODUCT TYPES COULD NOT BE LOADED."
+        ? "The product types could not be loaded."
         : null;
 
   const save = useMutation({
@@ -225,11 +225,11 @@ export function PriceListFormPage({
       showToast(
         kind === "CUSTOMER"
           ? editing
-            ? "CUSTOMER PRICES UPDATED."
-            : "CUSTOMER PRICES CREATED."
+            ? "Customer prices updated."
+            : "Customer prices created."
           : editing
-            ? "PRICE LIST UPDATED."
-            : "PRICE LIST CREATED.",
+            ? "Price list updated."
+            : "Price list created.",
       );
       void navigate({ to: listPath });
     },
@@ -238,7 +238,7 @@ export function PriceListFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "THE PRICE LIST CHANGED SINCE THIS FORM WAS LOADED.",
+            "The price list changed since this form was loaded.",
           ),
         );
         return;
@@ -247,8 +247,8 @@ export function PriceListFormPage({
         apiErrorMessage(
           error,
           kind === "CUSTOMER"
-            ? "THE CUSTOMER PRICES COULD NOT BE SAVED."
-            : "THE PRICE LIST COULD NOT BE SAVED.",
+            ? "The customer prices could not be saved."
+            : "The price list could not be saved.",
         ),
       );
     },
@@ -257,7 +257,7 @@ export function PriceListFormPage({
   const deactivate = useMutation({
     mutationFn: () => {
       if (!priceListId) {
-        throw new Error("NO PRICE LIST SELECTED.");
+        throw new Error("No price list selected.");
       }
       return deactivatePriceList(priceListId, listQuery.data?.etag);
     },
@@ -265,8 +265,8 @@ export function PriceListFormPage({
       invalidatePriceListQueries(queryClient);
       showToast(
         kind === "CUSTOMER"
-          ? "CUSTOMER PRICES DEACTIVATED. ORDER LINES KEEP THEIR PRICES."
-          : "PRICE LIST DEACTIVATED. ORDER LINES KEEP THEIR PRICES.",
+          ? "Customer prices deactivated. Order lines keep their prices."
+          : "Price list deactivated. Order lines keep their prices.",
       );
       setDeactivateOpen(false);
       void navigate({ to: listPath });
@@ -276,8 +276,8 @@ export function PriceListFormPage({
         apiErrorMessage(
           error,
           kind === "CUSTOMER"
-            ? "THE CUSTOMER PRICES COULD NOT BE DEACTIVATED."
-            : "THE PRICE LIST COULD NOT BE DEACTIVATED.",
+            ? "The customer prices could not be deactivated."
+            : "The price list could not be deactivated.",
         ),
       );
     },
@@ -308,38 +308,38 @@ export function PriceListFormPage({
 
   const title = editing
     ? record?.name ??
-      (kind === "CUSTOMER" ? "EDIT CUSTOMER PRICES" : "EDIT PRICE LIST")
+      (kind === "CUSTOMER" ? "Edit customer prices" : "Edit price list")
     : kind === "CUSTOMER"
-      ? "NEW CUSTOMER PRICES"
-      : "NEW PRICE LIST";
+      ? "New customer prices"
+      : "New price list";
   const subtitle =
     editing && record
-      ? `${priceListRangeCount(record)} RANGES · ${priceListProductCount(record)} PRODUCTS${
+      ? `${priceListRangeCount(record)} ranges · ${priceListProductCount(record)} products${
           kind === "CUSTOMER"
             ? ` · ${priceListCustomerLabel(record)}`
             : ""
         }`
       : kind === "CUSTOMER"
-        ? "CHOOSE A CUSTOMER, THEN BUILD EFFECTIVE RANGES AND BREAKS"
-        : "BUILD EFFECTIVE RANGES OF PRODUCTS AND QUANTITY BREAKS";
+        ? "Choose a customer, then build effective ranges and breaks"
+        : "Build effective ranges of products and quantity breaks";
 
   if (editing && listQuery.isPending) {
     return (
       <>
         <PageHeader
           title={
-            kind === "CUSTOMER" ? "EDIT CUSTOMER PRICES" : "EDIT PRICE LIST"
+            kind === "CUSTOMER" ? "Edit customer prices" : "Edit price list"
           }
-          subtitle="LOADING PRICE LIST RECORD"
+          subtitle="Loading price list record"
           breadcrumbs={[
-            { label: "SALES" },
+            { label: "Sales" },
             { label: listLabel, to: listPath },
-            { label: "EDIT" },
+            { label: "Edit" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING PRICE LIST</strong>
-          READING THE PRICE LIST MASTER.
+          <strong>Loading price list</strong>
+          Reading the price list master.
         </div>
       </>
     );
@@ -350,29 +350,28 @@ export function PriceListFormPage({
       <>
         <PageHeader
           title={
-            kind === "CUSTOMER" ? "EDIT CUSTOMER PRICES" : "EDIT PRICE LIST"
+            kind === "CUSTOMER" ? "Edit customer prices" : "Edit price list"
           }
-          subtitle="THE PRICE LIST COULD NOT BE LOADED"
+          subtitle="The price list could not be loaded"
           breadcrumbs={[
-            { label: "SALES" },
+            { label: "Sales" },
             { label: listLabel, to: listPath },
-            { label: "EDIT" },
+            { label: "Edit" },
           ]}
         />
         <Panel aria-labelledby="price-list-load-error">
-          <PanelHead title="PRICE LIST" id="price-list-load-error" meta="[ ! ]" />
+          <PanelHead title="Price list" id="price-list-load-error" meta="!" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 listQuery.error,
-                "THE PRICE LIST COULD NOT BE LOADED.",
+                "The price list could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void listQuery.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void listQuery.refetch()}>Retry</Button>
               <Link className="btn" to={listPath}>
-                [ BACK TO {listLabel} ]
+                Back to {listLabel}
               </Link>
             </div>
           </PanelBody>
@@ -387,7 +386,7 @@ export function PriceListFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "SALES" },
+          { label: "Sales" },
           { label: listLabel, to: listPath },
           { label: title },
         ]}
@@ -395,7 +394,7 @@ export function PriceListFormPage({
         actions={
           <>
             <Link className="btn" to={listPath}>
-              [ CANCEL ]
+              Cancel
             </Link>
             {canEdit ? (
               <Button
@@ -404,7 +403,7 @@ export function PriceListFormPage({
                 form={`${idPrefix}-form`}
                 disabled={save.isPending}
               >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span
@@ -415,7 +414,7 @@ export function PriceListFormPage({
                     : "price-list-read-only"
                 }
               >
-                READ ONLY · sales:pricing:edit REQUIRED
+                Read only · sales:pricing:edit required
               </span>
             )}
           </>
@@ -430,7 +429,7 @@ export function PriceListFormPage({
                 role="alert"
                 data-testid="price-list-form-error"
               >
-                [!] {formError}
+                {formError}
               </div>
             ) : null}
             {conflictError ? (
@@ -443,10 +442,10 @@ export function PriceListFormPage({
                     : "price-list-conflict"
                 }
               >
-                [!] {conflictError}
+                {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    [ RELOAD RECORD ]
+                    Reload record
                   </Button>
                 </div>
               </div>
@@ -458,20 +457,20 @@ export function PriceListFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="price-list-identity">IDENTITY</h2>
+                <h2 id="price-list-identity">Identity</h2>
                 <span className="panel-meta">
                   {kind === "CUSTOMER"
-                    ? "CUSTOMER PRICE STRUCTURE"
-                    : "PRICE LIST MASTER"}
+                    ? "Customer price structure"
+                    : "Price list master"}
                 </span>
               </div>
               <div className="form-grid">
                 {kind === "CUSTOMER" ? (
                   editing ? (
                     <Field
-                      label="CUSTOMER"
+                      label="Customer"
                       htmlFor={`${idPrefix}-customer`}
-                      hint="CUSTOMER IS FIXED ON THIS PRICE STRUCTURE"
+                      hint="Customer is fixed on this price structure"
                     >
                       <Input
                         id={`${idPrefix}-customer`}
@@ -484,11 +483,11 @@ export function PriceListFormPage({
                   ) : (
                     <LookupField
                       id={`${idPrefix}-customer`}
-                      label="CUSTOMER"
+                      label="Customer"
                       required
                       value={customerDisplay}
-                      placeholder="OPEN THE RECORD PICKER"
-                      hint="ONE CUSTOMER PRICE STRUCTURE PER CUSTOMER."
+                      placeholder="Open the record picker"
+                      hint="One customer price structure per customer."
                       error={errors.customerId?.message}
                       disabled={!canEdit}
                       onBrowse={() => setCustomerPickerOpen(true)}
@@ -507,12 +506,12 @@ export function PriceListFormPage({
                   )
                 ) : null}
                 <Field
-                  label="NAME"
+                  label="Name"
                   htmlFor={`${idPrefix}-name`}
                   required={kind === "GENERAL"}
                   hint={
                     kind === "CUSTOMER"
-                      ? "OPTIONAL · LEAVE BLANK TO AUTO-NAME FROM THE CUSTOMER CODE"
+                      ? "Optional · Leave blank to auto-name from the customer code"
                       : undefined
                   }
                   error={errors.name?.message}
@@ -525,9 +524,9 @@ export function PriceListFormPage({
                   />
                 </Field>
                 <Field
-                  label="ACTIVE"
+                  label="Active"
                   htmlFor={`${idPrefix}-active`}
-                  hint="INACTIVE LISTS NEVER RESOLVE FOR NEW LINES"
+                  hint="Inactive lists never resolve for new lines"
                 >
                   <label
                     className="check-control"
@@ -539,7 +538,7 @@ export function PriceListFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "ON" : "OFF"}</span>
+                    <span>{isActive ? "On" : "Off"}</span>
                   </label>
                 </Field>
               </div>
@@ -551,8 +550,8 @@ export function PriceListFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="price-list-ranges">EFFECTIVE RANGES</h2>
-                <span className="panel-meta">DATES · PRODUCTS · BREAKS</span>
+                <h2 id="price-list-ranges">Effective ranges</h2>
+                <span className="panel-meta">Dates · Products · Breaks</span>
               </div>
               {errors.ranges?.message ? (
                 <div
@@ -560,7 +559,7 @@ export function PriceListFormPage({
                   role="alert"
                   data-testid="price-list-ranges-error"
                 >
-                  [!] {errors.ranges.message}
+                  {errors.ranges.message}
                 </div>
               ) : null}
               <Controller
@@ -594,36 +593,36 @@ export function PriceListFormPage({
           >
             <Panel aria-labelledby="price-list-status-title">
               <PanelHead
-                title="STATUS"
+                title="Status"
                 id="price-list-status-title"
-                meta="PRICING"
+                meta="Pricing"
               />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "ACTIVE" : "INACTIVE"}
+                    {isActive ? "Active" : "Inactive"}
                   </StatusPill>
                 </p>
                 <dl>
                   {kind === "CUSTOMER" ? (
                     <div className="kv">
-                      <dt>CUSTOMER</dt>
-                      <dd>{customerDisplay || "NEW"}</dd>
+                      <dt>Customer</dt>
+                      <dd>{customerDisplay || "New"}</dd>
                     </div>
                   ) : null}
                   <div className="kv">
-                    <dt>RANGES</dt>
+                    <dt>Ranges</dt>
                     <dd>{String(watchedRanges.length).padStart(2, "0")}</dd>
                   </div>
                   <div className="kv">
-                    <dt>PRODUCTS</dt>
+                    <dt>Products</dt>
                     <dd>
                       {String(watchedProductCount).padStart(2, "0")}
                     </dd>
                   </div>
                   {record?.ranges.length ? (
                     <div className="kv">
-                      <dt>PERIODS</dt>
+                      <dt>Periods</dt>
                       <dd>
                         {record.ranges
                           .map((range) =>
@@ -640,14 +639,14 @@ export function PriceListFormPage({
             {editing && canEdit && record?.is_active ? (
               <Panel aria-labelledby="price-list-danger-title">
                 <PanelHead
-                  title="DANGER ZONE"
+                  title="Danger zone"
                   id="price-list-danger-title"
-                  meta="AUDITED"
+                  meta="Audited"
                 />
                 <div className="danger-zone">
                   <p>
-                    DEACTIVATION STOPS THIS LIST RESOLVING FOR NEW LINES.
-                    ORDER LINES KEEP THEIR PRICES.
+                    Deactivation stops this list resolving for new lines.
+                    Order lines keep their prices.
                   </p>
                   <Button
                     variant="danger"
@@ -657,7 +656,7 @@ export function PriceListFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    [ DEACTIVATE ]
+                    Deactivate
                   </Button>
                 </div>
               </Panel>
@@ -676,9 +675,9 @@ export function PriceListFormPage({
       {kind === "CUSTOMER" && !editing ? (
         <EntityPicker
           open={customerPickerOpen}
-          title="SELECT CUSTOMER"
+          title="Select customer"
           searchLabel="Search customers"
-          searchPlaceholder="SEARCH CODE OR NAME"
+          searchPlaceholder="Search code or name"
           caption="Customers that can have one price structure."
           records={customersQuery.data?.data ?? []}
           getKey={(row) => row.id}
@@ -687,7 +686,7 @@ export function PriceListFormPage({
           loading={customersQuery.isPending}
           error={
             customersQuery.isError
-              ? "THE CUSTOMER CATALOGUE COULD NOT BE LOADED."
+              ? "The customer catalogue could not be loaded."
               : undefined
           }
           addedKeys={selectedCustomerId ? [selectedCustomerId] : []}
@@ -706,15 +705,15 @@ export function PriceListFormPage({
         open={deactivateOpen}
         title={
           kind === "CUSTOMER"
-            ? "DEACTIVATE CUSTOMER PRICES"
-            : "DEACTIVATE PRICE LIST"
+            ? "Deactivate customer prices"
+            : "Deactivate price list"
         }
         description={
           record
-            ? `${record.name}. ORDER LINES KEEP THEIR PRICES.`
+            ? `${record.name}. Order lines keep their prices.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

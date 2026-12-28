@@ -60,6 +60,7 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
+    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -867,7 +868,7 @@ async function mockPricing(page: Page, state: PricingMockState) {
       if (state.forceEtagConflict) {
         return json(
           route,
-          errorBody("The price list changed since it was loaded."),
+          errorBody("If-Match does not match the current version (3)."),
           409,
         );
       }
@@ -993,7 +994,7 @@ test("general price list creates two effective ranges with bulk individual produ
   const state = await setupPricing(page);
   await page.goto("/sales/price-lists/new");
   await expect(
-    page.getByRole("heading", { name: "NEW PRICE LIST" }),
+    page.getByRole("heading", { name: "New price list" }),
   ).toBeVisible();
   await page.locator("#price-list-name").fill("Trade List");
 
@@ -1004,23 +1005,23 @@ test("general price list creates two effective ranges with bulk individual produ
   await page.getByTestId("price-list-range-0-add-products").click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "ADD PRODUCTS TO RANGE" }),
+    dialog.getByRole("heading", { name: "Add products to range" }),
   ).toBeVisible();
   await expect(
-    dialog.getByRole("button", { name: "INDIVIDUAL", exact: true }),
+    dialog.getByRole("button", { name: "Individual", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await dialog.getByLabel("Filter products").fill("FG-001");
   await dialog
-    .getByRole("checkbox", { name: /Select FG-001-01 / })
+    .getByRole("checkbox", { name: /Select FG-001-01 /i })
     .check();
   await dialog
-    .getByRole("checkbox", { name: /Select FG-001-02 / })
+    .getByRole("checkbox", { name: /Select FG-001-02 /i })
     .check();
   await expect(dialog.getByTestId("price-list-add-count")).toHaveText(
-    "WILL ADD 2 PRODUCTS",
+    "Will add 2 products",
   );
   await expect(dialog.getByTestId("price-list-add-skipped")).toHaveText(
-    "SKIPPED 0 DUPLICATES",
+    "Skipped 0 duplicates",
   );
   await dialog.getByTestId("price-list-add-confirm").click();
   await expect(dialog).toHaveCount(0);
@@ -1057,7 +1058,7 @@ test("general price list creates two effective ranges with bulk individual produ
     page.getByTestId("price-list-product-1-0-base-price"),
   ).toHaveValue("7.5000");
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => state.priceListPostBodies.length).toBe(1);
   const body = state.priceListPostBodies[0];
@@ -1117,10 +1118,10 @@ test("editing a price list sends If-Match, handles stale ETag conflict, replaces
 
   state.forceEtagConflict = true;
   await page.getByTestId("price-list-product-0-0-base-price").fill("6.80");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("price-list-conflict")).toBeVisible();
   await expect(page.getByTestId("price-list-conflict")).toContainText(
-    "The price list changed since it was loaded.",
+    "The price list changed since this form was loaded. It is now at version 3. Your edits are still here.",
   );
   await expect.poll(() => state.priceListPatchCalls.length).toBe(1);
   expect(state.priceListPatchCalls[0].id).toBe(PRICE_LIST_ID);
@@ -1128,7 +1129,7 @@ test("editing a price list sends If-Match, handles stale ETag conflict, replaces
   expect(state.priceListPatchCalls[0].body).not.toHaveProperty("customer_id");
   expect(state.priceListPatchCalls[0].body.ranges).toHaveLength(2);
 
-  await page.getByRole("button", { name: "[ RELOAD RECORD ]" }).click();
+  await page.getByRole("button", { name: "Reload record" }).click();
   await expect(page.getByTestId("price-list-conflict")).toHaveCount(0);
   await expect(
     page.getByTestId("price-list-product-0-0-base-price"),
@@ -1144,7 +1145,7 @@ test("editing a price list sends If-Match, handles stale ETag conflict, replaces
   await page
     .getByTestId("price-list-product-0-0-break-1-unit-price")
     .fill("6.20");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => state.priceListPatchCalls.length).toBe(2);
   const saved = state.priceListPatchCalls[1];
@@ -1176,9 +1177,9 @@ test("editing a price list sends If-Match, handles stale ETag conflict, replaces
     page.getByRole("row", { name: /Group Default/ }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "[ DEACTIVATE ]" }).first().click();
+  await page.getByRole("button", { name: "Deactivate" }).first().click();
   const confirm = page.getByRole("dialog");
-  await confirm.getByRole("button", { name: "[ DEACTIVATE ]" }).click();
+  await confirm.getByRole("button", { name: "Deactivate" }).click();
   await expect.poll(() => state.priceListDeactivations.length).toBe(1);
   expect(state.priceListDeactivations[0].id).toBe(PRICE_LIST_ID);
   await expect(
@@ -1198,19 +1199,19 @@ test("overlapping ranges and invalid breaks block save client-side and server re
   await page.getByTestId("price-list-add-range").click();
   await page.getByTestId("price-list-range-1-valid-from").fill("2026-06-01");
   await page.getByTestId("price-list-range-1-valid-to").fill("2026-12-31");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("price-list-ranges-error")).toContainText(
-    "EFFECTIVE RANGES MUST NOT OVERLAP.",
+    "Effective ranges must not overlap.",
   );
   expect(state.priceListPostBodies).toHaveLength(0);
 
   await page.getByTestId("price-list-range-1-valid-from").fill("2026-07-01");
   await addIndividualProducts(page, 0, ["FG-001-01"]);
   await page.getByTestId("price-list-product-0-0-base-price").fill("-1");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(
     page.getByTestId("price-list-product-0-0"),
-  ).toContainText("BASE PRICE MUST BE A NUMBER OF 0 OR MORE.");
+  ).toContainText("Base price must be a number of 0 or more.");
   expect(state.priceListPostBodies).toHaveLength(0);
 
   await page.getByTestId("price-list-product-0-0-base-price").fill("6.95");
@@ -1219,10 +1220,10 @@ test("overlapping ranges and invalid breaks block save client-side and server re
   await page
     .getByTestId("price-list-product-0-0-break-0-unit-price")
     .fill("6.00");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(
     page.getByTestId("price-list-product-0-0"),
-  ).toContainText("MIN QTY MUST BE GREATER THAN 1.");
+  ).toContainText("Min qty must be greater than 1.");
   expect(state.priceListPostBodies).toHaveLength(0);
 
   await page.getByTestId("price-list-product-0-0-break-0-min-qty").fill("10");
@@ -1231,10 +1232,10 @@ test("overlapping ranges and invalid breaks block save client-side and server re
   await page
     .getByTestId("price-list-product-0-0-break-1-unit-price")
     .fill("5.50");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(
     page.getByTestId("price-list-product-0-0"),
-  ).toContainText("DUPLICATE MIN QTY BREAK.");
+  ).toContainText("Duplicate min qty break.");
   expect(state.priceListPostBodies).toHaveLength(0);
 
   await page.getByTestId("price-list-product-0-0-break-1-min-qty").fill("20");
@@ -1243,7 +1244,7 @@ test("overlapping ranges and invalid breaks block save client-side and server re
     message: "Price-list ranges must not overlap.",
     details: { field: "ranges", reason: "overlapping_ranges" },
   };
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.priceListPostBodies.length).toBe(1);
   await expect(page.getByTestId("price-list-form-error")).toContainText(
     "Price-list ranges must not overlap.",
@@ -1266,15 +1267,15 @@ test("bulk add by category and product type adds only active products with RRP p
 
   await page.getByTestId("price-list-range-0-add-products").click();
   let dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "CATEGORY", exact: true }).click();
+  await dialog.getByRole("button", { name: "Category", exact: true }).click();
   await dialog
     .getByRole("checkbox", { name: "Select category BEA Bearings" })
     .check();
   await expect(dialog.getByTestId("price-list-add-count")).toHaveText(
-    "WILL ADD 1 PRODUCTS",
+    "Will add 1 products",
   );
   await expect(dialog.getByTestId("price-list-add-skipped")).toHaveText(
-    "SKIPPED 1 DUPLICATES",
+    "Skipped 1 duplicates",
   );
   await dialog.getByTestId("price-list-add-confirm").click();
   await expect(dialog).toHaveCount(0);
@@ -1285,16 +1286,16 @@ test("bulk add by category and product type adds only active products with RRP p
   await page.getByTestId("price-list-range-0-add-products").click();
   dialog = page.getByRole("dialog");
   await dialog
-    .getByRole("button", { name: "PRODUCT TYPE", exact: true })
+    .getByRole("button", { name: "Product type", exact: true })
     .click();
   await dialog
     .getByRole("checkbox", { name: "Select product type FIN Finished" })
     .check();
   await expect(dialog.getByTestId("price-list-add-count")).toHaveText(
-    "WILL ADD 1 PRODUCTS",
+    "Will add 1 products",
   );
   await expect(dialog.getByTestId("price-list-add-skipped")).toHaveText(
-    "SKIPPED 2 DUPLICATES",
+    "Skipped 2 duplicates",
   );
   await dialog.getByTestId("price-list-add-confirm").click();
   await expect(dialog).toHaveCount(0);
@@ -1309,7 +1310,7 @@ test("bulk add by category and product type adds only active products with RRP p
   expect(state.productRequestPages).toContain(2);
   expect(state.productActiveFilterRequests).toBeGreaterThan(0);
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.priceListPostBodies.length).toBe(1);
   const ranges = state.priceListPostBodies[0].ranges as MockRecord[];
   const products = (ranges[0].products as MockRecord[]).map((row) => ({
@@ -1329,21 +1330,21 @@ test("customer price structures list and create/edit the unified hierarchy with 
   const state = await setupPricing(page);
   await page.goto("/sales/customer-prices");
   await expect(
-    page.getByRole("link", { name: "[ NEW CUSTOMER PRICES ]" }),
+    page.getByRole("link", { name: "New customer prices" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("row", { name: /CUST-002 · Beta Supplies/ }),
+    page.getByRole("row", { name: /CUST-002 · Beta Supplies/i }),
   ).toContainText("CUST-002 customer prices");
   await expect(
-    page.getByRole("row", { name: /CUST-002 · Beta Supplies/ }),
-  ).toContainText("FROM 2026-01-01");
+    page.getByRole("row", { name: /CUST-002 · Beta Supplies/i }),
+  ).toContainText("From 2026-01-01");
   expect(state.listRequests.some((request) => request.kind === "CUSTOMER")).toBe(
     true,
   );
 
-  await page.getByRole("link", { name: "[ NEW CUSTOMER PRICES ]" }).click();
+  await page.getByRole("link", { name: "New customer prices" }).click();
   await expect(
-    page.getByRole("heading", { name: "NEW CUSTOMER PRICES" }),
+    page.getByRole("heading", { name: "New customer prices" }),
   ).toBeVisible();
   await pickRow(
     page,
@@ -1360,7 +1361,7 @@ test("customer price structures list and create/edit the unified hierarchy with 
   await addIndividualProducts(page, 0, ["FG-001-01"]);
 
   // Existing customer structure is rejected by the server and shown in the banner.
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.priceListPostBodies.length).toBe(1);
   await expect(page.getByTestId("price-list-form-error")).toContainText(
     "already exists for customer",
@@ -1377,7 +1378,7 @@ test("customer price structures list and create/edit the unified hierarchy with 
   await expect(
     page.getByTestId("customer-price-customer-display"),
   ).toHaveValue("CUST-001 · Acme Distribution");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.priceListPostBodies.length).toBe(2);
   const customerCreate = state.priceListPostBodies[1];
   expect(customerCreate).toMatchObject({
@@ -1398,7 +1399,7 @@ test("customer price structures list and create/edit the unified hierarchy with 
   });
   await expect(page).toHaveURL(/\/sales\/customer-prices$/);
   await expect(
-    page.getByRole("row", { name: /CUST-001 · Acme Distribution/ }),
+    page.getByRole("row", { name: /CUST-001 · Acme Distribution/i }),
   ).toContainText("CUST-001 customer prices");
 
   await page.goto(`/sales/customer-prices/${CUSTOMER_STRUCTURE_ID}`);
@@ -1412,7 +1413,7 @@ test("customer price structures list and create/edit the unified hierarchy with 
     page.getByTestId("price-list-product-0-0-break-0-min-qty"),
   ).toHaveValue("50");
   await page.getByTestId("price-list-product-0-0-base-price").fill("5.20");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => state.priceListPatchCalls.length).toBe(1);
   const patch = state.priceListPatchCalls[0];
@@ -1449,7 +1450,7 @@ test("pricing preview shows source, readable price list name and break without G
     page.getByTestId("pricing-preview-product-display"),
   ).toHaveValue("FG-001-01 · Industrial Bearing 6204");
   await page.getByTestId("pricing-preview-quantity").fill("100");
-  await page.getByRole("button", { name: "[ RESOLVE ]" }).click();
+  await page.getByRole("button", { name: "Resolve" }).click();
 
   await expect(page.getByTestId("pricing-preview-source")).toHaveText(
     "Group default list",
@@ -1464,7 +1465,7 @@ test("pricing preview shows source, readable price list name and break without G
     "100",
   );
   await expect(page.getByTestId("pricing-preview-resolved-list")).toContainText(
-    "PRICE LIST · Group Default · BREAK MIN QTY 100",
+    "Price list · Group Default · Break min qty 100",
   );
   await expect(page.getByText(PRICE_LIST_ID)).toHaveCount(0);
 
@@ -1513,7 +1514,7 @@ test("discount scope switch swaps the picker and posts null scope targets", asyn
   );
 
   await page.locator("#discount-pct").fill("12.5");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => state.discountPostBody).not.toBeNull();
   expect(state.discountPostBody).toMatchObject({
@@ -1537,14 +1538,14 @@ test("pricing screens are denied without sales:pricing:view", async ({
     "partners:customer:view",
   ]);
   await page.goto("/sales/price-lists");
-  await expect(page.getByText("NO PERMISSION")).toBeVisible();
+  await expect(page.getByText("No permission")).toBeVisible();
   await expect(page.getByText("sales:pricing:view")).toBeVisible();
 
   await page.goto("/sales/customer-prices");
-  await expect(page.getByText("NO PERMISSION")).toBeVisible();
+  await expect(page.getByText("No permission")).toBeVisible();
   await expect(page.getByText("sales:pricing:view")).toBeVisible();
 
   await page.goto("/sales/discounts");
-  await expect(page.getByText("NO PERMISSION")).toBeVisible();
+  await expect(page.getByText("No permission")).toBeVisible();
   await expect(page.getByText("sales:pricing:view")).toBeVisible();
 });

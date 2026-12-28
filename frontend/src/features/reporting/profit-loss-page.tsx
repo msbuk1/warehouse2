@@ -31,6 +31,7 @@ export interface ProfitLossSearch {
 }
 
 const PAGE_SIZE = 20;
+const DATE_RANGE_ERROR = "FROM DATE MUST BE ON OR BEFORE TO DATE.";
 
 export function ProfitLossPage({
   search,
@@ -39,6 +40,7 @@ export function ProfitLossPage({
 }: ReportSearchProps<ProfitLossSearch>) {
   const [fromInput, setFromInput] = useState(search.fromDate);
   const [toInput, setToInput] = useState(search.toDate);
+  const [dateError, setDateError] = useState<string | null>(null);
   const [comparativesInput, setComparativesInput] = useState(
     search.showComparatives,
   );
@@ -71,7 +73,12 @@ export function ProfitLossPage({
   const meta = data?.meta;
   const showComparatives = meta?.show_comparatives ?? search.showComparatives;
 
-  const apply = () =>
+  const apply = () => {
+    if (fromInput && toInput && fromInput > toInput) {
+      setDateError(DATE_RANGE_ERROR);
+      return;
+    }
+    setDateError(null);
     onSearchChange({
       fromDate: fromInput,
       toDate: toInput,
@@ -82,8 +89,10 @@ export function ProfitLossPage({
       dimensionValueId: dimensionModeInput === "filter" ? dimensionValueIdInput : "",
       page: 1,
     });
+  };
 
   const reset = () => {
+    setDateError(null);
     setFromInput("");
     setToInput("");
     setComparativesInput(false);
@@ -157,12 +166,16 @@ export function ProfitLossPage({
               label="FROM"
               value={fromInput}
               onChange={setFromInput}
+              invalid={Boolean(dateError)}
+              describedBy={dateError ? "pl-date-error" : undefined}
             />
             <DateField
               id="pl-to"
               label="TO"
               value={toInput}
               onChange={setToInput}
+              invalid={Boolean(dateError)}
+              describedBy={dateError ? "pl-date-error" : undefined}
             />
             <ToggleField
               id="pl-comparatives"
@@ -187,6 +200,18 @@ export function ProfitLossPage({
             />
             <ParamActions onReset={reset} />
           </form>
+          {dateError ? (
+            <PanelBody>
+              <div
+                className="error-state"
+                id="pl-date-error"
+                role="alert"
+                data-testid="pl-date-error"
+              >
+                [!] {dateError}
+              </div>
+            </PanelBody>
+          ) : null}
         </Panel>
       }
     >

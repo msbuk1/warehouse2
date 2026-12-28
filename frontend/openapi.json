@@ -7327,6 +7327,47 @@
         }
       }
     },
+    "/api/v1/planning/forecasts/range": {
+      "post": {
+        "tags": [
+          "planning"
+        ],
+        "summary": "Create or update one demand forecast per period across a range",
+        "operationId": "upsert_forecast_range_api_v1_planning_forecasts_range_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForecastRangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastRangeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/planning/forecasts/{forecast_id}": {
       "get": {
         "tags": [
@@ -28326,6 +28367,144 @@
         }
       }
     },
+    "/api/v1/inspector/{record_type}/{record_id}": {
+      "get": {
+        "tags": [
+          "inspector"
+        ],
+        "summary": "Show every field of one record",
+        "description": "Return each declared field in order, and the count of each related type.",
+        "operationId": "inspect_record_api_v1_inspector__record_type___record_id__get",
+        "parameters": [
+          {
+            "name": "record_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Record Type"
+            }
+          },
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectorRecordOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inspector/{record_type}/{record_id}/related/{relation}": {
+      "get": {
+        "tags": [
+          "inspector"
+        ],
+        "summary": "List one kind of related record",
+        "description": "Return one page of a record's related records, newest first.",
+        "operationId": "list_related_records_api_v1_inspector__record_type___record_id__related__relation__get",
+        "parameters": [
+          {
+            "name": "record_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Record Type"
+            }
+          },
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          },
+          {
+            "name": "relation",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Relation"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatedPageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/creditcontrol/statements/preview": {
       "get": {
         "tags": [
@@ -40643,6 +40822,16 @@
         "type": "object",
         "title": "ExpiredSessionOut"
       },
+      "FieldAccess": {
+        "type": "string",
+        "enum": [
+          "visible",
+          "hidden",
+          "no_permission"
+        ],
+        "title": "FieldAccess",
+        "description": "Whether the inspector returns a field's value to this user."
+      },
       "FieldBlock": {
         "properties": {
           "font_family": {
@@ -40829,6 +41018,23 @@
           "document_types"
         ],
         "title": "FieldCatalogueOut"
+      },
+      "FieldKind": {
+        "type": "string",
+        "enum": [
+          "id",
+          "text",
+          "integer",
+          "money",
+          "quantity",
+          "measurement",
+          "boolean",
+          "date",
+          "timestamp",
+          "status"
+        ],
+        "title": "FieldKind",
+        "description": "What a field holds, which decides how its value is formatted."
       },
       "FiscalYearCloseRequest": {
         "properties": {},
@@ -41124,6 +41330,118 @@
         ],
         "title": "ForecastOut",
         "description": "One demand forecast row."
+      },
+      "ForecastRangeOut": {
+        "properties": {
+          "periods": {
+            "type": "integer",
+            "title": "Periods"
+          },
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          },
+          "unchanged": {
+            "type": "integer",
+            "title": "Unchanged"
+          },
+          "forecasts": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastOut"
+            },
+            "type": "array",
+            "title": "Forecasts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "periods",
+          "created",
+          "updated",
+          "unchanged",
+          "forecasts"
+        ],
+        "title": "ForecastRangeOut",
+        "description": "Outcome of a range forecast upsert (P2I-01)."
+      },
+      "ForecastRangeRequest": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id"
+          },
+          "period_type": {
+            "type": "string",
+            "enum": [
+              "MONTH",
+              "WEEK"
+            ],
+            "title": "Period Type"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Start"
+          },
+          "period_stop": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Stop"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "MANUAL",
+              "STATISTICAL",
+              "PROMOTIONAL"
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "warehouse_id",
+          "period_type",
+          "period_start",
+          "period_stop",
+          "quantity",
+          "source"
+        ],
+        "title": "ForecastRangeRequest",
+        "description": "Create or update one forecast per period across a date range (P2I-01)."
       },
       "ForecastUpdateRequest": {
         "properties": {
@@ -42644,6 +42962,144 @@
         ],
         "title": "ImportRowErrorResponse",
         "description": "One row/field error in a batch report."
+      },
+      "InspectorColumnOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FieldKind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "kind"
+        ],
+        "title": "InspectorColumnOut"
+      },
+      "InspectorFieldOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FieldKind"
+          },
+          "access": {
+            "$ref": "#/components/schemas/FieldAccess"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InspectorValueOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "kind",
+          "access",
+          "content"
+        ],
+        "title": "InspectorFieldOut",
+        "description": "One field. ``content`` is null when ``access`` is not ``visible``."
+      },
+      "InspectorRecordOut": {
+        "properties": {
+          "record_type": {
+            "type": "string",
+            "title": "Record Type"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/InspectorFieldOut"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "related": {
+            "items": {
+              "$ref": "#/components/schemas/RelatedCountOut"
+            },
+            "type": "array",
+            "title": "Related"
+          }
+        },
+        "type": "object",
+        "required": [
+          "record_type",
+          "label",
+          "id",
+          "fields",
+          "related"
+        ],
+        "title": "InspectorRecordOut"
+      },
+      "InspectorValueOut": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkedRecordOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "link"
+        ],
+        "title": "InspectorValueOut",
+        "description": "One value. Money and quantities are strings, so no digits are lost."
       },
       "InventoryValuationMetaOut": {
         "properties": {
@@ -44220,6 +44676,49 @@
         ],
         "title": "LayoutSections",
         "description": "All seven sections, required on save (they may be empty lists)."
+      },
+      "LinkedRecordOut": {
+        "properties": {
+          "table": {
+            "type": "string",
+            "title": "Table"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "can_open": {
+            "type": "boolean",
+            "title": "Can Open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "table",
+          "code",
+          "name",
+          "can_open"
+        ],
+        "title": "LinkedRecordOut",
+        "description": "The record an ID points to; ``can_open`` says whether the user may view it."
       },
       "LocationCreateRequest": {
         "properties": {
@@ -47299,6 +47798,14 @@
             "type": "string",
             "title": "Amount"
           },
+          "amount_base": {
+            "type": "string",
+            "title": "Amount Base"
+          },
+          "funding_base": {
+            "type": "string",
+            "title": "Funding Base"
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -47335,6 +47842,8 @@
           "purchase_invoice_id",
           "source_type",
           "amount",
+          "amount_base",
+          "funding_base",
           "status",
           "reversed_by",
           "reversed_at"
@@ -47497,6 +48006,61 @@
             },
             "type": "array",
             "title": "Allocations"
+          },
+          "currency_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency Code"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MANUAL",
+                  "FORWARD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
           }
         },
         "additionalProperties": false,
@@ -47530,6 +48094,43 @@
           "version": {
             "type": "integer",
             "title": "Version"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
           },
           "payment_type": {
             "type": "string",
@@ -47575,6 +48176,10 @@
           "amount": {
             "type": "string",
             "title": "Amount"
+          },
+          "amount_base": {
+            "type": "string",
+            "title": "Amount Base"
           },
           "allocated_amount": {
             "type": "string",
@@ -47632,12 +48237,14 @@
           "status",
           "status_label",
           "version",
+          "currency_code",
           "payment_type",
           "party_type",
           "source_type",
           "supplier_id",
           "payment_method_id",
           "amount",
+          "amount_base",
           "allocated_amount",
           "unallocated_amount",
           "is_prepayment",
@@ -47810,6 +48417,54 @@
           "currency_code": {
             "type": "string",
             "title": "Currency Code"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
+          },
+          "amount_base": {
+            "type": "string",
+            "title": "Amount Base"
+          },
+          "rate_feed_variance_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Feed Variance Pct"
           },
           "payment_type": {
             "type": "string",
@@ -48064,6 +48719,7 @@
           "status_label",
           "version",
           "currency_code",
+          "amount_base",
           "payment_type",
           "party_type",
           "source_type",
@@ -58644,6 +59300,29 @@
         "title": "RecurringJournalUpdateRequest",
         "description": "Change schedule fields; template lines are re-snapshotted on save."
       },
+      "RelatedCountOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "count"
+        ],
+        "title": "RelatedCountOut"
+      },
       "RelatedDocumentLink": {
         "properties": {
           "document_type": {
@@ -58723,6 +59402,72 @@
         ],
         "title": "RelatedDocumentsResponse",
         "description": "Related-documents rail payload for one document."
+      },
+      "RelatedPageOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/RelatedRowOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "table": {
+            "type": "string",
+            "title": "Table"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/InspectorColumnOut"
+            },
+            "type": "array",
+            "title": "Columns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination",
+          "key",
+          "label",
+          "table",
+          "columns"
+        ],
+        "title": "RelatedPageOut",
+        "description": "One page of related records; ``table`` says what the row IDs identify."
+      },
+      "RelatedRowOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "values": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/InspectorValueOut"
+            },
+            "type": "object",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "values"
+        ],
+        "title": "RelatedRowOut"
       },
       "ReminderCancelRequest": {
         "properties": {
@@ -70800,7 +71545,8 @@
             "type": "string",
             "enum": [
               "lines",
-              "charges"
+              "charges",
+              "vat_summary"
             ],
             "title": "Source"
           },
@@ -73600,6 +74346,10 @@
             "type": "string",
             "title": "Amount"
           },
+          "amount_base": {
+            "type": "string",
+            "title": "Amount Base"
+          },
           "reason_code": {
             "type": "string",
             "title": "Reason Code"
@@ -73692,6 +74442,7 @@
           "reversal_journal_entry_id",
           "sales_invoice_id",
           "amount",
+          "amount_base",
           "reason_code",
           "reason_text",
           "status",

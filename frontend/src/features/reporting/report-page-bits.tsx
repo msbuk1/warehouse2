@@ -47,9 +47,20 @@ export interface DateFieldProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  /** True when the field has a validation error (adds aria-invalid). */
+  invalid?: boolean;
+  /** Id of the message element that describes the error. */
+  describedBy?: string;
 }
 
-export function DateField({ id, label, value, onChange }: DateFieldProps) {
+export function DateField({
+  id,
+  label,
+  value,
+  onChange,
+  invalid,
+  describedBy,
+}: DateFieldProps) {
   return (
     <div className="filter-field">
       <label htmlFor={id}>{label}</label>
@@ -57,6 +68,8 @@ export function DateField({ id, label, value, onChange }: DateFieldProps) {
         id={id}
         type="date"
         value={value}
+        aria-invalid={invalid ? true : undefined}
+        aria-describedby={describedBy}
         onChange={(event) => onChange(event.target.value)}
       />
     </div>

@@ -336,6 +336,8 @@ class WriteOffAllocationOut(BaseModel):
     reversal_journal_entry_id: uuid.UUID | None
     sales_invoice_id: uuid.UUID
     amount: Decimal
+    # 32C D-C10: booked base released from the invoice by this write-off.
+    amount_base: Decimal
     reason_code: str
     reason_text: str
     status: str

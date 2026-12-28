@@ -7,6 +7,7 @@ import {
   convertSuggestions,
   createPlannedPo,
   decidePlannedPo,
+  forecastRange,
   generateSuggestions,
   getApprovalRecord,
   getForecast,
@@ -28,6 +29,8 @@ import {
   type AccuracyListParams,
   type ForecastListParams,
   type ForecastOut,
+  type ForecastRangeInput,
+  type ForecastRangeOut,
   type ForecastUpdateInput,
   type ForecastUpsertInput,
   type PlannedPoCreateInput,
@@ -169,6 +172,15 @@ export async function updateForecastAndInvalidate(
 ): Promise<ApiResult<ForecastOut>> {
   const saved = await updateForecast(forecastId, input, version);
   queryClient.setQueryData(planningKeys.forecast(forecastId), saved);
+  invalidateForecasts(queryClient);
+  return saved;
+}
+
+export async function forecastRangeAndInvalidate(
+  queryClient: QueryClient,
+  input: ForecastRangeInput,
+): Promise<ApiResult<ForecastRangeOut>> {
+  const saved = await forecastRange(input);
   invalidateForecasts(queryClient);
   return saved;
 }

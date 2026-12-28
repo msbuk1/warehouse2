@@ -101,14 +101,31 @@ class UnprocessableError(AppError):
 class MultiCurrencyDisabledError(AppError):
     """The multi-currency feature flag is off (feature 32, 32B section 15).
 
-    Raised at the two choke points that read the same setting:
-    ``DocumentCurrencyService`` for documents and the price-list save /
-    reprice paths for pricing.
+    Raised at the choke points that read the same setting:
+    ``DocumentCurrencyService`` for documents, the price-list save /
+    reprice paths for pricing, and — from slice 4 (32C section 11) — the
+    ``PaymentService`` payment/receipt currency gate and every allocation
+    input gate (payments, credit and debit-note applies, write-offs).
     """
 
     status_code = 422
     code = "multi_currency_disabled"
     default_message = "Multi-currency is disabled; only the base currency can be used."
+
+
+class AllocationCurrencyMismatchError(AppError):
+    """An allocation would settle an invoice in another currency (32C D-C9).
+
+    Every rate is units of foreign currency per GBP (ADR-0048), so
+    allocating across two currencies would need the triangulation feature
+    32 rules out. Raised at the allocation-preparation choke point, before
+    any base is computed. Precedent: credit notes already refuse a
+    currency different from their original invoice.
+    """
+
+    status_code = 422
+    code = "allocation_currency_mismatch"
+    default_message = "An allocation cannot settle an invoice in a different currency."
 
 
 class ServiceUnavailableError(AppError):

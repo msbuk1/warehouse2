@@ -308,14 +308,18 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
     and the sales order acknowledgement renders the real order, with each PDF
     stored on it
     (`backend/app/domains/documents/`; screens under `frontend/src/features/documents/`).
-  - **40 Record inspector and field catalogue (slices 1 and 2 of 6)** — customers,
+  - **40 Record inspector and field catalogue (slices 1 and 2 of 6, and the endpoints of slice 3)** — customers,
     suppliers and products declare every stored field once, with its label, kind,
     sensitivity and permission (`field_catalogue.py` beside each model, listed in
     `backend/app/domains/reporting/record_types.py`). **Adding a column to one of
     these models means declaring it there**, or the tests fail (INS-05, ADR-0051).
     `reporting_customers`, `reporting_suppliers` and `reporting_products` are
     generated from it: an Open field also needs a migration written by
-    `python -m app.domains.reporting.view_builder` (INS-07). The panel follows.
+    `python -m app.domains.reporting.view_builder` (INS-07).
+    `GET /api/v1/inspector/{record_type}/{record_id}` returns a record's fields
+    and the counts of its related records, which `/related/{relation}` lists in
+    pages; both come from the same declaration (INS-01, INS-03 to INS-05). The
+    panel follows.
   - **30 Bulk sales-chain actions** — multi-select bulk actions on the sales order
     list, allocation worklist and shipment list: acknowledge, allocate and create
     shipments for sales orders; dispatch with shared carrier/tracking/date and

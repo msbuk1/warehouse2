@@ -1668,6 +1668,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/planning/forecasts/range": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create or update one demand forecast per period across a range */
+        post: operations["upsert_forecast_range_api_v1_planning_forecasts_range_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/planning/forecasts/{forecast_id}": {
         parameters: {
             query?: never;
@@ -5690,6 +5707,46 @@ export interface paths {
          * @description Queue a background export that re-runs the query at export time.
          */
         post: operations["create_query_export_api_v1_reports_query_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspector/{record_type}/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show every field of one record
+         * @description Return each declared field in order, and the count of each related type.
+         */
+        get: operations["inspect_record_api_v1_inspector__record_type___record_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspector/{record_type}/{record_id}/related/{relation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List one kind of related record
+         * @description Return one page of a record's related records, newest first.
+         */
+        get: operations["list_related_records_api_v1_inspector__record_type___record_id__related__relation__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9741,6 +9798,12 @@ export interface components {
              */
             status: "expired";
         };
+        /**
+         * FieldAccess
+         * @description Whether the inspector returns a field's value to this user.
+         * @enum {string}
+         */
+        FieldAccess: "visible" | "hidden" | "no_permission";
         /** FieldBlock */
         FieldBlock: {
             /**
@@ -9828,6 +9891,12 @@ export interface components {
             /** Document Types */
             document_types: components["schemas"]["DocumentTypeCatalogueOut"][];
         };
+        /**
+         * FieldKind
+         * @description What a field holds, which decides how its value is formatted.
+         * @enum {string}
+         */
+        FieldKind: "id" | "text" | "integer" | "money" | "quantity" | "measurement" | "boolean" | "date" | "timestamp" | "status";
         /**
          * FiscalYearCloseRequest
          * @description Run the user-initiated year-end close.
@@ -9976,6 +10045,62 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * ForecastRangeOut
+         * @description Outcome of a range forecast upsert (P2I-01).
+         */
+        ForecastRangeOut: {
+            /** Periods */
+            periods: number;
+            /** Created */
+            created: number;
+            /** Updated */
+            updated: number;
+            /** Unchanged */
+            unchanged: number;
+            /** Forecasts */
+            forecasts: components["schemas"]["ForecastOut"][];
+        };
+        /**
+         * ForecastRangeRequest
+         * @description Create or update one forecast per period across a date range (P2I-01).
+         */
+        ForecastRangeRequest: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /**
+             * Period Type
+             * @enum {string}
+             */
+            period_type: "MONTH" | "WEEK";
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period Stop
+             * Format: date
+             */
+            period_stop: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Confidence */
+            confidence?: number | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "MANUAL" | "STATISTICAL" | "PROMOTIONAL";
         };
         /**
          * ForecastUpdateRequest
@@ -10511,6 +10636,52 @@ export interface components {
             /** Value */
             value?: string | null;
         };
+        /** InspectorColumnOut */
+        InspectorColumnOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            kind: components["schemas"]["FieldKind"];
+        };
+        /**
+         * InspectorFieldOut
+         * @description One field. ``content`` is null when ``access`` is not ``visible``.
+         */
+        InspectorFieldOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            kind: components["schemas"]["FieldKind"];
+            access: components["schemas"]["FieldAccess"];
+            content: components["schemas"]["InspectorValueOut"] | null;
+        };
+        /** InspectorRecordOut */
+        InspectorRecordOut: {
+            /** Record Type */
+            record_type: string;
+            /** Label */
+            label: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Fields */
+            fields: components["schemas"]["InspectorFieldOut"][];
+            /** Related */
+            related: components["schemas"]["RelatedCountOut"][];
+        };
+        /**
+         * InspectorValueOut
+         * @description One value. Money and quantities are strings, so no digits are lost.
+         */
+        InspectorValueOut: {
+            /** Value */
+            value: boolean | number | string | null;
+            link: components["schemas"]["LinkedRecordOut"] | null;
+        };
         /** InventoryValuationMetaOut */
         InventoryValuationMetaOut: {
             /** Report Key */
@@ -10962,6 +11133,20 @@ export interface components {
             document_footer: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Page Footer */
             page_footer: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
+        };
+        /**
+         * LinkedRecordOut
+         * @description The record an ID points to; ``can_open`` says whether the user may view it.
+         */
+        LinkedRecordOut: {
+            /** Table */
+            table: string;
+            /** Code */
+            code: string | null;
+            /** Name */
+            name: string | null;
+            /** Can Open */
+            can_open: boolean;
         };
         /**
          * LocationCreateRequest
@@ -12055,6 +12240,10 @@ export interface components {
             source_type: string;
             /** Amount */
             amount: string;
+            /** Amount Base */
+            amount_base: string;
+            /** Funding Base */
+            funding_base: string;
             /** Status */
             status: string;
             /** Reversed By */
@@ -12120,6 +12309,14 @@ export interface components {
             is_prepayment: boolean;
             /** Allocations */
             allocations?: components["schemas"]["PaymentAllocationRequest"][];
+            /** Currency Code */
+            currency_code?: string | null;
+            /** Exchange Rate */
+            exchange_rate?: number | string | null;
+            /** Rate Source */
+            rate_source?: ("MANUAL" | "FORWARD") | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
         };
         /**
          * PaymentListOut
@@ -12139,6 +12336,14 @@ export interface components {
             status_label: string;
             /** Version */
             version: number;
+            /** Currency Code */
+            currency_code: string;
+            /** Exchange Rate */
+            exchange_rate?: string | null;
+            /** Rate Source */
+            rate_source?: string | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
             /** Payment Type */
             payment_type: string;
             /** Party Type */
@@ -12156,6 +12361,8 @@ export interface components {
             payment_method_id: string;
             /** Amount */
             amount: string;
+            /** Amount Base */
+            amount_base: string;
             /** Allocated Amount */
             allocated_amount: string;
             /** Unallocated Amount */
@@ -12269,6 +12476,16 @@ export interface components {
             version: number;
             /** Currency Code */
             currency_code: string;
+            /** Exchange Rate */
+            exchange_rate?: string | null;
+            /** Rate Source */
+            rate_source?: string | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
+            /** Amount Base */
+            amount_base: string;
+            /** Rate Feed Variance Pct */
+            rate_feed_variance_pct?: string | null;
             /** Payment Type */
             payment_type: string;
             /** Party Type */
@@ -16063,6 +16280,15 @@ export interface components {
             /** Lines */
             lines?: components["schemas"]["JournalLineRequest"][] | null;
         };
+        /** RelatedCountOut */
+        RelatedCountOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Count */
+            count: number;
+        };
         /**
          * RelatedDocumentLink
          * @description One document reached through the derived chain.
@@ -16100,6 +16326,35 @@ export interface components {
             direction: "upstream" | "downstream" | "both";
             /** Links */
             links: components["schemas"]["RelatedDocumentLink"][];
+        };
+        /**
+         * RelatedPageOut
+         * @description One page of related records; ``table`` says what the row IDs identify.
+         */
+        RelatedPageOut: {
+            /** Data */
+            data: components["schemas"]["RelatedRowOut"][];
+            pagination: components["schemas"]["PageMeta"];
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Table */
+            table: string;
+            /** Columns */
+            columns: components["schemas"]["InspectorColumnOut"][];
+        };
+        /** RelatedRowOut */
+        RelatedRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Values */
+            values: {
+                [key: string]: components["schemas"]["InspectorValueOut"];
+            };
         };
         /**
          * ReminderCancelRequest
@@ -20062,7 +20317,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "lines" | "charges";
+            source: "lines" | "charges" | "vat_summary";
             /** Columns */
             columns: components["schemas"]["TableColumn"][];
         };
@@ -21107,6 +21362,8 @@ export interface components {
             sales_invoice_id: string;
             /** Amount */
             amount: string;
+            /** Amount Base */
+            amount_base: string;
             /** Reason Code */
             reason_code: string;
             /** Reason Text */
@@ -25515,6 +25772,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ForecastImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_forecast_range_api_v1_planning_forecasts_range_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForecastRangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastRangeOut"];
                 };
             };
             /** @description Validation Error */
@@ -36903,6 +37193,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inspect_record_api_v1_inspector__record_type___record_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_type: string;
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectorRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_related_records_api_v1_inspector__record_type___record_id__related__relation__get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                record_type: string;
+                record_id: string;
+                relation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatedPageOut"];
                 };
             };
             /** @description Validation Error */

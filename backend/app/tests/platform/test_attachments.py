@@ -413,6 +413,7 @@ def test_attachment_search_filters_by_filename_type_and_date(
             supplier_id=supplier.id,
             payment_method_id=method.id,
             amount=Decimal("1.00"),
+            amount_base=Decimal("1.00"),
             allocated_amount=Decimal("1.00"),
             unallocated_amount=Decimal("0.00"),
             document_date=date.today(),

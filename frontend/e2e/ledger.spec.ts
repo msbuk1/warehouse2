@@ -786,8 +786,54 @@ test("periods page renders cutoffs and disables out-of-order closes", async ({
   const mayRow = page
     .locator(".data-table tbody tr")
     .filter({ hasText: "2026-05-01 TO 2026-05-31" });
+  await expect(aprilRow.getByText("2026/27-01", { exact: true })).toBeVisible();
   await expect(aprilRow.getByRole("button", { name: "[ CLOSE ]" })).toBeEnabled();
+  await expect(mayRow.getByText("2026/27-02", { exact: true })).toBeVisible();
   await expect(mayRow.getByRole("button", { name: "[ CLOSE ]" })).toBeDisabled();
+  await expect(
+    page
+      .locator(".data-table tbody tr")
+      .last()
+      .getByText("2026/27-12", { exact: true }),
+  ).toBeVisible();
+
+  if (process.env.SCREENSHOT_DIR)
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/01-periods-screen.png`,
+      fullPage: true,
+    });
+
+  await aprilRow.getByRole("button", { name: "[ CLOSE ]" }).click();
+  const closeDialog = page.getByRole("dialog");
+  await expect(
+    closeDialog.getByText(
+      "PERIOD 2026/27-01 · 2026-04-01 TO 2026-04-30. ORDINARY POSTINGS TO THIS PERIOD ARE THEN REJECTED.",
+    ),
+  ).toBeVisible();
+
+  if (process.env.SCREENSHOT_DIR)
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/02-close-period-dialog.png`,
+      fullPage: true,
+    });
+
+  await closeDialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(closeDialog).toBeHidden();
+
+  const juneRow = page
+    .locator(".data-table tbody tr")
+    .filter({ hasText: "2026-06-01 TO 2026-06-30" });
+  await juneRow.getByRole("button", { name: "[ REOPEN ]" }).click();
+  const reopenDialog = page.getByRole("dialog");
+  await expect(
+    reopenDialog.getByText(
+      "PERIOD 2026/27-03 · 2026-06-01 TO 2026-06-30. THE REOPEN IS AUDITED WITH YOUR REASON.",
+    ),
+  ).toBeVisible();
+  await reopenDialog
+    .getByRole("button", { name: "Close reopen confirmation" })
+    .click();
+  await expect(reopenDialog).toBeHidden();
 
   await expect(
     page.getByRole("button", { name: "[ CLOSE FISCAL YEAR ]" }),
@@ -1004,14 +1050,25 @@ test("journal entry loads an active template and posts edited lines", async ({
     "Accrual revenue",
   );
   await expect(page.locator("#journal-description")).toHaveValue("");
-  // The template line's dimension carries over selected; POST stays
+  // The template line's dimension carries over selected and the line
+  // summarises it behind the dimensions button (issue 46); POST stays
   // enabled either way (applicability is capture/default scope, DIM-03).
-  await expect(page.locator("#journal-line-1-dimension-DEPT")).toHaveValue(
-    OPS_VALUE_ID,
-  );
+  await expect(
+    page.getByTestId("journal-line-1-dimensions-button"),
+  ).toContainText("1 DIMENSION SET");
   await expect(
     page.getByTestId("journal-line-1-dimension-chip-DEPT"),
   ).toContainText("DEPT=OPS");
+  await page.getByTestId("journal-line-1-dimensions-button").click();
+  const dimensionDialog = page.getByRole("dialog");
+  await expect(
+    dimensionDialog.getByRole("heading", { name: "DIMENSIONS" }),
+  ).toBeVisible();
+  await expect(
+    dimensionDialog.locator("#journal-line-1-dimension-DEPT"),
+  ).toHaveValue(OPS_VALUE_ID);
+  await dimensionDialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText("[ BALANCED ]")).toBeVisible();
   await expect(page.getByRole("button", { name: "[ POST ]" })).toBeEnabled();
 
@@ -1040,6 +1097,105 @@ test("journal entry loads an active template and posts edited lines", async ({
     debit: "0.00",
     credit: "6000.00",
   });
+  expect(body.lines[1]?.dimensions).toEqual([
+    { dimension_id: DEPT_DIM_ID, value_id: OPS_VALUE_ID },
+  ]);
+  await expect(page).toHaveURL(
+    new RegExp(`/finance/journals/${NEW_JOURNAL_ID}$`),
+  );
+});
+
+test("journal line dimension modal confirms, cancels and discards on Escape (issue 46)", async ({
+  page,
+}) => {
+  const state: JournalMockState = { postBody: null, reverseId: null };
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccounts(page);
+  await mockJournals(page, state);
+  await mockDimRegistry(page);
+
+  await page.goto("/finance/journals/new");
+  await expect(
+    page.getByRole("heading", { name: "NEW JOURNAL" }),
+  ).toBeVisible();
+
+  // A balance-sheet line: DEPT is PL_ONLY, so nothing applies to it and the
+  // modal says so cleanly instead of rendering an empty form.
+  await selectLineAccount(page, 1, "1100", "Cash at Bank");
+  const lineOne = page.getByTestId("journal-line-0-dimensions-button");
+  await expect(lineOne).toContainText("NO DIMENSIONS SET");
+  await lineOne.click();
+  let dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByText("NO DIMENSIONS APPLY TO THIS LINE."),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(lineOne).toContainText("NO DIMENSIONS SET");
+
+  // An expense line prompts DEPT (DIM-03 hint stays as it was)...
+  await selectLineAccount(page, 2, "5100", "Cost of Sales");
+  const button = page.getByTestId("journal-line-1-dimensions-button");
+  await expect(button).toContainText("NO DIMENSIONS SET");
+  await expect(page.getByTestId("journal-dimension-hints")).toContainText(
+    "LINE 2: DEPT (Department) APPLIES HERE BUT IS NOT SET",
+  );
+
+  // ...and Cancel discards the edit made in the modal.
+  await button.click();
+  dialog = page.getByRole("dialog");
+  // The unset-dimension hint is shown while the field is still empty and
+  // drops as soon as the user picks a value.
+  await expect(dialog.getByText(/APPLIES HERE BUT IS NOT SET/)).toBeVisible();
+  await dialog
+    .getByLabel("Department (DEPT) for line 2")
+    .selectOption(OPS_VALUE_ID);
+  await expect(dialog.getByText(/APPLIES HERE BUT IS NOT SET/)).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(button).toContainText("NO DIMENSIONS SET");
+  await expect(
+    page.getByTestId("journal-line-1-dimension-chip-DEPT"),
+  ).toHaveCount(0);
+
+  // Escape discards it too, and focus goes back to the summary button.
+  await button.click();
+  dialog = page.getByRole("dialog");
+  await dialog
+    .getByLabel("Department (DEPT) for line 2")
+    .selectOption(OPS_VALUE_ID);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(button).toBeFocused();
+  await expect(button).toContainText("NO DIMENSIONS SET");
+
+  // Confirm writes the choice back to the line: the summary counts it and
+  // the chip shows it without reopening the modal.
+  await button.click();
+  dialog = page.getByRole("dialog");
+  await dialog
+    .getByLabel("Department (DEPT) for line 2")
+    .selectOption(OPS_VALUE_ID);
+  await dialog.getByRole("button", { name: "[ CONFIRM ]" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(button).toContainText("1 DIMENSION SET");
+  await expect(
+    page.getByTestId("journal-line-1-dimension-chip-DEPT"),
+  ).toContainText("DEPT=OPS");
+  await expect(page.getByTestId("journal-dimension-hints")).toHaveCount(0);
+
+  // The posted payload still carries the line dimension (write path
+  // unchanged by issue 46).
+  await page.locator("#journal-line-0-debit").fill("100.00");
+  await page.locator("#journal-line-1-credit").fill("100.00");
+  await page.getByRole("button", { name: "[ POST ]" }).click();
+  await expect.poll(() => state.postBody).not.toBeNull();
+  const body = state.postBody as {
+    lines: {
+      account_id: string;
+      dimensions?: { dimension_id: string; value_id: string }[];
+    }[];
+  };
   expect(body.lines[1]?.dimensions).toEqual([
     { dimension_id: DEPT_DIM_ID, value_id: OPS_VALUE_ID },
   ]);
@@ -1107,5 +1263,196 @@ test("journal template load warns before replacing typed lines", async ({
   );
   await expect(page.locator("#journal-line-0-debit")).toHaveValue("5000.00");
   await expect(page.locator("#journal-line-1-credit")).toHaveValue("5000.00");
+});
+
+test("journal line copy duplicates values and dimensions after the original (issue 63)", async ({
+  page,
+}) => {
+  const state: JournalMockState = { postBody: null, reverseId: null };
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccounts(page);
+  await mockJournals(page, state);
+  await mockDimRegistry(page);
+
+  await page.goto("/finance/journals/new");
+  await expect(
+    page.getByRole("heading", { name: "NEW JOURNAL" }),
+  ).toBeVisible();
+
+  // Line 1: expense account, amount, a typed description and a dimension.
+  await selectLineAccount(page, 1, "5100", "Cost of Sales");
+  await page.locator("#journal-line-0-debit").fill("100.00");
+  await page.locator("#journal-line-0-description").fill("Copy source");
+  const sourceDimensions = page.getByTestId("journal-line-0-dimensions-button");
+  await sourceDimensions.click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByLabel("Department (DEPT) for line 1")
+    .selectOption(OPS_VALUE_ID);
+  await dialog.getByRole("button", { name: "[ CONFIRM ]" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(sourceDimensions).toContainText("1 DIMENSION SET");
+
+  // Line 2 balances the journal (an asset line, so no dimension hint).
+  await selectLineAccount(page, 2, "1100", "Cash at Bank");
+  await page.locator("#journal-line-1-credit").fill("100.00");
+  await expect(page.getByText("[ BALANCED ]")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy line 1" })).toBeVisible();
+
+  // Copy line 1: the duplicate lands directly after it and carries every
+  // value, including the dimension.
+  await page.getByTestId("journal-line-0-copy").click();
+  await expect(
+    page.locator(".journal-lines-table tbody tr"),
+  ).toHaveCount(3);
+  await expect(page.locator("#journal-line-1-account")).toHaveValue(
+    "5100 · Cost of Sales",
+  );
+  await expect(page.locator("#journal-line-1-debit")).toHaveValue("100.00");
+  await expect(page.locator("#journal-line-1-description")).toHaveValue(
+    "Copy source",
+  );
+  const copyDimensions = page.getByTestId("journal-line-1-dimensions-button");
+  await expect(copyDimensions).toContainText("1 DIMENSION SET");
+  await expect(
+    page.getByTestId("journal-line-1-dimension-chip-DEPT"),
+  ).toContainText("DEPT=OPS");
+  // The original is untouched and the old line 2 moved down to line 3.
+  await expect(page.locator("#journal-line-0-debit")).toHaveValue("100.00");
+  await expect(page.locator("#journal-line-2-credit")).toHaveValue("100.00");
+
+  // Screenshot 1: the copy action and the inserted duplicate, values carried.
+  if (process.env.SCREENSHOT_DIR)
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/01-journal-line-copy.png`,
+      fullPage: true,
+    });
+
+  // Fresh identity: editing the copy never touches the original, and the
+  // copy goes through the same balance validation as a manual line.
+  await page.locator("#journal-line-1-debit").fill("60.00");
+  await expect(page.locator("#journal-line-0-debit")).toHaveValue("100.00");
+  await expect(page.getByText(/OUT OF BALANCE/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeDisabled();
+
+  await page.locator("#journal-line-2-credit").fill("160.00");
+  await expect(page.getByText("[ BALANCED ]")).toBeVisible();
+  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeEnabled();
+
+  // Screenshot 2: the edited copy balanced and ready to post.
+  if (process.env.SCREENSHOT_DIR)
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/02-journal-line-copy-balanced.png`,
+      fullPage: true,
+    });
+
+  await page.getByRole("button", { name: "[ POST ]" }).click();
+  await expect.poll(() => state.postBody).not.toBeNull();
+  const body = state.postBody as {
+    lines: {
+      account_id: string;
+      debit: string;
+      credit: string;
+      description: string | null;
+      dimensions?: { dimension_id: string; value_id: string }[];
+    }[];
+  };
+  expect(body.lines).toHaveLength(3);
+  expect(body.lines[0]).toMatchObject({
+    account_id: ACCOUNT_COGS_ID,
+    debit: "100.00",
+    credit: "0.00",
+    description: "Copy source",
+  });
+  expect(body.lines[0]?.dimensions).toEqual([
+    { dimension_id: DEPT_DIM_ID, value_id: OPS_VALUE_ID },
+  ]);
+  expect(body.lines[1]).toMatchObject({
+    account_id: ACCOUNT_COGS_ID,
+    debit: "60.00",
+    credit: "0.00",
+    description: "Copy source",
+  });
+  expect(body.lines[1]?.dimensions).toEqual([
+    { dimension_id: DEPT_DIM_ID, value_id: OPS_VALUE_ID },
+  ]);
+  expect(body.lines[2]).toMatchObject({
+    account_id: ACCOUNT_CASH_ID,
+    credit: "160.00",
+  });
+  await expect(page).toHaveURL(
+    new RegExp(`/finance/journals/${NEW_JOURNAL_ID}$`),
+  );
+});
+
+test("journal line copy works without the post permission and posting stays disabled (issue 63)", async ({
+  page,
+}) => {
+  const state: JournalMockState = { postBody: null, reverseId: null };
+  const createOnly = FULL_PERMISSIONS.filter(
+    (permission) => permission !== "accounting:journal:post",
+  );
+  await mockSession(page, createOnly);
+  await mockAccounts(page);
+  await mockJournals(page, state);
+
+  await page.goto("/finance/journals/new");
+  await expect(
+    page.getByText("accounting:journal:post IS REQUIRED TO POST A JOURNAL."),
+  ).toBeVisible();
+
+  await selectLineAccount(page, 1, "1100", "Cash at Bank");
+  await page.locator("#journal-line-0-debit").fill("40.00");
+  await page.getByTestId("journal-line-0-copy").click();
+  await expect(page.locator("#journal-line-1-account")).toHaveValue(
+    "1100 · Cash at Bank",
+  );
+  await expect(page.locator("#journal-line-1-debit")).toHaveValue("40.00");
+
+  // Editing the copy leaves the original alone; the unsaved-changes marker
+  // follows the copied values just as it does a manually typed line.
+  await page.locator("#journal-line-1-debit").fill("10.00");
+  await expect(page.locator("#journal-line-0-debit")).toHaveValue("40.00");
+  await expect(page.getByText("Unsaved", { exact: true })).toBeVisible();
+
+  // Balance the journal on the leftover blank line: still no posting.
+  await selectLineAccount(page, 3, "4100", "Sales Revenue");
+  await page.locator("#journal-line-2-credit").fill("50.00");
+  await expect(page.getByText("[ BALANCED ]")).toBeVisible();
+  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeDisabled();
+  expect(state.postBody).toBeNull();
+});
+
+test("a copied blank line counts as changed for template replacement (issue 63)", async ({
+  page,
+}) => {
+  const state: JournalMockState = { postBody: null, reverseId: null };
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccounts(page);
+  await mockJournals(page, state);
+  await mockJournalTemplates(page);
+
+  await page.goto("/finance/journals/new");
+  await expect(
+    page.getByRole("heading", { name: "NEW JOURNAL" }),
+  ).toBeVisible();
+
+  // Copying a blank line is treated exactly like adding one: the form is no
+  // longer the pristine pair, so loading a template must confirm first.
+  await page.getByTestId("journal-line-0-copy").click();
+  await expect(page.locator(".journal-lines-table tbody tr")).toHaveCount(3);
+  await page.getByRole("button", { name: "[ LOAD TEMPLATE ]" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("row")
+    .filter({ hasText: "Month End Accrual" })
+    .click();
+  const confirm = page.getByRole("dialog");
+  await expect(
+    confirm.getByRole("heading", { name: "REPLACE LINES" }),
+  ).toBeVisible();
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator(".journal-lines-table tbody tr")).toHaveCount(3);
 });
 

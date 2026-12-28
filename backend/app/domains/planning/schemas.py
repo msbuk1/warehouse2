@@ -97,6 +97,29 @@ class ForecastUpsertRequest(BaseModel):
     source: ForecastSource
 
 
+class ForecastRangeRequest(BaseModel):
+    """Create or update one forecast per period across a date range (P2I-01)."""
+
+    product_id: uuid.UUID
+    warehouse_id: uuid.UUID
+    period_type: ForecastPeriodType
+    period_start: date
+    period_stop: date
+    quantity: Decimal
+    confidence: int | None = None
+    source: ForecastSource
+
+
+class ForecastRangeOut(BaseModel):
+    """Outcome of a range forecast upsert (P2I-01)."""
+
+    periods: int
+    created: int
+    updated: int
+    unchanged: int
+    forecasts: list[ForecastOut]
+
+
 class ForecastUpdateRequest(BaseModel):
     """Patch quantity/confidence/source; omitted fields are unchanged."""
 

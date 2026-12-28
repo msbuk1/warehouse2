@@ -19,7 +19,7 @@ import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
-from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import ROUND_CEILING, ROUND_DOWN, ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Protocol
 
 from sqlalchemy import Date, cast, func, or_, select
@@ -94,6 +94,11 @@ class PolicyDerivation:
 
 def _month_start(day: date) -> date:
     return date(day.year, day.month, 1)
+
+
+def _add_month_start(day: date, months: int) -> date:
+    month_index = day.month - 1 + months
+    return date(day.year + month_index // 12, month_index % 12 + 1, 1)
 
 
 def _week_start(day: date) -> date:
@@ -430,6 +435,24 @@ def _validate_forecast_quantity(value: Decimal, precision: int) -> Decimal:
         raise UnprocessableError(f"quantity: {exc}", details={"field": "quantity"}) from exc
 
 
+def _enumerate_periods(period_type: str, period_start: date, period_stop: date) -> list[date]:
+    """Period starts from ``period_start`` to ``period_stop`` inclusive.
+
+    Both bounds are aligned by validation, so the stop is always exactly
+    reachable by stepping whole calendar months or whole weeks.
+    """
+
+    starts: list[date] = []
+    current = period_start
+    while current <= period_stop:
+        starts.append(current)
+        if period_type == "MONTH":
+            current = _add_month_start(current, 1)
+        else:
+            current = current + timedelta(days=7)
+    return starts
+
+
 def _forecast_snapshot(row: DemandForecast) -> dict[str, object]:
     return {
         "product_id": row.product_id,
@@ -599,6 +622,81 @@ class ForecastService:
         )
         self._session.flush()
         return existing, "updated"
+
+    def upsert_range(
+        self,
+        *,
+        actor: str,
+        product_id: uuid.UUID,
+        warehouse_id: uuid.UUID,
+        period_type: str,
+        period_start: date,
+        period_stop: date,
+        quantity: Decimal,
+        confidence: int | None,
+        source: str,
+        request_id: str | None = None,
+    ) -> tuple[builtins.list[DemandForecast], int, int, int]:
+        """Upsert one forecast per period across ``[period_start, period_stop]``.
+
+        ``quantity`` is the total for the whole range. Each period is written
+        through :meth:`upsert` so validation, audit events and version bumps
+        behave exactly like single-period entry. Returns
+        ``(rows, created, updated, unchanged)``.
+        """
+
+        product = self._session.get(Product, product_id)
+        if product is None:
+            raise UnprocessableError("Product does not exist.", details={"field": "product_id"})
+        if self._session.get(Warehouse, warehouse_id) is None:
+            raise UnprocessableError("Warehouse does not exist.", details={"field": "warehouse_id"})
+        checked_type = _normalise_period_type(period_type)
+        _validate_period_start(checked_type, period_start)
+        if checked_type == "MONTH" and period_stop.day != 1:
+            raise UnprocessableError(
+                "MONTH period_stop must be the first day of the month.",
+                details={"field": "period_stop"},
+            )
+        if checked_type == "WEEK" and period_stop.weekday() != 0:
+            raise UnprocessableError(
+                "WEEK period_stop must be a Monday.", details={"field": "period_stop"}
+            )
+        if period_stop < period_start:
+            raise UnprocessableError(
+                "The stop date must not be before the start date.",
+                details={"field": "period_stop"},
+            )
+        precision = self._precision_for_product(product)
+        checked_total = _validate_forecast_quantity(quantity, precision)
+        period_starts = _enumerate_periods(checked_type, period_start, period_stop)
+        quantum = Decimal(1).scaleb(-precision)
+        share = (checked_total / Decimal(len(period_starts))).quantize(quantum, rounding=ROUND_DOWN)
+        rows: builtins.list[DemandForecast] = []
+        created = updated = unchanged = 0
+        last_index = len(period_starts) - 1
+        for index, start in enumerate(period_starts):
+            # Rows 1..n-1 get the floored share; the final row absorbs
+            # total - share * (n - 1) so the rows sum exactly to the total.
+            period_quantity = checked_total - share * last_index if index == last_index else share
+            row, outcome = self.upsert(
+                actor=actor,
+                product_id=product_id,
+                warehouse_id=warehouse_id,
+                period_type=checked_type,
+                period_start=start,
+                quantity=period_quantity,
+                confidence=confidence,
+                source=source,
+                request_id=request_id,
+            )
+            rows.append(row)
+            if outcome == "created":
+                created += 1
+            elif outcome == "updated":
+                updated += 1
+            else:
+                unchanged += 1
+        return rows, created, updated, unchanged
 
     def update(
         self,

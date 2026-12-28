@@ -1,3 +1,5 @@
+import { isCapitals } from "@/lib/wording";
+
 import type { components } from "./schema";
 
 export type HealthResponse = components["schemas"]["HealthResponse"];
@@ -49,7 +51,9 @@ export function staleVersionConflict(error: unknown): number | null {
 export function formatApiErrorMessage(error: unknown, fallback: string): string {
   const version = staleVersionConflict(error);
   if (version !== null) {
-    return `${fallback} IT IS NOW AT VERSION ${version}. YOUR EDITS ARE STILL HERE. PRESS SAVE AGAIN TO SAVE THEM OVER THE CURRENT VERSION, OR RELOAD THE RECORD TO DISCARD THEM.`;
+    const recovery = `It is now at version ${version}. Your edits are still here. Press Save again to save them over the current version, or reload the record to discard them.`;
+    // Screens not yet on the plain wording (feature 38, slice 4) pass capitals.
+    return `${fallback} ${isCapitals(fallback) ? recovery.toUpperCase() : recovery}`;
   }
   return error instanceof ApiError ? error.message : fallback;
 }
