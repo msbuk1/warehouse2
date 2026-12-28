@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 import type { AuthUser } from "../src/features/auth/auth-adapter";
+import { overlappingCells } from "./column-overlap";
 
 const SUPPLIER_ID = "00000000-0000-0000-0000-000000000101";
 const WAREHOUSE_ID = "00000000-0000-0000-0000-000000005001";
@@ -1205,6 +1206,23 @@ test("quantity above the remaining received quantity is blocked client-side", as
   await expect(page.getByText(/Above remaining 3/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Record invoice" })).toBeDisabled();
   expect(state.createBodies).toHaveLength(0);
+});
+
+test("invoice line and charge columns never overlap, with an error showing (issue 111)", async ({ page }) => {
+  await setup(page);
+  await page.goto(`/purchasing/purchase-invoices/new?purchaseOrderId=${PO_B_ID}`);
+  await expect(page.locator(".doc-table")).toHaveCount(2);
+  // Above the remaining quantity, so the longest error shows.
+  await page.locator("#invoice-line-0-quantity").fill("4");
+  await expect(page.locator(".doc-table .field-error").first()).toBeVisible();
+  for (const density of ["comfy", "compact"]) {
+    await page
+      .locator("html")
+      .evaluate((root, value) => root.setAttribute("data-density", value), density);
+    for (const table of await page.locator(".doc-table").all()) {
+      expect(await overlappingCells(table)).toEqual([]);
+    }
+  }
 });
 
 test("leading-dot unit cost posts as a normalized decimal on an EA line", async ({ page }) => {

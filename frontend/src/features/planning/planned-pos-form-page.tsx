@@ -786,7 +786,7 @@ export function PlannedPoFormPage({
             meta={`${String(pickedLines.length).padStart(2, "0")} LINES`}
           />
           <div className="table-scroll">
-            <table className="data-table doc-table doc-edit-table">
+            <table className="data-table doc-table doc-edit-table entry-lines-table planned-lines-table">
               <caption className="sr-only">
                 Planned purchase order lines with product, quantity, required
                 date, estimated unit cost, line total, note and source

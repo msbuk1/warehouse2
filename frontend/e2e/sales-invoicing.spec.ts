@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 import type { AuthUser } from "../src/features/auth/auth-adapter";
+import { overlappingCells } from "./column-overlap";
 
 const CUSTOMER_ID = "00000000-0000-0000-0000-000000000101";
 const TERM_30_ID = "00000000-0000-0000-0000-000000000201";
@@ -2235,6 +2236,29 @@ test("receipt auto-allocates oldest document date first, keeps amounts editable 
   await expect(page.getByTestId("receipt-credit-created")).toContainText(
     "customer credit",
   );
+});
+
+test("receipt allocation columns never overlap (issue 111)", async ({ page }) => {
+  const state = await setup(page);
+  seedOpenInvoices(state, [
+    {
+      id: "overlap-inv-1",
+      number: "SIN-20261212-001",
+      documentDate: "2026-12-01",
+      dueDate: "2026-12-31",
+      openBalance: "120.00",
+    },
+  ]);
+  await page.goto("/sales/customer-receipts/new");
+  await page.getByLabel("Customer", { exact: true }).selectOption(CUSTOMER_ID);
+  const table = page.getByTestId("receipt-allocation-table");
+  await expect(table).toContainText("SIN-20261212-001");
+  for (const density of ["comfy", "compact"]) {
+    await page
+      .locator("html")
+      .evaluate((root, value) => root.setAttribute("data-density", value), density);
+    expect(await overlappingCells(table)).toEqual([]);
+  }
 });
 
 test("receipt allocate input stays in view without page overflow at 390, 1024 and 1440 widths", async ({
