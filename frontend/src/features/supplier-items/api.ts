@@ -6,6 +6,7 @@ import {
   type ApiResult,
 } from "@/lib/api/client";
 import type { CatalogPage } from "@/lib/api/catalog";
+import type { IncotermValues } from "@/features/partners/api";
 import type { components } from "@/lib/api/schema";
 
 /** Supplier items (feature 41, SIT-01): one supplier's terms for one product. */
@@ -14,7 +15,7 @@ export type SupplierItemOut = components["schemas"]["SupplierItemOut"];
 export type SupplierItemPage = CatalogPage<SupplierItemOut>;
 
 /** Decimal fields stay strings end to end, never floats. */
-export interface SupplierItemUpdateInput {
+export interface SupplierItemUpdateInput extends Partial<IncotermValues> {
   supplier_part_number?: string | null;
   lead_time_days?: number | null;
   /** Changing it needs catalog:supplier-price:edit (SIT-07). */

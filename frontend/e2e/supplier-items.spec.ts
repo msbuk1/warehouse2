@@ -1,6 +1,8 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
-/** Supplier items (feature 41 slice 1): SIT-01, SIT-02 and SIT-07 on screen. */
+import { mockIncoterms } from "./incoterms";
+
+/** Supplier items (feature 41): SIT-01, SIT-02, SIT-06 and SIT-07 on screen. */
 
 const ITEM_ID = "00000000-0000-0000-0000-000000004101";
 const NEW_ITEM_ID = "00000000-0000-0000-0000-000000004102";
@@ -34,6 +36,9 @@ const ITEM = {
   currency_code: "GBP",
   moq: null as string | null,
   order_multiple: null as string | null,
+  incoterm_code: null as string | null,
+  incoterm_version: null as string | null,
+  incoterm_location: null as string | null,
   is_default: true,
   is_active: true,
   repeated_part_number_skus: [] as string[],
@@ -65,6 +70,7 @@ interface Capture {
   pickerSearches: string[];
   post: Record<string, unknown> | null;
   patch: Record<string, unknown> | null;
+  supplierPatch: Record<string, unknown> | null;
   ifMatch: string | null;
 }
 
@@ -94,6 +100,7 @@ async function mockApi(
     pickerSearches: [],
     post: null,
     patch: null,
+    supplierPatch: null,
     ifMatch: null,
   };
   let item = { ...ITEM, ...options.item };
@@ -150,10 +157,14 @@ async function mockApi(
       return json(route, pageOf([path === "/suppliers" ? SUPPLIER : PRODUCT], 80));
     }
     if (path === `/suppliers/${SUPPLIER_ID}`) {
+      if (method === "PATCH") {
+        capture.supplierPatch = request.postDataJSON() as Record<string, unknown>;
+      }
       return json(route, SUPPLIER, 200, '"3"');
     }
     return json(route, pageOf([]));
   });
+  await mockIncoterms(page);
   return capture;
 }
 
@@ -210,6 +221,9 @@ test("SIT_01 a new supplier item warns when its part number is repeated", async 
     moq: null,
     order_multiple: null,
     is_default: false,
+    incoterm_code: null,
+    incoterm_version: null,
+    incoterm_location: null,
   });
 });
 
@@ -269,4 +283,151 @@ test("SIT_01 the supplier page lists its products and adds one", async ({
   await expect(page.getByTestId("supplier-item-supplier")).toHaveValue(
     "SUP-001 · Acme Bearings Ltd",
   );
+});
+
+test("SIT_06 supplier item terms are picked from the active rules", async ({
+  page,
+}) => {
+  const capture = await mockApi(page, EDIT);
+  await page.goto(`/master-data/supplier-items/${ITEM_ID}`);
+
+  const terms = page.getByLabel("Delivery terms", { exact: true });
+  const place = page.getByLabel("Named place");
+  await expect(terms.locator("option")).toHaveCount(11); // Ten active rules and blank.
+  await expect(terms.locator("option", { hasText: "FAS" })).toHaveCount(0);
+  await expect(place).toBeDisabled();
+
+  await terms.selectOption({ label: "DAP 2020 · Delivered at Place" });
+  await expect(page.getByText("These delivery terms need a place")).toBeVisible();
+  await place.fill(" Crewe ");
+  await expect(page.getByText("These delivery terms need a place")).toBeHidden();
+  await page.getByRole("button", { name: "Save" }).click();
+
+  await expect.poll(() => capture.patch).not.toBeNull();
+  expect(capture.patch).toMatchObject({
+    incoterm_code: "DAP",
+    incoterm_version: "2020",
+    incoterm_location: "Crewe",
+  });
+});
+
+test("SIT_06 a record keeps a deactivated rule, and its terms can be cleared", async ({
+  page,
+}) => {
+  const capture = await mockApi(page, EDIT, {
+    item: {
+      incoterm_code: "FAS",
+      incoterm_version: "2020",
+      incoterm_location: "Port of Felixstowe",
+    },
+  });
+  await page.goto(`/master-data/supplier-items/${ITEM_ID}`);
+
+  const terms = page.getByLabel("Delivery terms", { exact: true });
+  await expect(terms).toHaveValue("FAS-2020");
+  await expect(terms.locator("option:checked")).toContainText("Free Alongside Ship");
+  await terms.selectOption("");
+  await expect(page.getByLabel("Named place")).toHaveValue("");
+  await page.getByRole("button", { name: "Save" }).click();
+
+  await expect.poll(() => capture.patch).not.toBeNull();
+  expect(capture.patch).toMatchObject({
+    incoterm_code: null,
+    incoterm_version: null,
+    incoterm_location: null,
+  });
+});
+
+test("SIT_06 terms are left alone when the list can't be read", async ({ page }) => {
+  const capture = await mockApi(
+    page,
+    EDIT.filter((code) => code !== "partners:supplier:view"),
+    {
+      item: {
+        incoterm_code: "DAP",
+        incoterm_version: "2020",
+        incoterm_location: "Crewe",
+      },
+    },
+  );
+  await page.goto(`/master-data/supplier-items/${ITEM_ID}`);
+
+  const terms = page.getByLabel("Delivery terms", { exact: true });
+  await expect(terms).toBeDisabled();
+  await expect(terms).toHaveValue("DAP-2020");
+  await page.getByLabel("Lead time, days").fill("9");
+  await page.getByRole("button", { name: "Save" }).click();
+
+  await expect.poll(() => capture.patch).not.toBeNull();
+  expect(capture.patch).not.toHaveProperty("incoterm_code");
+});
+
+test("SIT_06 a supplier's own terms are saved on the supplier form", async ({
+  page,
+}) => {
+  const capture = await mockApi(page, [...EDIT, "partners:supplier:edit"]);
+  await page.goto(`/master-data/suppliers/${SUPPLIER_ID}`);
+
+  await page
+    .getByLabel("Delivery terms", { exact: true })
+    .selectOption({ label: "FCA 2020 · Free Carrier" });
+  await page.getByLabel("Named place").fill("Leeds");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await expect.poll(() => capture.supplierPatch).not.toBeNull();
+  expect(capture.supplierPatch).toMatchObject({
+    incoterm_code: "FCA",
+    incoterm_version: "2020",
+    incoterm_location: "Leeds",
+  });
+});
+
+test("SIT_06 rules are deactivated and activated, never edited", async ({ page }) => {
+  await mockApi(page, [...VIEW, "partners:supplier:edit"]);
+  const capture = await mockIncoterms(page);
+  await page.goto("/master-data/delivery-terms");
+
+  await expect(page.getByRole("row")).toHaveCount(12);
+  await expect(page.getByRole("row", { name: /DPU/ })).toContainText("Yes");
+  await expect(page.getByRole("row", { name: /FOB/ })).toContainText(
+    "Sea and inland waterway",
+  );
+
+  await page.getByRole("button", { name: "Deactivate FOB 2020" }).click();
+  const dialog = page.getByRole("dialog", { name: "Deactivate delivery term" });
+  await expect(dialog).toContainText("Records that use it keep it");
+  await dialog.getByRole("button", { name: "Deactivate" }).click();
+  await expect(page.getByRole("button", { name: "Activate FOB 2020" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Activate FOB 2020" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Activate" }).click();
+  await expect(page.getByRole("button", { name: "Deactivate FOB 2020" })).toBeVisible();
+  expect(capture.patches).toEqual([
+    { path: "/incoterms/FOB/2020", body: { is_active: false }, ifMatch: '"1"' },
+    { path: "/incoterms/FOB/2020", body: { is_active: true }, ifMatch: '"2"' },
+  ]);
+});
+
+test("SIT_06 a refused change is explained and the list is read again", async ({
+  page,
+}) => {
+  await mockApi(page, [...VIEW, "partners:supplier:edit"]);
+  const capture = await mockIncoterms(page, { refuseChange: true });
+  await page.goto("/master-data/delivery-terms");
+
+  await page.getByRole("button", { name: "Deactivate FOB 2020" }).click();
+  const readsBefore = capture.reads;
+  await page.getByRole("dialog").getByRole("button", { name: "Deactivate" }).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+  await expect.poll(() => capture.reads).toBeGreaterThan(readsBefore);
+});
+
+test("SIT_06 the list is read only without the supplier edit permission", async ({
+  page,
+}) => {
+  await mockApi(page, VIEW);
+  await page.goto("/master-data/delivery-terms");
+
+  await expect(page.getByTestId("delivery-terms-read-only")).toBeVisible();
+  await expect(page.getByRole("button", { name: /activate/i })).toHaveCount(0);
 });

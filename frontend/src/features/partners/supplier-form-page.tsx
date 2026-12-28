@@ -35,6 +35,8 @@ import {
   type SupplierOut,
 } from "./api";
 import { apiErrorMessage, conflictField, isConflict } from "./errors";
+import { cleanIncoterm, incotermOf, NO_INCOTERM } from "./incoterm";
+import { IncotermFields } from "./incoterm-fields";
 import { paymentTermsQueryOptions, supplierQueryOptions } from "./queries";
 import { supplierSchema, type SupplierFormValues } from "./schemas";
 
@@ -71,6 +73,7 @@ const EMPTY_VALUES: SupplierFormValues = {
   email: "",
   phone: "",
   leadTimeDays: "",
+  incoterm: NO_INCOTERM,
   addressLine1: "",
   addressLine2: "",
   city: "",
@@ -94,6 +97,7 @@ function toFormValues(supplier: SupplierOut): SupplierFormValues {
     phone: supplier.phone ?? "",
     leadTimeDays:
       supplier.lead_time_days === null ? "" : String(supplier.lead_time_days),
+    incoterm: incotermOf(supplier),
     addressLine1: supplier.address_line1 ?? "",
     addressLine2: supplier.address_line2 ?? "",
     city: supplier.city ?? "",
@@ -192,6 +196,7 @@ export function SupplierFormPage({
   const isActive = useWatch({ control, name: "isActive" });
   const selectedPaymentTermId = useWatch({ control, name: "paymentTermId" });
   const selectedVatCodeId = useWatch({ control, name: "vatCodeId" });
+  const incoterm = useWatch({ control, name: "incoterm" });
   const supplier = supplierQuery.data?.data;
 
   const selectedPaymentTerm = (paymentTermsQuery.data?.data ?? []).find(
@@ -228,6 +233,7 @@ export function SupplierFormPage({
         lead_time_days: values.leadTimeDays.trim()
           ? Number(values.leadTimeDays)
           : null,
+        ...cleanIncoterm(values.incoterm),
         address_line1: values.addressLine1.trim() || null,
         address_line2: values.addressLine2.trim() || null,
         city: values.city.trim() || null,
@@ -614,7 +620,7 @@ export function SupplierFormPage({
             <section className="form-section" aria-labelledby="supplier-contact">
               <div className="form-section-head">
                 <span className="ordinal">03</span>
-                <h2 id="supplier-contact">Contact &amp; lead time</h2>
+                <h2 id="supplier-contact">Contact &amp; delivery</h2>
                 <span className="panel-meta">Optional contacts</span>
               </div>
               <div className="form-grid">
@@ -658,6 +664,15 @@ export function SupplierFormPage({
                     {...register("leadTimeDays")}
                   />
                 </Field>
+                <IncotermFields
+                  idPrefix="supplier"
+                  value={incoterm}
+                  onChange={(next) =>
+                    setValue("incoterm", next, { shouldDirty: true })
+                  }
+                  disabled={!canEdit}
+                  hint="Optional · Who arranges carriage, and to where"
+                />
               </div>
             </section>
 

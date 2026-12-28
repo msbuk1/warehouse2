@@ -1,8 +1,8 @@
 # Feature 41 — Supplier Items, Delivery Terms and Goods-in Instructions
 
 **Status:** APPROVED 2026-12-27 on pull request 32, with the amendments below
-included. Slice 1, the supplier item record,
-is built (server and screens). Slices 2 to 6 follow.
+included. Slices 1 (the supplier item record)
+and 2 (delivery terms) are built, server and screens. Slices 3 to 6 follow.
 
 **Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
 

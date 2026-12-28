@@ -23,9 +23,16 @@ import { productsQueryOptions } from "@/features/master-data/queries";
 import { itemSupplierSchema } from "@/features/master-data/schemas";
 import { conflictField, isConflict } from "@/features/partners/errors";
 import {
+  cleanIncoterm,
+  incotermOf,
+  NO_INCOTERM,
+} from "@/features/partners/incoterm";
+import { IncotermFields } from "@/features/partners/incoterm-fields";
+import {
   supplierQueryOptions,
   suppliersQueryOptions,
 } from "@/features/partners/queries";
+import { incotermSchema } from "@/features/partners/schemas";
 import { formatApiErrorMessage } from "@/lib/api/client";
 import {
   createSupplierItem,
@@ -49,6 +56,7 @@ export interface SupplierItemFormPageProps {
 const schema = itemSupplierSchema.extend({
   productId: z.string().min(1, "Product is required."),
   isActive: z.boolean(),
+  incoterm: incotermSchema,
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -65,6 +73,7 @@ function toFormValues(item: SupplierItemOut): FormValues {
     unitCost: item.unit_cost ?? "",
     moq: item.moq ?? "",
     orderMultiple: item.order_multiple ?? "",
+    incoterm: incotermOf(item),
     isDefault: item.is_default,
     isActive: item.is_active,
   };
@@ -135,13 +144,14 @@ export function SupplierItemFormPage({
       unitCost: "",
       moq: "",
       orderMultiple: "",
+      incoterm: NO_INCOTERM,
       isDefault: false,
       isActive: true,
     },
   });
-  const [supplierId, productId, isActive] = useWatch({
+  const [supplierId, productId, isActive, incoterm] = useWatch({
     control,
-    name: ["supplierId", "productId", "isActive"],
+    name: ["supplierId", "productId", "isActive", "incoterm"],
   });
 
   useEffect(() => {
@@ -160,6 +170,8 @@ export function SupplierItemFormPage({
         moq: values.moq.trim() || null,
         order_multiple: values.orderMultiple.trim() || null,
         is_default: values.isDefault,
+        // The list can't be read without the permission, so the terms stay as they are.
+        ...(canViewSuppliers ? cleanIncoterm(values.incoterm) : {}),
         // Left out without the permission, so the agreed price stays as it is.
         ...(canEditPrice ? { unit_cost: values.unitCost.trim() || null } : {}),
       };
@@ -527,6 +539,16 @@ export function SupplierItemFormPage({
                     <span>Default</span>
                   </label>
                 </Field>
+                <IncotermFields
+                  idPrefix="supplier-item"
+                  value={incoterm}
+                  onChange={(next) =>
+                    setValue("incoterm", next, { shouldDirty: true })
+                  }
+                  canView={canViewSuppliers}
+                  disabled={locked}
+                  hint="Optional · Blank uses the supplier's own terms"
+                />
               </div>
             </section>
           </div>

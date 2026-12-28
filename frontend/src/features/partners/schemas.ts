@@ -145,6 +145,13 @@ function optionalDate(label: string) {
   });
 }
 
+/** SIT-06: a rule picked from the list and its named place. */
+export const incotermSchema = z.object({
+  incoterm_code: z.string().nullable(),
+  incoterm_version: z.string().nullable(),
+  incoterm_location: z.string().nullable(),
+});
+
 export const supplierSchema = z.object({
   code: codeField(30),
   name: nameField(),
@@ -158,6 +165,7 @@ export const supplierSchema = z.object({
   email: optionalEmail("Email"),
   phone: optionalText("Phone", 50),
   leadTimeDays: optionalNonNegativeInteger("Lead time"),
+  incoterm: incotermSchema,
   ...postalAddressFields,
   isActive: z.boolean(),
 });
