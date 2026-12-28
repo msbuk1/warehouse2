@@ -944,7 +944,6 @@ export function PlannedPoFormPage({
                         {line.estimatedUnitCost.trim() ? (
                           <PriceSourceNote
                             line={{
-                              id: line.id,
                               unitCost: line.estimatedUnitCost,
                               priceSource: line.priceSource,
                               priceOrderNumber: null,

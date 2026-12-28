@@ -1,4 +1,4 @@
-import { useCallback, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useRef, type Dispatch, type SetStateAction } from "react";
 
 import { previewPurchasePrices, type PurchasePriceSource } from "./api";
 
@@ -57,6 +57,10 @@ export function useFindPrices<Line extends PricedLine>(
   setLines: Dispatch<SetStateAction<Line[]>>,
   purchaseOrderId: string | null,
 ) {
+  // Which lookup each line waits for, so that a slow answer for an earlier
+  // supplier or product cannot replace a later one.
+  const latest = useRef(new Map<string, number>());
+  const lookups = useRef(0);
   return useCallback(
     async (targets: PricedLine[], supplierId: string) => {
       const wanted = new Map(
@@ -65,7 +69,11 @@ export function useFindPrices<Line extends PricedLine>(
           .map((line) => [line.key, line.productId]),
       );
       if (!supplierId || wanted.size === 0) return;
+      const lookup = ++lookups.current;
+      const waiting = latest.current;
+      for (const key of wanted.keys()) waiting.set(key, lookup);
       const stillWanted = (line: Line) =>
+        waiting.get(line.key) === lookup &&
         wanted.get(line.key) === line.productId && isPriceFindable(line);
       setLines((current) =>
         current.map((line) =>

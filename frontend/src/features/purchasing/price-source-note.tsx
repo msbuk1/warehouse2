@@ -12,7 +12,7 @@ export function PriceSourceNote({
   line,
   testId,
 }: {
-  line: Pick<PricedLine, "id" | "unitCost" | "priceSource" | "priceOrderNumber">;
+  line: Pick<PricedLine, "unitCost" | "priceSource" | "priceOrderNumber">;
   testId: string;
 }) {
   if (line.unitCost.trim() === "") return null;

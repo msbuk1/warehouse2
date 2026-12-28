@@ -2057,14 +2057,6 @@ test("a new line shows the price found and its source, and typing over it wins",
   await expect(page.locator("#po-line-1-unit-cost")).toHaveValue("6.00");
   await expect(page.getByTestId("po-line-1-price-source")).toHaveText("Typed");
 
-  if (process.env.SCREENSHOT_DIR) {
-    await page.locator("#po-line-1-unit-cost").blur();
-    await page.screenshot({
-      path: `${process.env.SCREENSHOT_DIR}/41-purchase-prices.png`,
-      fullPage: true,
-    });
-  }
-
   // Only the typed price is sent; the server finds the other one itself.
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("heading", { name: "PO-20261210-011" })).toBeVisible();
@@ -2110,4 +2102,31 @@ test("a line saved before sources were recorded says so and keeps its price", as
   await pickSupplier(page, "Hydra");
   await expect(page.locator("#po-supplier")).toHaveValue(/Hydra/);
   await expect(page.locator("#po-line-0-unit-cost")).toHaveValue("10.0000");
+});
+
+test("a slow price for an earlier supplier does not replace the later one", async ({ page }) => {
+  await setup(page);
+  await page.goto("/purchasing/purchase-orders/new");
+  await pickSupplier(page, "Northwind Components");
+  await pickProduct(page, 1, "FG-001-01");
+  const cost = page.locator("#po-line-0-unit-cost");
+  await expect(cost).toHaveValue("4.8200");
+
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/v1/purchase-pricing/preview", async (route) => {
+    const body = route.request().postDataJSON() as { supplier_id: string };
+    if (body.supplier_id === SUPPLIER_NORTH_ID) await held;
+    return route.fallback();
+  });
+  await pickSupplier(page, "Northwind Components");
+  await pickSupplier(page, "Hydra");
+  await expect(cost).toHaveValue("5.1000");
+  const late = page.waitForResponse("**/api/v1/purchase-pricing/preview");
+  release();
+  await (await late).finished();
+  await expect(cost).toHaveValue("5.1000");
+  await expect(page.getByTestId("po-line-0-price-source")).toContainText("Last purchase");
 });
