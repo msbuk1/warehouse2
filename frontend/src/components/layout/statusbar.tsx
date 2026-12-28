@@ -1,4 +1,5 @@
 import type { AuthUser } from "@/features/auth/auth-adapter";
+import { sentenceCase } from "@/lib/wording";
 
 export interface StatusbarProps {
   user: AuthUser | null;
@@ -15,16 +16,16 @@ export function Statusbar({ user }: StatusbarProps) {
     <footer className="statusbar">
       <div className="statusbar-inner">
         <span className="dot" aria-hidden="true" />
-        <span>SYS ONLINE</span>
+        <span>Online</span>
         <span aria-hidden="true">·</span>
-        <span>WAREHOUSE 2</span>
+        <span>Warehouse 2</span>
         <span aria-hidden="true">·</span>
         <span>GBP</span>
         <span aria-hidden="true">·</span>
         <span>{stamp()}</span>
         <span aria-hidden="true">·</span>
         <span>
-          {user ? `${user.login} (${user.role})` : "NO SESSION"}
+          {user ? `${user.login} (${sentenceCase(user.role)})` : "No session"}
         </span>
         <span aria-hidden="true">·</span>
         <span className="status-tag">

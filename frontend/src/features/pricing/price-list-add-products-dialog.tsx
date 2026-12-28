@@ -173,8 +173,8 @@ export function PriceListAddProductsDialog({
         : "Filter product types";
   const searchPlaceholder =
     mode === "INDIVIDUAL"
-      ? "SEARCH SKU, DESCRIPTION, CATEGORY OR TYPE"
-      : "SEARCH CODE OR NAME";
+      ? "Search SKU, description, category or type"
+      : "Search code or name";
 
   const toggleInList = (
     values: string[],
@@ -202,9 +202,9 @@ export function PriceListAddProductsDialog({
       className="picker price-list-add-dialog"
     >
       <div className="picker-head">
-        <h2 id={titleId}>ADD PRODUCTS TO RANGE</h2>
+        <h2 id={titleId}>Add products to range</h2>
         <span className="panel-meta">
-          [ {String(addableProducts.length).padStart(2, "0")} TO ADD ]
+          {String(addableProducts.length).padStart(2, "0")} to add
         </span>
         <IconButton label="Close add products dialog" size="sm" onClick={onClose}>
           <X aria-hidden="true" />
@@ -215,9 +215,9 @@ export function PriceListAddProductsDialog({
         <SegmentedControl
           label="Product selection mode"
           options={[
-            { value: "INDIVIDUAL", label: "INDIVIDUAL" },
-            { value: "CATEGORY", label: "CATEGORY" },
-            { value: "PRODUCT_TYPE", label: "PRODUCT TYPE" },
+            { value: "INDIVIDUAL", label: "Individual" },
+            { value: "CATEGORY", label: "Category" },
+            { value: "PRODUCT_TYPE", label: "Product type" },
           ]}
           value={mode}
           onChange={(value) => {
@@ -227,10 +227,10 @@ export function PriceListAddProductsDialog({
         />
         <div className="price-list-add-preview" data-testid="price-list-add-preview">
           <span data-testid="price-list-add-count">
-            WILL ADD {addableProducts.length} PRODUCTS
+            Will add {addableProducts.length} products
           </span>
           <span data-testid="price-list-add-skipped">
-            SKIPPED {skippedProducts.length} DUPLICATES
+            Skipped {skippedProducts.length} duplicates
           </span>
         </div>
       </div>
@@ -256,14 +256,14 @@ export function PriceListAddProductsDialog({
 
       <div className="picker-scroll">
         {loading ? (
-          <div className="empty-state">LOADING PRODUCT CATALOGUE ...</div>
+          <div className="empty-state">Loading product catalogue…</div>
         ) : error ? (
           <div className="empty-state error-state" role="alert">
-            [!] {error}
+            {error}
           </div>
         ) : mode === "INDIVIDUAL" ? (
           filteredProducts.length === 0 ? (
-            <div className="empty-state">NO MATCHING PRODUCTS</div>
+            <div className="empty-state">No matching products</div>
           ) : (
             <table className="data-table picker-table price-list-add-table">
               <caption className="sr-only">
@@ -272,9 +272,9 @@ export function PriceListAddProductsDialog({
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">ADD</th>
+                  <th scope="col">Add</th>
                   <th scope="col">SKU</th>
-                  <th scope="col">PRODUCT</th>
+                  <th scope="col">Product</th>
                   <th scope="col" className="num">
                     RRP
                   </th>
@@ -308,7 +308,7 @@ export function PriceListAddProductsDialog({
                         {alreadyInRange ? (
                           <span className="price-list-add-added">
                             {" "}
-                            [ IN RANGE ]
+                            In range
                           </span>
                         ) : null}
                         <span className="cell-sub">
@@ -327,7 +327,7 @@ export function PriceListAddProductsDialog({
           )
         ) : mode === "CATEGORY" ? (
           categoryRows.length === 0 ? (
-            <div className="empty-state">NO MATCHING CATEGORIES</div>
+            <div className="empty-state">No matching categories</div>
           ) : (
             <div className="price-list-choice-list">
               {categoryRows.map(({ category, productCount }) => (
@@ -350,8 +350,8 @@ export function PriceListAddProductsDialog({
                       {category.code} · {category.name}
                     </span>
                     <span className="cell-sub">
-                      {productCount} ACTIVE PRODUCT
-                      {productCount === 1 ? "" : "S"}
+                      {productCount} active product
+                      {productCount === 1 ? "" : "s"}
                     </span>
                   </span>
                 </label>
@@ -359,7 +359,7 @@ export function PriceListAddProductsDialog({
             </div>
           )
         ) : productTypeRows.length === 0 ? (
-          <div className="empty-state">NO MATCHING PRODUCT TYPES</div>
+          <div className="empty-state">No matching product types</div>
         ) : (
           <div className="price-list-choice-list">
             {productTypeRows.map(({ productType, productCount }) => (
@@ -382,8 +382,8 @@ export function PriceListAddProductsDialog({
                     {productType.code} · {productType.name}
                   </span>
                   <span className="cell-sub">
-                    {productCount} ACTIVE PRODUCT
-                    {productCount === 1 ? "" : "S"}
+                    {productCount} active product
+                    {productCount === 1 ? "" : "s"}
                   </span>
                 </span>
               </label>
@@ -393,14 +393,14 @@ export function PriceListAddProductsDialog({
       </div>
 
       <div className="dialog-foot">
-        <Button onClick={onClose}>[ CANCEL ]</Button>
+        <Button onClick={onClose}>Cancel</Button>
         <Button
           variant="primary"
           data-testid="price-list-add-confirm"
           disabled={!canConfirm}
           onClick={() => onConfirm(addableProducts)}
         >
-          [ ADD {addableProducts.length} PRODUCTS ]
+          Add {addableProducts.length} products
         </Button>
       </div>
     </Dialog>

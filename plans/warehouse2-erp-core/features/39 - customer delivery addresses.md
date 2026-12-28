@@ -3,6 +3,8 @@
 **Status:** ACCEPTED by the maintainer 2026-12-26 (PR 9). Slices 1 and 2 (server)
 built; the screens (slices 3 and 4) are not started.
 
+**Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
+
 **Depends on:** 05 (customer master), 15 (sales orders), 16 (shipping).
 All built.
 

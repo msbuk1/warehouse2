@@ -1,7 +1,7 @@
 """Save each user's record inspector setting (feature 40, INS-02).
 
-Revision ID: 20261227_0062
-Revises: 20261227_0061
+Revision ID: 20261227_0063
+Revises: 20261227_0062
 Create Date: 2026-12-27
 
 Adds ``app_user.inspector_enabled``, false for everyone. Downgrade drops it.
@@ -13,8 +13,8 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "20261227_0062"
-down_revision: str | None = "20261227_0061"
+revision: str = "20261227_0063"
+down_revision: str | None = "20261227_0062"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

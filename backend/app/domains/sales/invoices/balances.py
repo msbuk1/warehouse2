@@ -71,6 +71,39 @@ def open_balance(session: Session, invoice: SalesInvoice) -> Decimal:
     return round_line_money(invoice.grand_total - reductions)
 
 
+def released_base(session: Session, invoice: SalesInvoice) -> Decimal:
+    """Booked base already released from this invoice (32C section 8).
+
+    The base twin of :func:`paid_amount`: live allocation base, plus
+    credit-note applied base, plus live write-off base. Slice 4's
+    remainder rule (D-C3) subtracts this from the header twin so the last
+    allocation that settles an invoice releases exactly the rest of the
+    booked value, to the penny.
+    """
+    allocation_base = session.execute(
+        select(func.coalesce(func.sum(PaymentAllocation.amount_base), ZERO)).where(
+            PaymentAllocation.sales_invoice_id == invoice.id,
+            PaymentAllocation.status == "ACTIVE",
+        )
+    ).scalar_one()
+    credit_base = session.execute(
+        select(func.coalesce(func.sum(SalesInvoice.applied_amount_base), ZERO)).where(
+            SalesInvoice.original_invoice_id == invoice.id,
+            SalesInvoice.invoice_type == "CREDIT_NOTE",
+            SalesInvoice.status != "VOID",
+        )
+    ).scalar_one()
+    writeoff_base = session.execute(
+        select(func.coalesce(func.sum(WriteOffAllocation.amount_base), ZERO)).where(
+            WriteOffAllocation.sales_invoice_id == invoice.id,
+            WriteOffAllocation.status == "ACTIVE",
+        )
+    ).scalar_one()
+    return round_line_money(
+        Decimal(str(allocation_base)) + Decimal(str(credit_base)) + Decimal(str(writeoff_base))
+    )
+
+
 def paid_amount(session: Session, invoice: SalesInvoice) -> Decimal:
     """Total live reductions (receipts + credits applied + write-offs)."""
     return round_line_money(invoice.grand_total - open_balance(session, invoice))
@@ -166,5 +199,6 @@ __all__ = [
     "paid_amount",
     "payment_allocated_amount",
     "refresh_sales_invoice_status",
+    "released_base",
     "writeoff_amount",
 ]

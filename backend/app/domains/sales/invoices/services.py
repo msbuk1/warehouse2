@@ -88,6 +88,7 @@ from app.domains.sales.invoices.balances import (
     live_sales_allocation_exists,
     open_balance,
     refresh_sales_invoice_status,
+    released_base,
     writeoff_amount,
 )
 from app.domains.sales.invoices.models import (
@@ -870,6 +871,26 @@ class SalesInvoiceService:
             audit=self._audit,
         )
         self._apply_base_twins(invoice, prepared, [], currency_service)
+        # 32C D-C8: the applied portion releases the original invoice's
+        # booked base under the remainder rule (D-C3); the unapplied
+        # remainder keeps the base value it was born with at the note's own
+        # rate, and the difference goes to FX_REALISED with the note journal.
+        if applied > ZERO:
+            if round_line_money(open_before - applied) <= ZERO:
+                released_applied = round_line_money(
+                    original.grand_total_base - released_base(self._session, original)
+                )
+            else:
+                released_applied = currency_service.base_amount(applied, original.exchange_rate)
+        else:
+            released_applied = ZERO
+        unapplied_base = (
+            invoice.grand_total_base
+            if applied == ZERO
+            else currency_service.base_amount(unapplied, invoice.exchange_rate)
+        )
+        invoice.unapplied_amount_base = unapplied_base
+        invoice.applied_amount_base = released_applied
         self._insert_lines(invoice, prepared)
 
         party_credit: PartyCredit | None = None
@@ -883,6 +904,11 @@ class SalesInvoiceService:
                 status="OPEN",
                 version=1,
                 amount=unapplied,
+                # 32C D-C8: born base-valued at the note's frozen rate, so
+                # the note's twins split exactly (applied + unapplied).
+                currency_code=invoice.currency_code,
+                exchange_rate=invoice.exchange_rate,
+                amount_base=unapplied_base,
                 applied_amount=ZERO,
                 source_payment_id=None,
                 reference=number,
@@ -901,6 +927,8 @@ class SalesInvoiceService:
             prepared=prepared,
             document_date=effective_document_date,
             accounting_date=resolved_date.accounting_date,
+            released_applied_base=released_applied,
+            unapplied_base=unapplied_base,
             request_id=request_id,
         )
         if journal is not None:
@@ -1993,13 +2021,19 @@ class SalesInvoiceService:
         prepared: builtins.list[_PreparedLine],
         document_date: date,
         accounting_date: date,
+        released_applied_base: Decimal,
+        unapplied_base: Decimal,
         request_id: str | None,
     ) -> JournalEntry | None:
-        """Dr Revenue / Dr VAT Output / Cr AR (R2R-17), AR snapshot reused.
+        """Dr Revenue / Dr VAT Output / Cr AR (R2R-17, 32C D-C8).
 
         Credit lines carry the original invoice line's sales-order line map
         (``_prepare_credit_lines`` resolves it), grouped by (account, side,
-        map); AR credits mirror each line's gross under its own map.
+        map); AR credits mirror each line's gross under its own map. The AR
+        credit is re-targeted to the booked base released from the original
+        invoice plus the note's own unapplied base (D-C8); any difference
+        from the note's own applied base posts to ``FX_REALISED`` so the
+        note's journal still balances to the penny.
         """
         ar_account = self._session.get(Account, original.ar_control_account_id)
         assert ar_account is not None
@@ -2033,6 +2067,7 @@ class SalesInvoiceService:
             bucket = aggregated.setdefault(key, [account, ZERO, line_dimensions])
             bucket[1] = bucket[1] + amount
 
+        ar_buckets: dict[tuple[tuple[str, str], ...], list[Any]] = {}
         for item in prepared:
             item_dimensions = item.so_line.dimension_map()
             assert item.revenue_account is not None and item.vat_account is not None
@@ -2042,11 +2077,56 @@ class SalesInvoiceService:
                 dimensions=item_dimensions,
             )
             add(item.vat_account.account, debit=base(item.vat_amount), dimensions=item_dimensions)
-            add(
-                ar_account,
-                credit=base(item.net_amount) + base(item.vat_amount),
-                dimensions=item_dimensions,
+            ar_amount = base(item.net_amount) + base(item.vat_amount)
+            if ar_amount == ZERO:
+                continue
+            ar_dimensions = dimension_validation.filter_applicable_map(
+                item_dimensions, account_type=ar_account.account_type
             )
+            ar_key = dimension_map_key(ar_dimensions)
+            ar_bucket = ar_buckets.setdefault(ar_key, [ar_dimensions, ZERO])
+            ar_bucket[1] = ar_bucket[1] + ar_amount
+
+        target_ar_credit = round_line_money(released_applied_base + unapplied_base)
+        current_ar_credit = sum((bucket[1] for bucket in ar_buckets.values()), ZERO)
+        adjustment = round_line_money(target_ar_credit - current_ar_credit)
+        if adjustment != ZERO:
+            positive = [bucket for bucket in ar_buckets.values() if bucket[1] > ZERO]
+            if not positive:
+                ar_buckets[()] = [{}, adjustment]
+            else:
+                total_weight = sum((bucket[1] for bucket in positive), ZERO)
+                allocated = ZERO
+                for index, bucket in enumerate(positive):
+                    if index == len(positive) - 1:
+                        share = round_line_money(adjustment - allocated)
+                    else:
+                        share = round_line_money(adjustment * bucket[1] / total_weight)
+                        allocated = allocated + share
+                    bucket[1] = round_line_money(bucket[1] + share)
+        for ar_dimensions, ar_amount in ar_buckets.values():
+            if ar_amount > ZERO:
+                add(ar_account, credit=ar_amount, dimensions=ar_dimensions)
+            elif ar_amount < ZERO:
+                add(ar_account, debit=-ar_amount, dimensions=ar_dimensions)
+        fx_difference = round_line_money(target_ar_credit - invoice.grand_total_base)
+        if fx_difference != ZERO:
+            fx_account = (
+                AccountDeterminationService(self._session)
+                .resolve(
+                    ResolutionContext(
+                        transaction_type=_TRANSACTION_TYPE,
+                        role="FX_REALISED",
+                        on_date=document_date,
+                    )
+                )
+                .account
+            )
+            assert fx_account is not None
+            if fx_difference > ZERO:
+                add(fx_account, debit=fx_difference)
+            else:
+                add(fx_account, credit=-fx_difference)
         return self._post_grouped(
             actor,
             aggregated=aggregated,

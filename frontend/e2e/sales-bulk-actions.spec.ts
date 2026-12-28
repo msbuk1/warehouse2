@@ -65,6 +65,7 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
+    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -566,7 +567,7 @@ test("sales order list bulk acknowledge posts selected ids and reports mixed res
   await page.goto("/sales/sales-orders");
 
   await expect(
-    page.getByRole("heading", { name: "SALES ORDERS", exact: true }),
+    page.getByRole("heading", { name: "Sales orders", exact: true }),
   ).toBeVisible();
   await expect(page.getByTestId("bulk-action-bar")).toHaveCount(0);
 
@@ -574,28 +575,28 @@ test("sales order list bulk acknowledge posts selected ids and reports mixed res
   await selectRow(page, "SO-20261205-002");
   const bar = page.getByTestId("bulk-action-bar");
   await expect(bar).toBeVisible();
-  await expect(bar).toContainText("SELECTED [ 2 ]");
+  await expect(bar).toContainText("Selected 2");
   await expect(page.getByTestId("bulk-action-acknowledge")).toBeVisible();
   await expect(page.getByTestId("bulk-action-allocate")).toBeVisible();
   await expect(page.getByTestId("bulk-action-create-shipments")).toBeVisible();
 
   await page.getByTestId("bulk-action-acknowledge").click();
   const confirm = page.getByRole("dialog");
-  await expect(confirm).toContainText("ACKNOWLEDGE SALES ORDERS");
-  await expect(confirm).toContainText("2 SELECTED ORDERS");
-  await confirm.getByRole("button", { name: "[ ACKNOWLEDGE ]" }).click();
+  await expect(confirm).toContainText("Acknowledge sales orders");
+  await expect(confirm).toContainText("2 selected orders");
+  await confirm.getByRole("button", { name: "Acknowledge" }).click();
 
   const result = page.getByTestId("bulk-result-dialog");
   await expect(result).toBeVisible();
   await expect(page.getByTestId("bulk-result-summary")).toHaveText(
-    "SUCCEEDED 1 · FAILED 1 · SKIPPED 0",
+    "Succeeded 1 · Failed 1 · Skipped 0",
   );
   const successRow = page.getByTestId("bulk-result-row-0");
   await expect(successRow).toContainText("SO-20261205-001");
-  await expect(successRow).toContainText("[ SUCCEEDED ]");
+  await expect(successRow).toContainText("Succeeded");
   const failedRow = page.getByTestId("bulk-result-row-1");
   await expect(failedRow).toContainText("SO-20261205-002");
-  await expect(failedRow).toContainText("[ FAILED ]");
+  await expect(failedRow).toContainText("Failed");
   await expect(failedRow).toContainText("CREDIT LIMIT EXCEEDED.");
 
   const call = state.requests.find(
@@ -609,7 +610,7 @@ test("sales order list bulk acknowledge posts selected ids and reports mixed res
   await expect(page.getByTestId("bulk-action-bar")).toHaveCount(0);
   await expect(
     page.getByRole("row").filter({ hasText: "SO-20261205-001" }),
-  ).toContainText("[ ACKNOWLEDGED ]");
+  ).toContainText("Acknowledged");
 
   await page.getByTestId("bulk-result-close").click();
   await expect(result).toBeHidden();
@@ -617,12 +618,12 @@ test("sales order list bulk acknowledge posts selected ids and reports mixed res
   // Selection clears when the filter changes, so hidden rows cannot be submitted.
   await selectRow(page, "SO-20261205-004");
   await expect(page.getByTestId("bulk-action-bar")).toContainText(
-    "SELECTED [ 1 ]",
+    "Selected 1",
   );
   await page.locator("#so-list-search").fill("NO-SUCH-ORDER");
-  await page.getByRole("button", { name: "[ APPLY ]" }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByTestId("bulk-action-bar")).toHaveCount(0);
-  await page.getByRole("button", { name: "[ RESET ]" }).click();
+  await page.getByRole("button", { name: "Reset" }).click();
   await expect(
     page.getByRole("row").filter({ hasText: "SO-20261205-004" }),
   ).toBeVisible();
@@ -649,23 +650,23 @@ test("allocation worklist bulk allocate and create shipments call the bulk endpo
   ).toBeVisible();
   await expect(
     page.getByRole("row").filter({ hasText: "SO-20261205-003" }),
-  ).toContainText("[ ACKNOWLEDGED ]");
+  ).toContainText("Acknowledged");
 
   await selectRow(page, "SO-20261205-003");
   await selectRow(page, "SO-20261205-004");
   const bar = page.getByTestId("bulk-action-bar");
-  await expect(bar).toContainText("SELECTED [ 2 ]");
+  await expect(bar).toContainText("Selected 2");
   await expect(page.getByTestId("bulk-action-acknowledge")).toHaveCount(0);
 
   await page.getByTestId("bulk-action-allocate").click();
   const confirm = page.getByRole("dialog");
-  await expect(confirm).toContainText("ALLOCATE SALES ORDERS");
-  await confirm.getByRole("button", { name: "[ ALLOCATE ]" }).click();
+  await expect(confirm).toContainText("Allocate sales orders");
+  await confirm.getByRole("button", { name: "Allocate" }).click();
 
   const result = page.getByTestId("bulk-result-dialog");
   await expect(result).toBeVisible();
   await expect(page.getByTestId("bulk-result-summary")).toHaveText(
-    "SUCCEEDED 2 · FAILED 0 · SKIPPED 0",
+    "Succeeded 2 · Failed 0 · Skipped 0",
   );
   await expect(page.getByTestId("bulk-result-row-0")).toContainText(
     "SO-20261205-003",
@@ -679,7 +680,7 @@ test("allocation worklist bulk allocate and create shipments call the bulk endpo
   expect(allocateCall?.idempotencyKey).toBeTruthy();
   await expect(
     page.getByRole("row").filter({ hasText: "SO-20261205-003" }),
-  ).toContainText("[ ALLOCATED ]");
+  ).toContainText("Allocated");
   await page.getByTestId("bulk-result-close").click();
   await expect(result).toBeHidden();
   await expect(page.getByTestId("bulk-action-bar")).toHaveCount(0);
@@ -687,16 +688,16 @@ test("allocation worklist bulk allocate and create shipments call the bulk endpo
   await selectRow(page, "SO-20261205-003");
   await page.getByTestId("bulk-action-create-shipments").click();
   const confirmShip = page.getByRole("dialog");
-  await expect(confirmShip).toContainText("CREATE SHIPMENTS");
+  await expect(confirmShip).toContainText("Create shipments");
   await confirmShip
-    .getByRole("button", { name: "[ CREATE SHIPMENTS ]" })
+    .getByRole("button", { name: "Create shipments" })
     .click();
   await expect(result).toBeVisible();
   await expect(page.getByTestId("bulk-result-summary")).toHaveText(
-    "SUCCEEDED 1 · FAILED 0 · SKIPPED 0",
+    "Succeeded 1 · Failed 0 · Skipped 0",
   );
   await expect(page.getByTestId("bulk-result-row-0")).toContainText(
-    "CREATED SHP-BULK-001",
+    "Created SHP-BULK-001",
   );
   const shipCall = state.requests.find(
     (entry) => entry.path === "/api/v1/sales-orders/bulk/create-shipments",
@@ -714,18 +715,18 @@ test("shipment list bulk dispatch defaults date and sends shared dispatch values
   ).toBeVisible();
   await expect(
     page.getByRole("row").filter({ hasText: "SHP-20261214-001" }),
-  ).toContainText("[ PACKED ]");
+  ).toContainText("Packed");
 
   await selectRow(page, "SHP-20261214-001");
   await selectRow(page, "SHP-20261214-002");
   await expect(page.getByTestId("bulk-action-bar")).toContainText(
-    "SELECTED [ 2 ]",
+    "Selected 2",
   );
   await page.getByTestId("bulk-action-dispatch").click();
 
   const dialog = page.getByTestId("bulk-dispatch-dialog");
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("DISPATCH SHIPMENTS");
+  await expect(dialog).toContainText("Dispatch shipments");
   await expect(page.getByTestId("bulk-dispatch-date")).toHaveValue(TODAY);
   await expect(page.getByTestId("bulk-dispatch-carrier")).toHaveValue("");
   await expect(page.getByTestId("bulk-dispatch-tracking")).toHaveValue("");
@@ -738,7 +739,7 @@ test("shipment list bulk dispatch defaults date and sends shared dispatch values
   const result = page.getByTestId("bulk-result-dialog");
   await expect(result).toBeVisible();
   await expect(page.getByTestId("bulk-result-summary")).toHaveText(
-    "SUCCEEDED 2 · FAILED 0 · SKIPPED 0",
+    "Succeeded 2 · Failed 0 · Skipped 0",
   );
   const call = state.requests.find(
     (entry) => entry.path === "/api/v1/shipments/bulk/dispatch",
@@ -756,7 +757,7 @@ test("shipment list bulk dispatch defaults date and sends shared dispatch values
   await expect(page.getByTestId("bulk-action-bar")).toHaveCount(0);
   await expect(
     page.getByRole("row").filter({ hasText: "SHP-20261214-001" }),
-  ).toContainText("[ DISPATCHED ]");
+  ).toContainText("Dispatched");
 });
 
 test("dispatch dialog sends blank optional fields and cleared date as null", async ({ page }) => {
@@ -788,19 +789,19 @@ test("shipment list bulk create invoice defaults document date and reports skipp
 
   await expect(
     page.getByRole("row").filter({ hasText: "SHP-20261214-001" }),
-  ).toContainText("[ DISPATCHED ]");
+  ).toContainText("Dispatched");
 
   await selectRow(page, "SHP-20261214-001");
   await selectRow(page, "SHP-20261214-002");
   await expect(page.getByTestId("bulk-action-bar")).toContainText(
-    "SELECTED [ 2 ]",
+    "Selected 2",
   );
   await page.getByTestId("bulk-action-create-invoice").click();
 
   const dialog = page.getByTestId("bulk-invoice-dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText(
-    "ONE INVOICE PER SELECTED DISPATCHED SHIPMENT",
+    "One invoice per selected dispatched shipment",
   );
   await expect(page.getByTestId("bulk-invoice-date")).toHaveValue(TODAY);
   await page.getByTestId("bulk-invoice-submit").click();
@@ -808,15 +809,15 @@ test("shipment list bulk create invoice defaults document date and reports skipp
   const result = page.getByTestId("bulk-result-dialog");
   await expect(result).toBeVisible();
   await expect(page.getByTestId("bulk-result-summary")).toHaveText(
-    "SUCCEEDED 1 · FAILED 0 · SKIPPED 1",
+    "Succeeded 1 · Failed 0 · Skipped 1",
   );
   const okRow = page.getByTestId("bulk-result-row-0");
   await expect(okRow).toContainText("SHP-20261214-001");
-  await expect(okRow).toContainText("[ SUCCEEDED ]");
+  await expect(okRow).toContainText("Succeeded");
   await expect(okRow).toContainText("SINV-20261217-001");
   const skippedRow = page.getByTestId("bulk-result-row-1");
   await expect(skippedRow).toContainText("SHP-20261214-002");
-  await expect(skippedRow).toContainText("[ SKIPPED ]");
+  await expect(skippedRow).toContainText("Skipped");
   await expect(skippedRow).toContainText("NOTHING LEFT TO INVOICE.");
 
   const call = state.requests.find(

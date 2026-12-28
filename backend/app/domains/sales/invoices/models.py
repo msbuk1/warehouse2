@@ -212,6 +212,15 @@ class SalesInvoice(Base, DocumentRateMixin, TimestampMixin):
     unapplied_amount: Mapped[Decimal] = mapped_column(
         Money, nullable=False, default=ZERO, server_default=text("0")
     )
+    # 32C D-C8: the credit note's applied/unapplied bases. The applied twin
+    # stores the original invoice's booked base released (remainder-ruled);
+    # the unapplied twin stores the note-rate base held as customer credit.
+    applied_amount_base: Mapped[Decimal] = mapped_column(
+        Money, nullable=False, default=ZERO, server_default=text("0")
+    )
+    unapplied_amount_base: Mapped[Decimal] = mapped_column(
+        Money, nullable=False, default=ZERO, server_default=text("0")
+    )
     party_credit_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey("party_credit.id", ondelete="RESTRICT"),
@@ -766,6 +775,8 @@ class WriteOffAllocation(Base, TimestampMixin):
         nullable=False,
     )
     amount: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    # 32C D-C10: booked base released from the invoice by this write-off.
+    amount_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
     reason_code: Mapped[str] = mapped_column(String(50), nullable=False)
     reason_text: Mapped[str] = mapped_column(String(500), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False)

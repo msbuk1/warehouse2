@@ -22,7 +22,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
-  busyLabel = "[ WORKING ... ]",
+  busyLabel = "Working…",
   busy = false,
   error,
   onConfirm,
@@ -39,7 +39,7 @@ export function ConfirmDialog({
     >
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">CONFIRM</span>
+          <span className="dialog-eyebrow">Confirm</span>
           <h2 id={titleId} className="dialog-title">
             {title}
           </h2>
@@ -52,13 +52,13 @@ export function ConfirmDialog({
       {error ? (
         <div className="dialog-body">
           <div className="error-state" role="alert">
-            [!] {error}
+            {error}
           </div>
         </div>
       ) : null}
       <div className="dialog-foot">
         <Button onClick={onClose} disabled={busy}>
-          [ CANCEL ]
+          Cancel
         </Button>
         <Button variant="danger" onClick={onConfirm} disabled={busy}>
           {busy ? busyLabel : confirmLabel}

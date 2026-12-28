@@ -93,11 +93,11 @@ export function BankDetailsSection({
       setBankSaveError(null);
       void queryClient.invalidateQueries({ queryKey: ["partners", recordType === "supplier" ? "suppliers" : "customers"] });
       void queryClient.invalidateQueries({ queryKey: ["partners", recordType] });
-      showToast("BANK DETAILS UPDATED.");
+      showToast("Bank details updated.");
     },
     onError: (error) => {
       setBankSaveError(
-        apiErrorMessage(error, "THE BANK DETAILS COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The bank details could not be saved."),
       );
     },
   });
@@ -113,7 +113,7 @@ export function BankDetailsSection({
       setRevealedBank(details);
     } catch (error) {
       setBankError(
-        apiErrorMessage(error, "THE BANK DETAILS COULD NOT BE LOADED."),
+        apiErrorMessage(error, "The bank details could not be loaded."),
       );
     } finally {
       setBankLoading(false);
@@ -133,7 +133,7 @@ export function BankDetailsSection({
         initial = await fetchDetails();
       } catch (error) {
         setBankError(
-          apiErrorMessage(error, "THE BANK DETAILS COULD NOT BE LOADED."),
+          apiErrorMessage(error, "The bank details could not be loaded."),
         );
         setBankLoading(false);
         return;
@@ -151,37 +151,37 @@ export function BankDetailsSection({
     <section className="form-section" aria-labelledby={headingId}>
       <div className="form-section-head">
         <span className="ordinal">{ordinal}</span>
-        <h2 id={headingId}>BANK DETAILS</h2>
-        <span className="panel-meta">MASKED · AUDITED</span>
+        <h2 id={headingId}>Bank details</h2>
+        <span className="panel-meta">Masked · Audited</span>
       </div>
       {!editing ? (
         <div className="panel-body">
           <div className="empty-state">
-            <strong>SAVE THE {recordType.toUpperCase()} FIRST</strong>
-            BANK DETAILS BECOME AVAILABLE ONCE THE{" "}
-            {recordType.toUpperCase()} EXISTS.
+            <strong>Save the {recordType} first</strong>
+            Bank details become available once the{" "}
+            {recordType} exists.
           </div>
         </div>
       ) : (
         <div className="panel-body">
           <dl>
             <div className="kv">
-              <dt>BANK ACCOUNT</dt>
+              <dt>Bank account</dt>
               <dd data-testid={`${recordType}-bank-masked`}>{maskedLabel}</dd>
             </div>
           </dl>
           {revealedBank ? (
             <dl data-testid={`${recordType}-bank-revealed`}>
               <div className="kv">
-                <dt>ACCOUNT NAME</dt>
+                <dt>Account name</dt>
                 <dd>{revealedBank.account_name ?? "—"}</dd>
               </div>
               <div className="kv">
-                <dt>ACCOUNT NUMBER</dt>
+                <dt>Account number</dt>
                 <dd>{revealedBank.account_number ?? "—"}</dd>
               </div>
               <div className="kv">
-                <dt>SORT CODE</dt>
+                <dt>Sort code</dt>
                 <dd>{revealedBank.sort_code ?? "—"}</dd>
               </div>
               <div className="kv">
@@ -189,19 +189,19 @@ export function BankDetailsSection({
                 <dd>{revealedBank.iban ?? "—"}</dd>
               </div>
               <div className="kv">
-                <dt>SWIFT / BIC</dt>
+                <dt>Swift / BIC</dt>
                 <dd>{revealedBank.swift_bic ?? "—"}</dd>
               </div>
             </dl>
           ) : null}
           {bankError ? (
             <div className="error-state" role="alert">
-              [!] {bankError}
+              {bankError}
             </div>
           ) : null}
           <p className="field-hint">
-            BANK READS AND CHANGES ARE AUDITED. FULL VALUES NEED
-            partners:banking:view; CHANGES NEED partners:banking:edit.
+            Bank reads and changes are audited. Full values need
+            partners:banking:view; changes need partners:banking:edit.
           </p>
           <div className="form-actions">
             {canViewBankDetails && hasBankDetails && !revealedBank ? (
@@ -210,7 +210,7 @@ export function BankDetailsSection({
                 disabled={bankLoading}
                 onClick={() => void revealBank()}
               >
-                {bankLoading ? "[ LOADING ... ]" : "[ REVEAL ]"}
+                {bankLoading ? "Loading…" : "Reveal"}
               </Button>
             ) : null}
             {canViewBankDetails && revealedBank ? (
@@ -221,7 +221,7 @@ export function BankDetailsSection({
                   setBankError(null);
                 }}
               >
-                [ HIDE ]
+                Hide
               </Button>
             ) : null}
             {canEditBankDetails ? (
@@ -230,12 +230,12 @@ export function BankDetailsSection({
                 disabled={bankLoading}
                 onClick={() => void openBankEdit()}
               >
-                [ EDIT BANK DETAILS ]
+                Edit bank details
               </Button>
             ) : null}
             {!canViewBankDetails && !canEditBankDetails ? (
               <span className="cell-sub">
-                BANK DETAILS REQUIRE partners:banking:view
+                Bank details require partners:banking:view
               </span>
             ) : null}
           </div>

@@ -115,7 +115,7 @@ export function CustomerGroupFormPage({
         const currentEtag = groupQuery.data?.etag;
         if (!currentEtag) {
           throw new Error(
-            "THE RECORD ETAG IS NOT AVAILABLE. RELOAD THE RECORD AND TRY AGAIN.",
+            "The record ETag is not available. Reload the record and try again.",
           );
         }
         return updateCustomerGroup(
@@ -143,7 +143,7 @@ export function CustomerGroupFormPage({
         queryKey: ["partners", "customer-group"],
       });
       showToast(
-        editing ? "CUSTOMER GROUP UPDATED." : "CUSTOMER GROUP CREATED.",
+        editing ? "Customer group updated." : "Customer group created.",
       );
       void navigate({ to: "/master-data/customer-groups" });
     },
@@ -155,7 +155,7 @@ export function CustomerGroupFormPage({
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "code") {
-          const message = apiErrorMessage(error, "THE CODE ALREADY EXISTS.");
+          const message = apiErrorMessage(error, "The code already exists.");
           setError("code", { type: "server", message });
           setFormError(message);
           return;
@@ -163,13 +163,13 @@ export function CustomerGroupFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "THE CUSTOMER GROUP CHANGED SINCE THIS FORM WAS LOADED.",
+            "The customer group changed since this form was loaded.",
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "THE CUSTOMER GROUP COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The customer group could not be saved."),
       );
     },
   });
@@ -177,7 +177,7 @@ export function CustomerGroupFormPage({
   const deactivate = useMutation({
     mutationFn: () => {
       if (!customerGroupId) {
-        throw new Error("NO CUSTOMER GROUP SELECTED.");
+        throw new Error("No customer group selected.");
       }
       return deactivateCustomerGroup(customerGroupId);
     },
@@ -185,13 +185,13 @@ export function CustomerGroupFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["partners", "customer-groups"],
       });
-      showToast("CUSTOMER GROUP DEACTIVATED. CUSTOMERS KEEP THEIR LINK.");
+      showToast("Customer group deactivated. Customers keep their link.");
       setDeactivateOpen(false);
       void navigate({ to: "/master-data/customer-groups" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE CUSTOMER GROUP COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The customer group could not be deactivated."),
       );
     },
   });
@@ -215,27 +215,27 @@ export function CustomerGroupFormPage({
   };
 
   const title = editing
-    ? (group?.code ?? "EDIT CUSTOMER GROUP")
-    : "NEW CUSTOMER GROUP";
+    ? (group?.code ?? "Edit customer group")
+    : "New customer group";
   const subtitle = editing
-    ? `${group?.name ?? "CUSTOMER GROUP MASTER"} · LAST UPDATED ${formatStamp(group?.updated_at)}`
-    : "CREATE A CUSTOMER GROUP";
+    ? `${group?.name ?? "Customer group master"} · Last updated ${formatStamp(group?.updated_at)}`
+    : "Create a customer group";
 
   if (editing && groupQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="EDIT CUSTOMER GROUP"
-          subtitle="LOADING CUSTOMER GROUP RECORD"
+          title="Edit customer group"
+          subtitle="Loading customer group record"
           breadcrumbs={[
-            { label: "MASTER DATA" },
-            { label: "CUSTOMER GROUPS", to: "/master-data/customer-groups" },
-            { label: "EDIT" },
+            { label: "Master data" },
+            { label: "Customer groups", to: "/master-data/customer-groups" },
+            { label: "Edit" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING CUSTOMER GROUP</strong>
-          READING THE CUSTOMER GROUP MASTER.
+          <strong>Loading customer group</strong>
+          Reading the customer group master.
         </div>
       </>
     );
@@ -245,28 +245,28 @@ export function CustomerGroupFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT CUSTOMER GROUP"
-          subtitle="THE CUSTOMER GROUP COULD NOT BE LOADED"
+          title="Edit customer group"
+          subtitle="The customer group could not be loaded"
           breadcrumbs={[
-            { label: "MASTER DATA" },
-            { label: "CUSTOMER GROUPS", to: "/master-data/customer-groups" },
-            { label: "EDIT" },
+            { label: "Master data" },
+            { label: "Customer groups", to: "/master-data/customer-groups" },
+            { label: "Edit" },
           ]}
         />
         <Panel aria-labelledby="customer-group-load-error">
-          <PanelHead title="CUSTOMER GROUP" id="customer-group-load-error" meta="[ ! ]" />
+          <PanelHead title="Customer group" id="customer-group-load-error" meta="!" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
+              {" "}
               {apiErrorMessage(
                 groupQuery.error,
-                "THE CUSTOMER GROUP COULD NOT BE LOADED.",
+                "The customer group could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void groupQuery.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void groupQuery.refetch()}>Retry</Button>
               <Link className="btn" to="/master-data/customer-groups">
-                [ BACK TO GROUPS ]
+                Back to groups
               </Link>
             </div>
           </PanelBody>
@@ -281,15 +281,15 @@ export function CustomerGroupFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "MASTER DATA" },
-          { label: "CUSTOMER GROUPS", to: "/master-data/customer-groups" },
+          { label: "Master data" },
+          { label: "Customer groups", to: "/master-data/customer-groups" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/master-data/customer-groups">
-              [ CANCEL ]
+              Cancel
             </Link>
             {canEdit ? (
               <Button
@@ -298,14 +298,14 @@ export function CustomerGroupFormPage({
                 form="customer-group-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span
                 className="cell-sub"
                 data-testid="customer-group-read-only"
               >
-                READ ONLY · partners:customer-group:edit REQUIRED
+                Read only · partners:customer-group:edit required
               </span>
             )}
           </>
@@ -316,7 +316,7 @@ export function CustomerGroupFormPage({
           <div>
             {formError ? (
               <div className="error-state" role="alert">
-                [!] {formError}
+                {formError}
               </div>
             ) : null}
             {conflictError ? (
@@ -325,10 +325,10 @@ export function CustomerGroupFormPage({
                 role="alert"
                 data-testid="customer-group-conflict"
               >
-                [!] {conflictError}
+                {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    [ RELOAD RECORD ]
+                    Reload record
                   </Button>
                 </div>
               </div>
@@ -340,15 +340,15 @@ export function CustomerGroupFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="customer-group-identity">IDENTITY</h2>
-                <span className="panel-meta">GROUP MASTER</span>
+                <h2 id="customer-group-identity">Identity</h2>
+                <span className="panel-meta">Group master</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="CODE"
+                  label="Code"
                   htmlFor="customer-group-code"
                   required
-                  hint={editing ? "IMMUTABLE AFTER USE" : "E.G. TRADE, EXPORT"}
+                  hint={editing ? "Immutable after use" : "e.g. TRADE, EXPORT"}
                   error={errors.code?.message}
                 >
                   <Input
@@ -359,7 +359,7 @@ export function CustomerGroupFormPage({
                   />
                 </Field>
                 <Field
-                  label="NAME"
+                  label="Name"
                   htmlFor="customer-group-name"
                   required
                   error={errors.name?.message}
@@ -372,9 +372,9 @@ export function CustomerGroupFormPage({
                   />
                 </Field>
                 <Field
-                  label="DEFAULT PRICE LIST"
+                  label="Default price list"
                   htmlFor="customer-group-default-price-list"
-                  hint="PRICES FOR CUSTOMERS IN THIS GROUP WHEN NO CUSTOMER PRICE APPLIES"
+                  hint="Prices for customers in this group when no customer price applies"
                   error={errors.defaultPriceListId?.message}
                 >
                   <Select
@@ -382,7 +382,7 @@ export function CustomerGroupFormPage({
                     disabled={!canEdit}
                     {...register("defaultPriceListId")}
                   >
-                    <option value="">NONE</option>
+                    <option value="">None</option>
                     {priceLists.map((priceList) => (
                       <option key={priceList.id} value={priceList.id}>
                         {priceList.name}
@@ -391,9 +391,9 @@ export function CustomerGroupFormPage({
                   </Select>
                 </Field>
                 <Field
-                  label="ACTIVE"
+                  label="Active"
                   htmlFor="customer-group-active"
-                  hint="INACTIVE GROUPS CANNOT BE PICKED FOR NEW CUSTOMERS"
+                  hint="Inactive groups cannot be picked for new customers"
                   className="field--full"
                 >
                   <label
@@ -406,7 +406,7 @@ export function CustomerGroupFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "ON" : "OFF"}</span>
+                    <span>{isActive ? "On" : "Off"}</span>
                   </label>
                 </Field>
               </div>
@@ -423,27 +423,27 @@ export function CustomerGroupFormPage({
           <aside className="rail" aria-label="Customer group record rail">
             <Panel aria-labelledby="customer-group-status-title">
               <PanelHead
-                title="STATUS"
+                title="Status"
                 id="customer-group-status-title"
-                meta="MASTER DATA"
+                meta="Master data"
               />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "ACTIVE" : "INACTIVE"}
+                    {isActive ? "Active" : "Inactive"}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>CODE</dt>
-                    <dd>{group?.code ?? "NEW"}</dd>
+                    <dt>Code</dt>
+                    <dd>{group?.code ?? "New"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>CREATED</dt>
+                    <dt>Created</dt>
                     <dd>{formatStamp(group?.created_at)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>UPDATED</dt>
+                    <dt>Updated</dt>
                     <dd>{formatStamp(group?.updated_at)}</dd>
                   </div>
                 </dl>
@@ -453,14 +453,14 @@ export function CustomerGroupFormPage({
             {editing && canEdit && group?.is_active ? (
               <Panel aria-labelledby="customer-group-danger-title">
                 <PanelHead
-                  title="DANGER ZONE"
+                  title="Danger zone"
                   id="customer-group-danger-title"
-                  meta="AUDITED"
+                  meta="Audited"
                 />
                 <div className="danger-zone">
                   <p>
-                    DEACTIVATION BLOCKS NEW PICKS. CUSTOMERS KEEP THEIR GROUP
-                    AND HISTORY REMAINS.
+                    Deactivation blocks new picks. Customers keep their group
+                    and history remains.
                   </p>
                   <Button
                     variant="danger"
@@ -470,7 +470,7 @@ export function CustomerGroupFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    [ DEACTIVATE ]
+                    Deactivate
                   </Button>
                 </div>
               </Panel>
@@ -481,13 +481,13 @@ export function CustomerGroupFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="DEACTIVATE CUSTOMER GROUP"
+        title="Deactivate customer group"
         description={
           group
-            ? `${group.code} · ${group.name}. CUSTOMERS KEEP THEIR LINK.`
+            ? `${group.code} · ${group.name}. Customers keep their link.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

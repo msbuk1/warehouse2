@@ -4,6 +4,8 @@
 built: the field catalogue, the three generated views, the saved setting and the
 inspector endpoints. There is no panel yet.
 
+**Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
+
 **Maintainer decisions (2026-12-26, pull request 16):**
 
 1. Queries keep reading reporting views, never the tables.

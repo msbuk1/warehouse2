@@ -25,6 +25,7 @@ import {
   type EffectiveAccountOut,
 } from "./api";
 import { apiErrorMessage } from "./errors";
+import { sentenceCase } from "@/lib/wording";
 
 export type PostingAccountsKind =
   | "product"
@@ -64,15 +65,15 @@ interface PostingRow {
 const accountPickerColumns: EntityPickerColumn<AccountOut>[] = [
   {
     key: "code",
-    header: "CODE",
+    header: "Code",
     render: (row) => <span className="sku">{row.code}</span>,
   },
-  { key: "name", header: "NAME", render: (row) => row.name },
-  { key: "type", header: "TYPE", render: (row) => row.account_type },
+  { key: "name", header: "Name", render: (row) => row.name },
+  { key: "type", header: "Type", render: (row) => row.account_type },
   {
     key: "control",
-    header: "CONTROL",
-    render: (row) => (row.is_control ? "YES" : "NO"),
+    header: "Control",
+    render: (row) => (row.is_control ? "Yes" : "No"),
   },
 ];
 
@@ -171,7 +172,7 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
   const changeAccount = useMutation({
     mutationFn: (input: { account: AccountOut; role: AccountRole }) => {
       if (!recordId) {
-        throw new Error("NO POSTING ACCOUNT ROLE SELECTED.");
+        throw new Error("No posting account role selected.");
       }
       return createDeterminationRuleAndInvalidate(
         queryClient,
@@ -179,13 +180,13 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
       );
     },
     onSuccess: (_created, variables) => {
-      showToast("POSTING ACCOUNT UPDATED.");
+      showToast("Posting account updated.");
       setPanelError(null);
       setSavedRole(variables.role);
     },
     onError: (error) => {
       setPanelError(
-        apiErrorMessage(error, "THE POSTING ACCOUNT COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The posting account could not be saved."),
       );
       setSavedRole(null);
     },
@@ -206,30 +207,30 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
   const columns: DataTableColumn<PostingRow>[] = [
     {
       key: "role",
-      header: "ROLE",
-      render: (row) => <span className="sku">{row.role}</span>,
+      header: "Role",
+      render: (row) => <span className="sku">{sentenceCase(row.role)}</span>,
     },
     {
       key: "account",
-      header: "EFFECTIVE ACCOUNT",
+      header: "Effective account",
       render: (row) => {
         if (row.pending) {
-          return "LOADING ...";
+          return "Loading…";
         }
         if (row.error) {
           return apiErrorMessage(
             row.error,
-            "THE EFFECTIVE ACCOUNT COULD NOT BE LOADED.",
+            "The effective account could not be loaded.",
           );
         }
         return row.result?.code
           ? `${row.result.code} — ${row.result.name ?? ""}`
-          : "NOT SET";
+          : "Not set";
       },
     },
     {
       key: "source",
-      header: "SOURCE",
+      header: "Source",
       render: (row) => {
         if (row.pending || row.error) {
           return "—";
@@ -239,7 +240,7 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
     },
     {
       key: "action",
-      header: "ACTION",
+      header: "Action",
       render: (row) =>
         canChange ? (
           <button
@@ -252,7 +253,7 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
               setPickerRole(row.role);
             }}
           >
-            [ CHANGE ]
+            Change
           </button>
         ) : (
           "—"
@@ -274,20 +275,20 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
     >
       <div className="form-section-head">
         {ordinal ? <span className="ordinal">{ordinal}</span> : null}
-        <h2 id={headingId}>POSTING ACCOUNTS</h2>
-        <span className="panel-meta">GL DETERMINATION</span>
+        <h2 id={headingId}>Posting accounts</h2>
+        <span className="panel-meta">GL determination</span>
       </div>
       {!recordId ? (
         <div className="panel-body">
           <div className="empty-state">
-            <strong>SAVE FIRST</strong>
-            POSTING ACCOUNTS BECOME AVAILABLE ONCE THIS RECORD EXISTS.
+            <strong>Save first</strong>
+            Posting accounts become available once this record exists.
           </div>
         </div>
       ) : !canView ? (
         <div className="panel-body">
           <div className="empty-state" data-testid="posting-accounts-scope">
-            POSTING ACCOUNTS REQUIRE accounting:determination:view.
+            Posting accounts require accounting:determination:view.
           </div>
         </div>
       ) : (
@@ -299,13 +300,13 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
                 role="alert"
                 data-testid="posting-accounts-error"
               >
-                [!] {panelError}
+                {panelError}
               </div>
             </div>
           ) : null}
           {changeAccount.isPending ? (
             <div className="panel-body">
-              <p className="cell-sub">[ SAVING ... ]</p>
+              <p className="cell-sub">Saving…</p>
             </div>
           ) : null}
           <DataTable
@@ -313,27 +314,27 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
             rows={rows}
             getRowKey={(row) => row.role}
             caption="Effective posting account and source for each account role on this record."
-            emptyTitle="NO POSTING ACCOUNTS"
-            emptyMessage="NO ROLES APPLY TO THIS RECORD."
+            emptyTitle="No posting accounts"
+            emptyMessage="No roles apply to this record."
           />
           {kind === "vatCode" ? (
             <div className="panel-body">
               <p className="cell-sub">
-                FROM VAT CODE · THE OUTPUT AND INPUT ACCOUNTS ARE SET ON THIS
-                VAT CODE IN THE ACCOUNTS SECTION ABOVE.
+                From VAT code · The output and input accounts are set on this
+                VAT code in the accounts section above.
               </p>
             </div>
           ) : !canEdit ? (
             <div className="panel-body">
               <p className="cell-sub">
-                READ ONLY · accounting:determination:edit REQUIRED TO CHANGE
-                THESE ACCOUNTS.
+                Read only · accounting:determination:edit required to change
+                these accounts.
               </p>
             </div>
           ) : savedRole ? (
             <div className="panel-body">
               <p className="cell-sub" data-testid="posting-accounts-saved">
-                {savedRole} UPDATED FOR THIS RECORD.
+                {savedRole} updated for this record.
               </p>
             </div>
           ) : null}
@@ -342,13 +343,13 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
 
       <EntityPicker
         open={pickerRole !== null}
-        title={`SELECT ${pickerRole ?? ""} ACCOUNT`}
+        title={`Select ${pickerRole ?? ""} account`}
         searchLabel="Search accounts"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption={`Accounts eligible for role ${pickerRole ?? ""}${
           pickerMetadata
-            ? ` (${pickerMetadata.accountTypes.join(" OR ")}, ${
-                pickerMetadata.requiresControl ? "CONTROL" : "NON-CONTROL"
+            ? ` (${pickerMetadata.accountTypes.join(" or ")}, ${
+                pickerMetadata.requiresControl ? "control" : "non-control"
               })`
             : ""
         }, active and not header accounts.`}
@@ -359,11 +360,11 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
         loading={accountsQuery.isPending}
         error={
           accountsQuery.isError
-            ? "THE CHART OF ACCOUNTS COULD NOT BE LOADED."
+            ? "The chart of accounts could not be loaded."
             : undefined
         }
         addedKeys={pickerCurrentAccountId ? [pickerCurrentAccountId] : []}
-        emptyMessage="NO ELIGIBLE ACCOUNTS"
+        emptyMessage="No eligible accounts"
         onSelect={(row) => {
           setPanelError(null);
           if (pickerRole) {

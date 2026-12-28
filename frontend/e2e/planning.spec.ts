@@ -772,8 +772,8 @@ test("suggestions generate confirms scope and toasts the summary counts", async 
 
   await expect(page.getByRole("heading", { name: "REORDER SUGGESTIONS" })).toBeVisible();
   await expect(page.getByText("NW-001").first()).toBeVisible();
-  await expect(page.getByText(/NO SUPPLIER/).first()).toBeVisible();
-  await expect(page.getByText(/PLANNED PO ACTIVE/).first()).toBeVisible();
+  await expect(page.getByText(/NO SUPPLIER/i).first()).toBeVisible();
+  await expect(page.getByText(/PLANNED PO ACTIVE/i).first()).toBeVisible();
 
   await page.getByRole("button", { name: "[ GENERATE ]" }).click();
   await expect(
@@ -846,7 +846,7 @@ test("product form policy panel shows flags and the read-only hint without polic
     .click();
 
   await expect(page.getByTestId("product-warehouse-edit")).toBeVisible();
-  await expect(page.getByTestId("policy-rop-flags")).toContainText("NO_FORECAST");
+  await expect(page.getByTestId("policy-rop-flags")).toContainText("No forecast");
   await expect(page.getByTestId("policy-read-only-hint")).toBeVisible();
   await expect(page.locator("#pw-reorder-point")).toBeDisabled();
   await expect(page.getByTestId("policy-derived")).toContainText("9.5");

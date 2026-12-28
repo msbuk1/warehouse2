@@ -127,42 +127,42 @@ function formatStamp(value: string | undefined): string {
 const paymentTermPickerColumns: EntityPickerColumn<PaymentTermOut>[] = [
   {
     key: "code",
-    header: "CODE",
+    header: "Code",
     render: (term) => <span className="sku">{term.code}</span>,
   },
   {
     key: "name",
-    header: "TERM",
+    header: "Term",
     render: (term) => term.name,
   },
   {
     key: "days",
-    header: "DAYS",
+    header: "Days",
     numeric: true,
     render: (term) => `${term.days}`,
   },
   {
     key: "status",
-    header: "STATUS",
-    render: (term) => (term.is_active ? "ACTIVE" : "INACTIVE"),
+    header: "Status",
+    render: (term) => (term.is_active ? "Active" : "Inactive"),
   },
 ];
 
 const customerGroupPickerColumns: EntityPickerColumn<CustomerGroupOut>[] = [
   {
     key: "code",
-    header: "CODE",
+    header: "Code",
     render: (group) => <span className="sku">{group.code}</span>,
   },
   {
     key: "name",
-    header: "GROUP",
+    header: "Group",
     render: (group) => group.name,
   },
   {
     key: "status",
-    header: "STATUS",
-    render: (group) => (group.is_active ? "ACTIVE" : "INACTIVE"),
+    header: "Status",
+    render: (group) => (group.is_active ? "Active" : "Inactive"),
   },
 ];
 
@@ -246,7 +246,7 @@ export function CustomerFormPage({
         customer?.payment_term_id === selectedPaymentTermId
       ? selectedPaymentTermId
       : paymentTermsQuery.isPending && canViewPaymentTerms
-        ? "LOADING ..."
+        ? "Loading…"
         : "";
 
   const selectedCustomerGroup = (customerGroupsQuery.data?.data ?? []).find(
@@ -258,7 +258,7 @@ export function CustomerFormPage({
         customer?.customer_group_id === selectedCustomerGroupId
       ? selectedCustomerGroupId
       : customerGroupsQuery.isPending && canViewCustomerGroups
-        ? "LOADING ..."
+        ? "Loading…"
         : "";
 
   useEffect(() => {
@@ -295,7 +295,7 @@ export function CustomerFormPage({
         const currentEtag = customerQuery.data?.etag;
         if (!currentEtag) {
           throw new Error(
-            "THE RECORD ETAG IS NOT AVAILABLE. RELOAD THE RECORD AND TRY AGAIN.",
+            "The record ETag is not available. Reload the record and try again.",
           );
         }
         return updateCustomer(customerId, base, currentEtag);
@@ -305,7 +305,7 @@ export function CustomerFormPage({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["partners", "customers"] });
       void queryClient.invalidateQueries({ queryKey: ["partners", "customer"] });
-      showToast(editing ? "CUSTOMER UPDATED." : "CUSTOMER CREATED.");
+      showToast(editing ? "Customer updated." : "Customer created.");
       void navigate({ to: "/master-data/customers" });
     },
     onError: (error) => {
@@ -316,7 +316,7 @@ export function CustomerFormPage({
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "code") {
-          const message = apiErrorMessage(error, "THE CODE ALREADY EXISTS.");
+          const message = apiErrorMessage(error, "The code already exists.");
           setError("code", { type: "server", message });
           setFormError(message);
           return;
@@ -324,31 +324,31 @@ export function CustomerFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "THE CUSTOMER CHANGED SINCE THIS FORM WAS LOADED.",
+            "The customer changed since this form was loaded.",
           ),
         );
         return;
       }
-      setFormError(apiErrorMessage(error, "THE CUSTOMER COULD NOT BE SAVED."));
+      setFormError(apiErrorMessage(error, "The customer could not be saved."));
     },
   });
 
   const deactivate = useMutation({
     mutationFn: () => {
       if (!customerId) {
-        throw new Error("NO CUSTOMER SELECTED.");
+        throw new Error("No customer selected.");
       }
       return deactivateCustomer(customerId);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["partners", "customers"] });
-      showToast("CUSTOMER DEACTIVATED. HISTORY REMAINS.");
+      showToast("Customer deactivated. History remains.");
       setDeactivateOpen(false);
       void navigate({ to: "/master-data/customers" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE CUSTOMER COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The customer could not be deactivated."),
       );
     },
   });
@@ -356,27 +356,27 @@ export function CustomerFormPage({
   const creditHoldMutation = useMutation({
     mutationFn: (reason: string) => {
       if (!customerId) {
-        throw new Error("NO CUSTOMER SELECTED.");
+        throw new Error("No customer selected.");
       }
       return setCustomerCreditHold(customerId, !creditHold, reason.trim());
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["partners", "customers"] });
       void queryClient.invalidateQueries({ queryKey: ["partners", "customer"] });
-      showToast(creditHold ? "CREDIT HOLD LIFTED." : "CREDIT HOLD PLACED.");
+      showToast(creditHold ? "Credit hold lifted." : "Credit hold placed.");
       setHoldDialogOpen(false);
       setHoldError(null);
     },
     onError: (error) => {
       setHoldError(
-        apiErrorMessage(error, "THE CREDIT HOLD COULD NOT BE CHANGED."),
+        apiErrorMessage(error, "The credit hold could not be changed."),
       );
     },
   });
 
   const confirmCreditHold = (reason: string) => {
     if (reason.trim().length < 3) {
-      setHoldError("A REASON OF AT LEAST 3 CHARACTERS IS REQUIRED.");
+      setHoldError("A reason of at least 3 characters is required.");
       return;
     }
     setHoldError(null);
@@ -401,26 +401,26 @@ export function CustomerFormPage({
     }
   };
 
-  const title = editing ? (customer?.code ?? "EDIT CUSTOMER") : "NEW CUSTOMER";
+  const title = editing ? (customer?.code ?? "Edit customer") : "New customer";
   const subtitle = editing
-    ? `${customer?.name ?? "CUSTOMER MASTER"} · LAST UPDATED ${formatStamp(customer?.updated_at)}`
-    : "CREATE A CUSTOMER MASTER RECORD";
+    ? `${customer?.name ?? "Customer master"} · Last updated ${formatStamp(customer?.updated_at)}`
+    : "Create a customer master record";
 
   if (editing && customerQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="EDIT CUSTOMER"
-          subtitle="LOADING CUSTOMER RECORD"
+          title="Edit customer"
+          subtitle="Loading customer record"
           breadcrumbs={[
-            { label: "MASTER DATA" },
-            { label: "CUSTOMERS", to: "/master-data/customers" },
-            { label: "EDIT" },
+            { label: "Master data" },
+            { label: "Customers", to: "/master-data/customers" },
+            { label: "Edit" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING CUSTOMER</strong>
-          READING THE CUSTOMER MASTER.
+          <strong>Loading customer</strong>
+          Reading the customer master.
         </div>
       </>
     );
@@ -430,30 +430,30 @@ export function CustomerFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT CUSTOMER"
-          subtitle="THE CUSTOMER COULD NOT BE LOADED"
+          title="Edit customer"
+          subtitle="The customer could not be loaded"
           breadcrumbs={[
-            { label: "MASTER DATA" },
-            { label: "CUSTOMERS", to: "/master-data/customers" },
-            { label: "EDIT" },
+            { label: "Master data" },
+            { label: "Customers", to: "/master-data/customers" },
+            { label: "Edit" },
           ]}
         />
         <Panel aria-labelledby="customer-load-error">
-          <PanelHead title="CUSTOMER" id="customer-load-error" meta="[ ! ]" />
+          <PanelHead title="Customer" id="customer-load-error" meta="!" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
+              {" "}
               {apiErrorMessage(
                 customerQuery.error,
-                "THE CUSTOMER COULD NOT BE LOADED.",
+                "The customer could not be loaded.",
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void customerQuery.refetch()}>
-                [ RETRY ]
+                Retry
               </Button>
               <Link className="btn" to="/master-data/customers">
-                [ BACK TO CUSTOMERS ]
+                Back to customers
               </Link>
             </div>
           </PanelBody>
@@ -468,15 +468,15 @@ export function CustomerFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "MASTER DATA" },
-          { label: "CUSTOMERS", to: "/master-data/customers" },
+          { label: "Master data" },
+          { label: "Customers", to: "/master-data/customers" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/master-data/customers">
-              [ CANCEL ]
+              Cancel
             </Link>
             {canEdit ? (
               <Button
@@ -485,11 +485,11 @@ export function CustomerFormPage({
                 form="customer-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="customer-read-only">
-                READ ONLY · partners:customer:edit REQUIRED
+                Read only · partners:customer:edit required
               </span>
             )}
           </>
@@ -500,7 +500,7 @@ export function CustomerFormPage({
           <div>
             {formError ? (
               <div className="error-state" role="alert">
-                [!] {formError}
+                {formError}
               </div>
             ) : null}
             {conflictError ? (
@@ -509,10 +509,10 @@ export function CustomerFormPage({
                 role="alert"
                 data-testid="customer-conflict"
               >
-                [!] {conflictError}
+                {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    [ RELOAD RECORD ]
+                    Reload record
                   </Button>
                 </div>
               </div>
@@ -521,15 +521,15 @@ export function CustomerFormPage({
             <section className="form-section" aria-labelledby="customer-identity">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="customer-identity">IDENTITY</h2>
-                <span className="panel-meta">CUSTOMER MASTER</span>
+                <h2 id="customer-identity">Identity</h2>
+                <span className="panel-meta">Customer master</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="CODE"
+                  label="Code"
                   htmlFor="customer-code"
                   required
-                  hint={editing ? "IMMUTABLE AFTER USE" : "E.G. CUS-001"}
+                  hint={editing ? "Immutable after use" : "e.g. CUS-001"}
                   error={errors.code?.message}
                 >
                   <Input
@@ -540,7 +540,7 @@ export function CustomerFormPage({
                   />
                 </Field>
                 <Field
-                  label="NAME"
+                  label="Name"
                   htmlFor="customer-name"
                   required
                   error={errors.name?.message}
@@ -553,10 +553,10 @@ export function CustomerFormPage({
                   />
                 </Field>
                 <Field
-                  label="CURRENCY"
+                  label="Currency"
                   htmlFor="customer-currency"
                   required
-                  hint="GBP IN V1"
+                  hint="GBP in V1"
                   error={errors.currency?.message}
                 >
                   <Input
@@ -567,9 +567,9 @@ export function CustomerFormPage({
                   />
                 </Field>
                 <Field
-                  label="ACTIVE"
+                  label="Active"
                   htmlFor="customer-active"
-                  hint="INACTIVE CUSTOMERS CANNOT RECEIVE NEW ORDERS"
+                  hint="Inactive customers cannot receive new orders"
                 >
                   <label className="check-control" htmlFor="customer-active">
                     <input
@@ -578,7 +578,7 @@ export function CustomerFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "ON" : "OFF"}</span>
+                    <span>{isActive ? "On" : "Off"}</span>
                   </label>
                 </Field>
               </div>
@@ -587,25 +587,25 @@ export function CustomerFormPage({
             <section className="form-section" aria-labelledby="customer-credit">
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="customer-credit">PAYMENT &amp; CREDIT</h2>
-                <span className="panel-meta">LIMITS · HOLDS</span>
+                <h2 id="customer-credit">Payment &amp; credit</h2>
+                <span className="panel-meta">Limits · Holds</span>
               </div>
               <div className="form-grid">
                 <LookupField
                   id="customer-payment-term"
-                  label="PAYMENT TERM"
+                  label="Payment term"
                   value={paymentTermDisplay}
-                  placeholder="OPEN THE RECORD PICKER"
+                  placeholder="Open the record picker"
                   disabled={!canEdit || !canViewPaymentTerms}
                   hint={
                     canViewPaymentTerms
-                      ? "OPTIONAL · FOREIGN KEYS ARE PICKED, NEVER TYPED."
-                      : "THE PAYMENT TERM CATALOGUE REQUIRES partners:payment-term:view."
+                      ? "Optional · Foreign keys are picked, never typed."
+                      : "The payment term catalogue requires partners:payment-term:view."
                   }
                   error={
                     errors.paymentTermId?.message ??
                     (canViewPaymentTerms && paymentTermsQuery.isError
-                      ? "THE PAYMENT TERM CATALOGUE COULD NOT BE LOADED."
+                      ? "The payment term catalogue could not be loaded."
                       : undefined)
                   }
                   onBrowse={() => setPaymentTermPickerOpen(true)}
@@ -622,19 +622,19 @@ export function CustomerFormPage({
                 />
                 <LookupField
                   id="customer-customer-group"
-                  label="CUSTOMER GROUP"
+                  label="Customer group"
                   value={customerGroupDisplay}
-                  placeholder="OPEN THE RECORD PICKER"
+                  placeholder="Open the record picker"
                   disabled={!canEdit || !canViewCustomerGroups}
                   hint={
                     canViewCustomerGroups
-                      ? "OPTIONAL · CARRIES THE DEFAULT PRICE LIST IN V1."
-                      : "THE CUSTOMER GROUP CATALOGUE REQUIRES partners:customer-group:view."
+                      ? "Optional · Carries the default price list in V1."
+                      : "The customer group catalogue requires partners:customer-group:view."
                   }
                   error={
                     errors.customerGroupId?.message ??
                     (canViewCustomerGroups && customerGroupsQuery.isError
-                      ? "THE CUSTOMER GROUP CATALOGUE COULD NOT BE LOADED."
+                      ? "The customer group catalogue could not be loaded."
                       : undefined)
                   }
                   onBrowse={() => setCustomerGroupPickerOpen(true)}
@@ -650,13 +650,13 @@ export function CustomerFormPage({
                   testId="customer-group-display"
                 />
                 <Field
-                  label="CREDIT LIMIT (GBP)"
+                  label="Credit limit (GBP)"
                   htmlFor="customer-credit-limit"
                   required
                   hint={
                     creditLimit.trim()
-                      ? `FORMATTED ${formatMoneyGBP(creditLimit)}`
-                      : "DECIMAL STRING · 0 OR MORE"
+                      ? `Formatted ${formatMoneyGBP(creditLimit)}`
+                      : "Decimal string · 0 or more"
                   }
                   error={errors.creditLimit?.message}
                 >
@@ -669,7 +669,7 @@ export function CustomerFormPage({
                   />
                 </Field>
                 <Field
-                  label="CREDIT HOLD"
+                  label="Credit hold"
                   htmlFor="customer-credit-hold-status"
                   hint="Blocks new order acknowledgements"
                 >
@@ -679,7 +679,7 @@ export function CustomerFormPage({
                       data-testid="customer-credit-hold-status"
                     >
                       <StatusPill tone={creditHold ? "danger" : "success"}>
-                        {creditHold ? "ON HOLD" : "CLEAR"}
+                        {creditHold ? "On hold" : "Clear"}
                       </StatusPill>
                     </span>
                     {editing && canHoldCustomer ? (
@@ -691,15 +691,15 @@ export function CustomerFormPage({
                           setHoldDialogOpen(true);
                         }}
                       >
-                        {creditHold ? "[ LIFT HOLD ]" : "[ PLACE HOLD ]"}
+                        {creditHold ? "Lift hold" : "Place hold"}
                       </Button>
                     ) : null}
                   </div>
                 </Field>
                 <Field
-                  label="DEFAULT COMPANY BANK ACCOUNT"
+                  label="Default company bank account"
                   htmlFor="customer-default-bank-account"
-                  hint="SETTLES CUSTOMER RECEIPTS WHEN THE ENTRY DOES NOT PICK ONE · CLEARABLE"
+                  hint="Settles customer receipts when the entry does not pick one · Clearable"
                   error={errors.defaultBankAccountId?.message}
                 >
                   <Select
@@ -709,7 +709,7 @@ export function CustomerFormPage({
                     disabled={!canEdit}
                     {...register("defaultBankAccountId")}
                   >
-                    <option value="">NO DEFAULT BANK ACCOUNT</option>
+                    <option value="">No default bank account</option>
                     {(bankAccountsQuery.data?.data ?? []).map((account) => (
                       <option key={account.id} value={account.id}>
                         {account.name}
@@ -732,12 +732,12 @@ export function CustomerFormPage({
             <section className="form-section" aria-labelledby="customer-tax">
               <div className="form-section-head">
                 <span className="ordinal">03</span>
-                <h2 id="customer-tax">TAX &amp; CONTACT</h2>
-                <span className="panel-meta">VAT · CONTACTS</span>
+                <h2 id="customer-tax">Tax &amp; contact</h2>
+                <span className="panel-meta">VAT · Contacts</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="VAT REGISTRATION NUMBER"
+                  label="VAT registration number"
                   htmlFor="customer-vat"
                   error={errors.vatRegistrationNumber?.message}
                 >
@@ -749,9 +749,9 @@ export function CustomerFormPage({
                   />
                 </Field>
                 <Field
-                  label="TAX STATUS"
+                  label="Tax status"
                   htmlFor="customer-tax-status"
-                  hint="INFORMATIONAL ONLY · VAT BEHAVIOUR COMES FROM THE DEFAULT VAT CODE"
+                  hint="Informational only · VAT behaviour comes from the default VAT code"
                   error={errors.taxStatus?.message}
                 >
                   <Input
@@ -763,14 +763,14 @@ export function CustomerFormPage({
                 </Field>
                 <VatCodePicker
                   id="customer-vat-code"
-                  label="DEFAULT VAT CODE"
+                  label="Default VAT code"
                   value={selectedVatCodeId}
                   onChange={(id) =>
                     setValue("vatCodeId", id, { shouldValidate: true })
                   }
                   canViewVatCodes={canViewVatCodes}
                   disabled={!canEdit}
-                  placeholder="NO DEFAULT VAT CODE"
+                  placeholder="No default VAT code"
                   fallbackLabel={
                     selectedVatCodeId && customer?.vat_code_id === selectedVatCodeId
                       ? selectedVatCodeId
@@ -781,7 +781,7 @@ export function CustomerFormPage({
                   testId="customer-vat-code-display"
                 />
                 <Field
-                  label="EMAIL"
+                  label="Email"
                   htmlFor="customer-email"
                   error={errors.email?.message}
                 >
@@ -794,7 +794,7 @@ export function CustomerFormPage({
                   />
                 </Field>
                 <Field
-                  label="PHONE"
+                  label="Phone"
                   htmlFor="customer-phone"
                   error={errors.phone?.message}
                 >
@@ -811,26 +811,26 @@ export function CustomerFormPage({
             <section className="form-section" aria-labelledby="customer-address">
               <div className="form-section-head">
                 <span className="ordinal">04</span>
-                <h2 id="customer-address">ADDRESS</h2>
-                <span className="panel-meta">POSTAL ADDRESS</span>
+                <h2 id="customer-address">Address</h2>
+                <span className="panel-meta">Postal address</span>
               </div>
               <div className="form-grid">
-                <Field label="ADDRESS LINE 1" htmlFor="customer-address-line1" error={errors.addressLine1?.message}>
+                <Field label="Address line 1" htmlFor="customer-address-line1" error={errors.addressLine1?.message}>
                   <Input id="customer-address-line1" autoComplete="off" disabled={!canEdit} {...register("addressLine1")} />
                 </Field>
-                <Field label="ADDRESS LINE 2" htmlFor="customer-address-line2" error={errors.addressLine2?.message}>
+                <Field label="Address line 2" htmlFor="customer-address-line2" error={errors.addressLine2?.message}>
                   <Input id="customer-address-line2" autoComplete="off" disabled={!canEdit} {...register("addressLine2")} />
                 </Field>
-                <Field label="CITY" htmlFor="customer-city" error={errors.city?.message}>
+                <Field label="City" htmlFor="customer-city" error={errors.city?.message}>
                   <Input id="customer-city" autoComplete="off" disabled={!canEdit} {...register("city")} />
                 </Field>
-                <Field label="COUNTY" htmlFor="customer-county" error={errors.county?.message}>
+                <Field label="County" htmlFor="customer-county" error={errors.county?.message}>
                   <Input id="customer-county" autoComplete="off" disabled={!canEdit} {...register("county")} />
                 </Field>
-                <Field label="POSTCODE" htmlFor="customer-postcode" error={errors.postcode?.message}>
+                <Field label="Postcode" htmlFor="customer-postcode" error={errors.postcode?.message}>
                   <Input id="customer-postcode" autoComplete="off" disabled={!canEdit} {...register("postcode")} />
                 </Field>
-                <Field label="COUNTRY CODE" htmlFor="customer-country-code" hint="ISO ALPHA-2 CODE (E.G. GB)" error={errors.countryCode?.message}>
+                <Field label="Country code" htmlFor="customer-country-code" hint="ISO alpha-2 code (e.g. GB)" error={errors.countryCode?.message}>
                   <Input id="customer-country-code" autoComplete="off" maxLength={2} disabled={!canEdit} {...register("countryCode")} />
                 </Field>
               </div>
@@ -840,7 +840,7 @@ export function CustomerFormPage({
               recordType="customer"
               recordId={customerId ?? ""}
               editing={editing}
-              partnerLabel={customer ? `${customer.code} · ${customer.name}` : "CUSTOMER"}
+              partnerLabel={customer ? `${customer.code} · ${customer.name}` : "Customer"}
               hasBankDetails={customer?.has_bank_details ?? false}
               accountNumberMasked={customer?.account_number_masked ?? null}
               canViewBankDetails={canViewBankDetails}
@@ -884,36 +884,36 @@ export function CustomerFormPage({
 
           <aside className="rail" aria-label="Customer record rail">
             <Panel aria-labelledby="customer-status-title">
-              <PanelHead title="STATUS" id="customer-status-title" meta="MASTER DATA" />
+              <PanelHead title="Status" id="customer-status-title" meta="Master data" />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "ACTIVE" : "INACTIVE"}
+                    {isActive ? "Active" : "Inactive"}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>CODE</dt>
-                    <dd>{customer?.code ?? "NEW"}</dd>
+                    <dt>Code</dt>
+                    <dd>{customer?.code ?? "New"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>CREDIT LIMIT</dt>
+                    <dt>Credit limit</dt>
                     <dd>{formatMoneyGBP(creditLimit)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>CREDIT HOLD</dt>
-                    <dd>{creditHold ? "[ ON HOLD ]" : "[ CLEAR ]"}</dd>
+                    <dt>Credit hold</dt>
+                    <dd>{creditHold ? "On hold" : "Clear"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>BANK ACCOUNT</dt>
+                    <dt>Bank account</dt>
                     <dd>{customer ? maskedBankLabel(customer) : "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>CREATED</dt>
+                    <dt>Created</dt>
                     <dd>{formatStamp(customer?.created_at)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>UPDATED</dt>
+                    <dt>Updated</dt>
                     <dd>{formatStamp(customer?.updated_at)}</dd>
                   </div>
                 </dl>
@@ -923,13 +923,13 @@ export function CustomerFormPage({
             {editing && canEdit && customer?.is_active ? (
               <Panel aria-labelledby="customer-danger-title">
                 <PanelHead
-                  title="DANGER ZONE"
+                  title="Danger zone"
                   id="customer-danger-title"
-                  meta="AUDITED"
+                  meta="Audited"
                 />
                 <div className="danger-zone">
                   <p>
-                    DEACTIVATION BLOCKS NEW ORDERS. HISTORY REMAINS.
+                    Deactivation blocks new orders. History remains.
                   </p>
                   <Button
                     variant="danger"
@@ -939,7 +939,7 @@ export function CustomerFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    [ DEACTIVATE ]
+                    Deactivate
                   </Button>
                 </div>
               </Panel>
@@ -950,9 +950,9 @@ export function CustomerFormPage({
 
       <EntityPicker
         open={paymentTermPickerOpen}
-        title="SELECT PAYMENT TERM"
+        title="Select payment term"
         searchLabel="Search payment terms"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Payment terms with code, name, days and status."
         records={paymentTermsQuery.data?.data ?? []}
         getKey={(term) => term.id}
@@ -961,7 +961,7 @@ export function CustomerFormPage({
         loading={paymentTermsQuery.isPending}
         error={
           paymentTermsQuery.isError
-            ? "THE PAYMENT TERM CATALOGUE COULD NOT BE LOADED."
+            ? "The payment term catalogue could not be loaded."
             : undefined
         }
         addedKeys={selectedPaymentTermId ? [selectedPaymentTermId] : []}
@@ -974,9 +974,9 @@ export function CustomerFormPage({
 
       <EntityPicker
         open={customerGroupPickerOpen}
-        title="SELECT CUSTOMER GROUP"
+        title="Select customer group"
         searchLabel="Search customer groups"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Customer groups with code, name and status."
         records={customerGroupsQuery.data?.data ?? []}
         getKey={(group) => group.id}
@@ -985,7 +985,7 @@ export function CustomerFormPage({
         loading={customerGroupsQuery.isPending}
         error={
           customerGroupsQuery.isError
-            ? "THE CUSTOMER GROUP CATALOGUE COULD NOT BE LOADED."
+            ? "The customer group catalogue could not be loaded."
             : undefined
         }
         addedKeys={selectedCustomerGroupId ? [selectedCustomerGroupId] : []}
@@ -998,15 +998,15 @@ export function CustomerFormPage({
 
       <ReasonDialog
         open={holdDialogOpen}
-        title={creditHold ? "LIFT CREDIT HOLD" : "PLACE CREDIT HOLD"}
+        title={creditHold ? "Lift credit hold" : "Place credit hold"}
         subject={
           customer
             ? `${customer.code} · ${customer.name}`
             : undefined
         }
-        note="A REASON OF AT LEAST 3 CHARACTERS IS REQUIRED AND IS AUDITED."
-        confirmLabel={creditHold ? "[ LIFT HOLD ]" : "[ PLACE HOLD ]"}
-        busyLabel="[ WORKING ... ]"
+        note="A reason of at least 3 characters is required and is audited."
+        confirmLabel={creditHold ? "Lift hold" : "Place hold"}
+        busyLabel="Working…"
         busy={creditHoldMutation.isPending}
         error={holdError}
         onConfirm={confirmCreditHold}
@@ -1020,13 +1020,13 @@ export function CustomerFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="DEACTIVATE CUSTOMER"
+        title="Deactivate customer"
         description={
           customer
-            ? `${customer.code} · ${customer.name}. HISTORY REMAINS.`
+            ? `${customer.code} · ${customer.name}. History remains.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

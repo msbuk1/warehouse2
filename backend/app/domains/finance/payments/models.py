@@ -53,6 +53,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     UniqueConstraint,
     text,
@@ -60,6 +61,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.domains.platform.models import DocumentRateMixin, document_rate_checks
 from app.domains.platform.money import ZERO, Money
 from app.models.base import Base, TimestampMixin
 
@@ -93,8 +95,14 @@ STATUS_LABELS: dict[str, str] = {
 }
 
 
-class Payment(Base, TimestampMixin):
-    """One posted supplier payment (shared aggregate; AR receipts reuse it)."""
+class Payment(Base, DocumentRateMixin, TimestampMixin):
+    """One posted supplier payment (shared aggregate; AR receipts reuse it).
+
+    Slice 4 (32C D-C1) transplants the document rate pattern: the header
+    carries ``currency_code`` with the three rate columns resolved at the
+    payment's resolved cash/accounting date, and ``amount_base`` freezes the
+    base-currency twin of the cash amount at posting.
+    """
 
     __tablename__ = "payment"
 
@@ -174,6 +182,9 @@ class Payment(Base, TimestampMixin):
         nullable=True,
     )
     amount: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    # 32C D-C1: the base-currency twin of the cash amount, frozen at
+    # posting from the header rate (NULL rate = base currency = identical).
+    amount_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
     # Cash-sourced allocations only; credit-sourced portions draw on
     # PartyCredit rows instead and never count against this amount.
     allocated_amount: Mapped[Decimal] = mapped_column(
@@ -232,6 +243,7 @@ class Payment(Base, TimestampMixin):
         CheckConstraint(f"source_type IN ({_source_type_sql})", name="source_type_allowed"),
         CheckConstraint("version >= 1", name="version_positive"),
         CheckConstraint("currency_code ~ '^[A-Z]{3}$'", name="currency_code_format"),
+        *document_rate_checks(),
         CheckConstraint(
             "(party_type = 'SUPPLIER' AND supplier_id IS NOT NULL AND customer_id IS NULL) "
             "OR (party_type = 'CUSTOMER' AND customer_id IS NOT NULL AND supplier_id IS NULL)",
@@ -306,6 +318,14 @@ class PartyCredit(Base, TimestampMixin):
         Integer, nullable=False, default=1, server_default=text("1")
     )
     amount: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    # 32C D-C7: unapplied credit is a monetary item from birth — the origin
+    # currency and rate are frozen here, and ``amount_base`` is the base
+    # value the credit was born with (slice 6 revalues the open remainder).
+    currency_code: Mapped[str] = mapped_column(
+        String(3), nullable=False, default="GBP", server_default=text("'GBP'")
+    )
+    exchange_rate: Mapped[Decimal | None] = mapped_column(Numeric(28, 12), nullable=True)
+    amount_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
     applied_amount: Mapped[Decimal] = mapped_column(
         Money, nullable=False, default=ZERO, server_default=text("0")
     )
@@ -331,6 +351,7 @@ class PartyCredit(Base, TimestampMixin):
         ),
         CheckConstraint(f"status IN ({_credit_status_sql})", name="status_allowed"),
         CheckConstraint(f"party_type IN ({_party_type_sql})", name="party_type_allowed"),
+        CheckConstraint("currency_code ~ '^[A-Z]{3}$'", name="currency_code_format"),
         CheckConstraint("version >= 1", name="version_positive"),
         CheckConstraint(
             "(party_type = 'SUPPLIER' AND supplier_id IS NOT NULL AND customer_id IS NULL) "
@@ -404,6 +425,13 @@ class PaymentAllocation(Base, TimestampMixin):
     )
     source_type: Mapped[str] = mapped_column(String(20), nullable=False)
     amount: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    # 32C D-C2: the two base sides of one allocation. ``amount_base`` is the
+    # booked base released from the target invoice (remainder-ruled so a
+    # settled invoice's rows sum exactly to its header twin, D-C3);
+    # ``funding_base`` is the base consumed from the funding source (D-C4).
+    # Their difference is the realised exchange difference (D-C5).
+    amount_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    funding_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False)
     reversed_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
     reversed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

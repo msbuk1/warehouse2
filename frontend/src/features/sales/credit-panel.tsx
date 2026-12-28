@@ -88,9 +88,9 @@ function CreditPanelBody({
       <>
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">CREDIT CHECK</span>
+            <span className="dialog-eyebrow">Credit check</span>
             <h2 id={titleId} className="dialog-title">
-              ACKNOWLEDGED
+              Acknowledged
             </h2>
             <p className="dialog-sub">
               {result.document_number} · {customerLabelText}
@@ -103,60 +103,60 @@ function CreditPanelBody({
         <div className="dialog-body">
           {result.credit_warning ? (
             <div className="error-state" role="alert" data-testid="credit-warning">
-              [!] {result.credit_warning}
+              {result.credit_warning}
             </div>
           ) : null}
           <dl>
             <div className="kv">
-              <dt>CREDIT EXPOSURE</dt>
+              <dt>Credit exposure</dt>
               <dd data-testid="credit-exposure">
                 {formatMoneyGBP(result.credit_exposure)}
               </dd>
             </div>
             <div className="kv">
-              <dt>CREDIT LIMIT</dt>
+              <dt>Credit limit</dt>
               <dd data-testid="credit-limit">
                 {formatMoneyGBP(result.credit_limit)}
               </dd>
             </div>
             <div className="kv">
-              <dt>OVERRIDE USED</dt>
+              <dt>Override used</dt>
               <dd data-testid="credit-override-used">
-                {result.credit_override_used ? "YES" : "NO"}
+                {result.credit_override_used ? "Yes" : "No"}
               </dd>
             </div>
             <div className="kv">
-              <dt>ALLOCATION REQUESTED</dt>
+              <dt>Allocation requested</dt>
               <dd data-testid="allocation-requested">
-                {result.allocation_requested_lines} LINES
+                {result.allocation_requested_lines} lines
               </dd>
             </div>
             <div className="kv">
-              <dt>ALLOCATED</dt>
+              <dt>Allocated</dt>
               <dd data-testid="allocation-allocated">
-                {result.allocation_allocated_lines} LINES
+                {result.allocation_allocated_lines} lines
               </dd>
             </div>
             <div className="kv">
-              <dt>SHORTFALL</dt>
+              <dt>Shortfall</dt>
               <dd data-testid="allocation-shortfall">
-                {result.allocation_shortfall_lines} LINES
+                {result.allocation_shortfall_lines} lines
               </dd>
             </div>
           </dl>
           <p className="cell-sub" data-testid="allocation-note">
-            ALLOCATION RUN AT ACKNOWLEDGMENT — SHORTFALLS NEVER BLOCK
-            ACKNOWLEDGMENT. SEE THE ALLOCATIONS SECTION FOR DETAIL.
+            Allocation run at acknowledgment — shortfalls never block
+            acknowledgment. See the allocations section for detail.
           </p>
           {result.credit_override_reason ? (
             <p className="cell-sub">
-              OVERRIDE REASON: {result.credit_override_reason}
+              Override reason: {result.credit_override_reason}
             </p>
           ) : null}
         </div>
         <div className="dialog-foot">
           <Button variant="primary" onClick={onClose} data-testid="credit-panel-done">
-            [ DONE ]
+            Done
           </Button>
         </div>
       </>
@@ -171,9 +171,9 @@ function CreditPanelBody({
     <>
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">CREDIT CHECK</span>
+          <span className="dialog-eyebrow">Credit check</span>
           <h2 id={titleId} className="dialog-title">
-            ACKNOWLEDGE ORDER
+            Acknowledge order
           </h2>
           <p className="dialog-sub">{customerLabelText}</p>
         </div>
@@ -184,23 +184,23 @@ function CreditPanelBody({
       <div className="dialog-body">
         {error ? (
           <div className="error-state" role="alert" data-testid="credit-panel-error">
-            [!] {error}
+            {error}
           </div>
         ) : null}
         {blocked ? (
           <div data-testid="credit-blocked">
             <div className="error-state" role="alert">
-              [!] CREDIT EXPOSURE EXCEEDS THE CUSTOMER CREDIT LIMIT.
+              Credit exposure exceeds the customer credit limit.
             </div>
             <dl>
               <div className="kv">
-                <dt>CREDIT EXPOSURE</dt>
+                <dt>Credit exposure</dt>
                 <dd data-testid="credit-blocked-exposure">
                   {formatMoneyGBP(blocked.exposure)}
                 </dd>
               </div>
               <div className="kv">
-                <dt>CREDIT LIMIT</dt>
+                <dt>Credit limit</dt>
                 <dd data-testid="credit-blocked-limit">
                   {formatMoneyGBP(blocked.limit)}
                 </dd>
@@ -210,52 +210,52 @@ function CreditPanelBody({
         ) : null}
         <dl>
           <div className="kv">
-            <dt>CUSTOMER</dt>
+            <dt>Customer</dt>
             <dd>{customerLabelText}</dd>
           </div>
           <div className="kv">
-            <dt>CREDIT LIMIT</dt>
+            <dt>Credit limit</dt>
             <dd data-testid="credit-panel-limit">
               {creditLimit !== null ? formatMoneyGBP(creditLimit) : "—"}
             </dd>
           </div>
           <div className="kv">
-            <dt>ORDER TOTAL</dt>
+            <dt>Order total</dt>
             <dd data-testid="credit-panel-order-total">
               {formatMoneyGBP(orderTotal)}
             </dd>
           </div>
           <div className="kv">
-            <dt>CREDIT HOLD</dt>
+            <dt>Credit hold</dt>
             <dd>
               {onHold ? (
-                <StatusPill tone="danger">ON HOLD</StatusPill>
+                <StatusPill tone="danger">On hold</StatusPill>
               ) : (
-                "NOT ON HOLD"
+                "Not on hold"
               )}
             </dd>
           </div>
           <div className="kv">
-            <dt>WARN ONLY</dt>
-            <dd>{warnOnly ? "YES — PROCEEDS WITH A WARNING" : "NO"}</dd>
+            <dt>Warn only</dt>
+            <dd>{warnOnly ? "Yes — proceeds with a warning" : "No"}</dd>
           </div>
         </dl>
         <p className="cell-sub">
-          EXPOSURE (UNPAID INVOICES + OPEN ORDER VALUE − UNAPPLIED CREDIT) IS
-          CALCULATED BY THE SERVER AT ACKNOWLEDGMENT.
+          Exposure (unpaid invoices + open order value − unapplied credit) is
+          calculated by the server at acknowledgment.
         </p>
         {canOverride ? (
           <Field
-            label="OVERRIDE REASON"
+            label="Override reason"
             htmlFor={reasonId}
             required={blocked !== null}
             hint={
               blocked
-                ? "REQUIRED TO PROCEED OVER THE LIMIT · AUDITED"
-                : "OPTIONAL NOW · REQUIRED ONLY IF OVER THE LIMIT"
+                ? "Required to proceed over the limit · Audited"
+                : "Optional now · Required only if over the limit"
             }
             error={
-              blocked && !reasonValid ? "A REASON IS REQUIRED." : undefined
+              blocked && !reasonValid ? "A reason is required." : undefined
             }
           >
             <Input
@@ -264,7 +264,7 @@ function CreditPanelBody({
               autoComplete="off"
               maxLength={500}
               disabled={busy}
-              placeholder="E.G. DIRECTOR APPROVED OVER LIMIT"
+              placeholder="e.g. Director approved over limit"
               data-testid="credit-override-reason"
               aria-invalid={blocked && !reasonValid ? true : undefined}
               onChange={(event) => setReason(event.target.value)}
@@ -272,13 +272,13 @@ function CreditPanelBody({
           </Field>
         ) : blocked ? (
           <p className="cell-sub" data-testid="credit-override-unavailable">
-            OVERRIDE NEEDS THE sales:credit:override PERMISSION.
+            Override needs the sales:credit:override permission.
           </p>
         ) : null}
       </div>
       <div className="dialog-foot">
         <Button onClick={onClose} disabled={busy}>
-          [ CANCEL ]
+          Cancel
         </Button>
         {showConfirm ? (
           <Button
@@ -289,7 +289,7 @@ function CreditPanelBody({
               onConfirm(reason.trim() ? reason.trim() : undefined)
             }
           >
-            {busy ? "[ ACKNOWLEDGING ... ]" : "[ ACKNOWLEDGE ]"}
+            {busy ? "Acknowledging…" : "Acknowledge"}
           </Button>
         ) : null}
       </div>

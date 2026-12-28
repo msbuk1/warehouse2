@@ -83,9 +83,13 @@ function soloMarginLeft(block: ResolvedBlock): string | undefined {
   return undefined;
 }
 
-/** Printed documents leave out a charges table with no rows, like the PDF. */
+/** Printed documents leave out these tables when they have no rows, like the PDF. */
 function isEmptyOptionalTable(block: ResolvedBlock): boolean {
-  return block.kind === "table" && block.source === "charges" && block.rows.length === 0;
+  return (
+    block.kind === "table" &&
+    (block.source === "charges" || block.source === "vat_summary") &&
+    block.rows.length === 0
+  );
 }
 
 interface IndexedResolvedBlock {

@@ -26,7 +26,7 @@ export function LookupField({
   id,
   label,
   value,
-  placeholder = "SELECT WITH THE PICKER",
+  placeholder = "Select with the picker",
   required = false,
   hint,
   error,
@@ -82,7 +82,7 @@ export function LookupField({
             aria-label={browseLabel ?? `Browse ${label.toLowerCase()}`}
             onClick={onBrowse}
           >
-            [ ... ]
+            Browse
           </Button>
           {onClear && value ? (
             <Button
@@ -92,14 +92,14 @@ export function LookupField({
               aria-label={`Clear ${label.toLowerCase()}`}
               onClick={onClear}
             >
-              [ CLEAR ]
+              Clear
             </Button>
           ) : null}
         </div>
       </div>
       {error ? (
         <p className="field-error" id={errorId} role="alert">
-          [!] {error}
+          {error}
         </p>
       ) : null}
     </div>

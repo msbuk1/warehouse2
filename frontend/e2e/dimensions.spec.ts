@@ -887,7 +887,7 @@ test("dimension values add, edit with immutable code, and deactivate", async ({
   await dialog.getByRole("button", { name: "[ DEACTIVATE ]" }).click();
   await expect.poll(() => state.deactivateValueId).toBe(NEW_VALUE_ID);
   const marketingRow = table.locator("tr").filter({ hasText: "Marketing" });
-  await expect(marketingRow).toContainText("INACTIVE");
+  await expect(marketingRow).toContainText("Inactive");
 });
 
 test("dimension defaults panel on the customer form saves the PUT shape", async ({
@@ -910,7 +910,7 @@ test("dimension defaults panel on the customer form saves the PUT shape", async 
   await panel
     .getByLabel("Default Department (DEPT)")
     .selectOption(OPS_VALUE_ID);
-  await panel.getByRole("button", { name: "[ SAVE DEFAULTS ]" }).click();
+  await panel.getByRole("button", { name: "Save defaults" }).click();
 
   await expect.poll(() => state.defaultsPutBody).not.toBeNull();
   expect(state.defaultsPutBody).toMatchObject({
@@ -963,9 +963,18 @@ test("PL_ONLY dimension on an expense line prompts but does not block POST", asy
     page.getByRole("button", { name: "[ POST ]" }),
   ).toBeEnabled();
 
-  await page
+  // Issue 46: the line's dimensions live behind the summary button and open
+  // in a modal — pick there, Confirm writes the choice back to the line.
+  await page.getByTestId("journal-line-1-dimensions-button").click();
+  const dimensionDialog = page.getByRole("dialog");
+  await expect(
+    dimensionDialog.getByRole("heading", { name: "DIMENSIONS" }),
+  ).toBeVisible();
+  await dimensionDialog
     .getByLabel("Department (DEPT) for line 2")
     .selectOption(OPS_VALUE_ID);
+  await dimensionDialog.getByRole("button", { name: "[ CONFIRM ]" }).click();
+  await expect(dimensionDialog).toHaveCount(0);
   await expect(
     page.getByTestId("journal-line-1-dimension-chip-DEPT"),
   ).toContainText("DEPT=OPS");
@@ -1008,7 +1017,7 @@ test("journal detail shows the captured dimension and its source", async ({
   await expect(chip).toContainText("LINE");
 });
 
-test("journal dimension controls sit inline and aligned with line inputs", async (
+test("journal line summarises its dimensions behind a button that opens the modal", async (
   { page },
   testInfo,
 ) => {
@@ -1024,48 +1033,67 @@ test("journal dimension controls sit inline and aligned with line inputs", async
     page.getByRole("heading", { name: "NEW JOURNAL" }),
   ).toBeVisible();
 
-  const deptSelect = page.locator("#journal-line-0-dimension-DEPT");
-  const projectSelect = page.locator("#journal-line-0-dimension-PROJECT");
+  // Issue 46: the inline dimension selects are gone from the line — one
+  // summary control per line, and every dimension (however many) lives in
+  // the modal behind it.
+  const summary = page.getByTestId("journal-line-0-dimensions-button");
+  await expect(summary).toBeVisible();
+  await expect(summary).toContainText("NO DIMENSIONS SET");
+  await expect(
+    page.getByTestId("journal-line-1-dimensions-button"),
+  ).toContainText("NO DIMENSIONS SET");
+  await expect(
+    page.locator("select[id^='journal-line-0-dimension-']"),
+  ).toHaveCount(0);
+
+  await summary.click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "DIMENSIONS" }),
+  ).toBeVisible();
+  // No account picked yet: both dimensions are offered on the line.
+  const deptSelect = dialog.locator("#journal-line-0-dimension-DEPT");
+  const projectSelect = dialog.locator("#journal-line-0-dimension-PROJECT");
   await expect(deptSelect).toBeVisible();
   await expect(projectSelect).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "[ CONFIRM ]" }),
+  ).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeVisible();
 
   const viewport = page.viewportSize() ?? { width: 0, height: 0 };
   if (viewport.width <= 980) {
-    // Inline alignment is the desktop contract; on narrow viewports the
-    // table scrolls and controls may wrap. Check both selects render before
-    // skipping, so a regression that drops them cannot hide behind a skip
-    // (mirrors the shell drawer test's desktop-side check).
+    // Modal layout is a desktop assertion; on narrow viewports the dialog
+    // stacks. Both selects are checked visible above, so a regression that
+    // drops them cannot hide behind a skip (mirrors the shell drawer test).
     test.skip(
       true,
-      `Inline dimension layout is a desktop assertion; ${testInfo.project.name} runs at ${viewport.width}px.`,
+      `Dimension modal layout is a desktop assertion; ${testInfo.project.name} runs at ${viewport.width}px.`,
     );
     return;
   }
 
   const deptBox = await deptSelect.boundingBox();
   const projectBox = await projectSelect.boundingBox();
-  const accountBox = await page
-    .locator("#journal-line-0-account")
-    .boundingBox();
-  const debitBox = await page.locator("#journal-line-0-debit").boundingBox();
+  const dialogBox = await dialog.boundingBox();
   expect(deptBox, "DEPT select has a bounding box").not.toBeNull();
   expect(projectBox, "PROJECT select has a bounding box").not.toBeNull();
-  expect(accountBox, "account input has a bounding box").not.toBeNull();
-  expect(debitBox, "debit input has a bounding box").not.toBeNull();
-
-  const boxes = JSON.stringify({ deptBox, projectBox, accountBox, debitBox });
+  expect(dialogBox, "the modal has a bounding box").not.toBeNull();
+  const boxes = JSON.stringify({ deptBox, projectBox, dialogBox });
+  // One row per dimension, stacked inside the dialog panel rather than
+  // crammed into the line's table cell.
   expect(
     Math.abs(deptBox!.y - projectBox!.y),
-    `dimension selects on line 1 share the same y (inline, not stacked): ${boxes}`,
-  ).toBeLessThanOrEqual(2);
+    `dimension rows stack inside the modal: ${boxes}`,
+  ).toBeGreaterThan(0);
   expect(
-    Math.abs(accountBox!.y - deptBox!.y),
-    `account input top aligns with dimension selects: ${boxes}`,
-  ).toBeLessThanOrEqual(6);
+    deptBox!.y - dialogBox!.y,
+    `first dimension row sits inside the modal: ${boxes}`,
+  ).toBeGreaterThanOrEqual(0);
   expect(
-    Math.abs(debitBox!.y - deptBox!.y),
-    `debit input top aligns with dimension selects: ${boxes}`,
-  ).toBeLessThanOrEqual(6);
+    projectBox!.y + projectBox!.height - dialogBox!.y,
+    `last dimension row sits inside the modal: ${boxes}`,
+  ).toBeLessThanOrEqual(dialogBox!.height);
 });
 
 test("template line dimension saves in the payload, reopens selected, and shows on the recurring snapshot", async ({
@@ -1185,7 +1213,7 @@ test("dimension defaults panel on the product-category form saves the PUT shape"
   await expect(deptSelect).toHaveValue(OPS_VALUE_ID);
 
   await deptSelect.selectOption(SALES_VALUE_ID);
-  await panel.getByRole("button", { name: "[ SAVE DEFAULTS ]" }).click();
+  await panel.getByRole("button", { name: "Save defaults" }).click();
 
   await expect.poll(() => state.defaultsPutBody).not.toBeNull();
   expect(state.defaultsPutBody).toMatchObject({
@@ -1226,7 +1254,7 @@ test("dimension defaults panel on the customer-group form saves the PUT shape", 
   await expect(deptSelect).toHaveValue(OPS_VALUE_ID);
 
   await deptSelect.selectOption(SALES_VALUE_ID);
-  await panel.getByRole("button", { name: "[ SAVE DEFAULTS ]" }).click();
+  await panel.getByRole("button", { name: "Save defaults" }).click();
 
   await expect.poll(() => state.defaultsPutBody).not.toBeNull();
   expect(state.defaultsPutBody).toMatchObject({

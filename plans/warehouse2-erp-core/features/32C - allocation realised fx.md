@@ -97,7 +97,9 @@ feature 32 rules FX-01, FX-02, FX-04 (rate fields), FX-06, FX-07.
   invoice: `applied = min(grand_total, max(open_before, 0))` (`:814-817`),
   stored on the note header (`applied_amount` / `unapplied_amount`,
   `models.py:209-214`), excess becomes a customer `PartyCredit` (`:875-894`).
-  This contradicts ADR-0041 DEC-17 — **stop-and-ask, see Q1.**
+  This contradicts ADR-0041 DEC-17 — was a stop-and-ask; **Q1 answered**
+  (Matt: the note allocates to its invoice, so the code's auto-apply is
+  what the design builds to).
   The note refuses a currency different from the original invoice
   (`services.py:770-779`) — the precedent for refusing cross-currency
   allocation (Q2).
@@ -130,6 +132,8 @@ feature 32 rules FX-01, FX-02, FX-04 (rate fields), FX-06, FX-07.
 - Migration head: `20261227_0060_document_currency_and_pricing.py` — verified
   as the single head of the revision chain on `main` @ `5acd467`; the only
   open PR (#42) is frontend-only. **Next free number: `20261227_0061`.**
+  Renumbered during implementation: `main` took `20261227_0061` for the
+  generated reporting views (PR #51), so slice 4a uses `20261227_0062`.
 - `PERMISSION_CATALOGUE_VERSION = "2026-12-26.17"`
   (`identity/policy.py:1568`, asserted in 6 test files).
 - Payment/receipt route scopes: `purchasing:payment:view|create|reverse`,
@@ -164,10 +168,10 @@ Every row names the rejected alternative.
 | D-C6 | Allocation events with **no cash** (party-credit application, debit-note application, credit-note application) post a journal **only when the FX difference is non-zero**: control moves by `fx_net` aggregated per (account, dimensions) with `FX_REALISED` as the contra. GBP gives `fx_net = 0` → no journal, identical to today. | Always posting a three-line journal — changes GBP behaviour and every existing allocation test for a net-zero entry (violates the build-order promise "GBP-only behaviour identical"). |
 | D-C7 | `party_credit` gains `currency_code`, `exchange_rate` (the origin payment's or note's rate, frozen) and `amount_base`. FX on a later application measures `credit consumed base − invoice booked base released` — the origin rate *is* the FX-06 payment-date rate for that cash. | Re-resolving a rate at application date — rate rows are editable after the fact (32A manual override), which would move a frozen settlement's base value; and the credit is a monetary item whose base value is set when it is created (FX-08 revalues the *open* remainder in slice 6). |
 | D-C8 | Credit notes: the applied portion releases the original invoice's booked base with the same remainder rule; `sales_invoice.applied_amount_base` stores it, funding is `grand_total_base − party_credit.amount_base` (the note's own twins split exactly between applied and unapplied), and the difference posts `FX_REALISED` at issue. | Making credit notes write `payment_allocation` rows with a fourth `source_type` — rewrites `open_balance`, aged, statements and ~dozens of GBP tests; ADR-0022 established the header/own-table pattern for non-cash settlements. |
-| D-C9 | Cross-currency allocation (payment or credit currency ≠ invoice currency) is **refused** with 422 `allocation_currency_mismatch`. All rates are vs base (ADR-0048), so allocating across two FCs would need triangulation, which feature 32 rules out. | Converting through base at read time — silent rate choice, and the spec's out-of-scope list names triangulation explicitly. Precedent: credit notes already refuse a different currency (`sales/invoices/services.py:770-779`). Pending Q2. |
+| D-C9 | Cross-currency allocation (payment or credit currency ≠ invoice currency) is **refused** with 422 `allocation_currency_mismatch`. All rates are vs base (ADR-0048), so allocating across two FCs would need triangulation, which feature 32 rules out. | Converting through base at read time — silent rate choice, and the spec's out-of-scope list names triangulation explicitly. Precedent: credit notes already refuse a different currency (`sales/invoices/services.py:770-779`). Q2 answered: refuse. |
 | D-C10 | Write-off of an FC invoice derecognises at **booked base**: `amount_base` released, `Dr WRITE_OFF amount_base / Cr AR amount_base`, no FX line (ADR-0022's fixed two lines, in base). | Splitting at the write-off-date rate (expense at `fc ÷ rate`, FX for the difference) — plausible under FRS 102 but no existing document says it, and it changes ADR-0022's fixed lines. Flagged as Q5 rather than decided silently. |
 | D-C11 | Reversals mirror the original entries through the existing reversal machinery (`reverse`, `reverse_standalone_allocation`, write-off reversal): the FX lines reverse exactly as posted, never re-measured at the reversal date; allocation rows keep `status='REVERSED'` with their bases. | Re-measuring FX at reversal date — a reversal must undo the original event, or the ledger records a rate movement that never happened. |
-| D-C12 | Slice 4 enforces the control/aged invariant **internally** on booked base (section 8) without changing the aged API contract. | Adding base columns to the aged response now — that is slice 8's versioned reporting-view deliverable; shipping it mid-feature changes the contract twice. Pending Q7. |
+| D-C12 | Slice 4 enforces the control/aged invariant **internally** on booked base (section 8) without changing the aged API contract. | Adding base columns to the aged response now — that is slice 8's versioned reporting-view deliverable; shipping it mid-feature changes the contract twice. Q7 answered: keep the contract until slice 8. |
 
 ## 5. Rate resolution for payments
 
@@ -260,18 +264,20 @@ Dr FX 5180      3.33     # loss, recognised when the allocation settles it
 (Aggregated: `Cr AR control 3.33 / Dr FX 3.33`.) Control went
 `83.33 − 80.00 = 3.33 Dr` → `0`, aged went `83.33 + (−80.00) = 3.33` → `0`.
 
-### 6.3 Credit notes (pending Q1)
+### 6.3 Credit notes (Q1 answered: the note allocates to its invoice)
 
 At issue, for the applied portion: funding = `grand_total_base −
 party_credit.amount_base` (or the whole twin when nothing is unapplied),
 released = the original invoice's remaining booked base (remainder rule),
 difference posted with the note's own journal. The unapplied portion's
 `amount_base` sits in the control as credit, exactly like unapplied cash.
-If Q1 resolves in favour of ADR-0041 (no auto-apply), the whole note
-becomes a `PartyCredit` and settlement goes through §6.2 at application
-time — the mechanics are identical, only the timing moves.
+Q1 resolved the other way, so the auto-apply path above is the one to
+build: the note applies to its invoice at issue. Had it resolved in favour
+of ADR-0041 (no auto-apply), the whole note would become a `PartyCredit`
+and settlement would go through §6.2 at application time — the mechanics
+are identical, only the timing moves.
 
-### 6.4 Write-offs (pending Q5)
+### 6.4 Write-offs (Q5 answered: booked base, no FX)
 
 `WriteOffAllocation.amount_base` releases booked base; recommended posting
 stays ADR-0022's two lines in base (`Dr WRITE_OFF / Cr AR`, both =
@@ -300,8 +306,9 @@ reopens the invoice exactly as today.
   credit note to its original invoice at issue (`services.py:812-850`),
   while DEC-17 and its rejected alternatives say a credit note must never
   directly reduce an invoice balance, "even when raised from that invoice".
-  This is a spec-vs-code stop-and-ask: **Q1**, not decided here. Slice 4's
-  FX mechanics work under either answer (§6.3).
+  This was a spec-vs-code stop-and-ask: **Q1**, now answered by Matt —
+  the note allocates to its invoice, so the code stands and DEC-17 does
+  not govern. Slice 4's FX mechanics work under either answer (§6.3).
 - Aged receivables keep showing invoice balances gross of *unapplied* credit
   (ADR-0041 consequence); the base tie-out treats credit as a signed
   component exactly as the current reconciliation does.
@@ -395,13 +402,14 @@ paths, reading the same setting:
 
 ## 12. Migration and fixtures
 
-- `backend/alembic/versions/20261227_0061_allocation_realised_fx.py`;
-  `revision = "20261227_0061"`, `down_revision = "20261227_0060"`.
+- `backend/alembic/versions/20261227_0062_allocation_realised_fx.py`;
+  `revision = "20261227_0062"`, `down_revision = "20261227_0061"`.
   **Next free number checked against `main` @ `5acd467` (27 Dec 2026):**
   the revision chain has a single head, `20261227_0060`, and the only open
-  PR (#42) carries no migration — `0061` is free. If `main` advances before
-  implementation, renumber exactly as 32B was renumbered (`0058 → 0059 →
-  0060`).
+  PR (#42) carries no migration — `0061` was free then. `main` advanced
+  before implementation: PR #51 took `20261227_0061` for the generated
+  reporting views, so this migration was renumbered to `0062` exactly as
+  32B was renumbered (`0058 → 0059 → 0060`).
 - Columns (12; **no new tables**, so `MASTER_DATA_TABLES` is unchanged):
 
 | table | column | type | notes |
@@ -453,7 +461,7 @@ paths, reading the same setting:
 - `test_FX_06_write_off_clears_booked_base_without_fx` — follows Q5's
   answer
 - `test_FX_06_reversal_mirrors_realised_fx_and_restores_bases` — D-C11
-- `test_FX_06_allocation_currency_mismatch_refused` — 422, pending Q2
+- `test_FX_06_allocation_currency_mismatch_refused` — 422 (Q2 answered: refuse)
 - `test_FX_07_allocation_never_touches_unrealised_role` — no 5185 line in
   any slice-4 flow (FX-07)
 - `test_FX_01_allocation_fx_journals_stay_base_currency` — no currency on
@@ -484,7 +492,7 @@ invariant set); full suite in CI.
 
 **New**
 
-- `backend/alembic/versions/20261227_0061_allocation_realised_fx.py`
+- `backend/alembic/versions/20261227_0062_allocation_realised_fx.py`
 - `backend/app/tests/finance/test_allocation_currency.py`
 
 **Changed**
@@ -503,9 +511,12 @@ invariant set); full suite in CI.
 
 No permission changes, no new tables, no worker jobs.
 
-## 15. Questions for Matt and Wizbit
+## 15. Questions for Matt and Wizbit — answered
 
-Open questions — accounting choices and ambiguities, not decided silently.
+All nine questions below were put to Matt by Wizbit and answered on
+27 December 2026; the answers are recorded here from the comment on pull
+request 43. Matt ruled Q1 himself and accepted the recommendations on the
+other eight. Nothing here is pending any more.
 
 1. **Spec vs code disagreement (stop-and-ask, standing rule).** ADR-0041
    DEC-17 says credit notes "do not directly reduce any invoice balance"
@@ -514,9 +525,16 @@ Open questions — accounting choices and ambiguities, not decided silently.
    (`sales/invoices/services.py:812-850`, comment cites R2R-18 — but
    ADR-0041 amended R2R-18 to its own wording). Which governs? The design
    (§6.3) works either way; only the timing of the FX entry moves.
+**Answer (Matt, 27 Dec): a credit note created from an invoice, or
+   from part of an invoice, allocates to that invoice.** That is the
+   behaviour he expects, so build to it rather than treating every credit
+   note as unapplied until someone allocates it by hand. §6.3's auto-apply
+   path governs and ADR-0041 DEC-17 does not.
 2. **Cross-currency allocation.** Payment or credit currency ≠ invoice
    currency: refuse with 422 (D-C9, recommended — triangulation is out of
    scope per ADR-0048) or convert both sides through base at chosen rates?
+**Answer (Matt, accepted recommendation): refuse** with 422
+   `allocation_currency_mismatch` (D-C9) — no conversion through base.
 3. **FC payments before FC bank accounts.** Slice 5 brings FC banks and
    dealt rates; slice 4 needs an FC payment to exercise FX-06 at all.
    Recommended: accept FC payment currency now, bank side posting at the
@@ -525,40 +543,56 @@ Open questions — accounting choices and ambiguities, not decided silently.
    slice 5 and scope slice 4 to credit/debit/party-credit applications
    only — which would leave FX-06's "payment allocation at payment-date
    rate" unimplemented until slice 5.
+**Answer (Matt, accepted recommendation): accept FC payment currency
+   now**, bank side posting at the payment-date rate (implicit immediate
+   conversion), replaced with the dealt rate in slice 5.
 4. **When does FX on unapplied cash become realised?** Recommended: at
    application (the allocation measures it, FX-06's wording, and the
    control/aged identity only resolves then). Alternative: at receipt — but
-   then the control account would carry an FX line against an invoice the
+   then   the control account would carry an FX line against an invoice the
    receipt has not touched, breaking invariant 2 until application.
+**Answer (Matt, accepted recommendation): at application.** The
+   exchange difference on unapplied cash is realised when it is applied.
 5. **Write-off of an FC invoice** — an accounting choice in no existing
    document. Recommended (D-C10): derecognise at booked base, no FX.
    Alternative: split — expense at the write-off-date rate with the
    difference to `FX_REALISED`. Which matches the intended treatment of a
    monetary item extinguished without cash?
+**Answer (Matt, accepted recommendation, D-C10): derecognise at
+   booked base, no FX line.**
 6. **Payment rate fields.** Full document pattern including
    `forward_contract_ref` (recommended — a supplier paying under a forward
    contract has the same audit need as the invoice), or feed/manual only
    for payments until slice 5?
+**Answer (Matt, accepted recommendation): full document pattern**
+   including `forward_contract_ref`.
 7. **Aged listings base exposure.** Slice 4 computes the base tie-out
    internally and leaves the API contract alone (D-C12, recommended);
    slice 8 then ships base columns with the versioned reporting views.
    Or should the aged response gain base columns now?
+**Answer (Matt, accepted recommendation, D-C12): the aged listings
+   keep their current response**, base columns arriving with slice 8's
+   versioned reporting views.
 8. **Scope confirmations.** Feature 29 contra/set-off and feature 25
    statements/exposure keep working in document currency until slices 7/8
    — confirm neither belongs in slice 4.
+**Answer (Matt, accepted): neither belongs in slice 4** — contra,
+   set-off and statements stay in document currency until slices 7 and 8.
 9. **Credit-note FX timing** if Q1 keeps auto-apply: FX posts at issue
    (§6.3, recommended — the note's journal already posts then, so the
    control would not tie in between) rather than deferring the applied
    portion's FX to a later reconciliation step.
+**Answer (Matt, accepted recommendation): the exchange difference
+   posts at issue** where a credit note allocates to its invoice (§6.3).
 
 ## 16. Build slices
 
 Design-only session per the brief. On approval, implementation splits:
 
-- **4a** — migration `0061`, rate fields + base columns + backfill,
+- **4a** — migration `0062` (was `0061`; renumbered when PR #51 took `0061`), rate fields + base columns + backfill,
   payment-rate resolution and the flag choke points, `PaymentService` cash
   journal (D-C1/C5), GBP-unchanged and flag-off pins.
 - **4b** — no-cash allocations: party credit, debit note, credit-note bases
   and FX entries (D-C2/D-C6/D-C7/D-C8), reversal mirroring.
-- **4c** — write-off base (pending Q5), aged base tie-out, the two
+- **4c** — write-off base (Q5 answered: booked base), aged base tie-out, the two
   invariant tests, full affected-area run.

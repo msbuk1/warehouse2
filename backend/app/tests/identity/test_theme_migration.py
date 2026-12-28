@@ -1,4 +1,4 @@
-"""Theme migrations 0049-0051 and the preference migrations 0053, 0058 and 0062."""
+"""Theme migrations 0049-0051 and the preference migrations 0053, 0058 and 0063."""
 
 from __future__ import annotations
 
@@ -433,7 +433,7 @@ def test_UI_01_20261227_0058_modern_themes_migration_and_downgrade(
             get_settings.cache_clear()
 
 
-def test_INS_02_20261227_0062_inspector_setting_migration_and_downgrade(
+def test_INS_02_20261227_0063_inspector_setting_migration_and_downgrade(
     test_database_url: str, platform_engine: Engine
 ) -> None:
     from alembic import command
@@ -448,7 +448,7 @@ def test_INS_02_20261227_0062_inspector_setting_migration_and_downgrade(
     engine = create_engine(test_database_url)
     setting = text("SELECT inspector_enabled FROM app_user")
     try:
-        command.downgrade(config, "20261227_0061")
+        command.downgrade(config, "20261227_0062")
         with engine.begin() as connection:
             connection.execute(text("TRUNCATE app_user CASCADE"))
             connection.execute(
@@ -458,11 +458,11 @@ def test_INS_02_20261227_0062_inspector_setting_migration_and_downgrade(
                 )
             )
 
-        command.upgrade(config, "20261227_0062")
+        command.upgrade(config, "20261227_0063")
         with engine.connect() as connection:
             assert connection.scalars(setting).all() == [False]
 
-        command.downgrade(config, "20261227_0061")
+        command.downgrade(config, "20261227_0062")
         with engine.connect() as connection:
             assert connection.scalars(text("SELECT login FROM app_user")).all() == ["mig-user"]
             with pytest.raises(ProgrammingError):

@@ -130,6 +130,29 @@ class DocumentCurrencyService:
                 details={"currency_code": currency_code, "base_currency_code": base}
             )
 
+    def require_documents_base(self, *documents: Any) -> None:
+        """Refuse a non-base document in an allocation input (32C §11).
+
+        The second slice-4 choke point: while the flag is off, no payment,
+        receipt, credit, debit note or write-off may settle a document that
+        is not in the base currency — the same setting and the same error
+        as :meth:`require_enabled`. It reads no exchange-rate row, so
+        flag-off behaviour stays exactly today's.
+        """
+        if self.enabled():
+            return
+        base: str | None = None
+        for document in documents:
+            code = getattr(document, "currency_code", None)
+            if not code:
+                continue
+            if base is None:
+                base = self.base_currency_code()
+            if code != base:
+                raise MultiCurrencyDisabledError(
+                    details={"currency_code": code, "base_currency_code": base}
+                )
+
     # -------------------------------------------------------------- lookups
     def base_currency_code(self) -> str:
         setting = self._session.get(CompanyCurrencySetting, 1)

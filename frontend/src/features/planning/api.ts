@@ -97,6 +97,26 @@ export interface ForecastUpdateInput {
   source?: ForecastSource | null;
 }
 
+export interface ForecastRangeInput {
+  product_id: string;
+  warehouse_id: string;
+  period_type: ForecastPeriodType;
+  period_start: string;
+  period_stop: string;
+  /** Total for the whole range; the server splits it across the periods. */
+  quantity: string;
+  confidence?: number | null;
+  source: ForecastSource;
+}
+
+export interface ForecastRangeOut {
+  periods: number;
+  created: number;
+  updated: number;
+  unchanged: number;
+  forecasts: ForecastOut[];
+}
+
 export interface ForecastListParams {
   page?: number;
   pageSize?: number;
@@ -315,6 +335,18 @@ export function updateForecast(
       method: "PATCH",
       body: input,
       headers: { "If-Match": `"${version}"` },
+    },
+  );
+}
+
+export function forecastRange(
+  input: ForecastRangeInput,
+): Promise<ApiResult<ForecastRangeOut>> {
+  return apiMutationWithMeta<ForecastRangeOut>(
+    `${BASE}/planning/forecasts/range`,
+    {
+      method: "POST",
+      body: input,
     },
   );
 }

@@ -1,7 +1,7 @@
-import { ApiError } from "@/lib/api/client";
+import { ApiError, formatApiErrorMessage } from "@/lib/api/client";
 
 export function apiErrorMessage(error: unknown, fallback: string): string {
-  return error instanceof ApiError ? error.message : fallback;
+  return formatApiErrorMessage(error, fallback);
 }
 
 /** Per-row errors from a CSV import, when the server returns them in details. */
@@ -24,7 +24,7 @@ export function importRowErrors(error: unknown): string[] {
         const message = record.message ?? record.error;
         if (typeof message === "string") {
           return line !== undefined
-            ? `ROW ${String(line)}: ${message}`
+            ? `Row ${String(line)}: ${message}`
             : message;
         }
       }
