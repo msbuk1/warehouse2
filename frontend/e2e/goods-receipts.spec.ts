@@ -929,8 +929,8 @@ test("receive from PO detail posts lot fields, default location and a stock-free
   const state = await setup(page);
   await page.goto(`/purchasing/purchase-orders/${PO_A_ID}`);
   await expect(page.getByRole("heading", { name: "PO-20261205-001" })).toBeVisible();
-  await page.getByRole("link", { name: "[ RECEIVE GOODS ]" }).click();
-  await expect(page.getByRole("heading", { name: "NEW GOODS RECEIPT" })).toBeVisible();
+  await page.getByRole("link", { name: "Receive goods" }).click();
+  await expect(page.getByRole("heading", { name: "New goods receipt" })).toBeVisible();
   await expect(page.locator("#grn-po")).toHaveValue(PO_A_ID);
   await expect(page.getByTestId("grn-tolerance-hint")).toContainText("5%");
 
@@ -984,14 +984,14 @@ test("under-receipt leaves the PO partially received with progress and a related
   const grnNumber = await page.getByRole("heading", { name: /GRN-20261213-/ }).textContent();
 
   await page.goto(`/purchasing/purchase-orders/${PO_A_ID}`);
-  await expect(page.getByText("Part. Received").first()).toBeVisible();
+  await expect(page.getByText("Partly received").first()).toBeVisible();
   // 4 of 16 total ordered units received.
-  await expect(page.getByTestId("po-received-pct")).toContainText("RECEIVED 25%");
+  await expect(page.getByTestId("po-received-pct")).toContainText("received 25%");
   const lotRow = page.locator("tbody tr").filter({ hasText: "LOT-001" });
   await expect(lotRow).toContainText("6");
   await expect(page.getByRole("link", { name: new RegExp(grnNumber ?? "GRN-", "i") })).toBeVisible();
   // Still receivable at 40.
-  await expect(page.getByRole("link", { name: "[ RECEIVE GOODS ]" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Receive goods" })).toBeVisible();
 });
 
 test("over-tolerance receipt posts, raises a QUANTITY discrepancy and shows in the filtered list", async ({ page }) => {
@@ -1027,7 +1027,7 @@ test("full receipt moves the PO to Received and the receive action disappears", 
 
   await page.goto(`/purchasing/purchase-orders/${PO_A_ID}`);
   await expect(page.getByText("Received").first()).toBeVisible();
-  await expect(page.getByTestId("po-received-pct")).toContainText("RECEIVED 100%");
+  await expect(page.getByTestId("po-received-pct")).toContainText("received 100%");
   await expect(page.getByRole("link", { name: "Receive goods" })).toHaveCount(0);
 });
 
@@ -1036,7 +1036,7 @@ test("received PO detail shows progress and no receive action", async ({ page })
   await page.goto(`/purchasing/purchase-orders/${PO_C_ID}`);
   await expect(page.getByRole("heading", { name: "PO-20261203-001" })).toBeVisible();
   await expect(page.getByText("Received").first()).toBeVisible();
-  await expect(page.getByTestId("po-received-pct")).toContainText("RECEIVED 100%");
+  await expect(page.getByTestId("po-received-pct")).toContainText("received 100%");
   await expect(page.getByRole("link", { name: "Receive goods" })).toHaveCount(0);
 });
 
@@ -1152,9 +1152,9 @@ test("close short from PO detail closes the order with a reason", async ({ page 
   await setup(page);
   await page.goto(`/purchasing/purchase-orders/${PO_A_ID}`);
   await expect(page.getByRole("heading", { name: "PO-20261205-001" })).toBeVisible();
-  await page.getByRole("button", { name: "[ CLOSE SHORT ]" }).click();
+  await page.getByRole("button", { name: "Close short" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "CLOSE SHORT" })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "Close short" })).toBeVisible();
   await dialog.locator("input").fill("Supplier confirmed short shipment");
   await dialog.getByRole("button", { name: "Close short" }).click();
   await expect(page.locator(".status-pill", { hasText: "Closed" }).first()).toBeVisible();

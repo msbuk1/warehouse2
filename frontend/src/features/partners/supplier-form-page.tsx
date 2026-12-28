@@ -113,24 +113,24 @@ function formatStamp(value: string | undefined): string {
 const paymentTermPickerColumns: EntityPickerColumn<PaymentTermOut>[] = [
   {
     key: "code",
-    header: "CODE",
+    header: "Code",
     render: (term) => <span className="sku">{term.code}</span>,
   },
   {
     key: "name",
-    header: "TERM",
+    header: "Term",
     render: (term) => term.name,
   },
   {
     key: "days",
-    header: "DAYS",
+    header: "Days",
     numeric: true,
     render: (term) => `${term.days}`,
   },
   {
     key: "status",
-    header: "STATUS",
-    render: (term) => (term.is_active ? "ACTIVE" : "INACTIVE"),
+    header: "Status",
+    render: (term) => (term.is_active ? "Active" : "Inactive"),
   },
 ];
 
@@ -195,7 +195,7 @@ export function SupplierFormPage({
     : selectedPaymentTermId && supplier?.payment_term_id === selectedPaymentTermId
       ? selectedPaymentTermId
       : paymentTermsQuery.isPending && canViewPaymentTerms
-        ? "LOADING ..."
+        ? "Loading…"
         : "";
 
   useEffect(() => {
@@ -233,7 +233,7 @@ export function SupplierFormPage({
         const currentEtag = supplierQuery.data?.etag;
         if (!currentEtag) {
           throw new Error(
-            "THE RECORD ETAG IS NOT AVAILABLE. RELOAD THE RECORD AND TRY AGAIN.",
+            "The record ETag is not available. Reload the record and try again.",
           );
         }
         return updateSupplier(supplierId, base, currentEtag);
@@ -243,7 +243,7 @@ export function SupplierFormPage({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["partners", "suppliers"] });
       void queryClient.invalidateQueries({ queryKey: ["partners", "supplier"] });
-      showToast(editing ? "SUPPLIER UPDATED." : "SUPPLIER CREATED.");
+      showToast(editing ? "Supplier updated." : "Supplier created.");
       void navigate({ to: "/master-data/suppliers" });
     },
     onError: (error) => {
@@ -254,7 +254,7 @@ export function SupplierFormPage({
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "code") {
-          const message = apiErrorMessage(error, "THE CODE ALREADY EXISTS.");
+          const message = apiErrorMessage(error, "The code already exists.");
           setError("code", { type: "server", message });
           setFormError(message);
           return;
@@ -262,31 +262,31 @@ export function SupplierFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "THE SUPPLIER CHANGED SINCE THIS FORM WAS LOADED.",
+            "The supplier changed since this form was loaded.",
           ),
         );
         return;
       }
-      setFormError(apiErrorMessage(error, "THE SUPPLIER COULD NOT BE SAVED."));
+      setFormError(apiErrorMessage(error, "The supplier could not be saved."));
     },
   });
 
   const deactivate = useMutation({
     mutationFn: () => {
       if (!supplierId) {
-        throw new Error("NO SUPPLIER SELECTED.");
+        throw new Error("No supplier selected.");
       }
       return deactivateSupplier(supplierId);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["partners", "suppliers"] });
-      showToast("SUPPLIER DEACTIVATED. HISTORY REMAINS.");
+      showToast("Supplier deactivated. History remains.");
       setDeactivateOpen(false);
       void navigate({ to: "/master-data/suppliers" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE SUPPLIER COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The supplier could not be deactivated."),
       );
     },
   });
@@ -309,26 +309,26 @@ export function SupplierFormPage({
     }
   };
 
-  const title = editing ? (supplier?.code ?? "EDIT SUPPLIER") : "NEW SUPPLIER";
+  const title = editing ? (supplier?.code ?? "Edit supplier") : "New supplier";
   const subtitle = editing
-    ? `${supplier?.name ?? "SUPPLIER MASTER"} · LAST UPDATED ${formatStamp(supplier?.updated_at)}`
-    : "CREATE A SUPPLIER MASTER RECORD";
+    ? `${supplier?.name ?? "Supplier master"} · Last updated ${formatStamp(supplier?.updated_at)}`
+    : "Create a supplier master record";
 
   if (editing && supplierQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="EDIT SUPPLIER"
-          subtitle="LOADING SUPPLIER RECORD"
+          title="Edit supplier"
+          subtitle="Loading supplier record"
           breadcrumbs={[
-            { label: "MASTER DATA" },
-            { label: "SUPPLIERS", to: "/master-data/suppliers" },
-            { label: "EDIT" },
+            { label: "Master data" },
+            { label: "Suppliers", to: "/master-data/suppliers" },
+            { label: "Edit" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING SUPPLIER</strong>
-          READING THE SUPPLIER MASTER.
+          <strong>Loading supplier</strong>
+          Reading the supplier master.
         </div>
       </>
     );
@@ -338,30 +338,29 @@ export function SupplierFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT SUPPLIER"
-          subtitle="THE SUPPLIER COULD NOT BE LOADED"
+          title="Edit supplier"
+          subtitle="The supplier could not be loaded"
           breadcrumbs={[
-            { label: "MASTER DATA" },
-            { label: "SUPPLIERS", to: "/master-data/suppliers" },
-            { label: "EDIT" },
+            { label: "Master data" },
+            { label: "Suppliers", to: "/master-data/suppliers" },
+            { label: "Edit" },
           ]}
         />
         <Panel aria-labelledby="supplier-load-error">
-          <PanelHead title="SUPPLIER" id="supplier-load-error" meta="[ ! ]" />
+          <PanelHead title="Supplier" id="supplier-load-error" meta="!" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 supplierQuery.error,
-                "THE SUPPLIER COULD NOT BE LOADED.",
+                "The supplier could not be loaded.",
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void supplierQuery.refetch()}>
-                [ RETRY ]
+                Retry
               </Button>
               <Link className="btn" to="/master-data/suppliers">
-                [ BACK TO SUPPLIERS ]
+                Back to suppliers
               </Link>
             </div>
           </PanelBody>
@@ -376,15 +375,15 @@ export function SupplierFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "MASTER DATA" },
-          { label: "SUPPLIERS", to: "/master-data/suppliers" },
+          { label: "Master data" },
+          { label: "Suppliers", to: "/master-data/suppliers" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/master-data/suppliers">
-              [ CANCEL ]
+              Cancel
             </Link>
             {canEdit ? (
               <Button
@@ -393,11 +392,11 @@ export function SupplierFormPage({
                 form="supplier-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="supplier-read-only">
-                READ ONLY · partners:supplier:edit REQUIRED
+                Read only · partners:supplier:edit required
               </span>
             )}
           </>
@@ -408,7 +407,7 @@ export function SupplierFormPage({
           <div>
             {formError ? (
               <div className="error-state" role="alert">
-                [!] {formError}
+                {formError}
               </div>
             ) : null}
             {conflictError ? (
@@ -417,10 +416,10 @@ export function SupplierFormPage({
                 role="alert"
                 data-testid="supplier-conflict"
               >
-                [!] {conflictError}
+                {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    [ RELOAD RECORD ]
+                    Reload record
                   </Button>
                 </div>
               </div>
@@ -429,15 +428,15 @@ export function SupplierFormPage({
             <section className="form-section" aria-labelledby="supplier-identity">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="supplier-identity">IDENTITY</h2>
-                <span className="panel-meta">SUPPLIER MASTER</span>
+                <h2 id="supplier-identity">Identity</h2>
+                <span className="panel-meta">Supplier master</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="CODE"
+                  label="Code"
                   htmlFor="supplier-code"
                   required
-                  hint={editing ? "IMMUTABLE AFTER USE" : "E.G. SUP-001"}
+                  hint={editing ? "Immutable after use" : "e.g. SUP-001"}
                   error={errors.code?.message}
                 >
                   <Input
@@ -448,7 +447,7 @@ export function SupplierFormPage({
                   />
                 </Field>
                 <Field
-                  label="NAME"
+                  label="Name"
                   htmlFor="supplier-name"
                   required
                   error={errors.name?.message}
@@ -461,10 +460,10 @@ export function SupplierFormPage({
                   />
                 </Field>
                 <Field
-                  label="CURRENCY"
+                  label="Currency"
                   htmlFor="supplier-currency"
                   required
-                  hint="GBP IN V1"
+                  hint="GBP in V1"
                   error={errors.currency?.message}
                 >
                   <Input
@@ -475,9 +474,9 @@ export function SupplierFormPage({
                   />
                 </Field>
                 <Field
-                  label="ACTIVE"
+                  label="Active"
                   htmlFor="supplier-active"
-                  hint="INACTIVE SUPPLIERS CANNOT RECEIVE PURCHASE ORDERS"
+                  hint="Inactive suppliers cannot receive purchase orders"
                 >
                   <label className="check-control" htmlFor="supplier-active">
                     <input
@@ -486,7 +485,7 @@ export function SupplierFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "ON" : "OFF"}</span>
+                    <span>{isActive ? "On" : "Off"}</span>
                   </label>
                 </Field>
               </div>
@@ -495,25 +494,25 @@ export function SupplierFormPage({
             <section className="form-section" aria-labelledby="supplier-payment">
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="supplier-payment">PAYMENT &amp; TAX</h2>
-                <span className="panel-meta">TERMS · VAT</span>
+                <h2 id="supplier-payment">Payment &amp; tax</h2>
+                <span className="panel-meta">Terms · VAT</span>
               </div>
               <div className="form-grid">
                 <LookupField
                   id="supplier-payment-term"
-                  label="PAYMENT TERM"
+                  label="Payment term"
                   value={paymentTermDisplay}
-                  placeholder="OPEN THE RECORD PICKER"
+                  placeholder="Open the record picker"
                   disabled={!canEdit || !canViewPaymentTerms}
                   hint={
                     canViewPaymentTerms
-                      ? "OPTIONAL · FOREIGN KEYS ARE PICKED, NEVER TYPED."
-                      : "THE PAYMENT TERM CATALOGUE REQUIRES partners:payment-term:view."
+                      ? "Optional · Foreign keys are picked, never typed."
+                      : "The payment term catalogue requires partners:payment-term:view."
                   }
                   error={
                     errors.paymentTermId?.message ??
                     (canViewPaymentTerms && paymentTermsQuery.isError
-                      ? "THE PAYMENT TERM CATALOGUE COULD NOT BE LOADED."
+                      ? "The payment term catalogue could not be loaded."
                       : undefined)
                   }
                   onBrowse={() => setPaymentTermPickerOpen(true)}
@@ -529,7 +528,7 @@ export function SupplierFormPage({
                   testId="supplier-payment-term-display"
                 />
                 <Field
-                  label="VAT REGISTRATION NUMBER"
+                  label="VAT registration number"
                   htmlFor="supplier-vat"
                   error={errors.vatRegistrationNumber?.message}
                 >
@@ -541,9 +540,9 @@ export function SupplierFormPage({
                   />
                 </Field>
                 <Field
-                  label="TAX STATUS"
+                  label="Tax status"
                   htmlFor="supplier-tax-status"
-                  hint="INFORMATIONAL ONLY · VAT BEHAVIOUR COMES FROM THE DEFAULT VAT CODE"
+                  hint="Informational only · VAT behaviour comes from the default VAT code"
                   error={errors.taxStatus?.message}
                 >
                   <Input
@@ -555,14 +554,14 @@ export function SupplierFormPage({
                 </Field>
                 <VatCodePicker
                   id="supplier-vat-code"
-                  label="DEFAULT VAT CODE"
+                  label="Default VAT code"
                   value={selectedVatCodeId}
                   onChange={(id) =>
                     setValue("vatCodeId", id, { shouldValidate: true })
                   }
                   canViewVatCodes={canViewVatCodes}
                   disabled={!canEdit}
-                  placeholder="NO DEFAULT VAT CODE"
+                  placeholder="No default VAT code"
                   fallbackLabel={
                     selectedVatCodeId && supplier?.vat_code_id === selectedVatCodeId
                       ? selectedVatCodeId
@@ -573,9 +572,9 @@ export function SupplierFormPage({
                   testId="supplier-vat-code-display"
                 />
                 <Field
-                  label="DEFAULT COMPANY BANK ACCOUNT"
+                  label="Default company bank account"
                   htmlFor="supplier-default-bank-account"
-                  hint="SETTLES SUPPLIER PAYMENTS WHEN THE ENTRY DOES NOT PICK ONE · CLEARABLE"
+                  hint="Settles supplier payments when the entry does not pick one · Clearable"
                   error={errors.defaultBankAccountId?.message}
                 >
                   <Select
@@ -585,7 +584,7 @@ export function SupplierFormPage({
                     disabled={!canEdit}
                     {...register("defaultBankAccountId")}
                   >
-                    <option value="">NO DEFAULT BANK ACCOUNT</option>
+                    <option value="">No default bank account</option>
                     {(bankAccountsQuery.data?.data ?? []).map((account) => (
                       <option key={account.id} value={account.id}>
                         {account.name}
@@ -608,12 +607,12 @@ export function SupplierFormPage({
             <section className="form-section" aria-labelledby="supplier-contact">
               <div className="form-section-head">
                 <span className="ordinal">03</span>
-                <h2 id="supplier-contact">CONTACT &amp; LEAD TIME</h2>
-                <span className="panel-meta">OPTIONAL CONTACTS</span>
+                <h2 id="supplier-contact">Contact &amp; lead time</h2>
+                <span className="panel-meta">Optional contacts</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="EMAIL"
+                  label="Email"
                   htmlFor="supplier-email"
                   error={errors.email?.message}
                 >
@@ -626,7 +625,7 @@ export function SupplierFormPage({
                   />
                 </Field>
                 <Field
-                  label="PHONE"
+                  label="Phone"
                   htmlFor="supplier-phone"
                   error={errors.phone?.message}
                 >
@@ -638,9 +637,9 @@ export function SupplierFormPage({
                   />
                 </Field>
                 <Field
-                  label="LEAD TIME (DAYS)"
+                  label="Lead time (days)"
                   htmlFor="supplier-lead-time"
-                  hint="WHOLE DAYS · LEAVE BLANK IF UNKNOWN"
+                  hint="Whole days · Leave blank if unknown"
                   error={errors.leadTimeDays?.message}
                 >
                   <Input
@@ -658,26 +657,26 @@ export function SupplierFormPage({
             <section className="form-section" aria-labelledby="supplier-address">
               <div className="form-section-head">
                 <span className="ordinal">04</span>
-                <h2 id="supplier-address">ADDRESS</h2>
-                <span className="panel-meta">POSTAL ADDRESS</span>
+                <h2 id="supplier-address">Address</h2>
+                <span className="panel-meta">Postal address</span>
               </div>
               <div className="form-grid">
-                <Field label="ADDRESS LINE 1" htmlFor="supplier-address-line1" error={errors.addressLine1?.message}>
+                <Field label="Address line 1" htmlFor="supplier-address-line1" error={errors.addressLine1?.message}>
                   <Input id="supplier-address-line1" autoComplete="off" disabled={!canEdit} {...register("addressLine1")} />
                 </Field>
-                <Field label="ADDRESS LINE 2" htmlFor="supplier-address-line2" error={errors.addressLine2?.message}>
+                <Field label="Address line 2" htmlFor="supplier-address-line2" error={errors.addressLine2?.message}>
                   <Input id="supplier-address-line2" autoComplete="off" disabled={!canEdit} {...register("addressLine2")} />
                 </Field>
-                <Field label="CITY" htmlFor="supplier-city" error={errors.city?.message}>
+                <Field label="City" htmlFor="supplier-city" error={errors.city?.message}>
                   <Input id="supplier-city" autoComplete="off" disabled={!canEdit} {...register("city")} />
                 </Field>
-                <Field label="COUNTY" htmlFor="supplier-county" error={errors.county?.message}>
+                <Field label="County" htmlFor="supplier-county" error={errors.county?.message}>
                   <Input id="supplier-county" autoComplete="off" disabled={!canEdit} {...register("county")} />
                 </Field>
-                <Field label="POSTCODE" htmlFor="supplier-postcode" error={errors.postcode?.message}>
+                <Field label="Postcode" htmlFor="supplier-postcode" error={errors.postcode?.message}>
                   <Input id="supplier-postcode" autoComplete="off" disabled={!canEdit} {...register("postcode")} />
                 </Field>
-                <Field label="COUNTRY CODE" htmlFor="supplier-country-code" hint="ISO ALPHA-2 CODE (E.G. GB)" error={errors.countryCode?.message}>
+                <Field label="Country code" htmlFor="supplier-country-code" hint="ISO alpha-2 code (e.g. GB)" error={errors.countryCode?.message}>
                   <Input id="supplier-country-code" autoComplete="off" maxLength={2} disabled={!canEdit} {...register("countryCode")} />
                 </Field>
               </div>
@@ -687,7 +686,7 @@ export function SupplierFormPage({
               recordType="supplier"
               recordId={supplierId ?? ""}
               editing={editing}
-              partnerLabel={supplier ? `${supplier.code} · ${supplier.name}` : "SUPPLIER"}
+              partnerLabel={supplier ? `${supplier.code} · ${supplier.name}` : "Supplier"}
               hasBankDetails={supplier?.has_bank_details ?? false}
               accountNumberMasked={supplier?.account_number_masked ?? null}
               canViewBankDetails={canViewBankDetails}
@@ -729,28 +728,28 @@ export function SupplierFormPage({
 
           <aside className="rail" aria-label="Supplier record rail">
             <Panel aria-labelledby="supplier-status-title">
-              <PanelHead title="STATUS" id="supplier-status-title" meta="MASTER DATA" />
+              <PanelHead title="Status" id="supplier-status-title" meta="Master data" />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "ACTIVE" : "INACTIVE"}
+                    {isActive ? "Active" : "Inactive"}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>CODE</dt>
-                    <dd>{supplier?.code ?? "NEW"}</dd>
+                    <dt>Code</dt>
+                    <dd>{supplier?.code ?? "New"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>BANK ACCOUNT</dt>
+                    <dt>Bank account</dt>
                     <dd>{supplier ? maskedBankLabel(supplier) : "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>CREATED</dt>
+                    <dt>Created</dt>
                     <dd>{formatStamp(supplier?.created_at)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>UPDATED</dt>
+                    <dt>Updated</dt>
                     <dd>{formatStamp(supplier?.updated_at)}</dd>
                   </div>
                 </dl>
@@ -760,13 +759,13 @@ export function SupplierFormPage({
             {editing && canEdit && supplier?.is_active ? (
               <Panel aria-labelledby="supplier-danger-title">
                 <PanelHead
-                  title="DANGER ZONE"
+                  title="Danger zone"
                   id="supplier-danger-title"
-                  meta="AUDITED"
+                  meta="Audited"
                 />
                 <div className="danger-zone">
                   <p>
-                    DEACTIVATION BLOCKS NEW PURCHASE ORDERS. HISTORY REMAINS.
+                    Deactivation blocks new purchase orders. History remains.
                   </p>
                   <Button
                     variant="danger"
@@ -776,7 +775,7 @@ export function SupplierFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    [ DEACTIVATE ]
+                    Deactivate
                   </Button>
                 </div>
               </Panel>
@@ -787,9 +786,9 @@ export function SupplierFormPage({
 
       <EntityPicker
         open={paymentTermPickerOpen}
-        title="SELECT PAYMENT TERM"
+        title="Select payment term"
         searchLabel="Search payment terms"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Payment terms with code, name, days and status."
         records={paymentTermsQuery.data?.data ?? []}
         getKey={(term) => term.id}
@@ -798,7 +797,7 @@ export function SupplierFormPage({
         loading={paymentTermsQuery.isPending}
         error={
           paymentTermsQuery.isError
-            ? "THE PAYMENT TERM CATALOGUE COULD NOT BE LOADED."
+            ? "The payment term catalogue could not be loaded."
             : undefined
         }
         addedKeys={selectedPaymentTermId ? [selectedPaymentTermId] : []}
@@ -811,13 +810,13 @@ export function SupplierFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="DEACTIVATE SUPPLIER"
+        title="Deactivate supplier"
         description={
           supplier
-            ? `${supplier.code} · ${supplier.name}. HISTORY REMAINS.`
+            ? `${supplier.code} · ${supplier.name}. History remains.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

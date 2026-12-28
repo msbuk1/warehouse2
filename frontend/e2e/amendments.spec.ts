@@ -891,7 +891,7 @@ test("supplier address section and default VAT picker save together", async ({
     "STD · Standard",
   );
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => capture.patchBody).not.toBeNull();
   expect(capture.patchBody).toMatchObject({
     address_line1: "Unit 4, Bearing Way",

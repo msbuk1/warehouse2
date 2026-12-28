@@ -77,6 +77,7 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
+    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -1226,7 +1227,7 @@ async function pickSupplier(page: Page, name: string) {
   await page.getByRole("button", { name: "Browse supplier" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT SUPPLIER" }),
+    dialog.getByRole("heading", { name: "Select supplier" }),
   ).toBeVisible();
   await dialog.getByRole("row").filter({ hasText: name }).click();
 }
@@ -1237,7 +1238,7 @@ async function pickProduct(page: Page, lineNumber: number, sku: string) {
     .click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT PRODUCT" }),
+    dialog.getByRole("heading", { name: "Select product" }),
   ).toBeVisible();
   await dialog.getByRole("row").filter({ hasText: sku }).click();
 }
@@ -1249,46 +1250,46 @@ test("list renders KPIs, status labels and received %, applies filters and pagin
   await page.goto("/purchasing/purchase-orders");
 
   await expect(
-    page.getByRole("heading", { name: "PURCHASE ORDERS", exact: true }),
+    page.getByRole("heading", { name: "Purchase orders", exact: true }),
   ).toBeVisible();
   // KPI strip (server summary over ALL orders): 6 open (30/40/50) across
   // 3 warehouses, £948.00 on order, 1 late, £0.00 received this month.
-  await expect(page.getByText("OPEN POs")).toBeVisible();
-  await expect(page.getByText("ACROSS 03 WAREHOUSES")).toBeVisible();
-  await expect(page.getByText("VALUE ON ORDER")).toBeVisible();
+  await expect(page.getByText("Open POs")).toBeVisible();
+  await expect(page.getByText("Across 03 warehouses")).toBeVisible();
+  await expect(page.getByText("Value on order")).toBeVisible();
   await expect(page.getByText("£948.00")).toBeVisible();
-  await expect(page.getByText("NONE OVERDUE")).toHaveCount(0);
-  await expect(page.getByText("1 OVERDUE")).toBeVisible();
-  await expect(page.getByText("RECEIVED THIS MONTH")).toBeVisible();
-  await expect(page.getByText("00 ORDERS")).toBeVisible();
+  await expect(page.getByText("None overdue")).toHaveCount(0);
+  await expect(page.getByText("1 overdue")).toBeVisible();
+  await expect(page.getByText("Received this month")).toBeVisible();
+  await expect(page.getByText("00 orders")).toBeVisible();
 
   const table = page.locator(".data-table");
   await expect(table.getByText("Confirmed").first()).toBeVisible();
-  await expect(table.getByText("Part. Received").first()).toBeVisible();
+  await expect(table.getByText("Partly received").first()).toBeVisible();
   await expect(table.getByText("62%")).toBeVisible();
-  await expect(page.getByText("SHOWING 01–08 OF 10 PURCHASE ORDERS")).toBeVisible();
-  await expect(page.getByText("PAGE 01 / 02")).toBeVisible();
+  await expect(page.getByText("Showing 01–08 of 10 purchase orders")).toBeVisible();
+  await expect(page.getByText("Page 01 / 02")).toBeVisible();
   await expect(table.locator("tbody tr")).toHaveCount(8);
 
   // Search filter (applied only on APPLY).
   await page.locator("#po-list-search").fill("BearingWorks");
-  await page.getByRole("button", { name: "[ APPLY ]" }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(table.getByText("PO-20261203-004")).toBeVisible();
   await expect(table.getByText("PO-20261204-004")).toBeVisible();
   await expect(table.getByText("PO-20261205-001")).toHaveCount(0);
 
   // Reset, then status filter for Entered orders.
-  await page.getByRole("button", { name: "[ RESET ]" }).click();
-  await page.getByRole("button", { name: "ENTERED", exact: true }).click();
-  await page.getByRole("button", { name: "[ APPLY ]" }).click();
+  await page.getByRole("button", { name: "Reset" }).click();
+  await page.getByRole("button", { name: "Entered", exact: true }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(table.getByText("PO-20261202-001")).toBeVisible();
   await expect(table.getByText("Entered")).toBeVisible();
   await expect(table.getByText("PO-20261205-001")).toHaveCount(0);
 
   // Warehouse filter.
-  await page.getByRole("button", { name: "[ RESET ]" }).click();
+  await page.getByRole("button", { name: "Reset" }).click();
   await page.locator("#po-list-warehouse").selectOption(WAREHOUSE_SOUTH_ID);
-  await page.getByRole("button", { name: "[ APPLY ]" }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(table.getByText("PO-20261203-004")).toBeVisible();
   await expect(table.getByText("PO-20261202-001")).toBeVisible();
 
@@ -1306,7 +1307,7 @@ test("route guard sends a session without the view scope to /denied", async ({
   await page.goto("/purchasing/purchase-orders");
   await expect(page).toHaveURL(/\/denied\?scope=purchasing%3Aorder%3Aview/);
   await expect(
-    page.getByRole("heading", { name: "ACCESS DENIED" }),
+    page.getByRole("heading", { name: "Access denied" }),
   ).toBeVisible();
   await expect(page.getByText("purchasing:order:view").first()).toBeVisible();
 });
@@ -1317,12 +1318,12 @@ test("new Planned purchase order saves incomplete and lands on the order form", 
   const state = await setup(page);
   await page.goto("/purchasing/purchase-orders/new");
   await expect(
-    page.getByRole("heading", { name: "NEW PURCHASE ORDER" }),
+    page.getByRole("heading", { name: "New purchase order" }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "PLANNED", exact: true }).click();
+  await page.getByRole("button", { name: "Planned", exact: true }).click();
   await pickSupplier(page, "Northwind Components");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => state.createBodies[0]?.initial_status).toBe(10);
   expect(state.createBodies[0]).toMatchObject({
@@ -1343,11 +1344,11 @@ test("new Entered purchase order with charge saves with decimal strings and serv
   const state = await setup(page);
   await page.goto("/purchasing/purchase-orders/new");
   await expect(
-    page.getByRole("heading", { name: "NEW PURCHASE ORDER" }),
+    page.getByRole("heading", { name: "New purchase order" }),
   ).toBeVisible();
   // Toggle defaults to Entered.
   await expect(
-    page.getByRole("button", { name: "ENTERED", exact: true }),
+    page.getByRole("button", { name: "Entered", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
 
   await pickSupplier(page, "Northwind Components");
@@ -1364,12 +1365,12 @@ test("new Entered purchase order with charge saves with decimal strings and serv
   await page.getByRole("button", { name: "Add charge" }).click();
   const chargeDialog = page.getByRole("dialog");
   await expect(
-    chargeDialog.getByRole("heading", { name: "SELECT CHARGE DEFINITION" }),
+    chargeDialog.getByRole("heading", { name: "Select charge definition" }),
   ).toBeVisible();
   await chargeDialog.getByRole("row").filter({ hasText: "FR-IN" }).click();
   await expect(page.getByTestId("charges-panel-total")).toContainText("£5.00");
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(
     page.getByRole("heading", { name: "PO-20261210-011" }),
   ).toBeVisible();
@@ -1410,19 +1411,19 @@ test("quantity zero shows the row error and the Planned hint, then saves as Plan
   ).toBeVisible();
 
   await page.locator("#po-line-0-quantity").fill("0");
-  await expect(page.getByText("[!] QTY MUST BE > 0")).toBeVisible();
+  await expect(page.getByText("Qty must be > 0")).toBeVisible();
 
   const logBefore = state.requestLog.length;
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(
-    page.getByText("[!] Line 0: quantity must be greater than zero."),
+    page.getByText("Line 0: quantity must be greater than zero."),
   ).toBeVisible();
   await expect(
     page.getByText("Switch to Planned to save incomplete work."),
   ).toBeVisible();
   expect(state.requestLog.slice(logBefore)).toContain("PATCH");
 
-  await page.getByRole("button", { name: "PLANNED", exact: true }).click();
+  await page.getByRole("button", { name: "Planned", exact: true }).click();
   const logBeforePlannedSave = state.requestLog.length;
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.locator(".status-pill", { hasText: "Planned" }).first()).toBeVisible();
@@ -1440,7 +1441,7 @@ test("enter flow patches first then enters a planned order", async ({ page }) =>
   ).toBeVisible();
   await expect(page.locator(".status-pill", { hasText: "Planned" }).first()).toBeVisible();
 
-  await page.getByRole("button", { name: "ENTERED", exact: true }).click();
+  await page.getByRole("button", { name: "Entered", exact: true }).click();
   await page.locator("#po-reference").fill("REQ-ENTER-1");
 
   const logBefore = state.requestLog.length;
@@ -1456,7 +1457,7 @@ test("demote flow plans before patching an entered order", async ({ page }) => {
     page.getByRole("heading", { name: "PO-20261202-001" }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "PLANNED", exact: true }).click();
+  await page.getByRole("button", { name: "Planned", exact: true }).click();
   await page.locator("#po-line-0-quantity").fill("0");
 
   const logBefore = state.requestLog.length;
@@ -1473,7 +1474,7 @@ test("confirm saves dirty edits first, then confirms and stays editable with PRI
   await expect(
     page.getByRole("heading", { name: "PO-20261202-001" }),
   ).toBeVisible();
-  const confirm = page.getByRole("button", { name: "[ CONFIRM ]" });
+  const confirm = page.getByRole("button", { name: "Confirm", exact: true });
   await expect(confirm).toBeEnabled();
 
   await page.locator("#po-reference").fill("CONFIRM-1");
@@ -1483,7 +1484,7 @@ test("confirm saves dirty edits first, then confirms and stays editable with PRI
   expect(state.requestLog.slice(logBefore)).toEqual(["PATCH", "CONFIRM"]);
 
   await expect(
-    page.getByRole("button", { name: "[ PRINT ]" }),
+    page.getByRole("button", { name: "Print" }),
   ).toBeVisible();
   const quantity = page.locator("#po-line-0-quantity");
   await expect(quantity).toBeEnabled();
@@ -1502,7 +1503,7 @@ test("editing a confirmed order sends If-Match and stays CONFIRMED", async ({
   await expect(page.locator(".status-pill", { hasText: "Confirmed" }).first()).toBeVisible();
 
   await page.locator("#po-line-0-quantity").fill("12");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect
     .poll(() => state.patchRequests.length)
@@ -1522,18 +1523,18 @@ test("cancel requires a reason, then renders read-only CANCELLED", async ({
     page.getByRole("heading", { name: "PO-20261202-001" }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "[ CANCEL ]" }).click();
+  await page.getByRole("button", { name: "Cancel" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "CANCEL PURCHASE ORDER" }),
+    dialog.getByRole("heading", { name: "Cancel purchase order" }),
   ).toBeVisible();
   const confirmCancel = dialog.getByRole("button", {
-    name: "[ CANCEL ORDER ]",
+    name: "Cancel order",
   });
   await expect(confirmCancel).toBeDisabled();
 
   await dialog
-    .getByPlaceholder("E.G. DUPLICATE OF ANOTHER RUN")
+    .getByPlaceholder("e.g. Duplicate of another run")
     .fill("Duplicate order");
   await expect(confirmCancel).toBeEnabled();
   await confirmCancel.click();
@@ -1541,7 +1542,7 @@ test("cancel requires a reason, then renders read-only CANCELLED", async ({
   await expect.poll(() => state.cancelBodies[0]?.reason).toBe("Duplicate order");
   await expect(page.locator(".status-pill", { hasText: "Cancelled" }).first()).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ SAVE ]" }),
+    page.getByRole("button", { name: "Save" }),
   ).toHaveCount(0);
   await expect(page.locator("#po-line-0-quantity")).toHaveCount(0);
 });
@@ -1558,7 +1559,7 @@ test("changing an inline dimension select sends the dimensions map", async ({
   await page
     .locator("#po-line-0-dimension-DEPT")
     .selectOption(DIMENSION_VALUE_OPS_ID);
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => state.patchRequests.length).toBeGreaterThan(0);
   const lastPatch = state.patchRequests[state.patchRequests.length - 1];
@@ -1581,10 +1582,10 @@ test("export selected downloads the CSV for the ticked rows", async ({ page }) =
     .first()
     .locator('input[type="checkbox"]')
     .check();
-  await expect(page.getByText("SELECTED [ 1 ]")).toBeVisible();
+  await expect(page.getByText("Selected 1")).toBeVisible();
 
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "[ EXPORT SELECTED ]" }).click();
+  await page.getByRole("button", { name: "Export selected" }).click();
   const download = await downloadPromise;
   const stream = await download.createReadStream();
   const chunks: Buffer[] = [];
@@ -1613,12 +1614,12 @@ test("PRINT opens the designed print route instead of window.print", async ({
   // Feature 28: printing goes through /print (designed template), not the
   // browser form print. The document-data coverage lives in
   // e2e/document-designer.spec.ts; here we assert the navigation contract.
-  await page.getByRole("button", { name: "[ PRINT ]" }).click();
+  await page.getByRole("button", { name: "Print" }).click();
   await expect(page).toHaveURL(
     new RegExp(`/purchasing/purchase-orders/${ORDER_A_ID}/print`),
   );
   await expect(
-    page.getByRole("heading", { name: "PURCHASE ORDER" }),
+    page.getByRole("heading", { name: "Purchase order" }),
   ).toBeVisible();
 });
 
@@ -1635,13 +1636,13 @@ test("copy from the detail page opens a new draft with the same supplier and lin
     page.getByRole("heading", { name: "PO-20261205-001" }),
   ).toBeVisible();
 
-  const copyButton = page.getByRole("button", { name: "[ COPY ]" });
+  const copyButton = page.getByRole("button", { name: "Copy", exact: true });
   await expect(copyButton).toBeVisible();
   await expect(copyButton).toBeEnabled();
   await copyButton.click();
 
   await expect(
-    page.getByText("ORDER COPIED. NEW DRAFT PO-20261210-901 OPENED."),
+    page.getByText("Order copied. New draft PO-20261210-901 opened."),
   ).toBeVisible();
   await expect(page).toHaveURL(
     /\/purchasing\/purchase-orders\/00000000-0000-0000-0000-000000001051$/,
@@ -1671,7 +1672,7 @@ test("copy from the list row opens a new draft with the same supplier and lines"
   const state = await setup(page);
   await page.goto("/purchasing/purchase-orders");
   await expect(
-    page.getByRole("heading", { name: "PURCHASE ORDERS", exact: true }),
+    page.getByRole("heading", { name: "Purchase orders", exact: true }),
   ).toBeVisible();
 
   const row = page
@@ -1685,7 +1686,7 @@ test("copy from the list row opens a new draft with the same supplier and lines"
   await copyButton.click();
 
   await expect(
-    page.getByText("ORDER COPIED. NEW DRAFT PO-20261210-901 OPENED."),
+    page.getByText("Order copied. New draft PO-20261210-901 opened."),
   ).toBeVisible();
   await expect(page).toHaveURL(
     /\/purchasing\/purchase-orders\/00000000-0000-0000-0000-000000001051$/,
@@ -1713,18 +1714,18 @@ test("copy is absent without the create permission on the list and the detail pa
 
   await page.goto("/purchasing/purchase-orders");
   await expect(
-    page.getByRole("heading", { name: "PURCHASE ORDERS", exact: true }),
+    page.getByRole("heading", { name: "Purchase orders", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ COPY ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Copy", exact: true })).toHaveCount(0);
   // Sibling convention: [ NEW PO ] is hidden without create too.
-  await expect(page.getByText("[ NEW PO ]")).toHaveCount(0);
-  await expect(page.getByText("[ OPEN ]").first()).toBeVisible();
+  await expect(page.getByText("New PO")).toHaveCount(0);
+  await expect(page.getByText("Open").first()).toBeVisible();
 
   await page.goto(`/purchasing/purchase-orders/${ORDER_A_ID}`);
   await expect(
     page.getByRole("heading", { name: "PO-20261205-001" }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ COPY ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Copy", exact: true })).toHaveCount(0);
 });
 
 test("over-received line shows OPEN qty 0, never negative", async ({ page }) => {
@@ -1756,7 +1757,7 @@ test("picking a product adds no row, ADD LINE adds exactly one, and a long SKU f
   await setup(page);
   await page.goto("/purchasing/purchase-orders/new");
   await expect(
-    page.getByRole("heading", { name: "NEW PURCHASE ORDER" }),
+    page.getByRole("heading", { name: "New purchase order" }),
   ).toBeVisible();
   const skuInputs = page.locator('input[id^="po-line-"][id$="-sku"]');
   await expect(skuInputs).toHaveCount(1);
@@ -1774,11 +1775,11 @@ test("picking a product adds no row, ADD LINE adds exactly one, and a long SKU f
   expect(fit.scrollWidth).toBeLessThanOrEqual(fit.clientWidth);
 
   // ADD LINE appends exactly one row and opens the picker for it.
-  await page.getByRole("button", { name: "[ ADD LINE ]" }).click();
+  await page.getByRole("button", { name: "Add line" }).click();
   await expect(skuInputs).toHaveCount(2);
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT PRODUCT" }),
+    dialog.getByRole("heading", { name: "Select product" }),
   ).toBeVisible();
   await dialog.getByRole("row").filter({ hasText: "FG-001-01" }).click();
   await expect(page.locator("#po-line-1-sku")).toHaveValue("FG-001-01");
@@ -1810,3 +1811,134 @@ test("existing purchase orders show exactly their own lines with no trailing bla
   await expect(skuInputs).toHaveCount(0);
 });
 
+
+
+test("line copy inserts the duplicate after the original and saves it as a new line (issue 63)", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto(`/purchasing/purchase-orders/${ORDER_A_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "PO-20261205-001" }),
+  ).toBeVisible();
+  await expect(page.getByText("Unsaved")).toHaveCount(0);
+
+  // Copy a loaded line before touching anything: values carried, form dirty.
+  await page.getByTestId("po-line-0-copy").click();
+  const skuInputs = page.locator('input[id^="po-line-"][id$="-sku"]');
+  await expect(skuInputs).toHaveCount(2);
+  await expect(page.locator("#po-line-1-sku")).toHaveValue(
+    await page.locator("#po-line-0-sku").inputValue(),
+  );
+  await expect(page.locator("#po-line-1-quantity")).toHaveValue("10.0000");
+  await expect(page.locator("#po-line-1-unit-cost")).toHaveValue("10.0000");
+  await expect(page.locator("#po-line-1-expected")).toHaveValue(
+    await page.locator("#po-line-0-expected").inputValue(),
+  );
+  await expect(page.getByText("Unsaved")).toBeVisible();
+
+  // Fresh identity: editing the copy never touches the original.
+  await page.locator("#po-line-1-quantity").fill("15");
+  await expect(page.locator("#po-line-0-quantity")).toHaveValue("10.0000");
+
+  // The dimension carries to a copy made after it was set on the original.
+  await page.locator("#po-line-0-dimension-DEPT").selectOption(DIMENSION_VALUE_OPS_ID);
+  await page.getByTestId("po-line-0-copy").click();
+  await expect(skuInputs).toHaveCount(3);
+
+  // Position: the new copy sits directly after the original (line 2), which
+  // pushes the earlier copy (edited quantity) down to line 3.
+  await expect(page.locator("#po-line-1-quantity")).toHaveValue("10.0000");
+  await expect(page.locator("#po-line-1-dimension-DEPT")).toHaveValue(
+    DIMENSION_VALUE_OPS_ID,
+  );
+  await expect(page.locator("#po-line-2-quantity")).toHaveValue("15");
+  await expect(page.locator("#po-line-0-quantity")).toHaveValue("10.0000");
+
+  if (process.env.SCREENSHOT_DIR) {
+    // Reaching the dimension field scrolled the table container right;
+    // reset it so the screenshot shows the table from its left edge.
+    await page.evaluate(() => {
+      document.querySelector(".table-scroll")?.scrollTo(0, 0);
+    });
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/04-po-line-copy.png`,
+      fullPage: true,
+    });
+  }
+
+  // Saving writes the original with its id and both copies as new lines.
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => state.patchRequests.length).toBeGreaterThan(0);
+  const lastPatch = state.patchRequests[state.patchRequests.length - 1];
+  expect(lastPatch?.ifMatch).toBe('"3"');
+  const lines = lastPatch?.body.lines as Array<Record<string, unknown>>;
+  expect(lines).toHaveLength(3);
+  expect(lines[0]).toHaveProperty("id");
+  expect(lines[1]).not.toHaveProperty("id");
+  expect(lines[2]).not.toHaveProperty("id");
+  expect(lines[0]).toMatchObject({
+    product_id: PRODUCT_ID,
+    quantity: "10.0000",
+  });
+  expect(lines[0]?.dimensions).toMatchObject({
+    [DIMENSION_ID]: DIMENSION_VALUE_OPS_ID,
+  });
+  expect(lines[1]).toMatchObject({ quantity: "10.0000" });
+  expect(lines[1]?.dimensions).toMatchObject({
+    [DIMENSION_ID]: DIMENSION_VALUE_OPS_ID,
+  });
+  expect(lines[2]).toMatchObject({
+    product_id: PRODUCT_ID,
+    quantity: "15",
+  });
+  expect(lines[2]).not.toHaveProperty("dimensions");
+
+  // A closed order (status 50) offers no line copy.
+  await page.goto(`/purchasing/purchase-orders/${ORDER_D_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "PO-20261203-001" }),
+  ).toBeVisible();
+  await expect(page.getByTestId("po-line-0-copy")).toHaveCount(0);
+});
+
+test("line copy needs the edit permission, like ADD LINE (issue 63)", async ({
+  page,
+}) => {
+  const permissions = FULL_PERMISSIONS.filter(
+    (scope) => scope !== "purchasing:order:edit",
+  );
+  await setup(page, permissions);
+  await page.goto(`/purchasing/purchase-orders/${ORDER_A_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "PO-20261205-001" }),
+  ).toBeVisible();
+  await expect(page.getByTestId("po-line-0-copy")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Add line" }),
+  ).toHaveCount(0);
+  // The whole-order copy in the header still needs only create, so the
+  // permission check above is about the line-level action specifically.
+  await expect(
+    page.getByRole("button", { name: "Copy", exact: true }),
+  ).toBeVisible();
+});
+
+test("copying a blank line adds a row without marking the form unsaved (issue 63)", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto("/purchasing/purchase-orders/new");
+  await expect(
+    page.getByRole("heading", { name: "New purchase order" }),
+  ).toBeVisible();
+  const skuInputs = page.locator('input[id^="po-line-"][id$="-sku"]');
+  await expect(skuInputs).toHaveCount(1);
+  await expect(page.getByText("Unsaved")).toHaveCount(0);
+
+  await page.getByTestId("po-line-0-copy").click();
+  await expect(skuInputs).toHaveCount(2);
+  await expect(page.locator("#po-line-1-sku")).toHaveValue("");
+  // Mirrors ADD LINE: a blank duplicate is not an unsaved change.
+  await expect(page.getByText("Unsaved")).toHaveCount(0);
+});

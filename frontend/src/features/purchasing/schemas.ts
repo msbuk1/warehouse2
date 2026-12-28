@@ -308,14 +308,14 @@ export const purchaseOrderFormSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["supplierId"],
-        message: "SUPPLIER IS REQUIRED.",
+        message: "Supplier is required.",
       });
     }
     if (strict && !values.warehouseId) {
       ctx.addIssue({
         code: "custom",
         path: ["warehouseId"],
-        message: "WAREHOUSE IS REQUIRED.",
+        message: "Warehouse is required.",
       });
     }
     const picked = values.lines.filter((line) => line.productId);
@@ -323,7 +323,7 @@ export const purchaseOrderFormSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["lines"],
-        message: "AT LEAST ONE LINE IS REQUIRED.",
+        message: "At least one line is required.",
       });
     }
     picked.forEach((line, index) => {
@@ -331,14 +331,14 @@ export const purchaseOrderFormSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["lines", index, "quantity"],
-          message: `LINE ${index + 1}: QUANTITY MUST BE GREATER THAN ZERO.`,
+          message: `Line ${index + 1}: quantity must be greater than zero.`,
         });
       }
       if (!isValidUnitCost(line.unitCost)) {
         ctx.addIssue({
           code: "custom",
           path: ["lines", index, "unitCost"],
-          message: `LINE ${index + 1}: UNIT COST MUST BE 0 OR MORE.`,
+          message: `Line ${index + 1}: unit cost must be 0 or more.`,
         });
       }
       if (
@@ -348,14 +348,14 @@ export const purchaseOrderFormSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["lines", index, "discountPercent"],
-          message: `LINE ${index + 1}: DISCOUNT MUST BE BETWEEN 0 AND 100.`,
+          message: `Line ${index + 1}: discount must be between 0 and 100.`,
         });
       }
       if (strict && !isValidDateText(line.expectedDate)) {
         ctx.addIssue({
           code: "custom",
           path: ["lines", index, "expectedDate"],
-          message: `LINE ${index + 1}: EXPECTED DATE IS REQUIRED.`,
+          message: `Line ${index + 1}: expected date is required.`,
         });
       }
     });

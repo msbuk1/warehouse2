@@ -33,11 +33,11 @@ export function SupplierPerformancePanel({
   if (!canView) {
     return (
       <Panel aria-labelledby="supplier-performance-title">
-        <PanelHead title="SUPPLIER PERFORMANCE" id="supplier-performance-title" meta="09" />
+        <PanelHead title="Supplier performance" id="supplier-performance-title" meta="09" />
         <PanelBody>
           <p className="doc-summary-note" data-testid="performance-hidden-note">
-            PERFORMANCE METRICS NEED purchasing:performance:view. THE PANEL
-            IS HIDDEN WITHOUT IT.
+            Performance metrics need purchasing:performance:view. The panel
+            is hidden without it.
           </p>
         </PanelBody>
       </Panel>
@@ -49,79 +49,79 @@ export function SupplierPerformancePanel({
   return (
     <Panel aria-labelledby="supplier-performance-title">
       <PanelHead
-        title="SUPPLIER PERFORMANCE"
+        title="Supplier performance"
         id="supplier-performance-title"
-        meta={query.isPending ? "LOADING" : "DERIVED · READ ONLY"}
+        meta={query.isPending ? "Loading" : "Derived · Read only"}
       />
       {query.isPending ? (
         <PanelBody>
-          <p className="doc-summary-note">DERIVING PERFORMANCE FROM POSTED RECORDS ...</p>
+          <p className="doc-summary-note">Deriving performance from posted records…</p>
         </PanelBody>
       ) : query.isError ? (
         <PanelBody>
           <div className="error-state" role="alert">
-            [!] {apiErrorMessage(query.error, "SUPPLIER PERFORMANCE COULD NOT BE LOADED.")}
+            {apiErrorMessage(query.error, "Supplier performance could not be loaded.")}
           </div>
           <div className="form-actions">
-            <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+            <Button onClick={() => void query.refetch()}>Retry</Button>
           </div>
         </PanelBody>
       ) : perf ? (
         <PanelBody>
           <dl>
             <div className="kv">
-              <dt>FILL RATE</dt>
+              <dt>Fill rate</dt>
               <dd data-testid="performance-fill-rate">{formatRatePercent(perf.fill_rate)}</dd>
             </div>
             <div className="kv">
-              <dt>ON-TIME RATE</dt>
+              <dt>On-time rate</dt>
               <dd data-testid="performance-on-time-rate">
                 {formatRatePercent(perf.on_time_rate)}
                 <span className="cell-sub">
                   {" "}
-                  {perf.on_time_receipt_lines} OF{" "}
-                  {perf.receipt_lines_with_expected_date} DATED LINES
+                  {perf.on_time_receipt_lines} of{" "}
+                  {perf.receipt_lines_with_expected_date} dated lines
                 </span>
               </dd>
             </div>
             <div className="kv">
-              <dt>PRICE VARIANCE</dt>
+              <dt>Price variance</dt>
               <dd data-testid="performance-price-variance">
                 {formatMoneyGBP(perf.price_variance_amount)}
                 <span className="cell-sub">
                   {" "}
-                  {perf.price_variance_lines} VARIANCE LINE(S)
+                  {perf.price_variance_lines} variance line(s)
                 </span>
               </dd>
             </div>
             <div className="kv">
-              <dt>RETURN RATE</dt>
+              <dt>Return rate</dt>
               <dd data-testid="performance-return-rate">
                 {formatRatePercent(perf.return_rate)}
               </dd>
             </div>
             <div className="kv">
-              <dt>RECEIVED / ORDERED</dt>
+              <dt>Received / ordered</dt>
               <dd data-testid="performance-quantities">
                 {formatQuantity(perf.received_quantity)} /{" "}
                 {formatQuantity(perf.ordered_quantity)}
                 <span className="cell-sub">
                   {" "}
-                  · RETURNED {formatQuantity(perf.returned_quantity)} · INVOICED{" "}
+                  · Returned {formatQuantity(perf.returned_quantity)} · Invoiced{" "}
                   {formatQuantity(perf.invoiced_quantity)}
                 </span>
               </dd>
             </div>
             <div className="kv">
-              <dt>CREDIT ON ACCOUNT</dt>
+              <dt>Credit on account</dt>
               <dd data-testid="performance-credit">
                 {formatMoneyGBP(perf.credit_on_account)}
               </dd>
             </div>
           </dl>
           <p className="doc-summary-note">
-            DERIVED FROM POSTED GOODS RECEIPTS, PURCHASE INVOICES AND
-            RETURNS ({ordinal}). NOTHING HERE IS EDITABLE.
+            Derived from posted goods receipts, purchase invoices and
+            returns ({ordinal}). Nothing here is editable.
           </p>
         </PanelBody>
       ) : null}

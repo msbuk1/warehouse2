@@ -13,6 +13,7 @@ import {
   planSalesOrder,
   setCustomerCreditHold,
   updateSalesOrder,
+  updateSalesOrderBillingAddress,
   type SalesOrderAcknowledgeOut,
   type SalesOrderCreateInput,
   type SalesOrderListParams,
@@ -88,6 +89,16 @@ export async function copySalesOrderAndInvalidate(
   queryClient.setQueryData(salesKeys.detail(copied.data.id), copied);
   invalidateSales(queryClient, copied.data.id);
   return copied;
+}
+
+export async function updateBillingAddressAndInvalidate(
+  queryClient: QueryClient,
+  salesOrderId: string,
+): Promise<ApiResult<SalesOrderOut>> {
+  const updated = await updateSalesOrderBillingAddress(salesOrderId);
+  queryClient.setQueryData(salesKeys.detail(salesOrderId), updated);
+  invalidateSales(queryClient, salesOrderId);
+  return updated;
 }
 
 export async function enterSalesOrderAndInvalidate(

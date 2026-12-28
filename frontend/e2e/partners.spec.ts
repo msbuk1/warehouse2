@@ -593,14 +593,14 @@ test("supplier deactivate confirm flow posts and updates list", async ({
     .locator(".data-table")
     .getByRole("row")
     .filter({ hasText: "SUP-001" })
-    .getByRole("button", { name: "[ DEACTIVATE ]" })
+    .getByRole("button", { name: "Deactivate" })
     .click();
 
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "DEACTIVATE SUPPLIER" }),
+    dialog.getByRole("heading", { name: "Deactivate supplier" }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "[ DEACTIVATE ]" }).click();
+  await dialog.getByRole("button", { name: "Deactivate" }).click();
 
   await expect.poll(() => capture.deactivateCount).toBe(1);
   await expect(dialog).toBeHidden();
@@ -651,4 +651,197 @@ test("suppliers screen shows denied state without supplier view", async ({
 
   await expect(page.getByText("NO PERMISSION")).toBeVisible();
   await expect(page.getByText("partners:supplier:view")).toBeVisible();
+});
+
+interface AddressMock {
+  id: string;
+  customer_id: string;
+  code: string;
+  name: string;
+  same_as_billing: boolean;
+  is_default: boolean;
+  is_active: boolean;
+  version: number;
+  address_line1: string | null;
+  city: string | null;
+  postcode: string | null;
+}
+
+/** Saved delivery addresses that behave like the server (CDA-02, CDA-03). */
+async function mockDeliveryAddresses(page: Page, billing: Record<string, string>) {
+  const writes: Array<{ method: string; body: Record<string, unknown> }> = [];
+  const rows: AddressMock[] = [
+    {
+      id: "address-main",
+      customer_id: CUSTOMER_ID,
+      code: "MAIN",
+      name: "Main address",
+      same_as_billing: true,
+      is_default: true,
+      is_active: true,
+      version: 1,
+      address_line1: billing.address_line1 ?? null,
+      city: billing.city ?? null,
+      postcode: billing.postcode ?? null,
+    },
+  ];
+  const state = { rows, writes, staleOnce: false };
+  await page.route("**/api/v1/customers/*/delivery-addresses**", async (route) => {
+    const request = route.request();
+    if (request.method() === "GET") {
+      const sorted = [...rows].sort(
+        (a, b) => Number(b.is_default) - Number(a.is_default),
+      );
+      return json(route, JSON.parse(pagePayload(sorted)));
+    }
+    const body = request.postDataJSON() as Record<string, unknown>;
+    writes.push({ method: request.method(), body });
+    if (state.staleOnce) {
+      state.staleOnce = false;
+      return json(
+        route,
+        {
+          error: {
+            code: "conflict",
+            message: "If-Match does not match the current version (2).",
+            details: { field: "If-Match" },
+            request_id: "test",
+          },
+        },
+        409,
+      );
+    }
+    if (body.is_default === true) {
+      for (const row of rows) row.is_default = false;
+    }
+    if (request.method() === "POST") {
+      const created = {
+        ...rows[0]!,
+        same_as_billing: false,
+        ...body,
+        id: `address-${rows.length}`,
+        is_default: body.is_default === true,
+      } as AddressMock;
+      rows.push(created);
+      return json(route, created, 201, '"1"');
+    }
+    const id = new URL(request.url()).pathname.split("/").pop();
+    const row = rows.find((candidate) => candidate.id === id)!;
+    Object.assign(row, body, { version: row.version + 1 });
+    return json(route, row, 200, `"${row.version}"`);
+  });
+  return state;
+}
+
+const BILLING = {
+  address_line1: "1 High Street",
+  city: "Leeds",
+  postcode: "LS1 4DY",
+};
+
+async function openCustomerAddresses(page: Page, permissions: string[]) {
+  const capture: CustomerMockCapture = {
+    patchBody: null,
+    patchCount: 0,
+    holdBody: null,
+    holdCount: 0,
+    unholdBody: null,
+    unholdCount: 0,
+  };
+  await mockSession(page, permissions);
+  await mockCustomers(page, { capture });
+  await page.route(`**/api/v1/customers/${CUSTOMER_ID}`, (route) =>
+    route.request().method() === "GET"
+      ? json(route, { ...CUSTOMER, ...BILLING }, 200, '"1"')
+      : route.fallback(),
+  );
+  const addresses = await mockDeliveryAddresses(page, BILLING);
+  await mockPaymentTerms(page);
+  await mockCustomerGroups(page);
+  await page.goto(`/master-data/customers/${CUSTOMER_ID}`);
+  const section = page.getByRole("region", { name: "Delivery addresses" });
+  await expect(section.getByText("Main address")).toBeVisible();
+  return { addresses, capture, section };
+}
+
+test("CDA-01 the customer form names the postal address the billing address", async ({
+  page,
+}) => {
+  const { section } = await openCustomerAddresses(page, VIEW_PERMISSIONS);
+  await expect(
+    page.getByRole("region", { name: "Billing address" }).locator("#customer-city"),
+  ).toHaveValue("Leeds");
+  await expect(section.getByRole("button")).toHaveCount(0);
+});
+
+test("CDA-02 adding an address and making it the default leaves one default", async ({
+  page,
+}) => {
+  const { addresses, capture, section } = await openCustomerAddresses(
+    page,
+    EDIT_PERMISSIONS,
+  );
+  await page.locator("#customer-name").fill("Northwind Traders Ltd");
+
+  await section.getByRole("button", { name: "Add delivery address" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Code", { exact: false }).first().fill("CREWE");
+  await dialog.locator("#delivery-address-name").fill("Crewe depot");
+  await dialog.getByRole("button", { name: "Save address" }).click();
+  await expect(dialog.getByText("Address line 1 is required")).toBeVisible();
+  await dialog.locator("#delivery-address-addressLine1").fill("Unit 9");
+  await dialog.locator("#delivery-address-city").fill("Crewe");
+  await dialog.getByRole("button", { name: "Save address" }).click();
+  await expect(dialog).toBeHidden();
+  expect(addresses.writes[0]).toMatchObject({
+    method: "POST",
+    body: { code: "CREWE", same_as_billing: false, is_default: false, city: "Crewe" },
+  });
+
+  await section.getByRole("button", { name: "Make Crewe depot the default" }).click();
+  await expect(section.getByRole("row").filter({ hasText: "Crewe depot" })).toContainText(
+    "Default",
+  );
+  await expect(section.locator(".status-pill", { hasText: "Default" })).toHaveCount(1);
+  // Saving an address neither saves nor loses the edits on the customer form.
+  expect(capture.patchCount).toBe(0);
+  await expect(page.locator("#customer-name")).toHaveValue("Northwind Traders Ltd");
+
+  // The default cannot be switched off or deactivated from its own dialog.
+  await section.getByRole("button", { name: "Edit Crewe depot" }).click();
+  await expect(dialog.locator("#delivery-address-default")).toBeDisabled();
+  await expect(dialog.locator("#delivery-address-active")).toBeDisabled();
+});
+
+test("CDA-03 same as billing shows the billing values read-only and keeps them when cleared", async ({
+  page,
+}) => {
+  const { addresses, section } = await openCustomerAddresses(page, EDIT_PERMISSIONS);
+  await section.getByRole("button", { name: "Edit Main address" }).click();
+  const dialog = page.getByRole("dialog");
+  const line1 = dialog.locator("#delivery-address-addressLine1");
+  const same = dialog.getByRole("checkbox", { name: "Same as billing" });
+  await expect(line1).toHaveValue("1 High Street");
+  await expect(line1).not.toBeEditable();
+
+  await same.uncheck();
+  await expect(line1).toBeEditable();
+  await line1.fill("2 Low Street");
+  await same.check();
+  await expect(line1).toHaveValue("1 High Street");
+  await same.uncheck();
+  await line1.fill("2 Low Street");
+
+  // Someone else saved first: the edits stay and a second save goes through.
+  addresses.staleOnce = true;
+  await dialog.getByRole("button", { name: "Save address" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("could not be saved");
+  await expect(line1).toHaveValue("2 Low Street");
+  await dialog.getByRole("button", { name: "Save address" }).click();
+  await expect(dialog).toBeHidden();
+  expect(addresses.writes.at(-1)?.body).toMatchObject({
+    same_as_billing: false,
+    address_line1: "2 Low Street",
+    city: "Leeds",
+  });
 });

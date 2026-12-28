@@ -137,6 +137,22 @@ def test_CDA_03_same_as_billing_follows_billing_change(admin_client: TestClient)
     assert unticked.json()["city"] == "Selby"
 
 
+def test_CDA_04_picker_search_finds_addresses_by_name_town_and_postcode(
+    admin_client: TestClient,
+) -> None:
+    customer = create_customer(admin_client, code="CDA-FIND", **BILLING)
+    _add(admin_client, customer)
+
+    def codes(search: str) -> list[str]:
+        return [row["code"] for row in _list(admin_client, customer, search=search)]
+
+    assert codes("crewe dep") == ["DEPOT"]
+    assert codes("cw1") == ["DEPOT"]
+    # MAIN has no address of its own, so it is found by the billing town.
+    assert codes("leeds") == ["MAIN"]
+    assert codes("nowhere") == []
+
+
 def test_CDA_03_same_as_billing_has_no_address_of_its_own(admin_client: TestClient) -> None:
     customer = create_customer(admin_client, code="CDA-OWN")
     (main,) = _list(admin_client, customer)

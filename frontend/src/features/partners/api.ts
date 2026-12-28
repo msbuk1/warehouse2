@@ -170,6 +170,35 @@ export interface CustomerUpdateInput {
   country_code?: string | null;
 }
 
+/** Feature 39: a saved delivery address with its effective values (CDA-03). */
+export interface CustomerDeliveryAddressOut extends PostalAddressFields {
+  id: string;
+  customer_id: string;
+  code: string;
+  name: string;
+  same_as_billing: boolean;
+  is_default: boolean;
+  is_active: boolean;
+  version: number;
+}
+
+export interface CustomerDeliveryAddressCreateInput
+  extends Partial<PostalAddressFields> {
+  code: string;
+  name: string;
+  same_as_billing: boolean;
+  is_default: boolean;
+}
+
+/** Omitted fields are unchanged. The code cannot be changed (X-20). */
+export interface CustomerDeliveryAddressUpdateInput
+  extends Partial<PostalAddressFields> {
+  name?: string;
+  same_as_billing?: boolean;
+  is_default?: boolean;
+  is_active?: boolean;
+}
+
 export interface CustomerGroupOut {
   id: string;
   code: string;
@@ -447,6 +476,41 @@ export function deactivateCustomer(customerId: string): Promise<CustomerOut> {
   return apiMutation<CustomerOut>(`${BASE}/customers/${customerId}/deactivate`, {
     body: {},
   });
+}
+
+export function listCustomerDeliveryAddresses(
+  customerId: string,
+  params: PartnersPageParams = {},
+  signal?: AbortSignal,
+): Promise<PageEnvelope<CustomerDeliveryAddressOut>> {
+  return apiRequest<PageEnvelope<CustomerDeliveryAddressOut>>(
+    `${BASE}/customers/${customerId}/delivery-addresses${listQuery(params)}`,
+    { signal },
+  );
+}
+
+export function createCustomerDeliveryAddress(
+  customerId: string,
+  input: CustomerDeliveryAddressCreateInput,
+): Promise<CustomerDeliveryAddressOut> {
+  return apiMutation<CustomerDeliveryAddressOut>(
+    `${BASE}/customers/${customerId}/delivery-addresses`,
+    { body: input },
+  );
+}
+
+export function updateCustomerDeliveryAddress(
+  address: Pick<CustomerDeliveryAddressOut, "id" | "customer_id" | "version">,
+  input: CustomerDeliveryAddressUpdateInput,
+): Promise<CustomerDeliveryAddressOut> {
+  return apiMutation<CustomerDeliveryAddressOut>(
+    `${BASE}/customers/${address.customer_id}/delivery-addresses/${address.id}`,
+    {
+      method: "PATCH",
+      body: input,
+      headers: { "If-Match": `"${address.version}"` },
+    },
+  );
 }
 
 /**

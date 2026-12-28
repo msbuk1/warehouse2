@@ -38,6 +38,7 @@ import {
 } from "./api";
 import { apiErrorMessage, conflictField, isConflict } from "./errors";
 import { BankDetailsSection } from "./bank-details-section";
+import { DeliveryAddressesSection } from "./delivery-addresses-section";
 import {
   customerGroupsQueryOptions,
   customerQueryOptions,
@@ -305,6 +306,10 @@ export function CustomerFormPage({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["partners", "customers"] });
       void queryClient.invalidateQueries({ queryKey: ["partners", "customer"] });
+      // An address marked same as billing follows this record (CDA-03).
+      void queryClient.invalidateQueries({
+        queryKey: ["partners", "delivery-addresses"],
+      });
       showToast(editing ? "Customer updated." : "Customer created.");
       void navigate({ to: "/master-data/customers" });
     },
@@ -811,8 +816,8 @@ export function CustomerFormPage({
             <section className="form-section" aria-labelledby="customer-address">
               <div className="form-section-head">
                 <span className="ordinal">04</span>
-                <h2 id="customer-address">Address</h2>
-                <span className="panel-meta">Postal address</span>
+                <h2 id="customer-address">Billing address</h2>
+                <span className="panel-meta">Used on invoices and statements</span>
               </div>
               <div className="form-grid">
                 <Field label="Address line 1" htmlFor="customer-address-line1" error={errors.addressLine1?.message}>
@@ -836,6 +841,12 @@ export function CustomerFormPage({
               </div>
             </section>
 
+            <DeliveryAddressesSection
+              customer={customer ?? null}
+              canEdit={canEdit}
+              ordinal="05"
+            />
+
             <BankDetailsSection
               recordType="customer"
               recordId={customerId ?? ""}
@@ -845,7 +856,7 @@ export function CustomerFormPage({
               accountNumberMasked={customer?.account_number_masked ?? null}
               canViewBankDetails={canViewBankDetails}
               canEditBankDetails={canEditBankDetails}
-              ordinal="05"
+              ordinal="06"
             />
 
             <PostingAccountsPanel
@@ -853,21 +864,21 @@ export function CustomerFormPage({
               customerId={customerId}
               canView={canViewPostingAccounts ?? false}
               canEdit={canEditPostingAccounts ?? false}
-              ordinal="06"
+              ordinal="07"
             />
 
             <DimensionDefaultsPanel
               ownerType="customer"
               ownerId={customerId}
               canEdit={canEdit}
-              ordinal="07"
+              ordinal="08"
             />
 
             {editing && canDesignDocuments ? (
               <PartyDesignSection
                 partyKind="customer"
                 partyId={customerId}
-                ordinal="08"
+                ordinal="09"
               />
             ) : null}
 
@@ -876,8 +887,8 @@ export function CustomerFormPage({
                 customerId={customerId}
                 canView={canViewCreditControl}
                 canManage={canManageCreditControl}
-                historyOrdinal="10"
-                promisesOrdinal="09"
+                historyOrdinal="11"
+                promisesOrdinal="10"
               />
             ) : null}
           </div>
