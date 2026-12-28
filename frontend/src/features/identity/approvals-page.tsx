@@ -22,6 +22,7 @@ import {
 } from "@/features/identity/queries";
 import { isReauthenticationRequired } from "@/features/identity/errors";
 import { ReauthDialog } from "@/features/identity/reauth-dialog";
+import { sentenceCase } from "@/lib/wording";
 
 const STATUS_TONE: Record<ApprovalRecord["status"], StatusPillTone> = {
   PENDING: "warning",
@@ -70,43 +71,43 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
       setReason("");
       setError(null);
       void queryClient.invalidateQueries({ queryKey: identityKeys.approvals(status, inbox) });
-      showToast("APPROVAL DECISION RECORDED.");
+      showToast("Approval decision recorded.");
     },
     onError: (cause) => {
       if (isReauthenticationRequired(cause)) {
         setReauthOpen(true);
         return;
       }
-      setError(cause instanceof ApiError ? cause.message : "THE DECISION FAILED.");
+      setError(cause instanceof ApiError ? cause.message : "The decision failed.");
     },
   });
 
   const columns: DataTableColumn<ApprovalRecord>[] = [
     {
       key: "document",
-      header: "DOCUMENT",
+      header: "Document",
       render: (row) => (
         <>
           <span className="sku">{row.document_id}</span>{" "}
-          <span className="cell-sub">{row.document_type.replaceAll("_", " ")}</span>
+          <span className="cell-sub">{sentenceCase(row.document_type.toUpperCase())}</span>
         </>
       ),
     },
     {
       key: "value",
-      header: "VALUE",
+      header: "Value",
       numeric: true,
       render: (row) => money(row.value),
     },
     {
       key: "threshold",
-      header: "THRESHOLD",
+      header: "Threshold",
       numeric: true,
       render: (row) => money(row.threshold),
     },
     {
       key: "requested",
-      header: "REQUESTED BY",
+      header: "Requested by",
       render: (row) => (
         <>
           {row.requested_by}
@@ -117,19 +118,19 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
     },
     {
       key: "reason",
-      header: "REASON",
+      header: "Reason",
       render: (row) => row.reason ?? "—",
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={STATUS_TONE[row.status]}>{row.status}</StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) =>
         canDecide && row.status === "PENDING" ? (
           <span className="row-actions">
@@ -143,7 +144,7 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
                 setError(null);
               }}
             >
-              [ DECIDE ]
+              Decide
             </button>
           </span>
         ) : (
@@ -157,26 +158,26 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
   return (
     <>
       <PageHeader
-        title="APPROVAL INBOX"
-        subtitle="SEPARATE RECORDS · NO DOCUMENT STATUS IS CHANGED HERE"
-        breadcrumbs={[{ label: "SYSTEM" }, { label: "APPROVALS" }]}
+        title="Approval inbox"
+        subtitle="Separate records · No document status is changed here"
+        breadcrumbs={[{ label: "System" }, { label: "Approvals" }]}
         actions={
           <Select
             aria-label="Approval status"
             value={status}
             onChange={(event) => setStatus(event.target.value)}
           >
-            <option value="PENDING">PENDING</option>
-            <option value="APPROVED">APPROVED</option>
-            <option value="REJECTED">REJECTED</option>
+            <option value="PENDING">Pending</option>
+            <option value="APPROVED">Approved</option>
+            <option value="REJECTED">Rejected</option>
           </Select>
         }
       />
       <Panel aria-labelledby="approvals-title">
         <PanelHead
-          title="APPROVALS"
+          title="Approvals"
           id="approvals-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
           actions={
             <label className="check-row">
               <input
@@ -184,32 +185,31 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
                 checked={inbox}
                 onChange={(event) => setInbox(event.target.checked)}
               />
-              <span>ONLY ACTIONABLE BY ME</span>
+              <span>Only actionable by me</span>
             </label>
           }
         />
         <PanelBody>
           {query.isPending ? (
             <div className="empty-state" role="status">
-              <strong>LOADING APPROVALS</strong>
-              READING THE APPROVAL INBOX.
+              <strong>Loading approvals</strong>
+              Reading the approval inbox.
             </div>
           ) : query.isError ? (
             <div>
               <div className="error-state" role="alert">
-                [!]{" "}
                 {query.error instanceof ApiError
                   ? query.error.message
-                  : "THE APPROVAL INBOX COULD NOT BE LOADED."}
+                  : "The approval inbox could not be loaded."}
               </div>
               <div className="form-actions">
-                <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+                <Button onClick={() => void query.refetch()}>Retry</Button>
               </div>
             </div>
           ) : query.data.data.length === 0 ? (
             <div className="empty-state">
-              <strong>NO APPROVALS</strong>
-              NOTHING MATCHES THE CURRENT FILTER. NEW REQUESTS APPEAR HERE.
+              <strong>No approvals</strong>
+              Nothing matches the current filter. New requests appear here.
             </div>
           ) : (
             <DataTable
@@ -217,8 +217,8 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
               rows={query.data.data}
               getRowKey={(row) => row.id}
               caption="Approval records with document, value, threshold, requester, status and decision."
-              emptyTitle="NO APPROVALS"
-              emptyMessage="NOTHING MATCHES THE CURRENT FILTER."
+              emptyTitle="No approvals"
+              emptyMessage="Nothing matches the current filter."
             />
           )}
         </PanelBody>
@@ -232,13 +232,13 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">APPROVAL</span>
+            <span className="dialog-eyebrow">Approval</span>
             <h2 className="dialog-title" id="decision-title">
               {selected?.document_id}
             </h2>
             <p className="dialog-sub">
-              {selected?.document_type.replaceAll("_", " ")} ·{" "}
-              {selected ? money(selected.value) : ""} · THRESHOLD{" "}
+              {sentenceCase(selected?.document_type.toUpperCase())} ·{" "}
+              {selected ? money(selected.value) : ""} · Threshold{" "}
               {selected ? money(selected.threshold) : ""}
             </p>
           </div>
@@ -246,10 +246,10 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
         <div className="dialog-body">
           {error ? (
             <p className="auth-error" role="alert">
-              [!] {error}
+              {error}
             </p>
           ) : null}
-          <Field label="DECISION" htmlFor="decision-value" required>
+          <Field label="Decision" htmlFor="decision-value" required>
             <Select
               id="decision-value"
               value={decision}
@@ -257,11 +257,11 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
                 setDecision(event.target.value as "APPROVED" | "REJECTED")
               }
             >
-              <option value="APPROVED">APPROVE</option>
-              <option value="REJECTED">REJECT</option>
+              <option value="APPROVED">Approve</option>
+              <option value="REJECTED">Reject</option>
             </Select>
           </Field>
-          <Field label="REASON" htmlFor="decision-reason" required>
+          <Field label="Reason" htmlFor="decision-reason" required>
             <Textarea
               ref={reasonRef}
               id="decision-reason"
@@ -271,17 +271,17 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
             />
           </Field>
           <p className="auth-hint">
-            THE APPROVAL RECORD CHANGES. THE DOCUMENT STATUS DOES NOT.
+            The approval record changes. The document status does not.
           </p>
         </div>
         <div className="dialog-foot">
-          <Button onClick={() => setSelected(null)}>[ CANCEL ]</Button>
+          <Button onClick={() => setSelected(null)}>Cancel</Button>
           <Button
             variant="primary"
             disabled={decide.isPending || reason.trim().length < 3}
             onClick={() => decide.mutate()}
           >
-            {decide.isPending ? "[ SAVING ... ]" : "[ RECORD DECISION ]"}
+            {decide.isPending ? "Saving…" : "Record decision"}
           </Button>
         </div>
       </Dialog>
@@ -289,7 +289,7 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
       <ReauthDialog
         open={reauthOpen}
         onClose={() => setReauthOpen(false)}
-        onAuthenticated={() => showToast("RE-AUTHENTICATED. RECORD THE DECISION AGAIN.")}
+        onAuthenticated={() => showToast("Re-authenticated. Record the decision again.")}
       />
     </>
   );

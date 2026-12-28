@@ -16,7 +16,7 @@ const schema = z.object({
   code: z
     .string()
     .trim()
-    .regex(/^\d{6}$/, "ENTER THE SIX-DIGIT MFA CODE."),
+    .regex(/^\d{6}$/, "Enter the six-digit MFA code."),
 });
 
 type MfaValues = z.infer<typeof schema>;
@@ -58,7 +58,7 @@ export function MfaForm({
       if (error instanceof AuthError) {
         setFormError(error.message);
       } else {
-        setFormError("MFA VERIFICATION FAILED. TRY AGAIN.");
+        setFormError("MFA verification failed. Try again.");
       }
     }
   });
@@ -74,19 +74,19 @@ export function MfaForm({
       <div className="auth-body">
         {formError ? (
           <p className="auth-error" role="alert">
-            [!] {formError}
+            {formError}
           </p>
         ) : null}
         <div className="kv">
-          <dt>LOGIN</dt>
+          <dt>Login</dt>
           <dd>
             <strong>{login}</strong>
           </dd>
         </div>
         {enrollmentRequired ? (
           <div className="auth-hint" role="status">
-            <strong>[ ENROLMENT REQUIRED ]</strong> SCAN THE QR CODE WITH YOUR AUTHENTICATOR APP,
-            OR ADD THE URI MANUALLY, THEN ENTER THE SIX-DIGIT CODE.
+            <strong>Enrolment required.</strong> Scan the QR code with your authenticator app,
+            or add the URI manually, then enter the six-digit code.
             {otpauthUri ? (
               <figure className="mfa-qr">
                 {/* Fixed black on white: scanner contrast must not follow the theme. */}
@@ -100,7 +100,7 @@ export function MfaForm({
                   role="img"
                   aria-label="QR code for authenticator enrolment"
                 />
-                <figcaption>SCAN WITH YOUR AUTHENTICATOR APP</figcaption>
+                <figcaption>Scan with your authenticator app</figcaption>
               </figure>
             ) : null}
             {otpauthUri ? (
@@ -111,10 +111,10 @@ export function MfaForm({
           </div>
         ) : null}
         <Field
-          label="AUTHENTICATOR CODE"
+          label="Authenticator code"
           htmlFor="mfa-code"
           required
-          hint="SIX DIGITS · TOTP · 30-SECOND STEP"
+          hint="Six digits · TOTP · 30-second step"
           error={errors.code?.message}
         >
           <Input
@@ -128,15 +128,15 @@ export function MfaForm({
           />
         </Field>
         <Button type="submit" variant="primary" className="btn-block" disabled={isSubmitting}>
-          {isSubmitting ? "[ VERIFYING ... ]" : "[ VERIFY ]"}
+          {isSubmitting ? "Verifying…" : "Verify"}
         </Button>
         <Button className="btn-block" onClick={useAnotherAccount}>
-          [ USE ANOTHER ACCOUNT ]
+          Use another account
         </Button>
       </div>
       <div className="auth-foot">
-        <span>MFA REQUIRED FOR ADMIN AND FINANCE</span>
-        <span>CHALLENGE {challengeId.slice(-6).toUpperCase()}</span>
+        <span>MFA required for admin and finance</span>
+        <span>Challenge {challengeId.slice(-6).toUpperCase()}</span>
       </div>
     </form>
   );

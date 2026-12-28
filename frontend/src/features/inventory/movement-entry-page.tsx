@@ -546,7 +546,7 @@ export function MovementEntryPage({
               meta={`${String(lines.length).padStart(2, "0")} lines`}
             />
             <div className="table-scroll">
-              <table className="data-table doc-table doc-edit-table">
+              <table className="data-table doc-table doc-edit-table entry-lines-table">
                 <caption className="sr-only">
                   Stock movement lines with product, locations, quantity and
                   unit cost.

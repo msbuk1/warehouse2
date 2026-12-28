@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 import type { AuthUser } from "../src/features/auth/auth-adapter";
+import { overlappingCells } from "./column-overlap";
 
 const ACCOUNT_ASSETS_ID = "00000000-0000-0000-0000-000000001001";
 const ACCOUNT_CASH_ID = "00000000-0000-0000-0000-000000001002";
@@ -1383,6 +1384,20 @@ test("journal line copy duplicates values and dimensions after the original (iss
   await expect(page).toHaveURL(
     new RegExp(`/finance/journals/${NEW_JOURNAL_ID}$`),
   );
+});
+
+test("journal line actions stay in their column (issue 111)", async ({ page }) => {
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccounts(page);
+  await mockJournals(page, { postBody: null, reverseId: null });
+  await page.goto("/finance/journals/new");
+  await expect(page.locator(".journal-lines-table .col-remove button").first()).toBeVisible();
+  for (const density of ["comfy", "compact"]) {
+    await page
+      .locator("html")
+      .evaluate((root, value) => root.setAttribute("data-density", value), density);
+    expect(await overlappingCells(page.locator(".journal-lines-table"))).toEqual([]);
+  }
 });
 
 test("journal line copy works without the post permission and posting stays disabled (issue 63)", async ({

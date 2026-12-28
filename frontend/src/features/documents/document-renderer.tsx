@@ -19,6 +19,7 @@ import type {
   ResolvedQrBlock,
 } from "./schemas";
 import { SECTION_ORDER } from "./constants";
+import { plainCase } from "@/lib/wording";
 
 const MM_TO_PX = 96 / 25.4;
 const PT_TO_PX = 96 / 72;
@@ -221,7 +222,7 @@ function BarcodeBlockView({ block }: { block: Extract<ResolvedBlock, { kind: "ba
           style={{ width: "100%", height: "auto", display: "block" }}
         />
       ) : (
-        <span>[ NO BARCODE VALUE ]</span>
+        <span>No barcode value</span>
       )}
     </div>
   );
@@ -240,7 +241,7 @@ function QrBlockView({ block }: { block: ResolvedQrBlock }) {
           fontSize: "10px",
         }}
       >
-        [ NO QR VALUE ]
+        No QR value
       </div>
     );
   }
@@ -350,7 +351,7 @@ function BlockView({
                 color: "#333333",
               }}
             >
-              [ COMPANY LOGO ]
+              Company logo
             </div>
           </div>
         );
@@ -515,7 +516,7 @@ function BlockView({
             color: "#000000",
           }}
         >
-          [ PAGE BREAK ]
+          Page break
         </div>
       );
   }
@@ -565,7 +566,7 @@ function SectionFlow({
                   interaction?.onBlockClick(path);
                 }}
               >
-                HIDDEN: {block.kind.replace("_", " ").toUpperCase()}
+                Hidden: {plainCase(block.kind.replaceAll("_", " ").toUpperCase(), false)}
               </button>
             );
           })}

@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 import type { AuthUser } from "../src/features/auth/auth-adapter";
+import { overlappingCells } from "./column-overlap";
 
 const WAREHOUSE_MAIN_ID = "00000000-0000-0000-0000-000000005001";
 const WAREHOUSE_NORTH_ID = "00000000-0000-0000-0000-000000005002";
@@ -1281,6 +1282,24 @@ test("submit freezes variances and review columns appear", async ({ page }) => {
   await expect(page.getByText("Pending")).toBeVisible();
 });
 
+for (const density of ["comfy", "compact"]) {
+  test(`count sheet columns never overlap in ${density} density (issue 111)`, async ({
+    page,
+  }) => {
+    await setup(page, FULL_PERMISSIONS);
+    // Counting has inputs; submitted adds the snapshot and variance columns.
+    for (const id of [SESSION_COUNTING_ID, SESSION_SUBMITTED_ID]) {
+      await page.goto(`/inventory/counts/${id}`);
+      const table = page.locator(".doc-table");
+      await expect(table).toContainText("Industrial Bearing 6204");
+      await page
+        .locator("html")
+        .evaluate((root, value) => root.setAttribute("data-density", value), density);
+      expect(await overlappingCells(table)).toEqual([]);
+    }
+  });
+}
+
 test("approve goes through re-authentication and unlocks posting", async ({
   page,
 }) => {
@@ -1376,7 +1395,7 @@ test("denied without inventory:count:view", async ({ page }) => {
 
   await page.waitForURL(/\/denied/);
   await expect(
-    page.getByRole("heading", { name: "ACCESS DENIED" }),
+    page.getByRole("heading", { name: "Access denied" }),
   ).toBeVisible();
   await expect(page.getByText("inventory:count:view")).toBeVisible();
 });

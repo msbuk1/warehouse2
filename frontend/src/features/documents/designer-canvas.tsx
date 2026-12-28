@@ -35,7 +35,7 @@ const SNAP_MM_TOLERANCE = 1;
 const RESIZE_HANDLE_WIDTH_PX = 8;
 
 const ZOOM_OPTIONS = [
-  { value: "fit", label: "FIT" },
+  { value: "fit", label: "Fit" },
   { value: "50", label: "50%" },
   { value: "75", label: "75%" },
   { value: "100", label: "100%" },
@@ -928,17 +928,17 @@ export function DesignerCanvas({
             className="designer-canvas-badge"
             data-testid="designer-sample-badge"
           >
-            SAMPLE DATA
+            Sample data
           </span>
         ) : null}
-        <span className="designer-canvas-meta">MARGIN {marginLabel} MM</span>
+        <span className="designer-canvas-meta">Margin {marginLabel} mm</span>
         {showingLastValid ? (
           <span
             className="designer-canvas-badge is-stale"
             data-testid="designer-stale-badge"
             role="status"
           >
-            SHOWING LAST VALID LAYOUT
+            Showing last valid layout
           </span>
         ) : null}
         <span className="designer-canvas-history">
@@ -949,7 +949,7 @@ export function DesignerCanvas({
             disabled={!canUndo}
             onClick={onUndo}
           >
-            [ UNDO ]
+            Undo
           </Button>
           <Button
             size="sm"
@@ -958,7 +958,7 @@ export function DesignerCanvas({
             disabled={!canRedo}
             onClick={onRedo}
           >
-            [ REDO ]
+            Redo
           </Button>
         </span>
         <label
@@ -966,7 +966,7 @@ export function DesignerCanvas({
           data-testid="designer-zoom"
           htmlFor="designer-zoom-select"
         >
-          <span className="designer-canvas-meta">ZOOM</span>
+          <span className="designer-canvas-meta">Zoom</span>
           <Select
             id="designer-zoom-select"
             aria-label="Zoom"
@@ -1012,7 +1012,7 @@ export function DesignerCanvas({
             data-testid="designer-ruler-corner"
             style={{ width: `${RULER_PX}px`, height: `${RULER_PX}px` }}
           >
-            MM
+            mm
           </div>
           <Ruler orientation="h" lengthMm={widthMm} zoom={zoom} />
           <Ruler orientation="v" lengthMm={heightMm} zoom={zoom} />

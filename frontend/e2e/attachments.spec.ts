@@ -220,17 +220,17 @@ test("files screen renders mocked rows and filters send params", async ({
 
   await page.goto("/files");
 
-  await expect(page.getByRole("heading", { name: "FILES", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Files", exact: true })).toBeVisible();
   const table = page.locator(".data-table");
   await expect(table.getByText(/invoice-signed\.pdf/)).toBeVisible();
-  await expect(table.getByText(/\[ ATTACHED \]/).first()).toBeVisible();
-  await expect(table.getByText("SUPPLIER · 12345678").first()).toBeVisible();
+  await expect(table.getByText(/Attached/).first()).toBeVisible();
+  await expect(table.getByText("Supplier · 12345678", { exact: true }).first()).toBeVisible();
   await expect(table.getByText("2.0 KB")).toBeVisible();
   await expect(table.getByText("Superseded")).toBeVisible();
 
   await page.locator("#files-filename").fill("invoice");
   await page.locator("#files-record-type").selectOption("supplier");
-  await page.getByRole("button", { name: "[ APPLY ]" }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
 
   await expect
     .poll(() =>
@@ -251,11 +251,11 @@ test("record dialog panel uploads and supersedes with a mandatory reason", async
   await mockAttachments(page, { captured });
 
   await page.goto("/files");
-  await page.getByRole("button", { name: "[ OPEN ]" }).first().click();
+  await page.getByRole("button", { name: "Open", exact: true }).first().click();
 
   const recordDialog = page.getByRole("dialog").first();
   await expect(
-    recordDialog.getByRole("heading", { name: "ATTACHMENTS", exact: true }).first(),
+    recordDialog.getByRole("heading", { name: "Attachments", exact: true }).first(),
   ).toBeVisible();
   await expect(recordDialog.getByText(/invoice-signed\.pdf/)).toBeVisible();
   await expect(recordDialog.getByText(/delivery-scan\.png/)).toBeVisible();
@@ -310,7 +310,7 @@ test("preview opens for a PDF row", async ({ page }) => {
   await mockAttachments(page, { captured });
 
   await page.goto("/files");
-  await page.getByRole("button", { name: "[ OPEN ]" }).first().click();
+  await page.getByRole("button", { name: "Open", exact: true }).first().click();
 
   const recordDialog = page.getByRole("dialog").first();
   await recordDialog.getByRole("button", { name: "Preview" }).first().click();
@@ -327,9 +327,9 @@ test("files screen renders its empty state", async ({ page }) => {
 
   await page.goto("/files");
 
-  await expect(page.getByRole("heading", { name: "FILES", exact: true })).toBeVisible();
-  await expect(page.getByText("NO FILES", { exact: true })).toBeVisible();
-  await expect(page.getByText("0 RECORDS")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Files", exact: true })).toBeVisible();
+  await expect(page.getByText("No files", { exact: true })).toBeVisible();
+  await expect(page.getByText("0 records")).toBeVisible();
 });
 
 test("panel renders its empty state for a record with no files", async ({
@@ -344,9 +344,9 @@ test("panel renders its empty state for a record with no files", async ({
   });
 
   await page.goto("/files");
-  await page.getByRole("button", { name: "[ OPEN ]" }).first().click();
+  await page.getByRole("button", { name: "Open", exact: true }).first().click();
 
-  await expect(page.getByText("NO FILES ATTACHED")).toBeVisible();
+  await expect(page.getByText("No files attached")).toBeVisible();
 });
 
 test("user without attachment view sees the denied screen", async ({ page }) => {
@@ -356,7 +356,7 @@ test("user without attachment view sees the denied screen", async ({ page }) => 
   await page.waitForURL(/\/denied/);
 
   await expect(
-    page.getByRole("heading", { name: "ACCESS DENIED" }),
+    page.getByRole("heading", { name: "Access denied" }),
   ).toBeVisible();
   await expect(page.getByText("documents:attachment:view")).toBeVisible();
 });

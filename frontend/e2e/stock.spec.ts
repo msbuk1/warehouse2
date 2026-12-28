@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 import type { AuthUser } from "../src/features/auth/auth-adapter";
+import { overlappingCells } from "./column-overlap";
 
 const WAREHOUSE_MAIN_ID = "00000000-0000-0000-0000-000000005001";
 const WAREHOUSE_NORTH_ID = "00000000-0000-0000-0000-000000005002";
@@ -597,6 +598,23 @@ test("receipt movement requires unit cost and posts the payload", async ({ page 
   ).toBeVisible();
 });
 
+for (const type of ["receipt", "transfer"]) {
+  test(`${type} line columns never overlap (issue 111)`, async ({ page }) => {
+    await mockSession(page, FULL_PERMISSIONS);
+    await mockMasterData(page);
+    await mockStock(page, freshState());
+    await page.goto(`/inventory/movements/new?type=${type}`);
+    await page.locator("#stock-warehouse").selectOption(WAREHOUSE_MAIN_ID);
+    await selectLineProduct(page, 1, "FG-001-01", "Industrial Bearing 6204");
+    for (const density of ["comfy", "compact"]) {
+      await page
+        .locator("html")
+        .evaluate((root, value) => root.setAttribute("data-density", value), density);
+      expect(await overlappingCells(page.locator(".doc-table"))).toEqual([]);
+    }
+  });
+}
+
 test("adjustment requires a reason, then posts counted quantities", async ({ page }) => {
   const state = freshState();
   await mockSession(page, FULL_PERMISSIONS);
@@ -685,6 +703,25 @@ test("transfer form posts source and destination locations to transfers", async 
     new RegExp(`/inventory/documents/${NEW_TRANSFER_ID}$`),
   );
 });
+
+for (const density of ["comfy", "compact"]) {
+  test(`stock document columns never overlap in ${density} density (issue 111)`, async ({
+    page,
+  }) => {
+    await mockSession(page, FULL_PERMISSIONS);
+    await mockMasterData(page);
+    await mockStock(page, freshState());
+
+    await page.goto(`/inventory/documents/${DOCUMENT_1_ID}`);
+    const table = page.locator(".doc-table");
+    await expect(table).toContainText("FG-001-01 · Industrial Bearing 6204");
+    await expect(table).toContainText("A-01-03");
+    await page
+      .locator("html")
+      .evaluate((root, value) => root.setAttribute("data-density", value), density);
+    expect(await overlappingCells(table)).toEqual([]);
+  });
+}
 
 test("document detail reverses with confirmation and shows the reversal number", async ({
   page,

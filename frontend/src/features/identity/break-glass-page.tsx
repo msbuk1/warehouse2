@@ -55,14 +55,14 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
       setReason("");
       setError(null);
       void queryClient.invalidateQueries({ queryKey: identityKeys.breakGlass });
-      showToast("BREAK-GLASS ACCESS GRANTED AND AUDITED.");
+      showToast("Break-glass access granted and audited.");
     },
     onError: (cause) => {
       if (isReauthenticationRequired(cause)) {
         setReauthOpen(true);
         return;
       }
-      setError(cause instanceof ApiError ? cause.message : "THE GRANT FAILED.");
+      setError(cause instanceof ApiError ? cause.message : "The grant failed.");
     },
   });
 
@@ -70,59 +70,59 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
     mutationFn: (assignmentId: string) => revokeBreakGlass(assignmentId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: identityKeys.breakGlass });
-      showToast("BREAK-GLASS ACCESS REVOKED.");
+      showToast("Break-glass access revoked.");
     },
     onError: (cause) => {
       if (isReauthenticationRequired(cause)) {
         setReauthOpen(true);
         return;
       }
-      setError(cause instanceof ApiError ? cause.message : "THE REVOCATION FAILED.");
+      setError(cause instanceof ApiError ? cause.message : "The revocation failed.");
     },
   });
 
   const columns: DataTableColumn<BreakGlassRecord>[] = [
     {
       key: "login",
-      header: "USER",
+      header: "User",
       render: (row) => <span className="sku">{row.login}</span>,
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) =>
         row.is_active ? (
-          <StatusPill tone="warning">ACTIVE</StatusPill>
+          <StatusPill tone="warning">Active</StatusPill>
         ) : row.revoked_at ? (
-          <StatusPill tone="muted">REVOKED</StatusPill>
+          <StatusPill tone="muted">Revoked</StatusPill>
         ) : (
-          <StatusPill tone="muted">EXPIRED</StatusPill>
+          <StatusPill tone="muted">Expired</StatusPill>
         ),
     },
     {
       key: "assigned",
-      header: "GRANTED",
+      header: "Granted",
       render: (row) => (
         <>
           {stamp(row.assigned_at)}
           <br />
-          <span className="cell-sub">{row.assigned_by ?? "SYSTEM"}</span>
+          <span className="cell-sub">{row.assigned_by ?? "System"}</span>
         </>
       ),
     },
     {
       key: "expires",
-      header: "EXPIRES",
+      header: "Expires",
       render: (row) => stamp(row.expires_at),
     },
     {
       key: "reason",
-      header: "REASON",
+      header: "Reason",
       render: (row) => row.reason ?? "—",
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) =>
         canRequest && row.is_active ? (
           <button
@@ -131,7 +131,7 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
             disabled={revoke.isPending}
             onClick={() => revoke.mutate(row.assignment_id)}
           >
-            [ REVOKE ]
+            Revoke
           </button>
         ) : (
           <span className="cell-sub">—</span>
@@ -142,38 +142,38 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
   return (
     <>
       <PageHeader
-        title="BREAK GLASS"
-        subtitle="EXPLICIT · TIME-BOUND · AUDITED · NO IMPLICIT GOD MODE"
-        breadcrumbs={[{ label: "SYSTEM" }, { label: "BREAK GLASS" }]}
+        title="Break glass"
+        subtitle="Explicit · Time-bound · Audited · No implicit god mode"
+        breadcrumbs={[{ label: "System" }, { label: "Break glass" }]}
       />
       {error ? (
         <div className="error-state" role="alert">
-          [!] {error}
+          {error}
         </div>
       ) : null}
       <div className="identity-grid">
         <Panel aria-labelledby="break-glass-list-title">
           <PanelHead
-            title="EMERGENCY ACCESS GRANTS"
+            title="Emergency access grants"
             id="break-glass-list-title"
             meta={
               grantsQuery.data
-                ? `${grantsQuery.data.filter((grant) => grant.is_active).length} ACTIVE`
-                : "LOADING"
+                ? `${grantsQuery.data.filter((grant) => grant.is_active).length} active`
+                : "Loading"
             }
           />
           {grantsQuery.isPending ? (
             <div className="empty-state" role="status">
-              <strong>LOADING GRANTS</strong>
-              READING ACTIVE AND EXPIRED BREAK-GLASS ACCESS.
+              <strong>Loading grants</strong>
+              Reading active and expired break-glass access.
             </div>
           ) : grantsQuery.isError ? (
             <div className="panel-body">
               <div className="error-state" role="alert">
-                [!] BREAK-GLASS GRANTS COULD NOT BE LOADED.
+                Break-glass grants could not be loaded.
               </div>
               <div className="form-actions">
-                <Button onClick={() => void grantsQuery.refetch()}>[ RETRY ]</Button>
+                <Button onClick={() => void grantsQuery.refetch()}>Retry</Button>
               </div>
             </div>
           ) : (
@@ -182,28 +182,28 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
               rows={grantsQuery.data}
               getRowKey={(row) => row.assignment_id}
               caption="Break-glass grants with user, status, grant time, expiry and reason."
-              emptyTitle="NO GRANTS"
-              emptyMessage="NO BREAK-GLASS ACCESS HAS BEEN GRANTED."
+              emptyTitle="No grants"
+              emptyMessage="No break-glass access has been granted."
             />
           )}
         </Panel>
 
         <Panel aria-labelledby="break-glass-form-title">
           <PanelHead
-            title="GRANT ACCESS"
+            title="Grant access"
             id="break-glass-form-title"
-            meta="REASON REQUIRED"
+            meta="Reason required"
           />
           <PanelBody>
             {canRequest ? (
               <div className="form-grid">
-                <Field label="USER" htmlFor="break-glass-user" required>
+                <Field label="User" htmlFor="break-glass-user" required>
                   <Select
                     id="break-glass-user"
                     value={userId}
                     onChange={(event) => setUserId(event.target.value)}
                   >
-                    <option value="">SELECT A USER</option>
+                    <option value="">Select a user</option>
                     {usersQuery.data?.data.map((user) => (
                       <option key={user.id} value={user.id}>
                         {user.login} · {user.display_name}
@@ -212,10 +212,10 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
                   </Select>
                 </Field>
                 <Field
-                  label="DURATION (MINUTES)"
+                  label="Duration, minutes"
                   htmlFor="break-glass-duration"
                   required
-                  hint="5 TO 120 MINUTES"
+                  hint="5 to 120 minutes"
                 >
                   <Input
                     id="break-glass-duration"
@@ -227,11 +227,11 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
                   />
                 </Field>
                 <Field
-                  label="REASON"
+                  label="Reason"
                   htmlFor="break-glass-reason"
                   required
                   className="field--full"
-                  hint="AT LEAST 10 CHARACTERS. RECORDED IN THE AUDIT TRAIL."
+                  hint="At least 10 characters. Recorded in the audit trail."
                 >
                   <Textarea
                     id="break-glass-reason"
@@ -243,14 +243,14 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
               </div>
             ) : (
               <div className="empty-state">
-                <strong>READ ONLY</strong>
-                YOU CAN VIEW GRANTS BUT NOT REQUEST OR REVOKE THEM.
+                <strong>Read only</strong>
+                You can view grants but not request or revoke them.
               </div>
             )}
           </PanelBody>
           {canRequest ? (
             <PanelFoot>
-              <span>PRIVILEGED ACTION · RE-AUTHENTICATION REQUIRED</span>
+              <span>Privileged action · Re-authentication required</span>
               <Button
                 variant="primary"
                 disabled={
@@ -261,7 +261,7 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
                 }
                 onClick={() => grant.mutate()}
               >
-                {grant.isPending ? "[ GRANTING ... ]" : "[ GRANT ]"}
+                {grant.isPending ? "Granting…" : "Grant"}
               </Button>
             </PanelFoot>
           ) : null}
@@ -270,7 +270,7 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
       <ReauthDialog
         open={reauthOpen}
         onClose={() => setReauthOpen(false)}
-        onAuthenticated={() => showToast("RE-AUTHENTICATED. SUBMIT THE ACTION AGAIN.")}
+        onAuthenticated={() => showToast("Re-authenticated. Submit the action again.")}
       />
     </>
   );

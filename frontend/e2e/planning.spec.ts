@@ -857,5 +857,5 @@ test("planning routes deny a session without any planning scope", async ({ page 
   await page.goto("/planning/forecasts");
 
   await expect(page).toHaveURL(/\/denied/);
-  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
 });

@@ -29,46 +29,46 @@ function DeniedPage() {
   return (
     <>
       <PageHeader
-        title="ACCESS DENIED"
-        subtitle="DENY BY DEFAULT · MISSING PERMISSION SCOPE"
-        breadcrumbs={[{ label: "SYSTEM" }, { label: "ACCESS DENIED" }]}
+        title="Access denied"
+        subtitle="Deny by default · Missing permission scope"
+        breadcrumbs={[{ label: "System" }, { label: "Access denied" }]}
       />
       <Panel aria-labelledby="denied-title">
-        <PanelHead title="NO PERMISSION" id="denied-title" meta="403" />
+        <PanelHead title="No permission" id="denied-title" meta="403" />
         <PanelBody>
           <div className="error-state" role="alert">
-            [!] YOUR SESSION DOES NOT HOLD THE SCOPE REQUIRED FOR THIS SCREEN.
+            Your session does not hold the scope required for this screen.
           </div>
           <dl className="kv">
-            <dt>REQUIRED SCOPE</dt>
+            <dt>Required scope</dt>
             <dd>
               <strong>{scope}</strong>
             </dd>
           </dl>
           <dl className="kv">
-            <dt>LOGIN</dt>
+            <dt>Login</dt>
             <dd>{session.user.login}</dd>
           </dl>
           <dl className="kv">
-            <dt>ROLES</dt>
-            <dd>{session.user.roles.join(" · ") || "NONE"}</dd>
+            <dt>Roles</dt>
+            <dd>{session.user.roles.join(" · ") || "None"}</dd>
           </dl>
           <dl className="kv">
-            <dt>HELD SCOPES</dt>
+            <dt>Held scopes</dt>
             <dd>{session.user.permissions.length}</dd>
           </dl>
           <p className="auth-hint">
-            THE SERVER ENFORCES THE SCOPE ON EVERY REQUEST. THE UI NEVER ASSUMES ACCESS.
+            The server enforces the scope on every request. The UI never assumes access.
           </p>
         </PanelBody>
         <PanelFoot>
-          <span>SCREEN HELD BY THE AUTH SHELL</span>
+          <span>Screen held by the auth shell</span>
           {canReturn ? (
             <Button onClick={() => void router.navigate({ to: "/" })}>
-              [ BACK TO DASHBOARD ]
+              Back to dashboard
             </Button>
           ) : (
-            <Button onClick={() => void signOut()}>[ SIGN OUT ]</Button>
+            <Button onClick={() => void signOut()}>Sign out</Button>
           )}
         </PanelFoot>
       </Panel>

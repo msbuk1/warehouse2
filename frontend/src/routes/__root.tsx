@@ -31,16 +31,16 @@ function NotFoundComponent() {
     <div className="auth-frame">
       <div className="auth-frame-inner">
         <Panel aria-labelledby="not-found-title">
-          <PanelHead title="ROUTE NOT FOUND" id="not-found-title" meta="404" />
+          <PanelHead title="Route not found" id="not-found-title" meta="404" />
           <PanelBody>
             <div className="empty-state">
-              <strong>NO MATCH</strong>
-              THE ADDRESS DOES NOT MATCH A SCREEN IN THIS BUILD.
+              <strong>No match</strong>
+              The address does not match a screen in this build.
             </div>
           </PanelBody>
           <div className="dialog-foot">
             <Link to="/" className="btn">
-              [ DASHBOARD ]
+              Dashboard
             </Link>
           </div>
         </Panel>
@@ -55,15 +55,15 @@ function RootErrorComponent({ error }: ErrorComponentProps) {
     <div className="auth-frame">
       <div className="auth-frame-inner">
         <Panel aria-labelledby="route-error-title">
-          <PanelHead title="SCREEN ERROR" id="route-error-title" meta="[!]" />
+          <PanelHead title="Screen error" id="route-error-title" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!] THE SCREEN FAILED TO RENDER
+              The screen failed to render
               <br />
               {message}
             </div>
             <Button className="btn-block" onClick={() => window.location.reload()}>
-              [ RELOAD ]
+              Reload
             </Button>
           </PanelBody>
         </Panel>

@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 import type { AuthUser } from "../src/features/auth/auth-adapter";
+import { overlappingCells } from "./column-overlap";
 
 const USER_ID = "00000000-0000-0000-0000-000000000001";
 const PRODUCT_ID = "00000000-0000-0000-0000-000000000301";
@@ -1063,6 +1064,18 @@ test("DRAFT edit saves with a PATCH carrying the loaded ETag", async ({ page }) 
   });
 });
 
+test("planned line columns never overlap on a draft (issue 111)", async ({ page }) => {
+  await setup(page);
+  await page.goto(`/planning/planned-pos/${PPO_DRAFT_ID}`);
+  await expect(page.locator("#planned-po-line-0-product")).toHaveValue(/FG-001-01/);
+  for (const density of ["comfy", "compact"]) {
+    await page
+      .locator("html")
+      .evaluate((root, value) => root.setAttribute("data-density", value), density);
+    expect(await overlappingCells(page.locator(".doc-table"))).toEqual([]);
+  }
+});
+
 test("submit blocks a short reason client-side, then shows the PENDING state", async ({ page }) => {
   const state = await setup(page);
   await page.goto(`/planning/planned-pos/${PPO_DRAFT_ID}`);
@@ -1187,5 +1200,5 @@ test("planned-pos route denies a session without the planned PO view scope", asy
   await page.goto("/planning/planned-pos");
 
   await expect(page).toHaveURL(/\/denied/);
-  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
 });
