@@ -60,7 +60,12 @@ class PriceListProductOut(BaseModel):
 
 
 class PriceListRangeOut(BaseModel):
-    """One effective date range of a price list with its products."""
+    """One effective date range of a price list with its products.
+
+    ``product_count`` and ``break_count`` always cover the whole range, even
+    when ``products`` is omitted by a summary read (``include_products=false``)
+    or the range-products grid is filtered to one page.
+    """
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -68,6 +73,8 @@ class PriceListRangeOut(BaseModel):
     valid_from: date | None
     valid_to: date | None
     products: list[PriceListProductOut]
+    product_count: int = 0
+    break_count: int = 0
 
 
 class PriceListOut(BaseModel):
@@ -154,6 +161,55 @@ class PriceListUpdateRequest(BaseModel):
     currency_code: str | None = Field(default=None, min_length=3, max_length=3)
     prices_include_tax: bool | None = None
     ranges: list[PriceListRangeInput] | None = None
+
+
+class PriceListRangeCreateRequest(BaseModel):
+    """Add one effective date range to an existing price list."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    valid_from: date | None = None
+    valid_to: date | None = None
+
+
+class PriceListRangeUpdateRequest(BaseModel):
+    """Change one range's effective dates; omitted fields are unchanged."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    valid_from: date | None = None
+    valid_to: date | None = None
+
+
+class PriceListRangeProductsAddRequest(BaseModel):
+    """Bulk-add product rows to one range."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    products: list[PriceListProductInput] = Field(min_length=1)
+
+
+class PriceListRangeProductsAddOut(BaseModel):
+    """Products added to a range and requested products already present."""
+
+    added: list[PriceListProductOut]
+    skipped_product_ids: list[uuid.UUID]
+
+
+class PriceListRangeProductUpdateRequest(BaseModel):
+    """Inline edit of one product row in a range (base price only)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    unit_price: Decimal = Field(ge=0)
+
+
+class PriceListRangeProductBreaksUpdateRequest(BaseModel):
+    """Replace every quantity break for one product row as one unit."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    breaks: list[PriceListBreakInput] = Field(default_factory=list)
 
 
 class DiscountOut(BaseModel):

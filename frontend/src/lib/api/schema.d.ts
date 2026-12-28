@@ -4647,6 +4647,94 @@ export interface paths {
         patch: operations["update_price_list_api_v1_price_lists__price_list_id__patch"];
         trace?: never;
     };
+    "/api/v1/price-lists/{price_list_id}/ranges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an effective range to a price list */
+        post: operations["add_price_list_range_api_v1_price_lists__price_list_id__ranges_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/price-lists/{price_list_id}/ranges/{range_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an effective range from a price list */
+        delete: operations["delete_price_list_range_api_v1_price_lists__price_list_id__ranges__range_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update one effective range's dates */
+        patch: operations["update_price_list_range_api_v1_price_lists__price_list_id__ranges__range_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/price-lists/{price_list_id}/ranges/{range_id}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List products in one price-list range (server paged and searched) */
+        get: operations["list_price_list_range_products_api_v1_price_lists__price_list_id__ranges__range_id__products_get"];
+        put?: never;
+        /** Bulk-add products to one price-list range */
+        post: operations["add_price_list_range_products_api_v1_price_lists__price_list_id__ranges__range_id__products_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/price-lists/{price_list_id}/ranges/{range_id}/products/{product_row_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a product row from a price-list range */
+        delete: operations["delete_price_list_range_product_api_v1_price_lists__price_list_id__ranges__range_id__products__product_row_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit one product row's base price in place */
+        patch: operations["update_price_list_range_product_api_v1_price_lists__price_list_id__ranges__range_id__products__product_row_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/price-lists/{price_list_id}/ranges/{range_id}/products/{product_row_id}/breaks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a product row's quantity breaks as one unit */
+        put: operations["update_price_list_range_product_breaks_api_v1_price_lists__price_list_id__ranges__range_id__products__product_row_id__breaks_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/price-lists/{price_list_id}/deactivate": {
         parameters: {
             query?: never;
@@ -12202,6 +12290,12 @@ export interface components {
             data: components["schemas"]["PriceListOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[PriceListProductOut] */
+        Page_PriceListProductOut_: {
+            /** Data */
+            data: components["schemas"]["PriceListProductOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[ProductBarcodeOut] */
         Page_ProductBarcodeOut_: {
             /** Data */
@@ -13723,6 +13817,16 @@ export interface components {
             breaks: components["schemas"]["PriceListBreakOut"][];
         };
         /**
+         * PriceListRangeCreateRequest
+         * @description Add one effective date range to an existing price list.
+         */
+        PriceListRangeCreateRequest: {
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
+        };
+        /**
          * PriceListRangeInput
          * @description One effective date range supplied on create or range replacement.
          */
@@ -13737,6 +13841,10 @@ export interface components {
         /**
          * PriceListRangeOut
          * @description One effective date range of a price list with its products.
+         *
+         *     ``product_count`` and ``break_count`` always cover the whole range, even
+         *     when ``products`` is omitted by a summary read (``include_products=false``)
+         *     or the range-products grid is filtered to one page.
          */
         PriceListRangeOut: {
             /**
@@ -13750,6 +13858,60 @@ export interface components {
             valid_to: string | null;
             /** Products */
             products: components["schemas"]["PriceListProductOut"][];
+            /**
+             * Product Count
+             * @default 0
+             */
+            product_count: number;
+            /**
+             * Break Count
+             * @default 0
+             */
+            break_count: number;
+        };
+        /**
+         * PriceListRangeProductBreaksUpdateRequest
+         * @description Replace every quantity break for one product row as one unit.
+         */
+        PriceListRangeProductBreaksUpdateRequest: {
+            /** Breaks */
+            breaks?: components["schemas"]["PriceListBreakInput"][];
+        };
+        /**
+         * PriceListRangeProductUpdateRequest
+         * @description Inline edit of one product row in a range (base price only).
+         */
+        PriceListRangeProductUpdateRequest: {
+            /** Unit Price */
+            unit_price: number | string;
+        };
+        /**
+         * PriceListRangeProductsAddOut
+         * @description Products added to a range and requested products already present.
+         */
+        PriceListRangeProductsAddOut: {
+            /** Added */
+            added: components["schemas"]["PriceListProductOut"][];
+            /** Skipped Product Ids */
+            skipped_product_ids: string[];
+        };
+        /**
+         * PriceListRangeProductsAddRequest
+         * @description Bulk-add product rows to one range.
+         */
+        PriceListRangeProductsAddRequest: {
+            /** Products */
+            products: components["schemas"]["PriceListProductInput"][];
+        };
+        /**
+         * PriceListRangeUpdateRequest
+         * @description Change one range's effective dates; omitted fields are unchanged.
+         */
+        PriceListRangeUpdateRequest: {
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
         };
         /**
          * PriceListUpdateRequest
@@ -35080,7 +35242,9 @@ export interface operations {
     };
     get_price_list_api_v1_price_lists__price_list_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                include_products?: boolean;
+            };
             header?: never;
             path: {
                 price_list_id: string;
@@ -35118,7 +35282,9 @@ export interface operations {
     };
     update_price_list_api_v1_price_lists__price_list_id__patch: {
         parameters: {
-            query?: never;
+            query?: {
+                include_products?: boolean;
+            };
             header?: never;
             path: {
                 price_list_id: string;
@@ -35141,6 +35307,342 @@ export interface operations {
                 };
             };
             /** @description Price list not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_price_list_range_api_v1_price_lists__price_list_id__ranges_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListRangeCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListRangeOut"];
+                };
+            };
+            /** @description Price list not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_price_list_range_api_v1_price_lists__price_list_id__ranges__range_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_list_id: string;
+                range_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Price list or range not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_price_list_range_api_v1_price_lists__price_list_id__ranges__range_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_list_id: string;
+                range_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListRangeUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListRangeOut"];
+                };
+            };
+            /** @description Price list or range not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_price_list_range_products_api_v1_price_lists__price_list_id__ranges__range_id__products_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path: {
+                price_list_id: string;
+                range_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PriceListProductOut_"];
+                };
+            };
+            /** @description Price list or range not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_price_list_range_products_api_v1_price_lists__price_list_id__ranges__range_id__products_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_list_id: string;
+                range_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListRangeProductsAddRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListRangeProductsAddOut"];
+                };
+            };
+            /** @description Price list or range not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_price_list_range_product_api_v1_price_lists__price_list_id__ranges__range_id__products__product_row_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_list_id: string;
+                range_id: string;
+                product_row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Price list, range or product row not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_price_list_range_product_api_v1_price_lists__price_list_id__ranges__range_id__products__product_row_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_list_id: string;
+                range_id: string;
+                product_row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListRangeProductUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListProductOut"];
+                };
+            };
+            /** @description Price list, range or product row not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_price_list_range_product_breaks_api_v1_price_lists__price_list_id__ranges__range_id__products__product_row_id__breaks_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_list_id: string;
+                range_id: string;
+                product_row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListRangeProductBreaksUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListProductOut"];
+                };
+            };
+            /** @description Price list, range or product row not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

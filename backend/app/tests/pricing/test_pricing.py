@@ -1748,3 +1748,696 @@ def test_pricing_edge_branches(admin_client: TestClient, pricing_session: Sessio
     assert resolutions[0].unit_price == Decimal("9")
     assert resolutions[0].discount_pct == Decimal("30")
     assert resolutions[0].line_total == Decimal("12.60")
+
+
+def test_price_list_range_products_grid_paging_search_and_filter(
+    admin_client: TestClient,
+) -> None:
+    product_a = _product(admin_client, "SKU-GRID-01", retail_price="12")
+    product_b = _product(admin_client, "SKU-GRID-02", retail_price="11")
+    product_c = _product(admin_client, "SKU-GRID-03", retail_price="10")
+    product_d = _product(admin_client, "SKU-GRID-04", retail_price="9")
+    created = _price_list(
+        admin_client,
+        "Grid List",
+        [
+            _range(
+                [
+                    _product_price(product_a["id"], "9.5", [_break("10", "8.5")]),
+                    _product_price(product_b["id"], "8"),
+                    _product_price(product_c["id"], "7"),
+                ],
+                valid_from="2026-01-01",
+                valid_to="2026-06-30",
+            ),
+            _range(
+                [_product_price(product_d["id"], "6")],
+                valid_from="2026-07-01",
+                valid_to=None,
+            ),
+        ],
+    )
+    list_id = created["id"]
+    range_one = created["ranges"][0]["id"]
+    range_two = created["ranges"][1]["id"]
+
+    summary = admin_client.get(
+        f"/api/v1/price-lists/{list_id}", params={"include_products": "false"}
+    )
+    assert summary.status_code == 200, summary.text
+    assert summary.headers["etag"] == '"1"'
+    body = summary.json()
+    assert body["name"] == "Grid List"
+    assert [row["products"] for row in body["ranges"]] == [[], []]
+    assert [row["product_count"] for row in body["ranges"]] == [3, 1]
+    assert [row["break_count"] for row in body["ranges"]] == [1, 0]
+    full = admin_client.get(f"/api/v1/price-lists/{list_id}")
+    assert full.status_code == 200
+    assert [len(row["products"]) for row in full.json()["ranges"]] == [3, 1]
+
+    first_page = admin_client.get(
+        f"/api/v1/price-lists/{list_id}/ranges/{range_one}/products",
+        params={"page": 1, "page_size": 2},
+    )
+    assert first_page.status_code == 200, first_page.text
+    page_body = first_page.json()
+    assert page_body["pagination"] == {
+        "page": 1,
+        "page_size": 2,
+        "total": 3,
+        "pages": 2,
+    }
+    assert [row["product_code"] for row in page_body["data"]] == [
+        "SKU-GRID-01",
+        "SKU-GRID-02",
+    ]
+    assert len(page_body["data"][0]["breaks"]) == 1
+    assert Decimal(page_body["data"][0]["breaks"][0]["min_qty"]) == Decimal("10")
+    assert Decimal(page_body["data"][0]["breaks"][0]["unit_price"]) == Decimal("8.5")
+
+    second_page = admin_client.get(
+        f"/api/v1/price-lists/{list_id}/ranges/{range_one}/products",
+        params={"page": 2, "page_size": 2},
+    )
+    assert second_page.status_code == 200
+    assert [row["product_code"] for row in second_page.json()["data"]] == ["SKU-GRID-03"]
+
+    searched = admin_client.get(
+        f"/api/v1/price-lists/{list_id}/ranges/{range_one}/products",
+        params={"search": "GRID-03"},
+    )
+    assert searched.status_code == 200
+    assert searched.json()["pagination"]["total"] == 1
+    assert searched.json()["data"][0]["product_code"] == "SKU-GRID-03"
+
+    searched_name = admin_client.get(
+        f"/api/v1/price-lists/{list_id}/ranges/{range_one}/products",
+        params={"search": "Product SKU-GRID-02"},
+    )
+    assert searched_name.status_code == 200
+    assert searched_name.json()["pagination"]["total"] == 1
+
+    with_breaks = admin_client.get(
+        f"/api/v1/price-lists/{list_id}/ranges/{range_one}/products",
+        params={"filter": "has_breaks:true"},
+    )
+    assert with_breaks.status_code == 200, with_breaks.text
+    assert with_breaks.json()["pagination"]["total"] == 1
+    assert with_breaks.json()["data"][0]["product_code"] == "SKU-GRID-01"
+
+    without_breaks = admin_client.get(
+        f"/api/v1/price-lists/{list_id}/ranges/{range_one}/products",
+        params={"filter": "has_breaks:false"},
+    )
+    assert without_breaks.status_code == 200
+    assert without_breaks.json()["pagination"]["total"] == 2
+
+    filtered_product = admin_client.get(
+        f"/api/v1/price-lists/{list_id}/ranges/{range_one}/products",
+        params={"filter": f"product_id:{product_b['id']}"},
+    )
+    assert filtered_product.status_code == 200
+    assert filtered_product.json()["pagination"]["total"] == 1
+    assert filtered_product.json()["data"][0]["product_code"] == "SKU-GRID-02"
+
+    sorted_desc = admin_client.get(
+        f"/api/v1/price-lists/{list_id}/ranges/{range_one}/products",
+        params={"sort": "-unit_price"},
+    )
+    assert sorted_desc.status_code == 200
+    assert [row["product_code"] for row in sorted_desc.json()["data"]] == [
+        "SKU-GRID-01",
+        "SKU-GRID-02",
+        "SKU-GRID-03",
+    ]
+
+    other_range = admin_client.get(f"/api/v1/price-lists/{list_id}/ranges/{range_two}/products")
+    assert other_range.status_code == 200
+    assert other_range.json()["pagination"]["total"] == 1
+    assert other_range.json()["data"][0]["product_code"] == "SKU-GRID-04"
+
+    assert (
+        admin_client.get(
+            f"/api/v1/price-lists/{list_id}/ranges/{uuid.uuid4()}/products"
+        ).status_code
+        == 404
+    )
+    wrong_list = admin_client.get(f"/api/v1/price-lists/{uuid.uuid4()}/ranges/{range_one}/products")
+    assert wrong_list.status_code == 404
+    bad_filter = admin_client.get(
+        f"/api/v1/price-lists/{list_id}/ranges/{range_one}/products",
+        params={"filter": "bogus:1"},
+    )
+    assert bad_filter.status_code == 422
+    bad_sort = admin_client.get(
+        f"/api/v1/price-lists/{list_id}/ranges/{range_one}/products",
+        params={"sort": "bogus"},
+    )
+    assert bad_sort.status_code == 422
+
+
+def test_price_list_range_product_price_inline_edit_etag_audit(
+    admin_client: TestClient, pricing_session: Session
+) -> None:
+    product = _product(admin_client, "SKU-INLINE", retail_price="10")
+    created = _price_list(
+        admin_client,
+        "Inline List",
+        [_range([_product_price(product["id"], "9", [_break("10", "8.5")])])],
+    )
+    list_id = created["id"]
+    range_id = created["ranges"][0]["id"]
+    row_id = created["ranges"][0]["products"][0]["id"]
+    url = f"/api/v1/price-lists/{list_id}/ranges/{range_id}/products/{row_id}"
+
+    missing_key = admin_client.patch(url, json={"unit_price": "8.25"})
+    assert missing_key.status_code == 422
+
+    update_headers = {**idempotency_headers(), "If-Match": '"1"'}
+    updated = admin_client.patch(
+        url,
+        json={"unit_price": "8.25"},
+        headers=update_headers,
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.headers["etag"] == '"2"'
+    row = updated.json()
+    assert Decimal(row["unit_price"]) == Decimal("8.25")
+    assert row["product_code"] == "SKU-INLINE"
+    assert len(row["breaks"]) == 1
+    assert Decimal(row["breaks"][0]["min_qty"]) == Decimal("10")
+
+    summary = admin_client.get(
+        f"/api/v1/price-lists/{list_id}", params={"include_products": "false"}
+    )
+    assert summary.status_code == 200
+    assert summary.headers["etag"] == '"2"'
+    assert summary.json()["version"] == 2
+    assert summary.json()["ranges"][0]["product_count"] == 1
+
+    stale = admin_client.patch(
+        url,
+        json={"unit_price": "8.00"},
+        headers={**idempotency_headers(), "If-Match": '"1"'},
+    )
+    assert stale.status_code == 409
+
+    negative = admin_client.patch(
+        url,
+        json={"unit_price": "-1"},
+        headers={**idempotency_headers(), "If-Match": '"2"'},
+    )
+    assert negative.status_code == 422
+    extra = admin_client.patch(
+        url,
+        json={"unit_price": "8.00", "product_id": product["id"]},
+        headers={**idempotency_headers(), "If-Match": '"2"'},
+    )
+    assert extra.status_code == 422
+    missing_row = admin_client.patch(
+        f"/api/v1/price-lists/{list_id}/ranges/{range_id}/products/{uuid.uuid4()}",
+        json={"unit_price": "8.00"},
+        headers={**idempotency_headers(), "If-Match": '"2"'},
+    )
+    assert missing_row.status_code == 404
+
+    replay = admin_client.patch(
+        url,
+        json={"unit_price": "8.25"},
+        headers=update_headers,
+    )
+    assert replay.status_code == 200
+    assert replay.headers["etag"] == '"2"'
+    assert Decimal(replay.json()["unit_price"]) == Decimal("8.25")
+    assert (
+        admin_client.get(
+            f"/api/v1/price-lists/{list_id}", params={"include_products": "false"}
+        ).json()["version"]
+        == 2
+    )
+
+    pricing_session.expire_all()
+    events = (
+        pricing_session.execute(
+            select(AuditEvent).where(
+                AuditEvent.action == "sales.price_list_product_updated",
+                AuditEvent.entity_id == list_id,
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert len(events) == 1
+    assert events[0].before_values is not None
+    assert events[0].after_values is not None
+    assert Decimal(events[0].before_values["unit_price"]) == Decimal("9")
+    assert Decimal(events[0].after_values["unit_price"]) == Decimal("8.25")
+
+
+def test_price_list_range_product_breaks_replace_unit_and_audit(
+    admin_client: TestClient, pricing_session: Session
+) -> None:
+    product = _product(admin_client, "SKU-BREAKS", retail_price="10")
+    created = _price_list(
+        admin_client,
+        "Breaks List",
+        [_range([_product_price(product["id"], "9", [_break("10", "8.5")])])],
+    )
+    list_id = created["id"]
+    range_id = created["ranges"][0]["id"]
+    row_id = created["ranges"][0]["products"][0]["id"]
+    url = f"/api/v1/price-lists/{list_id}/ranges/{range_id}/products/{row_id}/breaks"
+
+    missing_key = admin_client.put(url, json={"breaks": []})
+    assert missing_key.status_code == 422
+
+    replaced = admin_client.put(
+        url,
+        json={
+            "breaks": [
+                {"min_qty": "25", "unit_price": "8.00"},
+                {"min_qty": "10", "unit_price": "8.40"},
+            ]
+        },
+        headers={**idempotency_headers(), "If-Match": '"1"'},
+    )
+    assert replaced.status_code == 200, replaced.text
+    assert replaced.headers["etag"] == '"2"'
+    row = replaced.json()
+    assert [Decimal(item["min_qty"]) for item in row["breaks"]] == [
+        Decimal("10"),
+        Decimal("25"),
+    ]
+    assert [Decimal(item["unit_price"]) for item in row["breaks"]] == [
+        Decimal("8.4"),
+        Decimal("8"),
+    ]
+    summary = admin_client.get(
+        f"/api/v1/price-lists/{list_id}", params={"include_products": "false"}
+    )
+    assert summary.json()["ranges"][0]["break_count"] == 2
+    assert summary.json()["version"] == 2
+
+    edited = admin_client.put(
+        url,
+        json={"breaks": [{"min_qty": "25", "unit_price": "7.75"}]},
+        headers={**idempotency_headers(), "If-Match": '"2"'},
+    )
+    assert edited.status_code == 200, edited.text
+    assert edited.headers["etag"] == '"3"'
+    assert len(edited.json()["breaks"]) == 1
+    assert Decimal(edited.json()["breaks"][0]["unit_price"]) == Decimal("7.75")
+
+    cleared = admin_client.put(
+        url,
+        json={"breaks": []},
+        headers={**idempotency_headers(), "If-Match": '"3"'},
+    )
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.headers["etag"] == '"4"'
+    assert cleared.json()["breaks"] == []
+    summary = admin_client.get(
+        f"/api/v1/price-lists/{list_id}", params={"include_products": "false"}
+    )
+    assert summary.json()["ranges"][0]["break_count"] == 0
+    assert summary.json()["version"] == 4
+
+    too_low = admin_client.put(
+        url,
+        json={"breaks": [{"min_qty": "1", "unit_price": "8"}]},
+        headers={**idempotency_headers(), "If-Match": '"4"'},
+    )
+    assert too_low.status_code == 422
+    duplicate = admin_client.put(
+        url,
+        json={
+            "breaks": [
+                {"min_qty": "10", "unit_price": "8"},
+                {"min_qty": "10.0", "unit_price": "7"},
+            ]
+        },
+        headers={**idempotency_headers(), "If-Match": '"4"'},
+    )
+    assert duplicate.status_code == 409
+    assert duplicate.json()["error"]["details"]["reason"] == "duplicate_break"
+    negative = admin_client.put(
+        url,
+        json={"breaks": [{"min_qty": "10", "unit_price": "-1"}]},
+        headers={**idempotency_headers(), "If-Match": '"4"'},
+    )
+    assert negative.status_code == 422
+    too_precise = admin_client.put(
+        url,
+        json={"breaks": [{"min_qty": "2.00001", "unit_price": "8"}]},
+        headers={**idempotency_headers(), "If-Match": '"4"'},
+    )
+    assert too_precise.status_code == 422
+    stale = admin_client.put(
+        url,
+        json={"breaks": []},
+        headers={**idempotency_headers(), "If-Match": '"1"'},
+    )
+    assert stale.status_code == 409
+    missing_row = admin_client.put(
+        f"/api/v1/price-lists/{list_id}/ranges/{range_id}/products/{uuid.uuid4()}/breaks",
+        json={"breaks": []},
+        headers={**idempotency_headers(), "If-Match": '"4"'},
+    )
+    assert missing_row.status_code == 404
+
+    pricing_session.expire_all()
+    events = (
+        pricing_session.execute(
+            select(AuditEvent)
+            .where(
+                AuditEvent.action == "sales.price_list_breaks_updated",
+                AuditEvent.entity_id == list_id,
+            )
+            .order_by(AuditEvent.id)
+        )
+        .scalars()
+        .all()
+    )
+    assert len(events) == 3
+    assert len(events[0].before_values["breaks"]) == 1  # type: ignore[index]
+    assert len(events[0].after_values["breaks"]) == 2  # type: ignore[index]
+
+
+def test_price_list_range_product_add_and_remove(
+    admin_client: TestClient, pricing_session: Session
+) -> None:
+    product_a = _product(admin_client, "SKU-ADD-A", retail_price="10")
+    product_b = _product(admin_client, "SKU-ADD-B", retail_price="11")
+    product_c = _product(admin_client, "SKU-ADD-C", retail_price="12")
+    created = _price_list(
+        admin_client,
+        "Add List",
+        [_range([_product_price(product_a["id"], "9")])],
+    )
+    list_id = created["id"]
+    range_id = created["ranges"][0]["id"]
+    products_url = f"/api/v1/price-lists/{list_id}/ranges/{range_id}/products"
+    row_b_id: str | None = None
+
+    missing_key = admin_client.post(
+        products_url,
+        json={"products": [_product_price(product_b["id"], "8")]},
+    )
+    assert missing_key.status_code == 422
+
+    added = admin_client.post(
+        products_url,
+        json={
+            "products": [
+                _product_price(product_a["id"], "9"),
+                _product_price(product_b["id"], "8", [_break("10", "7")]),
+                _product_price(product_c["id"], "7"),
+            ]
+        },
+        headers={**idempotency_headers(), "If-Match": '"1"'},
+    )
+    assert added.status_code == 201, added.text
+    assert added.headers["etag"] == '"2"'
+    added_body = added.json()
+    assert [row["product_code"] for row in added_body["added"]] == [
+        "SKU-ADD-B",
+        "SKU-ADD-C",
+    ]
+    assert added_body["skipped_product_ids"] == [product_a["id"]]
+    row_b_id = added_body["added"][0]["id"]
+    assert len(added_body["added"][0]["breaks"]) == 1
+
+    summary = admin_client.get(
+        f"/api/v1/price-lists/{list_id}", params={"include_products": "false"}
+    )
+    assert summary.json()["ranges"][0]["product_count"] == 3
+    assert summary.json()["ranges"][0]["break_count"] == 1
+    assert summary.json()["version"] == 2
+
+    all_skipped = admin_client.post(
+        products_url,
+        json={"products": [_product_price(product_a["id"], "9")]},
+        headers={**idempotency_headers(), "If-Match": '"2"'},
+    )
+    assert all_skipped.status_code == 201, all_skipped.text
+    assert all_skipped.headers["etag"] == '"2"'
+    assert all_skipped.json() == {
+        "added": [],
+        "skipped_product_ids": [product_a["id"]],
+    }
+
+    duplicate_request = admin_client.post(
+        products_url,
+        json={
+            "products": [
+                _product_price(product_b["id"], "8"),
+                _product_price(product_b["id"], "7"),
+            ]
+        },
+        headers={**idempotency_headers(), "If-Match": '"2"'},
+    )
+    assert duplicate_request.status_code == 409
+    assert duplicate_request.json()["error"]["details"]["reason"] == "duplicate_product"
+    empty = admin_client.post(
+        products_url,
+        json={"products": []},
+        headers={**idempotency_headers(), "If-Match": '"2"'},
+    )
+    assert empty.status_code == 422
+    stale = admin_client.post(
+        products_url,
+        json={"products": [_product_price(product_b["id"], "8")]},
+        headers={**idempotency_headers(), "If-Match": '"1"'},
+    )
+    assert stale.status_code == 409
+
+    assert row_b_id is not None
+    row_url = f"{products_url}/{row_b_id}"
+    stale_delete = admin_client.delete(
+        row_url,
+        headers={**idempotency_headers(), "If-Match": '"1"'},
+    )
+    assert stale_delete.status_code == 409
+    removed = admin_client.delete(
+        row_url,
+        headers={**idempotency_headers(), "If-Match": '"2"'},
+    )
+    assert removed.status_code == 204
+    assert removed.headers["etag"] == '"3"'
+    remaining = admin_client.get(products_url)
+    assert remaining.status_code == 200
+    assert [row["product_code"] for row in remaining.json()["data"]] == [
+        "SKU-ADD-A",
+        "SKU-ADD-C",
+    ]
+    assert (
+        admin_client.delete(
+            row_url,
+            headers={**idempotency_headers(), "If-Match": '"3"'},
+        ).status_code
+        == 404
+    )
+
+    pricing_session.expire_all()
+    actions = [
+        event.action
+        for event in pricing_session.execute(
+            select(AuditEvent).where(AuditEvent.entity_id == list_id)
+        )
+        .scalars()
+        .all()
+    ]
+    assert "sales.price_list_products_added" in actions
+    assert "sales.price_list_product_removed" in actions
+
+
+def test_price_list_range_add_update_delete(
+    admin_client: TestClient, pricing_session: Session
+) -> None:
+    product_a = _product(admin_client, "SKU-RANGE-A", retail_price="10")
+    product_b = _product(admin_client, "SKU-RANGE-B", retail_price="11")
+    created = _price_list(
+        admin_client,
+        "Range Ops List",
+        [
+            _range(
+                [_product_price(product_a["id"], "9")],
+                valid_from="2026-01-01",
+                valid_to="2026-06-30",
+            )
+        ],
+    )
+    list_id = created["id"]
+    ranges_url = f"/api/v1/price-lists/{list_id}/ranges"
+
+    added = admin_client.post(
+        ranges_url,
+        json={"valid_from": "2026-07-01", "valid_to": None},
+        headers={**idempotency_headers(), "If-Match": '"1"'},
+    )
+    assert added.status_code == 201, added.text
+    assert added.headers["etag"] == '"2"'
+    added_body = added.json()
+    assert added_body["valid_from"] == "2026-07-01"
+    assert added_body["valid_to"] is None
+    assert added_body["products"] == []
+    assert added_body["product_count"] == 0
+    assert added_body["break_count"] == 0
+    range_id = added_body["id"]
+
+    overlap = admin_client.post(
+        ranges_url,
+        json={"valid_from": "2026-06-30", "valid_to": "2026-12-31"},
+        headers={**idempotency_headers(), "If-Match": '"2"'},
+    )
+    assert overlap.status_code == 409
+    assert overlap.json()["error"]["details"]["reason"] == "overlapping_ranges"
+    inverted = admin_client.post(
+        ranges_url,
+        json={"valid_from": "2026-08-01", "valid_to": "2026-07-01"},
+        headers={**idempotency_headers(), "If-Match": '"2"'},
+    )
+    assert inverted.status_code == 422
+    stale_add = admin_client.post(
+        ranges_url,
+        json={"valid_from": "2027-01-01", "valid_to": None},
+        headers={**idempotency_headers(), "If-Match": '"1"'},
+    )
+    assert stale_add.status_code == 409
+
+    range_url = f"{ranges_url}/{range_id}"
+    updated = admin_client.patch(
+        range_url,
+        json={"valid_from": "2026-07-15", "valid_to": "2026-12-31"},
+        headers={**idempotency_headers(), "If-Match": '"2"'},
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.headers["etag"] == '"3"'
+    assert updated.json()["valid_from"] == "2026-07-15"
+    assert updated.json()["valid_to"] == "2026-12-31"
+    assert updated.json()["product_count"] == 0
+
+    unbounded = admin_client.patch(
+        range_url,
+        json={"valid_to": None},
+        headers={**idempotency_headers(), "If-Match": '"3"'},
+    )
+    assert unbounded.status_code == 200, unbounded.text
+    assert unbounded.headers["etag"] == '"4"'
+    assert unbounded.json()["valid_from"] == "2026-07-15"
+    assert unbounded.json()["valid_to"] is None
+
+    overlap_update = admin_client.patch(
+        range_url,
+        json={"valid_from": "2026-06-01"},
+        headers={**idempotency_headers(), "If-Match": '"4"'},
+    )
+    assert overlap_update.status_code == 409
+    assert overlap_update.json()["error"]["details"]["reason"] == "overlapping_ranges"
+    missing_range = admin_client.patch(
+        f"{ranges_url}/{uuid.uuid4()}",
+        json={"valid_to": None},
+        headers={**idempotency_headers(), "If-Match": '"4"'},
+    )
+    assert missing_range.status_code == 404
+
+    added_products = admin_client.post(
+        f"{range_url}/products",
+        json={"products": [_product_price(product_b["id"], "8")]},
+        headers={**idempotency_headers(), "If-Match": '"4"'},
+    )
+    assert added_products.status_code == 201, added_products.text
+    assert added_products.headers["etag"] == '"5"'
+
+    removed = admin_client.delete(
+        range_url,
+        headers={**idempotency_headers(), "If-Match": '"5"'},
+    )
+    assert removed.status_code == 204
+    assert removed.headers["etag"] == '"6"'
+    summary = admin_client.get(
+        f"/api/v1/price-lists/{list_id}", params={"include_products": "false"}
+    )
+    assert summary.status_code == 200
+    assert len(summary.json()["ranges"]) == 1
+    assert summary.json()["ranges"][0]["product_count"] == 1
+    assert admin_client.get(f"{range_url}/products").status_code == 404
+
+    pricing_session.expire_all()
+    actions = [
+        event.action
+        for event in pricing_session.execute(
+            select(AuditEvent).where(AuditEvent.entity_id == list_id)
+        )
+        .scalars()
+        .all()
+    ]
+    assert "sales.price_list_range_added" in actions
+    assert "sales.price_list_range_updated" in actions
+    assert "sales.price_list_range_removed" in actions
+
+
+def test_price_list_grid_routes_require_permissions(
+    pricing_session: Session,
+    admin_client: TestClient,
+    platform_engine: Engine,
+) -> None:
+    product = _product(admin_client, "SKU-GRIDPERM", retail_price="10")
+    created = _price_list(
+        admin_client,
+        "Grid Perm List",
+        [_range([_product_price(product["id"], "9")])],
+    )
+    list_id = created["id"]
+    range_id = created["ranges"][0]["id"]
+    row_id = created["ranges"][0]["products"][0]["id"]
+    products_url = f"/api/v1/price-lists/{list_id}/ranges/{range_id}/products"
+    row_url = f"{products_url}/{row_id}"
+
+    create_user(
+        pricing_session,
+        login="pricing-grid-viewer",
+        password="password-123456",
+        role_codes=["VIEWER"],
+    )
+    sign_in(admin_client, platform_engine, "pricing-grid-viewer", "password-123456")
+    assert admin_client.get(products_url).status_code == 200
+    assert (
+        admin_client.patch(
+            row_url,
+            json={"unit_price": "8"},
+            headers={**idempotency_headers(), "If-Match": '"1"'},
+        ).status_code
+        == 403
+    )
+    assert (
+        admin_client.put(
+            f"{row_url}/breaks",
+            json={"breaks": []},
+            headers={**idempotency_headers(), "If-Match": '"1"'},
+        ).status_code
+        == 403
+    )
+    assert (
+        admin_client.post(
+            products_url,
+            json={"products": [_product_price(product["id"], "8")]},
+            headers={**idempotency_headers(), "If-Match": '"1"'},
+        ).status_code
+        == 403
+    )
+    assert (
+        admin_client.delete(
+            row_url,
+            headers={**idempotency_headers(), "If-Match": '"1"'},
+        ).status_code
+        == 403
+    )
+    assert (
+        admin_client.post(
+            f"/api/v1/price-lists/{list_id}/ranges",
+            json={"valid_from": "2026-01-01", "valid_to": None},
+            headers={**idempotency_headers(), "If-Match": '"1"'},
+        ).status_code
+        == 403
+    )

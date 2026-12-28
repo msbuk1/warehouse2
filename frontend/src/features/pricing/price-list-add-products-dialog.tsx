@@ -22,9 +22,10 @@ export interface PriceListAddProductsDialogProps {
   products: ProductRecord[];
   categories: ProductCategoryRecord[];
   productTypes: ProductTypeRecord[];
-  existingProductIds: string[];
   loading?: boolean;
   error?: string | null;
+  busy?: boolean;
+  submitError?: string | null;
 }
 
 /**
@@ -39,9 +40,10 @@ export function PriceListAddProductsDialog({
   products,
   categories,
   productTypes,
-  existingProductIds,
   loading = false,
   error = null,
+  busy = false,
+  submitError = null,
 }: PriceListAddProductsDialogProps) {
   const titleId = useId();
   const searchId = useId();
@@ -50,6 +52,12 @@ export function PriceListAddProductsDialog({
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
   const [selectedTypeIds, setSelectedTypeIds] = useState<string[]>([]);
+
+  const close = () => {
+    if (!busy) {
+      onClose();
+    }
+  };
 
   const activeProducts = useMemo(
     () => products.filter((product) => product.is_active),
@@ -62,10 +70,6 @@ export function PriceListAddProductsDialog({
   const activeProductTypes = useMemo(
     () => productTypes.filter((productType) => productType.is_active),
     [productTypes],
-  );
-  const existingSet = useMemo(
-    () => new Set(existingProductIds),
-    [existingProductIds],
   );
 
   const candidateProducts = useMemo(() => {
@@ -98,14 +102,7 @@ export function PriceListAddProductsDialog({
     }
     return [...byId.values()];
   }, [candidateProducts]);
-  const addableProducts = useMemo(
-    () => uniqueCandidates.filter((product) => !existingSet.has(product.id)),
-    [existingSet, uniqueCandidates],
-  );
-  const skippedProducts = useMemo(
-    () => uniqueCandidates.filter((product) => existingSet.has(product.id)),
-    [existingSet, uniqueCandidates],
-  );
+  const addableProducts = uniqueCandidates;
 
   const needle = query.trim().toLowerCase();
   const filteredProducts = useMemo(() => {
@@ -192,12 +189,12 @@ export function PriceListAddProductsDialog({
   };
 
   const canConfirm =
-    !loading && !error && addableProducts.length > 0 && open;
+    !loading && !error && !busy && addableProducts.length > 0 && open;
 
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={close}
       aria-labelledby={titleId}
       className="picker price-list-add-dialog"
     >
@@ -206,7 +203,12 @@ export function PriceListAddProductsDialog({
         <span className="panel-meta">
           {String(addableProducts.length).padStart(2, "0")} to add
         </span>
-        <IconButton label="Close add products dialog" size="sm" onClick={onClose}>
+        <IconButton
+          label="Close add products dialog"
+          size="sm"
+          disabled={busy}
+          onClick={close}
+        >
           <X aria-hidden="true" />
         </IconButton>
       </div>
@@ -229,11 +231,20 @@ export function PriceListAddProductsDialog({
           <span data-testid="price-list-add-count">
             Will add {addableProducts.length} products
           </span>
-          <span data-testid="price-list-add-skipped">
-            Skipped {skippedProducts.length} duplicates
-          </span>
         </div>
       </div>
+
+      {submitError ? (
+        <div className="price-list-add-error">
+          <div
+            className="error-state"
+            role="alert"
+            data-testid="price-list-add-error"
+          >
+            {submitError}
+          </div>
+        </div>
+      ) : null}
 
       <div className="picker-search">
         <label className="sr-only" htmlFor={searchId}>
@@ -281,47 +292,38 @@ export function PriceListAddProductsDialog({
                 </tr>
               </thead>
               <tbody>
-                {filteredProducts.map((product) => {
-                  const alreadyInRange = existingSet.has(product.id);
-                  return (
-                    <tr key={product.id}>
-                      <td>
-                        <input
-                          type="checkbox"
-                          checked={selectedProductIds.includes(product.id)}
-                          aria-label={`Select ${product.sku} ${product.description}`}
-                          onChange={(event) =>
-                            toggleInList(
-                              selectedProductIds,
-                              product.id,
-                              event.target.checked,
-                              setSelectedProductIds,
-                            )
-                          }
-                        />
-                      </td>
-                      <td>
-                        <span className="sku">{product.sku}</span>
-                      </td>
-                      <td className="price-list-add-product">
-                        <span>{product.description}</span>
-                        {alreadyInRange ? (
-                          <span className="price-list-add-added">
-                            {" "}
-                            In range
-                          </span>
-                        ) : null}
-                        <span className="cell-sub">
-                          {" "}
-                          {product.category_code} · {product.type_code}
-                        </span>
-                      </td>
-                      <td className="num">
-                        {formatMoneyGBP(product.retail_price)}
-                      </td>
-                    </tr>
-                  );
-                })}
+                {filteredProducts.map((product) => (
+                  <tr key={product.id}>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={selectedProductIds.includes(product.id)}
+                        aria-label={`Select ${product.sku} ${product.description}`}
+                        onChange={(event) =>
+                          toggleInList(
+                            selectedProductIds,
+                            product.id,
+                            event.target.checked,
+                            setSelectedProductIds,
+                          )
+                        }
+                      />
+                    </td>
+                    <td>
+                      <span className="sku">{product.sku}</span>
+                    </td>
+                    <td className="price-list-add-product">
+                      <span>{product.description}</span>
+                      <span className="cell-sub">
+                        {" "}
+                        {product.category_code} · {product.type_code}
+                      </span>
+                    </td>
+                    <td className="num">
+                      {formatMoneyGBP(product.retail_price)}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           )
@@ -393,14 +395,16 @@ export function PriceListAddProductsDialog({
       </div>
 
       <div className="dialog-foot">
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={close} disabled={busy}>
+          Cancel
+        </Button>
         <Button
           variant="primary"
           data-testid="price-list-add-confirm"
           disabled={!canConfirm}
           onClick={() => onConfirm(addableProducts)}
         >
-          Add {addableProducts.length} products
+          {busy ? "Adding…" : `Add ${addableProducts.length} products`}
         </Button>
       </div>
     </Dialog>

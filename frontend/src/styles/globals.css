@@ -4505,6 +4505,145 @@ dialog.picker.price-list-add-dialog {
   }
 }
 
+.price-list-edit-main {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.price-list-range-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.price-list-range-toggle:hover {
+  color: var(--primary-text);
+}
+
+.price-list-range-toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.price-list-range-toggle svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  stroke-width: 1.75;
+}
+
+.price-list-range-body {
+  display: grid;
+  min-width: 0;
+}
+
+.price-list-range-meta .form-actions-inline {
+  flex: none;
+}
+
+.price-list-range-body > .error-state {
+  margin: var(--space-3) var(--space-4) 0;
+}
+
+.price-list-new-range {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--screen-soft);
+}
+
+.price-list-new-range h3 {
+  margin: 0;
+  color: var(--ink-bright);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.price-list-new-range .price-list-range-dates {
+  max-width: calc(640px * var(--col-scale));
+}
+
+.price-list-range-grid {
+  display: grid;
+  min-width: 0;
+}
+
+.price-list-grid-filter {
+  background: var(--screen-soft);
+}
+
+.price-list-grid-table {
+  min-width: calc(760px * var(--col-scale));
+}
+
+.price-list-grid-table td:nth-child(2) {
+  white-space: normal;
+  min-width: calc(200px * var(--col-scale));
+}
+
+.price-grid-base-cell {
+  display: grid;
+  gap: 2px;
+  justify-items: end;
+  min-width: 0;
+}
+
+.price-grid-base-cell .field-error {
+  margin-top: 0;
+  white-space: normal;
+}
+
+.price-grid-input {
+  width: calc(122px * var(--col-scale));
+  height: var(--control-sm);
+  padding: var(--space-1) var(--space-3);
+  text-align: right;
+}
+
+.price-grid-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.price-list-grid-foot {
+  border-top: 1px solid var(--line);
+}
+
+.price-list-breaks-table {
+  width: 100%;
+}
+
+.price-list-breaks-table .input {
+  width: 100%;
+  min-width: calc(84px * var(--col-scale));
+}
+
+.price-list-breaks-table td {
+  white-space: normal;
+  vertical-align: top;
+}
+
+.price-list-breaks-table .field-error {
+  margin-top: 4px;
+}
+
+.price-list-breaks-actions {
+  justify-content: flex-start;
+}
+
+.price-list-add-error {
+  padding: var(--space-3) var(--space-4) 0;
+}
+
 .form-actions {
   display: flex;
   flex-wrap: wrap;
