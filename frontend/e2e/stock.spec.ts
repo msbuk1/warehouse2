@@ -496,9 +496,9 @@ async function selectLineProduct(
     .click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT PRODUCT" }),
+    dialog.getByRole("heading", { name: "Select product" }),
   ).toBeVisible();
-  await dialog.getByPlaceholder("SEARCH SKU OR DESCRIPTION").fill(sku);
+  await dialog.getByPlaceholder("Search SKU or description").fill(sku);
   await dialog.getByRole("row").filter({ hasText: description }).click();
   await expect(
     page.locator(`#stock-line-${lineNumber - 1}-product`),
@@ -515,7 +515,7 @@ test("stock balances render on-hand, allocated, available and the valuation stri
   await page.goto("/inventory/stock");
 
   await expect(
-    page.getByRole("heading", { name: "STOCK", exact: true }),
+    page.getByRole("heading", { name: "Stock", exact: true }),
   ).toBeVisible();
   await expect(page.getByText("£45.79")).toBeVisible();
   await expect(page.getByTestId("stock-negative-callout")).toBeVisible();
@@ -527,7 +527,7 @@ test("stock balances render on-hand, allocated, available and the valuation stri
   await expect(firstRow.getByText("10", { exact: true })).toBeVisible();
 
   const holdRow = table.locator("tbody tr").filter({ hasText: "FG-001-02" });
-  await expect(holdRow.getByText("QC HOLD")).toBeVisible();
+  await expect(holdRow.getByText("QC hold")).toBeVisible();
   await expect(holdRow.getByText("-3", { exact: true }).first()).toBeVisible();
 });
 
@@ -541,7 +541,7 @@ test("stock log lists movements with signed quantities and document links", asyn
   await page.goto("/inventory/movements");
 
   await expect(
-    page.getByRole("heading", { name: "MOVEMENTS", exact: true }),
+    page.getByRole("heading", { name: "Movements", exact: true }),
   ).toBeVisible();
   const table = page.locator(".data-table");
   await expect(table.getByText("FG-001-01 · Industrial Bearing 6204")).toBeVisible();
@@ -559,9 +559,9 @@ test("receipt movement requires unit cost and posts the payload", async ({ page 
 
   await page.goto("/inventory/movements/new");
   await expect(
-    page.getByRole("heading", { name: "NEW MOVEMENT" }),
+    page.getByRole("heading", { name: "New movement" }),
   ).toBeVisible();
-  await expect(page.getByText(/RECEIPT COST · BLENDS WAC/)).toBeVisible();
+  await expect(page.getByText(/receipt cost · Blends WAC/)).toBeVisible();
   await expect(page.locator("#stock-capacity-override")).toBeVisible();
 
   await page.locator("#stock-warehouse").selectOption(WAREHOUSE_MAIN_ID);
@@ -569,11 +569,11 @@ test("receipt movement requires unit cost and posts the payload", async ({ page 
   await page.locator("#stock-line-0-location").selectOption(LOCATION_A1_ID);
   await page.locator("#stock-line-0-quantity").fill("5");
 
-  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Post" })).toBeDisabled();
 
   await page.locator("#stock-line-0-unit-cost").fill("4.82");
-  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeEnabled();
-  await page.getByRole("button", { name: "[ POST ]" }).click();
+  await expect(page.getByRole("button", { name: "Post" })).toBeEnabled();
+  await page.getByRole("button", { name: "Post" }).click();
 
   await expect.poll(() => state.movementBody).not.toBeNull();
   const body = state.movementBody as {
@@ -605,7 +605,7 @@ test("adjustment requires a reason, then posts counted quantities", async ({ pag
 
   await page.goto("/inventory/movements/new?type=adjust");
   await expect(
-    page.getByRole("heading", { name: "NEW MOVEMENT" }),
+    page.getByRole("heading", { name: "New movement" }),
   ).toBeVisible();
 
   await page.locator("#stock-warehouse").selectOption(WAREHOUSE_MAIN_ID);
@@ -614,11 +614,11 @@ test("adjustment requires a reason, then posts counted quantities", async ({ pag
   await page.locator("#stock-line-0-quantity").fill("3");
 
   // No reason yet: posting stays blocked.
-  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Post" })).toBeDisabled();
 
   await page.locator("#stock-reason").fill("COUNT VARIANCE");
-  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeEnabled();
-  await page.getByRole("button", { name: "[ POST ]" }).click();
+  await expect(page.getByRole("button", { name: "Post" })).toBeEnabled();
+  await page.getByRole("button", { name: "Post" }).click();
 
   await expect.poll(() => state.adjustmentBody).not.toBeNull();
   const body = state.adjustmentBody as {
@@ -650,7 +650,7 @@ test("transfer form posts source and destination locations to transfers", async 
 
   await page.goto("/inventory/movements/new?type=transfer");
   await expect(
-    page.getByRole("heading", { name: "NEW MOVEMENT" }),
+    page.getByRole("heading", { name: "New movement" }),
   ).toBeVisible();
 
   await page.locator("#stock-warehouse").selectOption(WAREHOUSE_MAIN_ID);
@@ -666,8 +666,8 @@ test("transfer form posts source and destination locations to transfers", async 
     .selectOption(LOCATION_B1_ID);
   await page.locator("#stock-line-0-quantity").fill("2");
 
-  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeEnabled();
-  await page.getByRole("button", { name: "[ POST ]" }).click();
+  await expect(page.getByRole("button", { name: "Post" })).toBeEnabled();
+  await page.getByRole("button", { name: "Post" }).click();
 
   await expect.poll(() => state.transferBody).not.toBeNull();
   const body = state.transferBody as {
@@ -701,18 +701,18 @@ test("document detail reverses with confirmation and shows the reversal number",
   ).toBeVisible();
   await expect(page.getByText("A-01-03")).toBeVisible();
 
-  await page.getByRole("button", { name: "[ REVERSE ]" }).click();
+  await page.getByRole("button", { name: "Reverse" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "REVERSE STOCK DOCUMENT" }),
+    dialog.getByRole("heading", { name: "Reverse stock document" }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "[ REVERSE ]" }).click();
+  await dialog.getByRole("button", { name: "Reverse" }).click();
 
   await expect.poll(() => state.reverseId).toBe(DOCUMENT_1_ID);
   await expect(page.locator(".status-pill", { hasText: "Reversed" }).first()).toBeVisible();
   await expect(page.getByText("STM-2026-002")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ REVERSE ]" }),
+    page.getByRole("button", { name: "Reverse" }),
   ).toHaveCount(0);
 });
 
@@ -777,7 +777,7 @@ test("stock document detail renders resolved dimension codes and source document
   await expect(
     page.getByRole("heading", { name: "STI-20261214-003" }),
   ).toBeVisible();
-  await expect(page.getByText("GOODS_RECEIPT · GRN-20261214-003")).toBeVisible();
+  await expect(page.getByText("Goods receipt · GRN-20261214-003")).toBeVisible();
   await expect(page.getByText("PROJ=PROJA")).toBeVisible();
   await expect(page.getByText("PROJ=PROJA")).toHaveAttribute(
     "title",

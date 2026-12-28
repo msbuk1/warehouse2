@@ -12,10 +12,10 @@ import { isCountedQuantity } from "@/features/inventory/schemas";
  */
 
 export const countCreateSchema = z.object({
-  warehouseId: z.string().min(1, "WAREHOUSE IS REQUIRED."),
+  warehouseId: z.string().min(1, "Warehouse is required."),
   scopeLocationIds: z
     .array(z.string().min(1))
-    .min(1, "SELECT AT LEAST ONE LOCATION."),
+    .min(1, "Select at least one location."),
   scopeProductIds: z.array(z.string().min(1)),
 });
 
@@ -35,14 +35,14 @@ export function isSavableCountedQuantity(value: string): boolean {
 export const decisionReasonSchema = z
   .string()
   .trim()
-  .min(3, "REASON MUST BE AT LEAST 3 CHARACTERS.");
+  .min(3, "Reason must be at least 3 characters.");
 
 export const cancelReasonSchema = z
   .string()
   .trim()
-  .min(1, "REASON IS REQUIRED TO CANCEL.");
+  .min(1, "Reason is required to cancel.");
 
 export const postReasonSchema = z
   .string()
   .trim()
-  .max(255, "REASON MUST BE 255 CHARACTERS OR FEWER.");
+  .max(255, "Reason must be 255 characters or fewer.");

@@ -25,6 +25,7 @@ import type { BalanceOut } from "./api";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { formatQuantity, subtractDecimalStrings } from "./format";
 import { balancesQueryOptions, valuationQueryOptions } from "./queries";
+import { sentenceCase } from "@/lib/wording";
 
 export interface StockBalancesPageProps {
   canPost: boolean;
@@ -135,12 +136,12 @@ export function StockBalancesPage({
     },
     {
       key: "product",
-      header: "PRODUCT",
+      header: "Product",
       render: (row) => row.product_name,
     },
     {
       key: "warehouse",
-      header: "WAREHOUSE",
+      header: "Warehouse",
       render: (row) => {
         const warehouse = warehouses.find((item) => item.id === row.warehouse_id);
         return warehouse
@@ -150,7 +151,7 @@ export function StockBalancesPage({
     },
     {
       key: "location",
-      header: "LOCATION",
+      header: "Location",
       render: (row: BalanceOut) => {
         const location: LocationRecord | undefined = allLocations.find(
           (item) => item.id === row.location_id,
@@ -164,7 +165,7 @@ export function StockBalancesPage({
             </span>
             {virtual ? (
               <StatusPill tone="warning">
-                {row.location_type.replaceAll("_", " ")}
+                {sentenceCase(row.location_type)}
               </StatusPill>
             ) : null}
           </span>
@@ -173,19 +174,19 @@ export function StockBalancesPage({
     },
     {
       key: "onHand",
-      header: "ON HAND",
+      header: "On hand",
       numeric: true,
       render: (row) => formatQuantity(row.on_hand),
     },
     {
       key: "allocated",
-      header: "ALLOCATED",
+      header: "Allocated",
       numeric: true,
       render: (row) => formatQuantity(row.allocated),
     },
     {
       key: "available",
-      header: "AVAILABLE",
+      header: "Available",
       numeric: true,
       render: (row) =>
         formatQuantity(subtractDecimalStrings(row.on_hand, row.allocated)),
@@ -205,17 +206,17 @@ export function StockBalancesPage({
   return (
     <>
       <PageHeader
-        title="STOCK"
-        subtitle="ON HAND · ALLOCATED · AVAILABLE · VALUED AT WAC"
-        breadcrumbs={[{ label: "INVENTORY" }, { label: "STOCK" }]}
+        title="Stock"
+        subtitle="On hand · Allocated · Available · Valued at WAC"
+        breadcrumbs={[{ label: "Inventory" }, { label: "Stock" }]}
         actions={
           canPost || canAdjust ? (
             <Link className="btn btn-primary" to="/inventory/movements/new">
-              [ NEW MOVEMENT ]
+              New movement
             </Link>
           ) : (
             <span className="cell-sub" data-testid="stock-read-only">
-              READ ONLY · inventory:stock:post OR inventory:stock:adjust REQUIRED
+              Read only · inventory:stock:post or inventory:stock:adjust required
             </span>
           )
         }
@@ -225,54 +226,54 @@ export function StockBalancesPage({
         items={[
           {
             index: "01",
-            label: "STOCK VALUE",
+            label: "Stock value",
             value: valuation.isPending
-              ? "LOADING"
+              ? "Loading"
               : formatMoneyGBP(valuation.data?.total),
-            meta: applied.warehouseId ? "SELECTED WAREHOUSE · AT WAC" : "ALL WAREHOUSES · AT WAC",
+            meta: applied.warehouseId ? "Selected warehouse · At WAC" : "All warehouses · At WAC",
             tone: "primary",
           },
           {
             index: "02",
-            label: "NEGATIVE STOCK",
+            label: "Negative stock",
             value: valuation.isPending
               ? "—"
               : String(negativeRows.length).padStart(2, "0"),
             meta:
               negativeRows.length > 0
-                ? "ROWS BELOW ZERO · INCLUDED IN VALUE"
-                : "NO ROWS BELOW ZERO",
+                ? "Rows below zero · Included in value"
+                : "No rows below zero",
             tone: "warn",
           },
           {
             index: "03",
-            label: "VALUED ROWS",
+            label: "Valued rows",
             value: valuation.isPending
               ? "—"
               : String(valuation.data?.rows.length ?? 0),
-            meta: "PRODUCT × LOCATION ROWS",
+            meta: "Product × location rows",
             tone: "info",
           },
           {
             index: "04",
-            label: "ON HAND",
+            label: "On hand",
             value: valuation.isPending ? "—" : formatQuantity(onHandTotal),
-            meta: "TOTAL QUANTITY ACROSS ROWS",
+            meta: "Total quantity across rows",
             tone: "success",
           },
         ]}
       />
       {negativeRows.length > 0 ? (
         <div className="error-state" role="alert" data-testid="stock-negative-callout">
-          [!] {negativeRows.length} NEGATIVE-STOCK{" "}
-          {negativeRows.length === 1 ? "ROW" : "ROWS"} INCLUDED IN THE VALUATION.
+          {negativeRows.length} negative-stock{" "}
+          {negativeRows.length === 1 ? "row" : "rows"} included in the valuation.
         </div>
       ) : null}
       <Panel aria-labelledby="stock-balances-title">
         <PanelHead
-          title="STOCK ON HAND"
+          title="Stock on hand"
           id="stock-balances-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -290,21 +291,21 @@ export function StockBalancesPage({
         >
           <LookupField
             id="stock-filter-product"
-            label="PRODUCT"
+            label="Product"
             value={
               selectedProduct
                 ? productLabel(selectedProduct)
                 : productInput && productsQuery.isPending
-                  ? "LOADING ..."
+                  ? "Loading…"
                   : ""
             }
-            placeholder="ALL PRODUCTS"
+            placeholder="All products"
             onBrowse={() => setProductPickerOpen(true)}
             onClear={() => setProductInput("")}
             className="filter-field"
           />
           <div className="filter-field">
-            <label htmlFor="stock-filter-warehouse">WAREHOUSE</label>
+            <label htmlFor="stock-filter-warehouse">Warehouse</label>
             <Select
               id="stock-filter-warehouse"
               value={warehouseInput}
@@ -313,7 +314,7 @@ export function StockBalancesPage({
                 setLocationInput("");
               }}
             >
-              <option value="">ALL</option>
+              <option value="">All</option>
               {warehouses.map((warehouse) => (
                 <option key={warehouse.id} value={warehouse.id}>
                   {warehouse.code} · {warehouse.name}
@@ -322,13 +323,13 @@ export function StockBalancesPage({
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="stock-filter-location">LOCATION</label>
+            <label htmlFor="stock-filter-location">Location</label>
             <Select
               id="stock-filter-location"
               value={locationInput}
               onChange={(event) => setLocationInput(event.target.value)}
             >
-              <option value="">ALL</option>
+              <option value="">All</option>
               {scopedLocations.map((location) => (
                 <option key={location.id} value={location.id}>
                   {location.code}
@@ -339,7 +340,7 @@ export function StockBalancesPage({
           </div>
           <div className="filter-field">
             <span className="mini-label" id="stock-filter-negative-label">
-              NEGATIVE ONLY
+              Negative only
             </span>
             <label
               className="check-control"
@@ -352,11 +353,11 @@ export function StockBalancesPage({
                 checked={negativeInput}
                 onChange={(event) => setNegativeInput(event.target.checked)}
               />
-              <span>{negativeInput ? "ON" : "OFF"}</span>
+              <span>{negativeInput ? "On" : "Off"}</span>
             </label>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setProductInput("");
@@ -367,26 +368,25 @@ export function StockBalancesPage({
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING STOCK</strong>
-            READING STOCK BALANCES AND THE VALUATION.
+            <strong>Loading stock</strong>
+            Reading stock balances and the valuation.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(query.error, "THE STOCK BALANCES COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The stock balances could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -399,11 +399,11 @@ export function StockBalancesPage({
               `${row.product_id}:${row.warehouse_id}:${row.location_id}`
             }
             caption="Stock balances with SKU, product, warehouse, location, on hand, allocated and available quantities."
-            emptyTitle={filterActive ? "NO MATCHING STOCK" : "NO STOCK"}
+            emptyTitle={filterActive ? "No matching stock" : "No stock"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO STOCK HAS BEEN POSTED YET."
+                ? "No matches for the current filters."
+                : "No stock has been posted yet."
             }
           />
         )}
@@ -414,7 +414,7 @@ export function StockBalancesPage({
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="BALANCE ROWS"
+              unit="balance rows"
             />
           </PanelFoot>
         ) : null}
@@ -422,9 +422,9 @@ export function StockBalancesPage({
 
       <EntityPicker
         open={productPickerOpen}
-        title="SELECT PRODUCT"
+        title="Select product"
         searchLabel="Search products"
-        searchPlaceholder="SEARCH SKU OR DESCRIPTION"
+        searchPlaceholder="Search SKU or description"
         caption="All products that can be filtered on."
         records={products}
         getKey={(row) => row.id}
@@ -437,16 +437,16 @@ export function StockBalancesPage({
           },
           {
             key: "description",
-            header: "DESCRIPTION",
+            header: "Description",
             render: (row: ProductRecord) => row.description,
           },
         ]}
         loading={productsQuery.isPending}
         error={
-          productsQuery.isError ? "THE PRODUCT LIST COULD NOT BE LOADED." : undefined
+          productsQuery.isError ? "The product list could not be loaded." : undefined
         }
         addedKeys={productInput ? [productInput] : []}
-        emptyMessage="NO PRODUCTS"
+        emptyMessage="No products"
         onSelect={(row) => setProductInput(row.id)}
         onClose={() => setProductPickerOpen(false)}
       />

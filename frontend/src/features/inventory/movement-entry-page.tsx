@@ -65,11 +65,11 @@ function blankLine(): DraftLine {
 }
 
 const TYPE_OPTIONS = [
-  { value: "IN", label: "IN" },
-  { value: "OUT", label: "OUT" },
-  { value: "MOVE", label: "MOVE" },
-  { value: "ADJUST", label: "ADJUST" },
-  { value: "TRANSFER", label: "TRANSFER" },
+  { value: "IN", label: "In" },
+  { value: "OUT", label: "Out" },
+  { value: "MOVE", label: "Move" },
+  { value: "ADJUST", label: "Adjust" },
+  { value: "TRANSFER", label: "Transfer" },
 ];
 
 interface MovementCheck {
@@ -222,39 +222,39 @@ export function MovementEntryPage({
 
   const checks: MovementCheck[] = [
     {
-      label: "PERMISSION",
-      value: typePermitted ? (isAdjust ? "ADJUST" : "POST") : "DENIED",
+      label: "Permission",
+      value: typePermitted ? (isAdjust ? "Adjust" : "Post") : "Denied",
       ok: typePermitted,
     },
     {
-      label: "WAREHOUSE",
-      value: warehouseId ? "SET" : "NOT SET",
+      label: "Warehouse",
+      value: warehouseId ? "Set" : "Not set",
       ok: Boolean(warehouseId),
     },
     {
-      label: "LINES COMPLETE",
-      value: lines.every(lineComplete) ? "YES" : "NO",
+      label: "Lines complete",
+      value: lines.every(lineComplete) ? "Yes" : "No",
       ok: lines.every(lineComplete),
     },
     ...(isMoveLike
       ? [
           {
-            label: "LOCATIONS DIFFER",
-            value: locationsDiffer ? "YES" : "NO",
+            label: "Locations differ",
+            value: locationsDiffer ? "Yes" : "No",
             ok: locationsDiffer,
           } satisfies MovementCheck,
         ]
       : []),
     {
-      label: isAdjust ? "COUNTED QTY VALID" : "QUANTITIES VALID",
-      value: quantitiesValid ? "YES" : "NO",
+      label: isAdjust ? "Counted qty valid" : "Quantities valid",
+      value: quantitiesValid ? "Yes" : "No",
       ok: quantitiesValid,
     },
     ...(movementType === "IN"
       ? [
           {
-            label: "UNIT COSTS",
-            value: unitCostsValid ? "SET" : "MISSING",
+            label: "Unit costs",
+            value: unitCostsValid ? "Set" : "Missing",
             ok: unitCostsValid,
           } satisfies MovementCheck,
         ]
@@ -263,8 +263,8 @@ export function MovementEntryPage({
     (anyLotTracked || anySerialTracked || anyExpiryTracked)
       ? [
           {
-            label: "LOT DATA",
-            value: lotDataValid ? "SET" : "MISSING",
+            label: "Lot data",
+            value: lotDataValid ? "Set" : "Missing",
             ok: lotDataValid,
           } satisfies MovementCheck,
         ]
@@ -272,8 +272,8 @@ export function MovementEntryPage({
     ...(isAdjust
       ? [
           {
-            label: "REASON",
-            value: reason.trim() ? "SET" : "REQUIRED",
+            label: "Reason",
+            value: reason.trim() ? "Set" : "Required",
             ok: reason.trim() !== "",
           } satisfies MovementCheck,
         ]
@@ -310,7 +310,7 @@ export function MovementEntryPage({
       const parsed = movementFormSchema.safeParse(candidate);
       if (!parsed.success) {
         throw new Error(
-          parsed.error.issues[0]?.message ?? "THE MOVEMENT IS INCOMPLETE.",
+          parsed.error.issues[0]?.message ?? "The movement is incomplete.",
         );
       }
       if (isAdjust) {
@@ -369,7 +369,7 @@ export function MovementEntryPage({
       });
     },
     onSuccess: (created) => {
-      showToast("STOCK DOCUMENT POSTED.");
+      showToast("Stock document posted.");
       void navigate({
         to: "/inventory/documents/$documentId",
         params: { documentId: created.id },
@@ -377,7 +377,7 @@ export function MovementEntryPage({
     },
     onError: (error) => {
       setFormError(
-        apiErrorMessage(error, "THE STOCK DOCUMENT COULD NOT BE POSTED."),
+        apiErrorMessage(error, "The stock document could not be posted."),
       );
     },
   });
@@ -423,7 +423,7 @@ export function MovementEntryPage({
         onChange={(event) => updateLine(index, { [field]: event.target.value })}
       >
         <option value="">
-          {warehouse ? "SELECT LOCATION" : "SELECT WAREHOUSE FIRST"}
+          {warehouse ? "Select location" : "Select warehouse first"}
         </option>
         {locationOptions(warehouse).map((location) => (
           <option key={location.id} value={location.id}>
@@ -439,40 +439,40 @@ export function MovementEntryPage({
     <>
       <PageHeader
         documentRail
-        title="NEW MOVEMENT"
-        subtitle="POSTS ON ENTRY · THERE IS NO DRAFT STATE"
+        title="New movement"
+        subtitle="Posts on entry · There is no draft state"
         breadcrumbs={[
-          { label: "INVENTORY" },
-          { label: "MOVEMENTS", to: "/inventory/movements" },
-          { label: "NEW MOVEMENT" },
+          { label: "Inventory" },
+          { label: "Movements", to: "/inventory/movements" },
+          { label: "New movement" },
         ]}
         unsaved={isDirty}
         actions={
           <Link className="btn" to="/inventory/movements">
-            [ CANCEL ]
+            Cancel
           </Link>
         }
       />
       {formError ? (
         <div className="error-state" role="alert">
-          [!] {formError}
+          {formError}
         </div>
       ) : null}
       {!typePermitted ? (
         <div className="error-state" role="alert">
-          [!]{" "}
+          {" "}
           {isAdjust
-            ? "inventory:stock:adjust IS REQUIRED TO POST AN ADJUSTMENT."
-            : "inventory:stock:post IS REQUIRED TO POST A MOVEMENT."}
+            ? "inventory:stock:adjust is required to post an adjustment."
+            : "inventory:stock:post is required to post a movement."}
         </div>
       ) : null}
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="stock-movement-meta-title">
-            <PanelHead title="MOVEMENT" id="stock-movement-meta-title" meta="ENTRY" />
+            <PanelHead title="Movement" id="stock-movement-meta-title" meta="Entry" />
             <div className="doc-meta-grid">
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">TYPE</span>
+                <span className="doc-meta-label">Type</span>
                 <SegmentedControl
                   label="Movement type"
                   options={TYPE_OPTIONS}
@@ -484,7 +484,7 @@ export function MovementEntryPage({
               </div>
               <div className="doc-meta-cell">
                 <label className="doc-meta-label" htmlFor="stock-warehouse">
-                  WAREHOUSE
+                  Warehouse
                 </label>
                 <Select
                   id="stock-warehouse"
@@ -492,7 +492,7 @@ export function MovementEntryPage({
                   value={warehouseId}
                   onChange={(event) => setWarehouseId(event.target.value)}
                 >
-                  <option value="">SELECT WAREHOUSE</option>
+                  <option value="">Select warehouse</option>
                   {warehouses.map((warehouse) => (
                     <option key={warehouse.id} value={warehouse.id}>
                       {warehouse.code} · {warehouse.name}
@@ -503,7 +503,7 @@ export function MovementEntryPage({
               {isAdjust ? (
                 <div className="doc-meta-cell">
                   <label className="doc-meta-label" htmlFor="stock-reason">
-                    REASON *
+                    Reason *
                   </label>
                   <Input
                     id="stock-reason"
@@ -511,7 +511,7 @@ export function MovementEntryPage({
                     value={reason}
                     autoComplete="off"
                     maxLength={255}
-                    placeholder="REQUIRED FOR AN ADJUSTMENT"
+                    placeholder="Required for an adjustment"
                     aria-invalid={reason.trim() === "" ? true : undefined}
                     onChange={(event) => setReason(event.target.value)}
                   />
@@ -519,7 +519,7 @@ export function MovementEntryPage({
               ) : null}
               {canCapacityOverride && !isAdjust ? (
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">CAPACITY</span>
+                  <span className="doc-meta-label">Capacity</span>
                   <label
                     className="check-control"
                     htmlFor="stock-capacity-override"
@@ -532,7 +532,7 @@ export function MovementEntryPage({
                         setCapacityOverride(event.target.checked)
                       }
                     />
-                    <span>OVERRIDE LOCATION CAPACITY</span>
+                    <span>Override location capacity</span>
                   </label>
                 </div>
               ) : null}
@@ -541,9 +541,9 @@ export function MovementEntryPage({
 
           <Panel aria-labelledby="stock-movement-lines-title">
             <PanelHead
-              title="LINES"
+              title="Lines"
               id="stock-movement-lines-title"
-              meta={`${String(lines.length).padStart(2, "0")} LINES`}
+              meta={`${String(lines.length).padStart(2, "0")} lines`}
             />
             <div className="table-scroll">
               <table className="data-table doc-table doc-edit-table">
@@ -553,31 +553,31 @@ export function MovementEntryPage({
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">PRODUCT</th>
+                    <th scope="col">Product</th>
                     {isMoveLike ? (
                       <>
-                        <th scope="col">SOURCE LOCATION</th>
+                        <th scope="col">Source location</th>
                         {isTransfer ? (
-                          <th scope="col">DESTINATION WAREHOUSE</th>
+                          <th scope="col">Destination warehouse</th>
                         ) : null}
-                        <th scope="col">DESTINATION LOCATION</th>
+                        <th scope="col">Destination location</th>
                       </>
                     ) : (
-                      <th scope="col">LOCATION</th>
+                      <th scope="col">Location</th>
                     )}
-                    {showLotColumn ? <th scope="col">LOT</th> : null}
-                    {showSerialColumn ? <th scope="col">SERIAL</th> : null}
-                    {showExpiryColumn ? <th scope="col">EXPIRY</th> : null}
+                    {showLotColumn ? <th scope="col">Lot</th> : null}
+                    {showSerialColumn ? <th scope="col">Serial</th> : null}
+                    {showExpiryColumn ? <th scope="col">Expiry</th> : null}
                     <th scope="col" className="num">
-                      {isAdjust ? "COUNTED QTY" : "QUANTITY"}
+                      {isAdjust ? "Counted qty" : "Quantity"}
                     </th>
                     {movementType === "IN" ? (
                       <th scope="col" className="num">
-                        UNIT COST
+                        Unit cost
                       </th>
                     ) : null}
                     <th scope="col" className="col-remove">
-                      LINE
+                      Line
                     </th>
                   </tr>
                 </thead>
@@ -601,10 +601,10 @@ export function MovementEntryPage({
                                 product
                                   ? `${product.sku} · ${product.description}`
                                   : productsQuery.isPending
-                                    ? "LOADING ..."
+                                    ? "Loading…"
                                     : ""
                               }
-                              placeholder="SELECT PRODUCT"
+                              placeholder="Select product"
                               onClick={() => setPickerLineIndex(index)}
                             />
                             <Button
@@ -613,7 +613,7 @@ export function MovementEntryPage({
                               aria-label={`Browse product for line ${index + 1}`}
                               onClick={() => setPickerLineIndex(index)}
                             >
-                              [ ... ]
+                              Browse
                             </Button>
                           </div>
                         </td>
@@ -642,7 +642,7 @@ export function MovementEntryPage({
                                     })
                                   }
                                 >
-                                  <option value="">SELECT WAREHOUSE</option>
+                                  <option value="">Select warehouse</option>
                                   {warehouses.map((warehouse) => (
                                     <option
                                       key={warehouse.id}
@@ -686,7 +686,7 @@ export function MovementEntryPage({
                                 value={line.lotNumber}
                                 autoComplete="off"
                                 maxLength={100}
-                                placeholder="LOT NUMBER"
+                                placeholder="Lot number"
                                 aria-invalid={
                                   line.lotNumber.trim() === ""
                                     ? true
@@ -712,7 +712,7 @@ export function MovementEntryPage({
                                 value={line.serialNumber}
                                 autoComplete="off"
                                 maxLength={100}
-                                placeholder="SERIAL NUMBER"
+                                placeholder="Serial number"
                                 aria-invalid={
                                   line.serialNumber.trim() === ""
                                     ? true
@@ -808,7 +808,7 @@ export function MovementEntryPage({
                               )
                             }
                           >
-                            [ X ]
+                            ×
                           </Button>
                         </td>
                       </tr>
@@ -823,11 +823,11 @@ export function MovementEntryPage({
                   type="button"
                   onClick={() => setLines((current) => [...current, blankLine()])}
                 >
-                  [ ADD LINE ]
+                  Add line
                 </Button>
                 {movementType === "IN" ? (
                   <p className="doc-summary-note">
-                    UNIT COST IS THE RECEIPT COST · BLENDS WAC
+                    Unit cost is the receipt cost · Blends WAC
                   </p>
                 ) : null}
               </div>
@@ -838,9 +838,9 @@ export function MovementEntryPage({
         <aside className="rail" aria-label="Movement checks">
           <Panel aria-labelledby="stock-movement-checks-title">
             <PanelHead
-              title="CHECKS"
+              title="Checks"
               id="stock-movement-checks-title"
-              meta="BEFORE POSTING"
+              meta="Before posting"
             />
             <PanelBody>
               <ul className="checks-list">
@@ -856,7 +856,7 @@ export function MovementEntryPage({
                 ))}
               </ul>
               <p className="checks-note">
-                A STOCK DOCUMENT POSTS ON ENTRY. THERE IS NO DRAFT STATE.
+                A stock document posts on entry. There is no draft state.
               </p>
             </PanelBody>
             <PanelFoot>
@@ -869,7 +869,7 @@ export function MovementEntryPage({
                   save.mutate();
                 }}
               >
-                {save.isPending ? "[ POSTING ... ]" : "[ POST ]"}
+                {save.isPending ? "Posting…" : "Post"}
               </Button>
             </PanelFoot>
           </Panel>
@@ -878,9 +878,9 @@ export function MovementEntryPage({
 
       <EntityPicker
         open={pickerLineIndex !== null}
-        title="SELECT PRODUCT"
+        title="Select product"
         searchLabel="Search products"
-        searchPlaceholder="SEARCH SKU OR DESCRIPTION"
+        searchPlaceholder="Search SKU or description"
         caption="Active products that can be moved."
         records={products}
         getKey={(row) => row.id}
@@ -893,20 +893,20 @@ export function MovementEntryPage({
           },
           {
             key: "description",
-            header: "DESCRIPTION",
+            header: "Description",
             render: (row: ProductRecord) => row.description,
           },
         ]}
         loading={productsQuery.isPending}
         error={
-          productsQuery.isError ? "THE PRODUCT LIST COULD NOT BE LOADED." : undefined
+          productsQuery.isError ? "The product list could not be loaded." : undefined
         }
         addedKeys={
           pickerLineIndex !== null && lines[pickerLineIndex]?.productId
             ? [lines[pickerLineIndex].productId]
             : []
         }
-        emptyMessage="NO ACTIVE PRODUCTS"
+        emptyMessage="No active products"
         onSelect={(row) => {
           if (pickerLineIndex !== null) {
             updateLine(pickerLineIndex, { productId: row.id });

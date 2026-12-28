@@ -39,17 +39,17 @@ export function AllocationDetailPage({
   const detailQuery = useQuery(salesOrderQueryOptions(salesOrderId));
   const detail = detailQuery.data?.data ?? null;
 
-  const title = detail?.document_number ?? "ALLOCATIONS";
+  const title = detail?.document_number ?? "Allocations";
   const subtitle = detail
     ? [
-        "SALES ORDER",
+        "Sales order",
         statusLabel(detail.status),
         detail.warehouse_code ?? undefined,
         detail.customer_name ?? undefined,
       ]
         .filter(Boolean)
         .join(" · ")
-    : "LOADING SALES ORDER";
+    : "Loading sales order";
 
   return (
     <>
@@ -57,9 +57,9 @@ export function AllocationDetailPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "SALES" },
-          { label: "ALLOCATIONS", to: "/sales/allocations" },
-          { label: detail?.document_number ?? "ALLOCATIONS" },
+          { label: "Sales" },
+          { label: "Allocations", to: "/sales/allocations" },
+          { label: detail?.document_number ?? "Allocations" },
         ]}
         actions={
           <>
@@ -71,7 +71,7 @@ export function AllocationDetailPage({
               </span>
             ) : null}
             <Link className="btn" to="/sales/allocations">
-              [ BACK ]
+              Back
             </Link>
             {detail ? (
               <Link
@@ -79,7 +79,7 @@ export function AllocationDetailPage({
                 to="/sales/sales-orders/$salesOrderId"
                 params={{ salesOrderId: detail.id }}
               >
-                [ OPEN ORDER ]
+                Open order
               </Link>
             ) : null}
           </>
@@ -88,35 +88,34 @@ export function AllocationDetailPage({
 
       {detailQuery.isPending && !detail ? (
         <div className="empty-state">
-          <strong>LOADING ALLOCATIONS</strong>
-          READING THE SALES ORDER.
+          <strong>Loading allocations</strong>
+          Reading the sales order.
         </div>
       ) : detailQuery.isError && !detail ? (
         <Panel aria-labelledby="allocation-load-error-title">
           <PanelHead
-            title="ALLOCATIONS"
+            title="Allocations"
             id="allocation-load-error-title"
-            meta="[!]"
+            meta=""
           />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 detailQuery.error,
-                "THE SALES ORDER COULD NOT BE LOADED.",
+                "The sales order could not be loaded.",
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void detailQuery.refetch()}>
-                [ RETRY ]
+                Retry
               </Button>
               {isUnauthenticated(detailQuery.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
               <Link className="btn" to="/sales/allocations">
-                [ BACK TO ALLOCATIONS ]
+                Back to allocations
               </Link>
             </div>
           </PanelBody>
