@@ -110,6 +110,8 @@ def _profile_out(profile: CompanyDocumentProfile) -> CompanyProfileOut:
         vat_registration_number=profile.vat_registration_number,
         phone=profile.phone,
         email=profile.email,
+        accounts_payable_email=profile.accounts_payable_email,
+        purchase_terms_location=profile.purchase_terms_location,
         invoice_bank_account_id=profile.invoice_bank_account_id,
         logo_id=profile.logo_id,
         has_logo=profile.logo_id is not None and logo is not None,

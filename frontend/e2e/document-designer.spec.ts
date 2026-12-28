@@ -828,6 +828,8 @@ function newState(): MockState {
     vat_registration_number: "GB999888777",
     phone: "0113 496 0100",
     email: "docs@example.co.uk",
+    accounts_payable_email: "",
+    purchase_terms_location: "",
     invoice_bank_account_id: null,
     logo_id: "00000000-0000-0000-0000-000000007001",
     has_logo: true,
@@ -1813,11 +1815,13 @@ test("company profile saves and shows the logo preview", async ({ page }) => {
   ).toBeVisible();
   await page.locator("#company-profile-name").fill("Acme Widgets Ltd");
   await page.getByLabel("COMPANY REGISTRATION NUMBER").fill("01234567");
+  await page.getByLabel("EMAIL FOR SUPPLIER INVOICES").fill("accounts@example.co.uk");
   await page.getByRole("button", { name: "[ SAVE ]", exact: true }).click();
   await expect.poll(() => state.profilePatchBodies.length).toBeGreaterThan(0);
   expect(state.profilePatchBodies[0]).toMatchObject({
     company_name: "Acme Widgets Ltd",
     company_registration_number: "01234567",
+    accounts_payable_email: "accounts@example.co.uk",
     country_code: "GB",
   });
   const logo = page.getByTestId("company-logo-preview");

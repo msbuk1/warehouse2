@@ -35944,6 +35944,14 @@
             "type": "string",
             "title": "Email"
           },
+          "accounts_payable_email": {
+            "type": "string",
+            "title": "Accounts Payable Email"
+          },
+          "purchase_terms_location": {
+            "type": "string",
+            "title": "Purchase Terms Location"
+          },
           "invoice_bank_account_id": {
             "anyOf": [
               {
@@ -36021,6 +36029,8 @@
           "vat_registration_number",
           "phone",
           "email",
+          "accounts_payable_email",
+          "purchase_terms_location",
           "invoice_bank_account_id",
           "logo_id",
           "has_logo",
@@ -36190,6 +36200,30 @@
               }
             ],
             "title": "Email"
+          },
+          "accounts_payable_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accounts Payable Email"
+          },
+          "purchase_terms_location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Terms Location"
           },
           "invoice_bank_account_id": {
             "anyOf": [
