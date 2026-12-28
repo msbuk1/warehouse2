@@ -5,6 +5,7 @@ import {
   apiRequestWithMeta,
   type ApiResult,
 } from "@/lib/api/client";
+import { sentenceCase } from "@/lib/wording";
 
 /**
  * Hand-written client for feature 14/31 (customer pricing). Price lists and
@@ -257,17 +258,17 @@ function patchRecord<T>(
 export function pricingSourceLabel(source: PricingSource | string): string {
   switch (source) {
     case "LINE_OVERRIDE":
-      return "LINE OVERRIDE";
+      return "Line override";
     case "CUSTOMER_PRICE":
-      return "CUSTOMER PRICE";
+      return "Customer price";
     case "HEADER_PRICE_LIST":
-      return "HEADER PRICE LIST";
+      return "Header price list";
     case "GROUP_DEFAULT_PRICE_LIST":
-      return "GROUP DEFAULT LIST";
+      return "Group default list";
     case "RETAIL_PRICE":
-      return "RETAIL PRICE";
+      return "Retail price";
     default:
-      return source.replace(/_/g, " ");
+      return sentenceCase(source);
   }
 }
 
@@ -296,15 +297,15 @@ export function rangePeriodLabel(
   validTo: string | null,
 ): string {
   if (!validFrom && !validTo) {
-    return "ALWAYS";
+    return "Always";
   }
   if (validFrom && validTo) {
     return `${validFrom} — ${validTo}`;
   }
   if (validFrom) {
-    return `FROM ${validFrom}`;
+    return `From ${validFrom}`;
   }
-  return `TO ${validTo}`;
+  return `To ${validTo}`;
 }
 
 export function priceListRangeCount(
@@ -339,17 +340,17 @@ export function priceListProductLabel(
   const parts = [product.product_code, product.product_name].filter(
     (part): part is string => Boolean(part && part.trim()),
   );
-  return parts.length > 0 ? parts.join(" · ") : "PRODUCT";
+  return parts.length > 0 ? parts.join(" · ") : "Product";
 }
 
 export function scopeLabel(scope: DiscountScopeType): string {
   if (scope === "PRODUCT") {
-    return "PRODUCT";
+    return "Product";
   }
   if (scope === "TYPE") {
-    return "TYPE";
+    return "Type";
   }
-  return "CATEGORY";
+  return "Category";
 }
 
 export function discountTargetLabel(discount: DiscountOut): string {
@@ -357,16 +358,16 @@ export function discountTargetLabel(discount: DiscountOut): string {
     return namedLabel(
       discount.product_code,
       discount.product_name,
-      "PRODUCT",
+      "Product",
     );
   }
   if (discount.scope_type === "TYPE") {
     return (
       discount.product_type_name ??
-      namedLabel(null, null, "PRODUCT TYPE")
+      namedLabel(null, null, "Product type")
     );
   }
-  return discount.category_name ?? namedLabel(null, null, "CATEGORY");
+  return discount.category_name ?? namedLabel(null, null, "Category");
 }
 
 // ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
-import { ApiError } from "@/lib/api/client";
+import { ApiError, formatApiErrorMessage } from "@/lib/api/client";
 
 export function apiErrorMessage(error: unknown, fallback: string): string {
-  return error instanceof ApiError ? error.message : fallback;
+  return formatApiErrorMessage(error, fallback);
 }
 
 export function isUnauthenticated(error: unknown): boolean {

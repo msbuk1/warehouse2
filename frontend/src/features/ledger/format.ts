@@ -257,6 +257,46 @@ export function formatDate(value: string | null | undefined): string {
   return value.slice(0, 10);
 }
 
+export interface FiscalYearSpan {
+  start_date: string;
+  end_date: string;
+}
+
+function yearOf(value: string): number | null {
+  const match = /^(\d{4})/.exec(value);
+  return match ? Number(match[1]) : null;
+}
+
+/**
+ * Financial-year label derived from its start and end dates: "2026/27" when
+ * the year crosses into a second calendar year, or just the start year
+ * ("2026") when it sits inside a single calendar year. Returns "" when the
+ * dates do not carry a four-digit year.
+ */
+export function fiscalYearLabel(span: FiscalYearSpan): string {
+  const startYear = yearOf(span.start_date);
+  const endYear = yearOf(span.end_date);
+  if (startYear === null || endYear === null) {
+    return "";
+  }
+  if (startYear === endYear) {
+    return String(startYear);
+  }
+  return `${startYear}/${String(endYear).slice(-2)}`;
+}
+
+/**
+ * Format a financial period as year label plus two-digit period number:
+ * "2026/27-01" for period 1 of 2026/27, or "2026-01" for a fiscal year inside
+ * one calendar year. Falls back to the padded period number when the span
+ * has no readable year.
+ */
+export function formatPeriod(span: FiscalYearSpan, periodNumber: number): string {
+  const padded = String(periodNumber).padStart(2, "0");
+  const year = fiscalYearLabel(span);
+  return year ? `${year}-${padded}` : padded;
+}
+
 export function todayISODate(): string {
   return new Date().toISOString().slice(0, 10);
 }

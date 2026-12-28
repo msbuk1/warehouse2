@@ -520,13 +520,13 @@ test("REVERSED, REVERSAL and CLOSING badges mark their rows", async ({
 
   const table = page.locator(".account-movements-table");
   await expect(
-    table.locator("tbody tr").filter({ hasText: "[ REVERSED ]" }),
+    table.locator("tbody tr").filter({ hasText: "Reversed" }),
   ).toContainText("JE-2026-003");
   await expect(
-    table.locator("tbody tr").filter({ hasText: "[ REVERSAL ]" }),
+    table.locator("tbody tr").filter({ hasText: "Reversal" }),
   ).toContainText("JE-2026-004");
   await expect(
-    table.locator("tbody tr").filter({ hasText: "[ CLOSING ]" }),
+    table.locator("tbody tr").filter({ hasText: "Closing" }),
   ).toContainText("JE-2026-000");
 });
 

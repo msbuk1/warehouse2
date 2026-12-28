@@ -1668,6 +1668,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/planning/forecasts/range": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create or update one demand forecast per period across a range */
+        post: operations["upsert_forecast_range_api_v1_planning_forecasts_range_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/planning/forecasts/{forecast_id}": {
         parameters: {
             query?: never;
@@ -9918,6 +9935,62 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * ForecastRangeOut
+         * @description Outcome of a range forecast upsert (P2I-01).
+         */
+        ForecastRangeOut: {
+            /** Periods */
+            periods: number;
+            /** Created */
+            created: number;
+            /** Updated */
+            updated: number;
+            /** Unchanged */
+            unchanged: number;
+            /** Forecasts */
+            forecasts: components["schemas"]["ForecastOut"][];
+        };
+        /**
+         * ForecastRangeRequest
+         * @description Create or update one forecast per period across a date range (P2I-01).
+         */
+        ForecastRangeRequest: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /**
+             * Period Type
+             * @enum {string}
+             */
+            period_type: "MONTH" | "WEEK";
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period Stop
+             * Format: date
+             */
+            period_stop: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Confidence */
+            confidence?: number | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "MANUAL" | "STATISTICAL" | "PROMOTIONAL";
         };
         /**
          * ForecastUpdateRequest
@@ -25076,6 +25149,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ForecastImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_forecast_range_api_v1_planning_forecasts_range_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForecastRangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastRangeOut"];
                 };
             };
             /** @description Validation Error */

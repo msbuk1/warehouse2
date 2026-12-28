@@ -765,11 +765,11 @@ export function ProductFormPage({
     },
     onError: (error) => {
       if (isStaleVersion(error)) {
-        setPwPolicyDraftFor(null);
-        void linksQuery.refetch();
-        void pwPolicyQuery.refetch();
         setPwPolicyError(
-          "THE PLANNING POLICY CHANGED SINCE THIS PANEL WAS LOADED. VALUES WERE REFRESHED — CHECK AND SAVE AGAIN.",
+          apiErrorMessage(
+            error,
+            "THE PLANNING POLICY CHANGED SINCE THIS PANEL WAS LOADED.",
+          ),
         );
         return;
       }

@@ -8,7 +8,7 @@ model still runs these checks. They need no database.
 from __future__ import annotations
 
 import pytest
-from sqlalchemy import Boolean, DateTime, Integer, String
+from sqlalchemy import Boolean, Date, DateTime, Integer, String
 from sqlalchemy.dialects.postgresql import UUID
 
 import app.api.v1.router  # noqa: F401  (registers every model, so links resolve)
@@ -20,13 +20,14 @@ from app.domains.reporting.field_catalogue import (
     FieldSpec,
     RecordLink,
     RecordTypeSpec,
+    RelationSpec,
     Sensitivity,
     restricted,
 )
 from app.domains.reporting.record_types import RECORD_TYPES
 from app.models.base import Base
 
-_COLUMN_TYPES: dict[FieldKind, type] = {
+_COLUMN_TYPES: dict[FieldKind, type | tuple[type, ...]] = {
     FieldKind.ID: UUID,
     FieldKind.TEXT: String,
     FieldKind.INTEGER: Integer,
@@ -34,7 +35,9 @@ _COLUMN_TYPES: dict[FieldKind, type] = {
     FieldKind.QUANTITY: Quantity,
     FieldKind.MEASUREMENT: Measurement,
     FieldKind.BOOLEAN: Boolean,
+    FieldKind.DATE: Date,
     FieldKind.TIMESTAMP: DateTime,
+    FieldKind.STATUS: (Integer, String),
 }
 
 _PERMISSIONS = {definition.code for definition in PERMISSION_CATALOGUE}
@@ -84,9 +87,39 @@ def test_INS_05_links_match_the_foreign_keys(record: RecordTypeSpec) -> None:
 
 @every_record_type
 def test_INS_05_named_permissions_exist(record: RecordTypeSpec) -> None:
-    named = {spec.permission for spec in record.fields if spec.permission}
+    fields = [*record.fields, *(spec for item in record.relations for spec in item.fields)]
+    named = {spec.permission for spec in fields if spec.permission}
+    named |= {spec.link.view_permission for spec in fields if spec.link}
+    named |= {relation.view_permission for relation in record.relations}
 
     assert named | {record.view_permission} <= _PERMISSIONS
+
+
+@every_record_type
+def test_INS_03_related_records_match_the_tables(record: RecordTypeSpec) -> None:
+    assert len({relation.key for relation in record.relations}) == len(record.relations)
+    for relation in record.relations:
+        columns = Base.metadata.tables[relation.table].columns
+        parents = {key.column.table.name for key in columns[relation.parent_column].foreign_keys}
+        assert parents == {record.model.__tablename__}, relation.key
+        assert {"id", "created_at", *(relation.only or ())[:1]} <= set(columns.keys())
+        for spec in relation.fields:
+            column = columns[spec.key]
+            assert isinstance(column.type, _COLUMN_TYPES[spec.kind]), (relation.key, spec.key)
+            targets = {key.column.table.name for key in column.foreign_keys}
+            assert targets == ({spec.link.table} if spec.link else set()), (relation.key, spec.key)
+
+
+def test_INS_05_related_lists_show_open_fields_only() -> None:
+    with pytest.raises(ValueError, match="Open fields only"):
+        RelationSpec(
+            "contacts",
+            "Contacts",
+            "customer_contact",
+            "customer_id",
+            "partners:customer:view",
+            (restricted("email", "Email", "partners:customer:view"),),
+        )
 
 
 @pytest.mark.parametrize("key", ["customer", "supplier"])
@@ -123,7 +156,11 @@ def test_INS_07_restricted_field_cannot_be_given_a_view_column() -> None:
 
 def test_INS_05_only_id_fields_can_link() -> None:
     with pytest.raises(ValueError, match="only an ID field"):
-        FieldSpec("currency", "Currency", link=RecordLink("currency", "currency"))
+        FieldSpec(
+            "currency",
+            "Currency",
+            link=RecordLink("currency", "currency", view_permission="accounting:currency:view"),
+        )
 
 
 def test_INS_05_a_field_is_declared_once() -> None:

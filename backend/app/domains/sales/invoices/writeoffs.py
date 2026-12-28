@@ -24,6 +24,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.domains.finance.currency.conversion import DocumentCurrencyService
 from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.determination import (
     AccountDeterminationService,
@@ -142,6 +143,13 @@ class WriteOffService:
                 f"A {invoice.status_label.lower()} sales invoice cannot be written off.",
                 details={"field": "status", "reason": "invoice_not_writeable"},
             )
+        # 32C section 11 choke point two: a non-base invoice cannot be
+        # written off while the flag is off.
+        currency_service = DocumentCurrencyService(self._session)
+        currency_service.require_documents_base(invoice)
+        # 32C D-C10: the base released by this write-off (slice 4c posts
+        # the journal in base too; slice 4a keeps ADR-0022's two lines).
+        amount_base = currency_service.base_amount(writeoff_amount, invoice.exchange_rate)
         balance = open_balance(self._session, invoice)
         if writeoff_amount > balance:
             raise UnprocessableError(
@@ -223,6 +231,7 @@ class WriteOffService:
             reversal_journal_entry_id=None,
             sales_invoice_id=invoice.id,
             amount=writeoff_amount,
+            amount_base=amount_base,
             reason_code=clean_code,
             reason_text=clean_text,
             status="ACTIVE",

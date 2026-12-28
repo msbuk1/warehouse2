@@ -19,7 +19,7 @@ export function Pagination({
   total,
   onPageChange,
   className,
-  unit = "RECORDS",
+  unit = "Records",
 }: PaginationProps) {
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(Math.max(page, 1), pageCount);
@@ -29,7 +29,7 @@ export function Pagination({
   return (
     <div className={cn("table-foot", className)}>
       <span>
-        SHOWING {pad(from)}–{pad(to)} OF {pad(total)} {unit}
+        Showing {pad(from)}–{pad(to)} of {pad(total)} {unit}
       </span>
       <div className="pagination" aria-label="Pagination">
         <button
@@ -38,10 +38,10 @@ export function Pagination({
           disabled={current <= 1}
           onClick={() => onPageChange(current - 1)}
         >
-          [ &lt; PREV ]
+          Previous
         </button>
         <span className="page-label">
-          PAGE {pad(current)} / {pad(pageCount)}
+          Page {pad(current)} / {pad(pageCount)}
         </span>
         <button
           type="button"
@@ -49,7 +49,7 @@ export function Pagination({
           disabled={current >= pageCount}
           onClick={() => onPageChange(current + 1)}
         >
-          [ NEXT &gt; ]
+          Next
         </button>
       </div>
     </div>

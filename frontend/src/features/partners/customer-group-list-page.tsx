@@ -56,13 +56,13 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
       void queryClient.invalidateQueries({
         queryKey: ["partners", "customer-group"],
       });
-      showToast("CUSTOMER GROUP DEACTIVATED. CUSTOMERS KEEP THEIR LINK.");
+      showToast("Customer group deactivated. Customers keep their link.");
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE CUSTOMER GROUP COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The customer group could not be deactivated."),
       );
     },
   });
@@ -70,12 +70,12 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
   const columns: DataTableColumn<CustomerGroupOut>[] = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "NAME",
+      header: "Name",
       render: (row) => (
         <Link
           className="row-link"
@@ -88,16 +88,16 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
     },
     {
       key: "active",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -105,7 +105,7 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
             to="/master-data/customer-groups/$customerGroupId"
             params={{ customerGroupId: row.id }}
           >
-            {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
+            {canEdit ? "Edit" : "View"}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -116,7 +116,7 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              [ DEACTIVATE ]
+              Deactivate
             </button>
           ) : null}
         </span>
@@ -129,29 +129,29 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
   return (
     <>
       <PageHeader
-        title="CUSTOMER GROUPS"
-        subtitle="GROUPS · CODES · ACTIVE STATE"
-        breadcrumbs={[{ label: "MASTER DATA" }, { label: "CUSTOMER GROUPS" }]}
+        title="Customer groups"
+        subtitle="Groups · Codes · Active state"
+        breadcrumbs={[{ label: "Master data" }, { label: "Customer groups" }]}
         actions={
           canEdit ? (
             <Link
               className="btn btn-primary"
               to="/master-data/customer-groups/new"
             >
-              [ NEW GROUP ]
+              New group
             </Link>
           ) : (
             <span className="cell-sub" data-testid="customer-group-list-read-only">
-              READ ONLY · partners:customer-group:edit REQUIRED
+              Read only · partners:customer-group:edit required
             </span>
           )
         }
       />
       <Panel aria-labelledby="customer-groups-title">
         <PanelHead
-          title="CUSTOMER GROUP MASTER"
+          title="Customer group master"
           id="customer-groups-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -171,17 +171,17 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="customer-group-search">SEARCH</label>
+            <label htmlFor="customer-group-search">Search</label>
             <Input
               id="customer-group-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="SEARCH CODE OR NAME"
+              placeholder="Search code or name"
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="customer-group-status">STATUS</label>
+            <label htmlFor="customer-group-status">Status</label>
             <Select
               id="customer-group-status"
               value={statusInput}
@@ -191,13 +191,13 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
                 )
               }
             >
-              <option value="all">ALL</option>
-              <option value="active">ACTIVE</option>
-              <option value="inactive">INACTIVE</option>
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -206,29 +206,29 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING CUSTOMER GROUPS</strong>
-            READING THE CUSTOMER GROUP MASTER.
+            <strong>Loading customer groups</strong>
+            Reading the customer group master.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
+              {" "}
               {apiErrorMessage(
                 query.error,
-                "THE CUSTOMER GROUP LIST COULD NOT BE LOADED.",
+                "The customer group list could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -239,11 +239,11 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Customer groups with code, name and active status."
-            emptyTitle={filterActive ? "NO MATCHING GROUPS" : "NO CUSTOMER GROUPS"}
+            emptyTitle={filterActive ? "No matching groups" : "No customer groups"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO CUSTOMER GROUPS HAVE BEEN CREATED YET."
+                ? "No matches for the current filters."
+                : "No customer groups have been created yet."
             }
           />
         )}
@@ -254,20 +254,20 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="GROUPS"
+              unit="Groups"
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="DEACTIVATE CUSTOMER GROUP"
+        title="Deactivate customer group"
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. CUSTOMERS KEEP THEIR LINK; NEW RECORDS CANNOT PICK IT.`
+            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. Customers keep their link; new records cannot pick it.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

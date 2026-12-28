@@ -550,6 +550,7 @@ function invoiceDetailRow(
     unappliedAmount?: string;
     charges?: MockRecord[];
     documentDate?: string;
+    receiptAllocations?: MockRecord[];
   } = {},
 ): MockRecord {
   const lineNet = lines.reduce((t, l) => t + num(l.net_amount), 0);
@@ -601,6 +602,7 @@ function invoiceDetailRow(
     updated_at: "2026-12-12T09:00:00Z",
     lines,
     charges: opts.charges ?? [],
+    receipt_allocations: opts.receiptAllocations ?? [],
   };
 }
 
@@ -657,7 +659,25 @@ function newState(): State {
       "PARTIALLY_PAID",
       SO_SHIP_ID,
       [invoiceLineRow(INV2_LINE_ID, 1, SO_LINE_STOCK_ID, SHP_LINE_ID, P_STOCK_ID, "STK-001", "Stock Widget", "STOCK", true, "10.0000", "10.0000")],
-      { grandTotal: "120.00", openBalance: "60.00", dueDate: "2027-01-15", shipmentIds: [SHP_ID] },
+      {
+        grandTotal: "120.00",
+        openBalance: "60.00",
+        dueDate: "2027-01-15",
+        shipmentIds: [SHP_ID],
+        receiptAllocations: [
+          {
+            id: "00000000-0000-0000-0000-000000008101",
+            source_payment_id: PAY_SEED_ID,
+            source_document_number: "RCP-20261213-001",
+            party_credit_id: null,
+            source_type: "CASH",
+            amount: "60.00",
+            status: "ACTIVE",
+            receipt_amount: "60.00",
+            receipt_unallocated_amount: "0.00",
+          },
+        ],
+      },
     ),
     invoiceDetailRow(
       INV3_ID,
@@ -1893,7 +1913,7 @@ test("non-stock invoice from an acknowledged sales order", async ({ page }) => {
   const state = await setup(page);
   await page.goto(`/sales/sales-orders/${SO_ACK_ID}`);
   await expect(page.getByTestId("so-create-invoice")).toBeVisible();
-  await expect(page.getByTestId(`so-invoiced-${SO_LINE_SERVICE_ID}`)).toContainText("0 OF 2");
+  await expect(page.getByTestId(`so-invoiced-${SO_LINE_SERVICE_ID}`)).toContainText("0 of 2");
   await page.getByTestId("so-create-invoice").click();
   await expect(page.getByRole("heading", { name: "NEW SALES INVOICE" })).toBeVisible();
   await expect(page.getByTestId("invoice-line-remaining-0")).toContainText("2 EA");
@@ -1918,7 +1938,46 @@ test("invoice detail shows AR control, posting journal and open balance", async 
   await expect(page.getByTestId("invoice-ar-control")).toContainText("1200 · Accounts Receivable");
   await expect(page.getByTestId("invoice-journal")).toContainText(JOURNAL_NUMBER);
   await expect(page.getByTestId("invoice-shipments")).toContainText("SHP-20261210-001");
-  await expect(page.getByText("[ ISSUED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Issued" }).first()).toBeVisible();
+});
+
+test("invoice receipts section shows a credit-funded receipt and its unallocated balance", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  const invoice = state.invoices.find((row) => row.id === INV2_ID);
+  if (!invoice) throw new Error("The seeded invoice is missing.");
+  invoice.receipt_allocations = [
+    {
+      id: "credit-funded-alloc-1",
+      source_payment_id: "receipt-funded-by-credit",
+      source_document_number: "RCP-20261220-001",
+      party_credit_id: "credit-from-receipt",
+      source_type: "PARTY_CREDIT",
+      amount: "60.00",
+      status: "ACTIVE",
+      receipt_amount: "100.00",
+      receipt_unallocated_amount: "40.00",
+    },
+  ];
+
+  await page.goto(`/sales/sales-invoices/${INV2_ID}`);
+  await expect(page.getByText("RECEIPTS RECEIVED")).toBeVisible();
+  const receiptLink = page.getByRole("link", { name: "RCP-20261220-001" });
+  await expect(receiptLink).toHaveAttribute(
+    "href",
+    "/sales/customer-receipts/receipt-funded-by-credit",
+  );
+  await expect(page.getByRole("row", { name: /RCP-20261220-001/ })).toContainText(
+    "CUSTOMER CREDIT",
+  );
+  await expect(page.getByTestId("invoice-receipt-amount-credit-funded-alloc-1")).toHaveText(
+    "£60.00",
+  );
+  await expect(page.getByTestId("invoice-receipt-unallocated-credit-funded-alloc-1")).toHaveText(
+    "£40.00",
+  );
+  await expect(page.getByText("NO RECEIPT ALLOCATIONS")).toHaveCount(0);
 });
 
 test("invoice PDF downloads, shows in attachments and reports a failure", async ({ page }) => {
@@ -1995,7 +2054,7 @@ test("void succeeds with no allocations and is blocked by a live receipt allocat
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "[ VOID ]" }).click();
   await expect(dialog).toContainText("live receipt allocations");
-  await dialog.getByRole("button", { name: "[ CANCEL ]" }).click();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
 
   // Success: INV3 has no allocation.
   await page.goto(`/sales/sales-invoices/${INV3_ID}`);
@@ -2077,7 +2136,7 @@ test("reversing a receipt reopens the invoice", async ({ page }) => {
 
   await page.goto(`/sales/sales-invoices/${INV1_ID}`);
   await expect(page.getByTestId("invoice-open-balance")).toContainText("£120.00");
-  await expect(page.getByText("[ ISSUED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Issued" }).first()).toBeVisible();
 });
 
 test("receipt auto-allocates oldest document date first, keeps amounts editable and posts manual edits", async ({
@@ -2469,14 +2528,14 @@ test("write-off needs reason code and text, full write-off sets WRITTEN OFF and 
   await expect(page.getByLabel("Write-off amount")).toHaveValue("90.00");
   await page.getByTestId("writeoff-submit").click();
 
-  await expect(page.getByText("[ WRITTEN OFF ]").first()).toBeVisible();
+  await expect(page.getByText("Written off").first()).toBeVisible();
   await expect.poll(() => state.writeOffBodies.length).toBe(1);
   expect(state.writeOffBodies[0].reason_code).toBe("BAD_DEBT");
 
   await page.getByRole("button", { name: /Reverse write-off/ }).click();
   const confirm = page.getByRole("dialog");
-  await confirm.getByRole("button", { name: "[ REVERSE ]" }).click();
-  await expect(page.getByText("[ ISSUED ]").first()).toBeVisible();
+  await confirm.getByRole("button", { name: "Reverse" }).click();
+  await expect(page.locator(".status-pill", { hasText: "Issued" }).first()).toBeVisible();
   await expect(page.getByTestId("invoice-open-balance")).toContainText("£90.00");
   expect(state.writeOffReverseIds).toHaveLength(1);
 });
@@ -2527,7 +2586,7 @@ test("AR aging groups by control account with overdue flags", async ({ page }) =
   await expect(page.getByTestId("aging-grand-total")).toContainText("£180.00");
   await expect(page.getByText("1200 · Accounts Receivable")).toBeVisible();
   await expect(page.getByText("ACM-001 · Acme Manufacturing").first()).toBeVisible();
-  await expect(page.getByText("[ OVERDUE ]").first()).toBeVisible();
+  await expect(page.getByText("Overdue").first()).toBeVisible();
   await expect(page.getByText("SIN-20261212-001")).toBeVisible();
 });
 

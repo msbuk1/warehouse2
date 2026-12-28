@@ -709,7 +709,7 @@ test("document detail reverses with confirmation and shows the reversal number",
   await dialog.getByRole("button", { name: "[ REVERSE ]" }).click();
 
   await expect.poll(() => state.reverseId).toBe(DOCUMENT_1_ID);
-  await expect(page.getByText("[ REVERSED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Reversed" }).first()).toBeVisible();
   await expect(page.getByText("STM-2026-002")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "[ REVERSE ]" }),

@@ -1,5 +1,6 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useId, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { X } from "lucide-react";
 import {
   useMutation,
   useQueries,
@@ -10,12 +11,16 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { EntityPicker } from "@/components/ui/entity-picker";
+import { Field } from "@/components/ui/field";
+import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
 import { StatusDot } from "@/components/ui/status-dot";
 import { useToast } from "@/components/ui/toast";
+import { duplicateLineAt } from "@/lib/copy-line";
 import {
   createJournal,
   type AccountOut,
@@ -59,10 +64,15 @@ interface DraftLine {
 
 let lineCounter = 0;
 
-function blankLine(): DraftLine {
+/** Fresh draft-line identity; every line key and every copy gets its own. */
+function nextLineKey(): string {
   lineCounter += 1;
+  return `line-${lineCounter}`;
+}
+
+function blankLine(): DraftLine {
   return {
-    key: `line-${lineCounter}`,
+    key: nextLineKey(),
     accountId: "",
     debit: "",
     credit: "",
@@ -96,6 +106,18 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
   const [pendingTemplate, setPendingTemplate] =
     useState<JournalTemplateOut | null>(null);
   const [templateLoadPending, setTemplateLoadPending] = useState(false);
+  // Issue 46: line dimensions open in a modal. The modal edits its own copy
+  // of the line's dimension choices and only Confirm writes that copy back,
+  // so Cancel and Escape leave the line — and the unsaved-changes flag —
+  // exactly as they were.
+  const [dimensionsLineIndex, setDimensionsLineIndex] = useState<number | null>(
+    null,
+  );
+  const [modalDimensions, setModalDimensions] = useState<
+    Record<string, string>
+  >({});
+  const modalFirstSelectRef = useRef<HTMLSelectElement | null>(null);
+  const dimensionsTitleId = useId();
 
   const accountsQuery = useQuery(accountsQueryOptions({ pageSize: 100 }));
   const allAccounts = useMemo(
@@ -161,6 +183,27 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
       );
     }
     return false;
+  };
+
+  // The dimensions offered on one line: PL_ONLY dimensions only show on a
+  // P&L account (or before an account is picked) — the same rule the old
+  // inline selects used, shared by the summary cell and the modal.
+  const dimensionsForAccount = (account: AccountOut | undefined) =>
+    activeDimensions.filter(
+      (dimension) =>
+        dimension.required_for !== "PL_ONLY" ||
+        account === undefined ||
+        account.account_type === "REVENUE" ||
+        account.account_type === "EXPENSE",
+    );
+
+  // Short summary on the line: how many dimensions hold a value (issue 46).
+  const dimensionSummary = (line: DraftLine) => {
+    const setCount = Object.values(line.dimensions).filter(Boolean).length;
+    if (setCount === 0) {
+      return "NO DIMENSIONS SET";
+    }
+    return `${setCount} DIMENSION${setCount === 1 ? "" : "S"} SET`;
   };
 
   const dimensionHints: DimensionLineHint[] = [];
@@ -252,6 +295,21 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
   const updateLine = (index: number, patch: Partial<DraftLine>) => {
     setLines((current) =>
       current.map((line, i) => (i === index ? { ...line, ...patch } : line)),
+    );
+  };
+
+  // Issue 63: copy a line through the shared behaviour — the duplicate lands
+  // straight after the original, carries every value (amounts, description,
+  // dimensions) and takes a fresh line key. From there it is an ordinary
+  // draft: same validation, same permission to post, same unsaved-changes
+  // flag, ready to edit before the journal is posted.
+  const copyLine = (index: number) => {
+    setLines((current) =>
+      duplicateLineAt(current, index, (line) => ({
+        ...line,
+        key: nextLineKey(),
+        dimensions: { ...line.dimensions },
+      })),
     );
   };
 
@@ -421,22 +479,48 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
         Object.values(line.dimensions).some(Boolean),
     );
 
-  const updateLineDimension = (
-    index: number,
-    dimensionId: string,
-    valueId: string,
-  ) => {
-    setLines((current) =>
-      current.map((line, i) =>
-        i === index
-          ? {
-              ...line,
-              dimensions: { ...line.dimensions, [dimensionId]: valueId },
-            }
-          : line,
-      ),
-    );
+  // Issue 46: open with a copy of the line's choices; only Confirm writes
+  // the copy back, so Cancel and Escape discard every modal edit.
+  const openDimensionModal = (index: number) => {
+    const line = lines[index];
+    if (!line) {
+      return;
+    }
+    setModalDimensions({ ...line.dimensions });
+    setDimensionsLineIndex(index);
   };
+
+  const closeDimensionModal = () => {
+    setDimensionsLineIndex(null);
+    setModalDimensions({});
+  };
+
+  const confirmDimensionModal = () => {
+    if (dimensionsLineIndex !== null) {
+      updateLine(dimensionsLineIndex, { dimensions: { ...modalDimensions } });
+    }
+    closeDimensionModal();
+  };
+
+  const modalLine =
+    dimensionsLineIndex !== null ? lines[dimensionsLineIndex] : undefined;
+  const modalAccount = modalLine?.accountId
+    ? accountById.get(modalLine.accountId)
+    : undefined;
+  const modalVisibleIds = new Set(
+    dimensionsForAccount(modalAccount).map((dimension) => dimension.id),
+  );
+  // The modal lists the dimensions that apply to this line plus any that
+  // already hold a value, so a misplaced choice stays visible and can be
+  // cleared instead of silently disappearing on confirm.
+  const modalRows = [
+    ...dimensionsForAccount(modalAccount),
+    ...activeDimensions.filter(
+      (dimension) =>
+        !modalVisibleIds.has(dimension.id) &&
+        Boolean(modalDimensions[dimension.id]),
+    ),
+  ];
 
   return (
     <>
@@ -629,114 +713,77 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                             "—"
                           ) : (
                             <div className="dimension-cell">
-                              {activeDimensions
-                                .filter(
-                                  (dimension) =>
-                                    dimension.required_for !== "PL_ONLY" ||
-                                    account === undefined ||
-                                    account.account_type === "REVENUE" ||
-                                    account.account_type === "EXPENSE",
-                                )
-                                .map((dimension) => {
-                                const values =
-                                  dimensionValuesById.get(dimension.id) ??
-                                  [];
-                                const activeValues = values.filter(
-                                  (row) => row.is_active,
-                                );
-                                const selectedId =
-                                  line.dimensions[dimension.id] ?? "";
-                                const selectedValue = values.find(
-                                  (row) => row.id === selectedId,
-                                );
-                                const applicableHere = isDimensionApplicable(
-                                  dimension,
-                                  account,
-                                );
-                                const selectId = `journal-line-${index}-dimension-${dimension.code}`;
-                                const hintHere = dimensionHints.find(
-                                  (entry) =>
-                                    entry.lineIndex === index &&
-                                    entry.dimension.id === dimension.id,
-                                );
-                                return (
-                                  <Fragment key={dimension.id}>
-                                    <span className="dimension-control">
-                                      <label
-                                        className="sr-only"
-                                        htmlFor={selectId}
-                                      >
-                                        {dimension.code}
-                                        {applicableHere ? " *" : ""}
-                                      </label>
-                                      <Select
-                                        id={selectId}
-                                        aria-label={`${dimension.name} (${dimension.code}) for line ${index + 1}`}
-                                        value={selectedId}
-                                        onChange={(event) =>
-                                          updateLineDimension(
-                                            index,
-                                            dimension.id,
-                                            event.target.value,
-                                          )
-                                        }
-                                      >
-                                        <option value="">NOT SET</option>
-                                        {selectedValue &&
-                                        !selectedValue.is_active ? (
-                                          <option value={selectedValue.id}>
-                                            {selectedValue.code} ·{" "}
-                                            {selectedValue.name} (INACTIVE)
-                                          </option>
-                                        ) : null}
-                                        {activeValues.map((row) => (
-                                          <option key={row.id} value={row.id}>
-                                            {row.code} · {row.name}
-                                          </option>
-                                        ))}
-                                      </Select>
-                                      {applicableHere ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                data-testid={`journal-line-${index}-dimensions-button`}
+                                aria-label={`Dimensions for line ${index + 1}: ${dimensionSummary(line)}`}
+                                onClick={() => openDimensionModal(index)}
+                              >
+                                [ {dimensionSummary(line)} ]
+                              </Button>
+                              {dimensionsForAccount(account).map(
+                                (dimension) => {
+                                  const values =
+                                    dimensionValuesById.get(dimension.id) ??
+                                    [];
+                                  const selectedId =
+                                    line.dimensions[dimension.id] ?? "";
+                                  const selectedValue = values.find(
+                                    (row) => row.id === selectedId,
+                                  );
+                                  const hintHere = dimensionHints.find(
+                                    (entry) =>
+                                      entry.lineIndex === index &&
+                                      entry.dimension.id === dimension.id,
+                                  );
+                                  return (
+                                    <Fragment key={dimension.id}>
+                                      {selectedValue ? (
                                         <span
-                                          className="dimension-required"
-                                          aria-hidden="true"
+                                          className="cell-sub dimension-chip"
+                                          data-testid={`journal-line-${index}-dimension-chip-${dimension.code}`}
                                         >
-                                          *
+                                          {dimension.code}={selectedValue.code}
                                         </span>
                                       ) : null}
-                                    </span>
-                                    {selectedValue ? (
-                                      <span
-                                        className="cell-sub dimension-chip"
-                                        data-testid={`journal-line-${index}-dimension-chip-${dimension.code}`}
-                                      >
-                                        {dimension.code}={selectedValue.code}
-                                      </span>
-                                    ) : null}
-                                    {hintHere ? (
-                                      <span className="cell-sub dimension-hint">
-                                        [i] {hintHere.message}
-                                      </span>
-                                    ) : null}
-                                  </Fragment>
-                                );
-                              })}
+                                      {hintHere ? (
+                                        <span className="cell-sub dimension-hint">
+                                          [i] {hintHere.message}
+                                        </span>
+                                      ) : null}
+                                    </Fragment>
+                                  );
+                                },
+                              )}
                             </div>
                           )}
                         </td>
                         <td className="col-remove">
-                          <Button
-                            type="button"
-                            size="sm"
-                            aria-label={`Remove line ${index + 1}`}
-                            disabled={lines.length <= 1}
-                            onClick={() =>
-                              setLines((current) =>
-                                current.filter((_, i) => i !== index),
-                              )
-                            }
-                          >
-                            [ X ]
-                          </Button>
+                          <span className="row-actions">
+                            <Button
+                              type="button"
+                              size="sm"
+                              data-testid={`journal-line-${index}-copy`}
+                              aria-label={`Copy line ${index + 1}`}
+                              onClick={() => copyLine(index)}
+                            >
+                              [ COPY ]
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              aria-label={`Remove line ${index + 1}`}
+                              disabled={lines.length <= 1}
+                              onClick={() =>
+                                setLines((current) =>
+                                  current.filter((_, i) => i !== index),
+                                )
+                              }
+                            >
+                              [ X ]
+                            </Button>
+                          </span>
                         </td>
                       </tr>
                     );
@@ -913,6 +960,115 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
         onSelect={handleTemplateSelect}
         onClose={() => setTemplatePickerOpen(false)}
       />
+
+      <Dialog
+        open={dimensionsLineIndex !== null}
+        onClose={closeDimensionModal}
+        aria-labelledby={dimensionsTitleId}
+        initialFocusRef={modalFirstSelectRef}
+      >
+        <div className="dialog-head">
+          <div className="dialog-head-main">
+            <span className="dialog-eyebrow">
+              {dimensionsLineIndex !== null
+                ? `LINE ${dimensionsLineIndex + 1}`
+                : ""}
+            </span>
+            <h2 id={dimensionsTitleId} className="dialog-title">
+              DIMENSIONS
+            </h2>
+            <p className="dialog-sub">
+              {modalAccount ? `${modalAccount.code} · ${modalAccount.name} · ` : ""}
+              SET OR CLEAR THE DIMENSIONS FOR THIS LINE. CONFIRM KEEPS YOUR
+              CHANGES; CANCEL LEAVES THE LINE AS IT WAS.
+            </p>
+          </div>
+          <IconButton
+            label="Close dimensions"
+            size="sm"
+            onClick={closeDimensionModal}
+          >
+            <X aria-hidden="true" />
+          </IconButton>
+        </div>
+        <div className="dialog-body">
+          {modalRows.length === 0 ? (
+            <p className="dialog-sub">
+              {activeDimensions.length === 0
+                ? "NO DIMENSIONS ARE SET UP YET."
+                : "NO DIMENSIONS APPLY TO THIS LINE."}
+            </p>
+          ) : (
+            modalRows.map((dimension, rowIndex) => {
+              const values = dimensionValuesById.get(dimension.id) ?? [];
+              const activeValues = values.filter((row) => row.is_active);
+              const selectedId = modalDimensions[dimension.id] ?? "";
+              const selectedValue = values.find((row) => row.id === selectedId);
+              const applicableHere = isDimensionApplicable(
+                dimension,
+                modalAccount,
+              );
+              const selectId = `journal-line-${dimensionsLineIndex}-dimension-${dimension.code}`;
+              // The hint describes the line as it stands on the page, so it
+              // only belongs under the field while the modal draft is still
+              // empty — never next to a value the user has just chosen.
+              const hintHere = selectedId
+                ? undefined
+                : dimensionHints.find(
+                    (entry) =>
+                      entry.lineIndex === dimensionsLineIndex &&
+                      entry.dimension.id === dimension.id,
+                  );
+              return (
+                <Field
+                  key={dimension.id}
+                  label={`${dimension.code} · ${dimension.name}`}
+                  htmlFor={selectId}
+                  required={applicableHere}
+                  hint={hintHere ? hintHere.message : undefined}
+                >
+                  <Select
+                    id={selectId}
+                    ref={rowIndex === 0 ? modalFirstSelectRef : undefined}
+                    aria-label={`${dimension.name} (${dimension.code}) for line ${
+                      (dimensionsLineIndex ?? 0) + 1
+                    }`}
+                    value={selectedId}
+                    onChange={(event) =>
+                      setModalDimensions((current) => ({
+                        ...current,
+                        [dimension.id]: event.target.value,
+                      }))
+                    }
+                  >
+                    <option value="">NOT SET</option>
+                    {selectedValue && !selectedValue.is_active ? (
+                      <option value={selectedValue.id}>
+                        {selectedValue.code} · {selectedValue.name} (INACTIVE)
+                      </option>
+                    ) : null}
+                    {activeValues.map((row) => (
+                      <option key={row.id} value={row.id}>
+                        {row.code} · {row.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              );
+            })
+          )}
+        </div>
+        <div className="dialog-foot">
+          <Button onClick={closeDimensionModal}>Cancel</Button>
+          <Button
+            variant="primary"
+            data-testid="journal-line-dimensions-confirm"
+            onClick={confirmDimensionModal}
+          >
+            [ CONFIRM ]
+          </Button>
+        </div>
+      </Dialog>
 
       <ConfirmDialog
         open={pendingTemplate !== null}

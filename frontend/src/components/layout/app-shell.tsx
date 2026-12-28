@@ -109,7 +109,7 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
   return (
     <div className={cn("app-frame", navOpen && "nav-open")}>
       <a className="skip-link" href="#main">
-        SKIP TO CONTENT
+        Skip to content
       </a>
       <Topbar
         user={user}
@@ -123,10 +123,10 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
         <main id="main" ref={mainRef} tabIndex={-1}>
           {user.breakGlass.length > 0 ? (
             <div className="break-glass-banner" role="status">
-              <span>[ BREAK GLASS ACTIVE ]</span>
+              <span>Break glass active</span>
               {user.breakGlass.map((grant) => (
                 <span key={grant.assignmentId}>
-                  {grant.roleCode} UNTIL {new Date(grant.expiresAt).toISOString()}
+                  {grant.roleCode} until {new Date(grant.expiresAt).toISOString()}
                 </span>
               ))}
             </div>

@@ -97,6 +97,7 @@ import {
   multiplyDecimalStrings,
   vatAmount,
 } from "@/features/purchasing/schemas";
+import { sentenceCase } from "@/lib/wording";
 import {
   acknowledgeSalesOrderAndInvalidate,
   cancelSalesOrderAndInvalidate,
@@ -112,7 +113,7 @@ import {
 
 export interface SalesOrderFormPageProps {
   salesOrderId?: string;
-  /** `sales:order:create` — shows [ COPY ] on an existing order. */
+  /** `sales:order:create` — shows Copy on an existing order. */
   canCreate?: boolean;
   canEdit: boolean;
   canAcknowledge: boolean;
@@ -548,7 +549,7 @@ export function SalesOrderFormPage({
   const settingsQuery = useQuery(accountingSettingsQueryOptions());
   const salesLeadtimeDays = settingsQuery.data?.sales_leadtime_days;
   const leadtimeHint = settingsQuery.isSuccess
-    ? `DEFAULTS TO TODAY + ${salesLeadtimeDays ?? 5} DAYS (SALES LEAD TIME)`
+    ? `Defaults to today + ${salesLeadtimeDays ?? 5} days (sales lead time)`
     : undefined;
 
   useEffect(() => {
@@ -795,7 +796,7 @@ export function SalesOrderFormPage({
         meta = detail.acknowledged_at
           ? `${formatTimestamp(detail.acknowledged_at)} · ${detail.acknowledged_by ?? ""}`
           : detail.status < 30
-            ? "NOT SENT"
+            ? "Not sent"
             : undefined;
       } else if (step.status === 90 && detail.closed_at) {
         meta = `${formatTimestamp(detail.closed_at)} · ${detail.closed_by ?? ""}`;
@@ -810,7 +811,7 @@ export function SalesOrderFormPage({
   const currentEtag = (): string => {
     if (etag) return etag;
     if (detail) return `"${detail.version}"`;
-    throw new Error("THE RECORD ETAG IS NOT AVAILABLE. RELOAD THE RECORD AND TRY AGAIN.");
+    throw new Error("The record ETag is not available. Reload the record and try again.");
   };
 
   // Payload builders ----------------------------------------------------------
@@ -882,7 +883,7 @@ export function SalesOrderFormPage({
       return result.data;
     }
     if (!detail) {
-      throw new Error("THE SALES ORDER IS NOT LOADED.");
+      throw new Error("The sales order is not loaded.");
     }
     const mode = detail.status === 10 ? "planned" : "strict";
     const patched = await updateSalesOrderAndInvalidate(
@@ -916,8 +917,8 @@ export function SalesOrderFormPage({
       const saved = await saveSalesOrder();
       showToast(
         saved.status === 10
-          ? "SALES ORDER PLANNED."
-          : "SALES ORDER SAVED.",
+          ? "Sales order planned."
+          : "Sales order saved.",
       );
       if (isNew) {
         void navigate({
@@ -927,7 +928,7 @@ export function SalesOrderFormPage({
         });
       }
     } catch (error) {
-      surfaceError(error, "THE SALES ORDER COULD NOT BE SAVED.");
+      surfaceError(error, "The sales order could not be saved.");
     } finally {
       setBusyAction(null);
     }
@@ -941,14 +942,14 @@ export function SalesOrderFormPage({
     try {
       const copied = await copySalesOrderAndInvalidate(queryClient, detail.id);
       showToast(
-        `ORDER COPIED. NEW DRAFT ${copied.data.document_number} OPENED.`,
+        `Order copied. New draft ${copied.data.document_number} opened.`,
       );
       void navigate({
         to: "/sales/sales-orders/$salesOrderId",
         params: { salesOrderId: copied.data.id },
       });
     } catch (error) {
-      surfaceError(error, "THE SALES ORDER COULD NOT BE COPIED.");
+      surfaceError(error, "The sales order could not be copied.");
     } finally {
       setBusyAction(null);
     }
@@ -962,10 +963,10 @@ export function SalesOrderFormPage({
     try {
       const blob = await generateSalesOrderAcknowledgementPdf(detail.id);
       downloadPdfBlob(blob, `${detail.document_number}.pdf`);
-      showToast("ACKNOWLEDGEMENT PDF SAVED TO ATTACHMENTS.");
+      showToast("Acknowledgement PDF saved to attachments.");
       void queryClient.invalidateQueries({ queryKey: ["attachments"] });
     } catch (error) {
-      surfaceError(error, "THE ACKNOWLEDGEMENT PDF COULD NOT BE GENERATED.");
+      surfaceError(error, "The acknowledgement PDF could not be generated.");
     } finally {
       setBusyAction(null);
     }
@@ -988,9 +989,9 @@ export function SalesOrderFormPage({
       }
       const entered = await enterSalesOrderAndInvalidate(queryClient, detail.id);
       applyResult(entered);
-      showToast("SALES ORDER ENTERED.");
+      showToast("Sales order entered.");
     } catch (error) {
-      surfaceError(error, "THE SALES ORDER COULD NOT BE ENTERED.");
+      surfaceError(error, "The sales order could not be entered.");
     } finally {
       setBusyAction(null);
     }
@@ -1017,9 +1018,9 @@ export function SalesOrderFormPage({
         const planned = await planSalesOrderAndInvalidate(queryClient, detail.id);
         applyResult(planned);
       }
-      showToast("SALES ORDER PLANNED.");
+      showToast("Sales order planned.");
     } catch (error) {
-      surfaceError(error, "THE SALES ORDER COULD NOT BE PLANNED.");
+      surfaceError(error, "The sales order could not be planned.");
     } finally {
       setBusyAction(null);
     }
@@ -1039,7 +1040,7 @@ export function SalesOrderFormPage({
       setAckResult(null);
       setAckOpen(true);
     } catch (error) {
-      surfaceError(error, "THE SALES ORDER COULD NOT BE SAVED.");
+      surfaceError(error, "The sales order could not be saved.");
     } finally {
       setBusyAction(null);
     }
@@ -1059,7 +1060,7 @@ export function SalesOrderFormPage({
       setAckOutcome(acknowledged.data);
       setAckBlocked(null);
       applyResult(acknowledged);
-      showToast("SALES ORDER ACKNOWLEDGED.");
+      showToast("Sales order acknowledged.");
     } catch (error) {
       const reason = detailString(error, "reason");
       if (reason === "credit_limit_exceeded") {
@@ -1069,7 +1070,7 @@ export function SalesOrderFormPage({
         });
       }
       setAckError(
-        apiErrorMessage(error, "THE SALES ORDER COULD NOT BE ACKNOWLEDGED."),
+        apiErrorMessage(error, "The sales order could not be acknowledged."),
       );
     } finally {
       setAckBusy(false);
@@ -1088,10 +1089,10 @@ export function SalesOrderFormPage({
       );
       applyResult(cancelled);
       setCancelOpen(false);
-      showToast("SALES ORDER CANCELLED.");
+      showToast("Sales order cancelled.");
     } catch (error) {
       setCancelError(
-        ledgerErrorMessage(error, "THE SALES ORDER COULD NOT BE CANCELLED."),
+        ledgerErrorMessage(error, "The sales order could not be cancelled."),
       );
     } finally {
       setCancelBusy(false);
@@ -1110,10 +1111,10 @@ export function SalesOrderFormPage({
       );
       applyResult(closed);
       setCloseOpen(false);
-      showToast("SALES ORDER CLOSED SHORT.");
+      showToast("Sales order closed short.");
     } catch (error) {
       setCloseError(
-        ledgerErrorMessage(error, "THE SALES ORDER COULD NOT BE CLOSED SHORT."),
+        ledgerErrorMessage(error, "The sales order could not be closed short."),
       );
     } finally {
       setCloseBusy(false);
@@ -1132,10 +1133,10 @@ export function SalesOrderFormPage({
         reason,
       );
       setHoldOpen(false);
-      showToast(customerOnHold ? "CUSTOMER UNHELD." : "CUSTOMER ON HOLD.");
+      showToast(customerOnHold ? "Customer unheld." : "Customer on hold.");
     } catch (error) {
       setHoldError(
-        ledgerErrorMessage(error, "THE CUSTOMER HOLD COULD NOT BE SAVED."),
+        ledgerErrorMessage(error, "The customer hold could not be saved."),
       );
     } finally {
       setHoldBusy(false);
@@ -1308,17 +1309,17 @@ export function SalesOrderFormPage({
     return (
       <>
         <PageHeader
-          title="SALES ORDER"
-          subtitle="LOADING SALES ORDER"
+          title="Sales order"
+          subtitle="Loading sales order"
           breadcrumbs={[
-            { label: "SALES" },
-            { label: "SALES ORDERS", to: "/sales/sales-orders" },
-            { label: "DOCUMENT" },
+            { label: "Sales" },
+            { label: "Sales orders", to: "/sales/sales-orders" },
+            { label: "Document" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING SALES ORDER</strong>
-          READING THE ORDER.
+          <strong>Loading sales order</strong>
+          Reading the order.
         </div>
       </>
     );
@@ -1328,33 +1329,33 @@ export function SalesOrderFormPage({
     return (
       <>
         <PageHeader
-          title="SALES ORDER"
-          subtitle="THE SALES ORDER COULD NOT BE LOADED"
+          title="Sales order"
+          subtitle="The sales order could not be loaded"
           breadcrumbs={[
-            { label: "SALES" },
-            { label: "SALES ORDERS", to: "/sales/sales-orders" },
-            { label: "DOCUMENT" },
+            { label: "Sales" },
+            { label: "Sales orders", to: "/sales/sales-orders" },
+            { label: "Document" },
           ]}
         />
         <Panel aria-labelledby="so-load-error-title">
-          <PanelHead title="SALES ORDER" id="so-load-error-title" meta="[!]" />
+          <PanelHead title="Sales order" id="so-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
+              {" "}
               {apiErrorMessage(
                 detailQuery.error,
-                "THE SALES ORDER COULD NOT BE LOADED.",
+                "The sales order could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void detailQuery.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void detailQuery.refetch()}>Retry</Button>
               {isUnauthenticated(detailQuery.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
               <Link className="btn" to="/sales/sales-orders">
-                [ BACK TO SALES ORDERS ]
+                Back to sales orders
               </Link>
             </div>
           </PanelBody>
@@ -1363,9 +1364,9 @@ export function SalesOrderFormPage({
     );
   }
 
-  const title = detail?.document_number ?? "NEW SALES ORDER";
+  const title = detail?.document_number ?? "New sales order";
   const subtitleParts = [
-    "SALES ORDER",
+    "Sales order",
     detail ? statusLabel(detail.status) : intendedStatus === 10 ? "PLANNED" : "ENTERED",
     detail?.warehouse_code ?? warehouses.find((row) => row.id === warehouseId)?.code,
     detail?.currency_code ?? "GBP",
@@ -1378,7 +1379,7 @@ export function SalesOrderFormPage({
       ? ((detail.customer_code ?? "") +
         (detail.customer_name ? ` · ${detail.customer_name}` : ""))
       : customerId && customersQuery.isPending
-        ? "LOADING ..."
+        ? "Loading…"
         : "";
   const priceListDisplay = priceListId
     ? (priceListById.get(priceListId)?.name ?? "")
@@ -1399,23 +1400,23 @@ export function SalesOrderFormPage({
   const auditEntries: Array<{ label: string; when: string; actor: string | null }> = [];
   if (detail) {
     if (detail.closed_at) {
-      auditEntries.push({ label: "CLOSED", when: detail.closed_at, actor: detail.closed_by });
+      auditEntries.push({ label: "Closed", when: detail.closed_at, actor: detail.closed_by });
     }
     if (detail.cancelled_at) {
       auditEntries.push({
-        label: "CANCELLED",
+        label: "Cancelled",
         when: detail.cancelled_at,
         actor: detail.cancelled_by,
       });
     }
     if (detail.acknowledged_at) {
       auditEntries.push({
-        label: "ACKNOWLEDGED",
+        label: "Acknowledged",
         when: detail.acknowledged_at,
         actor: detail.acknowledged_by,
       });
     }
-    auditEntries.push({ label: "CREATED", when: detail.created_at, actor: detail.created_by });
+    auditEntries.push({ label: "Created", when: detail.created_at, actor: detail.created_by });
   }
 
   const chargesPanelLines = pickedLines.map((line) => {
@@ -1447,9 +1448,9 @@ export function SalesOrderFormPage({
         title={title}
         subtitle={subtitleParts.join(" · ")}
         breadcrumbs={[
-          { label: "SALES" },
-          { label: "SALES ORDERS", to: "/sales/sales-orders" },
-          { label: detail?.document_number ?? "NEW SO" },
+          { label: "Sales" },
+          { label: "Sales orders", to: "/sales/sales-orders" },
+          { label: detail?.document_number ?? "New SO" },
         ]}
         unsaved={editable && isDirty}
         actions={
@@ -1462,7 +1463,7 @@ export function SalesOrderFormPage({
               </span>
             ) : null}
             <Link className="btn" to="/sales/sales-orders">
-              [ BACK ]
+              Back
             </Link>
             {!isNew && detail && canCreate ? (
               <Button
@@ -1470,7 +1471,7 @@ export function SalesOrderFormPage({
                 disabled={busyAction !== null}
                 onClick={() => void handleCopy()}
               >
-                {busyAction === "COPY" ? "[ COPYING ... ]" : "[ COPY ]"}
+                {busyAction === "COPY" ? "Copying…" : "Copy"}
               </Button>
             ) : null}
             {showAcknowledgementPdf ? (
@@ -1480,8 +1481,8 @@ export function SalesOrderFormPage({
                 onClick={() => void handleAcknowledgementPdf()}
               >
                 {busyAction === "ACK_PDF"
-                  ? "[ GENERATING ... ]"
-                  : "[ ACKNOWLEDGEMENT PDF ]"}
+                  ? "Generating…"
+                  : "Acknowledgement PDF"}
               </Button>
             ) : null}
             {showCloseAction ? (
@@ -1494,7 +1495,7 @@ export function SalesOrderFormPage({
                   setCloseOpen(true);
                 }}
               >
-                [ CLOSE SHORT ]
+                Close short
               </Button>
             ) : null}
             {editable ? (
@@ -1503,7 +1504,7 @@ export function SalesOrderFormPage({
                 disabled={busyAction !== null}
                 onClick={() => void handleSave()}
               >
-                {busyAction === "SAVE" ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {busyAction === "SAVE" ? "Saving…" : "Save"}
               </Button>
             ) : null}
             {showEnter ? (
@@ -1512,7 +1513,7 @@ export function SalesOrderFormPage({
                 disabled={busyAction !== null}
                 onClick={() => void handleEnter()}
               >
-                {busyAction === "ENTER" ? "[ ENTERING ... ]" : "[ ENTER ]"}
+                {busyAction === "ENTER" ? "Entering…" : "Enter"}
               </Button>
             ) : null}
             {showPlan ? (
@@ -1521,7 +1522,7 @@ export function SalesOrderFormPage({
                 disabled={busyAction !== null}
                 onClick={() => void handlePlan()}
               >
-                {busyAction === "PLAN" ? "[ PLANNING ... ]" : "[ PLAN ]"}
+                {busyAction === "PLAN" ? "Planning…" : "Plan"}
               </Button>
             ) : null}
             {showAcknowledge ? (
@@ -1531,7 +1532,7 @@ export function SalesOrderFormPage({
                 disabled={!ackEnabled}
                 onClick={() => void handleAcknowledgeClick()}
               >
-                {busyAction === "ACK" ? "[ WORKING ... ]" : "[ ACKNOWLEDGE ]"}
+                {busyAction === "ACK" ? "Working…" : "Acknowledge"}
               </Button>
             ) : null}
             {showCancelAction ? (
@@ -1544,7 +1545,7 @@ export function SalesOrderFormPage({
                   setCancelOpen(true);
                 }}
               >
-                [ CANCEL ]
+                Cancel
               </Button>
             ) : null}
           </>
@@ -1552,9 +1553,9 @@ export function SalesOrderFormPage({
       />
       {formError ? (
         <div className="error-state" role="alert">
-          [!] {formError}
+          {formError}
           {hintVisible ? (
-            <p>Use [ PLAN ] and switch to Planned to save incomplete work.</p>
+            <p>Use PLAN and switch to Planned to save incomplete work.</p>
           ) : null}
         </div>
       ) : null}
@@ -1566,7 +1567,7 @@ export function SalesOrderFormPage({
           <section className="form-section" aria-labelledby="so-header-title">
             <div className="form-section-head">
               <span className="ordinal">01</span>
-              <h2 id="so-header-title">ORDER HEADER</h2>
+              <h2 id="so-header-title">Order header</h2>
               <span className="panel-meta">
                 {detail?.warehouse_code ?? "GBP"}
               </span>
@@ -1574,15 +1575,15 @@ export function SalesOrderFormPage({
             <div className="form-grid">
               <LookupField
                 id="so-customer"
-                label="CUSTOMER"
+                label="Customer"
                 required={status === 20 || (isNew && intendedStatus === 20)}
                 value={customerDisplay}
-                placeholder="SELECT CUSTOMER"
+                placeholder="Select customer"
                 disabled={!editable}
                 hint={
                   customerOnHold
-                    ? "[ ON HOLD ] CREDIT HOLD BLOCKS STRICT ENTRY AND ACKNOWLEDGMENT · ACTIVE CUSTOMERS ONLY · PICKED, NEVER TYPED"
-                    : "ACTIVE CUSTOMERS ONLY · PICKED, NEVER TYPED"
+                    ? "On hold credit hold blocks strict entry and acknowledgment · Active customers only · Picked, never typed"
+                    : "Active customers only · Picked, never typed"
                 }
                 onBrowse={() => setCustomerPickerOpen(true)}
                 onClear={
@@ -1595,7 +1596,7 @@ export function SalesOrderFormPage({
                 }
               />
               <Field
-                label="WAREHOUSE"
+                label="Warehouse"
                 htmlFor="so-warehouse"
                 required={status === 20 || (isNew && intendedStatus === 20)}
               >
@@ -1606,7 +1607,7 @@ export function SalesOrderFormPage({
                   value={warehouseId}
                   onChange={(event) => handleWarehouseChange(event.target.value)}
                 >
-                  <option value="">SELECT WAREHOUSE</option>
+                  <option value="">Select warehouse</option>
                   {warehouseFallback ? (
                     <option value={warehouseFallback.id}>
                       {warehouseFallback.code}
@@ -1620,7 +1621,7 @@ export function SalesOrderFormPage({
                   ))}
                 </Select>
               </Field>
-              <Field label="ORDER DATE" htmlFor="so-order-date" required>
+              <Field label="Order date" htmlFor="so-order-date" required>
                 <Input
                   id="so-order-date"
                   type="date"
@@ -1634,7 +1635,7 @@ export function SalesOrderFormPage({
                 />
               </Field>
               <Field
-                label="REQUIRED DATE"
+                label="Required date"
                 htmlFor="so-required-date"
                 required={status === 20 || (isNew && intendedStatus === 20)}
                 hint={leadtimeHint}
@@ -1653,9 +1654,9 @@ export function SalesOrderFormPage({
                 />
               </Field>
               <Field
-                label="DUE DATE"
+                label="Due date"
                 htmlFor="so-due-date"
-                hint="FROM PAYMENT TERMS · SET BY THE SERVER ON SAVE"
+                hint="From payment terms · Set by the server on save"
               >
                 <Input
                   id="so-due-date"
@@ -1666,7 +1667,7 @@ export function SalesOrderFormPage({
                   placeholder="—"
                 />
               </Field>
-              <Field label="TERMS" htmlFor="so-terms">
+              <Field label="Terms" htmlFor="so-terms">
                 <Select
                   id="so-terms"
                   aria-label="Payment terms"
@@ -1691,11 +1692,11 @@ export function SalesOrderFormPage({
               </Field>
               <LookupField
                 id="so-price-list"
-                label="PRICE LIST"
+                label="Price list"
                 value={priceListDisplay}
-                placeholder="GROUP DEFAULT / RETAIL"
+                placeholder="Group default / retail"
                 disabled={!editable}
-                hint="OPTIONAL · ORDER-HEADER OVERRIDE OF THE GROUP DEFAULT LIST."
+                hint="Optional · Order-header override of the group default list."
                 onBrowse={() => setPriceListPickerOpen(true)}
                 onClear={
                   editable
@@ -1706,7 +1707,7 @@ export function SalesOrderFormPage({
                     : undefined
                 }
               />
-              <Field label="REFERENCE" htmlFor="so-reference">
+              <Field label="Reference" htmlFor="so-reference">
                 <Input
                   id="so-reference"
                   aria-label="Reference"
@@ -1714,7 +1715,7 @@ export function SalesOrderFormPage({
                   maxLength={100}
                   disabled={!editable}
                   value={reference}
-                  placeholder="E.G. CUSTOMER PO REF"
+                  placeholder="e.g. Customer PO ref"
                   onChange={(event) => {
                     setReference(event.target.value);
                     setIsDirty(true);
@@ -1722,12 +1723,12 @@ export function SalesOrderFormPage({
                 />
               </Field>
               {isNew ? (
-                <Field label="STATUS" htmlFor="so-status-toggle">
+                <Field label="Status" htmlFor="so-status-toggle">
                   <SegmentedControl
                     label="Sales order status"
                     options={[
-                      { value: "10", label: "PLANNED" },
-                      { value: "20", label: "ENTERED" },
+                      { value: "10", label: "Planned" },
+                      { value: "20", label: "Entered" },
                     ]}
                     value={String(intendedStatus)}
                     onChange={(value) => {
@@ -1740,12 +1741,12 @@ export function SalesOrderFormPage({
             </div>
             <div className="panel-body">
               <p className="cell-sub" data-testid="so-delivery-note">
-                DELIVERY ADDRESS DEFAULTS FROM THE CUSTOMER POSTAL ADDRESS AND
-                CAN BE EDITED PER ORDER.
+                Delivery address defaults from the customer postal address and
+                can be edited per order.
               </p>
             </div>
             <div className="form-grid">
-              <Field label="DELIVERY LINE 1" htmlFor="so-delivery-line1">
+              <Field label="Delivery line 1" htmlFor="so-delivery-line1">
                 <Input
                   id="so-delivery-line1"
                   aria-label="Delivery address line 1"
@@ -1756,7 +1757,7 @@ export function SalesOrderFormPage({
                   onChange={(event) => updateDelivery({ line1: event.target.value })}
                 />
               </Field>
-              <Field label="DELIVERY LINE 2" htmlFor="so-delivery-line2">
+              <Field label="Delivery line 2" htmlFor="so-delivery-line2">
                 <Input
                   id="so-delivery-line2"
                   aria-label="Delivery address line 2"
@@ -1767,7 +1768,7 @@ export function SalesOrderFormPage({
                   onChange={(event) => updateDelivery({ line2: event.target.value })}
                 />
               </Field>
-              <Field label="DELIVERY CITY" htmlFor="so-delivery-city">
+              <Field label="Delivery city" htmlFor="so-delivery-city">
                 <Input
                   id="so-delivery-city"
                   aria-label="Delivery city"
@@ -1778,7 +1779,7 @@ export function SalesOrderFormPage({
                   onChange={(event) => updateDelivery({ city: event.target.value })}
                 />
               </Field>
-              <Field label="DELIVERY COUNTY" htmlFor="so-delivery-county">
+              <Field label="Delivery county" htmlFor="so-delivery-county">
                 <Input
                   id="so-delivery-county"
                   aria-label="Delivery county"
@@ -1789,7 +1790,7 @@ export function SalesOrderFormPage({
                   onChange={(event) => updateDelivery({ county: event.target.value })}
                 />
               </Field>
-              <Field label="DELIVERY POSTCODE" htmlFor="so-delivery-postcode">
+              <Field label="Delivery postcode" htmlFor="so-delivery-postcode">
                 <Input
                   id="so-delivery-postcode"
                   aria-label="Delivery postcode"
@@ -1800,7 +1801,7 @@ export function SalesOrderFormPage({
                   onChange={(event) => updateDelivery({ postcode: event.target.value })}
                 />
               </Field>
-              <Field label="DELIVERY COUNTRY" htmlFor="so-delivery-country">
+              <Field label="Delivery country" htmlFor="so-delivery-country">
                 <Input
                   id="so-delivery-country"
                   aria-label="Delivery country code"
@@ -1816,9 +1817,9 @@ export function SalesOrderFormPage({
 
           <Panel aria-labelledby="so-lines-title">
             <PanelHead
-              title="ORDER LINES"
+              title="Order lines"
               id="so-lines-title"
-              meta={`${String(assessment.pickedCount).padStart(2, "0")} LINES`}
+              meta={`${String(assessment.pickedCount).padStart(2, "0")} lines`}
             />
             <div className="table-scroll">
               <table className="data-table doc-table doc-edit-table order-lines-table">
@@ -1829,20 +1830,20 @@ export function SalesOrderFormPage({
                 <thead>
                   <tr>
                     <th scope="col" className="col-sku">SKU</th>
-                    <th scope="col">DESCRIPTION</th>
-                    <th scope="col">TYPE</th>
-                    <th scope="col" className="num col-qty">QTY</th>
+                    <th scope="col">Description</th>
+                    <th scope="col">Type</th>
+                    <th scope="col" className="num col-qty">Qty</th>
                     <th scope="col" className="col-uom">UOM</th>
-                    <th scope="col" className="num col-unit">UNIT PRICE</th>
-                    <th scope="col" className="num col-disc">DISC %</th>
-                    <th scope="col" className="num col-total">LINE TOTAL</th>
+                    <th scope="col" className="num col-unit">Unit price</th>
+                    <th scope="col" className="num col-disc">Disc %</th>
+                    <th scope="col" className="num col-total">Line total</th>
                     <th scope="col">VAT</th>
-                    <th scope="col">FULFILMENT</th>
+                    <th scope="col">Fulfilment</th>
                     {activeDimensions.length > 0 ? (
-                      <th scope="col" className="col-dimensions">DIMENSIONS</th>
+                      <th scope="col" className="col-dimensions">Dimensions</th>
                     ) : null}
                     {editable ? (
-                      <th scope="col" className="col-remove">LINE</th>
+                      <th scope="col" className="col-remove">Line</th>
                     ) : null}
                   </tr>
                 </thead>
@@ -1880,7 +1881,7 @@ export function SalesOrderFormPage({
                                     ? product.sku
                                     : line.productSku
                                 }
-                                placeholder="SELECT PRODUCT"
+                                placeholder="Select product"
                                 onClick={() => setProductPickerIndex(index)}
                               />
                               <Button
@@ -1889,7 +1890,7 @@ export function SalesOrderFormPage({
                                 aria-label={`Browse product for line ${index + 1}`}
                                 onClick={() => setProductPickerIndex(index)}
                               >
-                                [ ... ]
+                                Browse
                               </Button>
                             </div>
                           ) : (
@@ -1907,7 +1908,7 @@ export function SalesOrderFormPage({
                               className="cell-sub"
                               data-testid={`so-line-type-${index}`}
                             >
-                              [ {typeCode.toUpperCase()} ]
+                              {sentenceCase(typeCode.toUpperCase())}
                             </span>
                           ) : (
                             "—"
@@ -1930,7 +1931,7 @@ export function SalesOrderFormPage({
                                 }
                               />
                               {qtyError ? (
-                                <p className="field-error">[!] QTY MUST BE &gt; 0</p>
+                                <p className="field-error">Qty must be &gt; 0</p>
                               ) : null}
                             </>
                           ) : (
@@ -1948,7 +1949,7 @@ export function SalesOrderFormPage({
                                 style={{ textAlign: "right" }}
                                 value={line.unitPrice}
                                 autoComplete="off"
-                                placeholder="RESOLVE"
+                                placeholder="Resolve"
                                 aria-invalid={priceError ? true : undefined}
                                 onChange={(event) =>
                                   updateLine(index, { unitPrice: event.target.value })
@@ -1965,12 +1966,12 @@ export function SalesOrderFormPage({
                                     ? ` · ${preview.price_list_name}`
                                     : ""}
                                   {preview.matched_min_qty
-                                    ? ` · MIN QTY ${preview.matched_min_qty}`
+                                    ? ` · Min qty ${preview.matched_min_qty}`
                                     : ""}
                                 </p>
                               ) : previewError ? (
                                 <p className="cell-sub">
-                                  PRICE RESOLVES ON SAVE
+                                  Price resolves on save
                                 </p>
                               ) : null}
                             </>
@@ -2027,7 +2028,7 @@ export function SalesOrderFormPage({
                             className="cell-sub"
                             data-testid={`so-line-fulfilment-${index}`}
                           >
-                            [ {lineFulfilmentLabel(line.fulfilmentStatus)} ]
+                            {lineFulfilmentLabel(line.fulfilmentStatus)}
                           </span>
                         </td>
                         {activeDimensions.length > 0 ? (
@@ -2065,11 +2066,11 @@ export function SalesOrderFormPage({
                                           })
                                         }
                                       >
-                                        <option value="">NOT SET</option>
+                                        <option value="">Not set</option>
                                         {selectedValue && !selectedValue.is_active ? (
                                           <option value={selectedValue.id}>
                                             {selectedValue.code} · {selectedValue.name}{" "}
-                                            (INACTIVE)
+                                            (inactive)
                                           </option>
                                         ) : null}
                                         {activeValues.map((row) => (
@@ -2100,7 +2101,7 @@ export function SalesOrderFormPage({
                                     aria-label={`Dimension override reason for line ${index + 1}`}
                                     autoComplete="off"
                                     maxLength={500}
-                                    placeholder="OVERRIDE REASON"
+                                    placeholder="Override reason"
                                     value={line.dimensionReason}
                                     aria-invalid={dimError ? true : undefined}
                                     onChange={(event) =>
@@ -2111,14 +2112,14 @@ export function SalesOrderFormPage({
                                   />
                                   {dimError ? (
                                     <p className="field-error">
-                                      [!] OVERRIDE NEEDS A REASON
+                                      Override needs a reason
                                     </p>
                                   ) : null}
                                 </span>
                               ) : null}
                               {!canOverrideDimension && editable ? (
                                 <p className="cell-sub">
-                                  DEFAULTS READ-ONLY · OVERRIDE NEEDS
+                                  Defaults read-only · Override needs
                                   accounting:dimension:override
                                 </p>
                               ) : null}
@@ -2133,7 +2134,7 @@ export function SalesOrderFormPage({
                               aria-label={`Remove line ${index + 1}`}
                               onClick={() => requestRemoveLine(index)}
                             >
-                              [ X ]
+                              ×
                             </Button>
                           </td>
                         ) : null}
@@ -2147,25 +2148,25 @@ export function SalesOrderFormPage({
               <div className="doc-summary-left">
                 {editable ? (
                   <Button type="button" onClick={addLine}>
-                    [ ADD LINE ]
+                    Add line
                   </Button>
                 ) : null}
                 <p className="doc-summary-note">
                   <strong>
                     {String(assessment.pickedCount).padStart(2, "0")}
                   </strong>{" "}
-                  LINES · ALL PRICES GBP
+                  lines · All prices GBP
                 </p>
                 {detail && (detail.status === 30 || detail.status >= 40) && detail.status !== 99 ? (
                   <p className="doc-summary-note" data-testid="so-acknowledged-note">
-                    ACKNOWLEDGED {detail.acknowledged_at ? formatTimestamp(detail.acknowledged_at) : ""} · {detail.acknowledged_by ?? ""}
+                    Acknowledged {detail.acknowledged_at ? formatTimestamp(detail.acknowledged_at) : ""} · {detail.acknowledged_by ?? ""}
                   </p>
                 ) : null}
               </div>
               <div className="doc-totals">
                 <dl className="totals-list">
                   <div className="totals-row">
-                    <dt>SUBTOTAL</dt>
+                    <dt>Subtotal</dt>
                     <dd data-testid="so-subtotal">{formatMoneyGBP(shownSubtotal)}</dd>
                   </div>
                   <div className="totals-row">
@@ -2175,19 +2176,19 @@ export function SalesOrderFormPage({
                     </dd>
                   </div>
                   <div className="totals-row">
-                    <dt>CHARGES NET</dt>
+                    <dt>Charges net</dt>
                     <dd data-testid="so-charges-net">
                       {formatMoneyGBP(shownChargesNet)}
                     </dd>
                   </div>
                   <div className="totals-row">
-                    <dt>VAT ON CHARGES</dt>
+                    <dt>VAT on charges</dt>
                     <dd data-testid="so-charges-vat">
                       {formatMoneyGBP(shownChargesVat)}
                     </dd>
                   </div>
                   <div className="totals-row is-total">
-                    <dt>TOTAL</dt>
+                    <dt>Total</dt>
                     <dd data-testid="so-grand-total">
                       {shownGrand === null ? "—" : formatMoneyGBP(shownGrand)}
                     </dd>
@@ -2230,12 +2231,12 @@ export function SalesOrderFormPage({
           (canViewInvoices || canCreateInvoice) ? (
             <Panel aria-labelledby="so-invoicing-title">
               <PanelHead
-                title="INVOICING"
+                title="Invoicing"
                 id="so-invoicing-title"
                 meta={
                   detail.status >= 90
-                    ? "CLOSED — SHIPPED AND INVOICED"
-                    : "PROGRESS"
+                    ? "Closed — shipped and invoiced"
+                    : "Progress"
                 }
               />
               <PanelBody>
@@ -2243,24 +2244,24 @@ export function SalesOrderFormPage({
                   {detail.lines.map((line) => (
                     <div className="kv" key={line.id}>
                       <dt>
-                        <span className="sku">{line.product_sku}</span> LINE{" "}
-                        {line.line_number} INVOICED
+                        <span className="sku">{line.product_sku}</span> Line{" "}
+                        {line.line_number} invoiced
                       </dt>
                       <dd data-testid={`so-invoiced-${line.id}`}>
-                        {formatQuantity(line.quantity_invoiced)} OF{" "}
-                        {formatQuantity(line.quantity)} ORDERED
+                        {formatQuantity(line.quantity_invoiced)} of{" "}
+                        {formatQuantity(line.quantity)} ordered
                         {line.fulfilment_status === "invoiced" ||
                         compareDecimalStrings(
                           line.quantity_invoiced,
                           line.quantity,
                         ) >= 0
-                          ? " · INVOICED"
+                          ? " · Invoiced"
                           : ""}
                       </dd>
                     </div>
                   ))}
                   <div className="kv">
-                    <dt>LINKED INVOICES</dt>
+                    <dt>Linked invoices</dt>
                     <dd data-testid="so-linked-invoices">
                       {canViewInvoices &&
                       (linkedInvoicesQuery.data?.data ?? []).length > 0
@@ -2278,15 +2279,15 @@ export function SalesOrderFormPage({
                               </span>
                             ),
                           )
-                        : "— NONE YET"}
+                        : "— none yet"}
                     </dd>
                   </div>
                   {detail.status >= 90 ? (
                     <div className="kv">
-                      <dt>OPERATIONAL CLOSE</dt>
+                      <dt>Operational close</dt>
                       <dd data-testid="so-operational-close">
-                        CLOSED [ 90 ] — SHIPPED AND INVOICED; PAYMENT IS
-                        TRACKED ON THE INVOICES
+                        Closed 90 — shipped and invoiced; payment is
+                        tracked on the invoices
                       </dd>
                     </div>
                   ) : null}
@@ -2312,11 +2313,11 @@ export function SalesOrderFormPage({
                       params={{ salesOrderId: detail.id }}
                       data-testid="so-create-invoice"
                     >
-                      [ CREATE INVOICE ]
+                      Create invoice
                     </Link>
                     <span className="cell-sub">
-                      NON-STOCK LINES ONLY — STOCK LINES INVOICE FROM THEIR
-                      DISPATCHED SHIPMENT
+                      Non-stock lines only — stock lines invoice from their
+                      dispatched shipment
                     </span>
                   </div>
                 ) : null}
@@ -2328,15 +2329,15 @@ export function SalesOrderFormPage({
         <aside className="rail" aria-label="Sales order rail">
           {editable ? (
             <Panel aria-labelledby="so-checks-title">
-              <PanelHead title="DOCUMENT CHECKS" id="so-checks-title" meta="LIVE" />
+              <PanelHead title="Document checks" id="so-checks-title" meta="Live" />
               <PanelBody>
                 <ul className="checks-list">
                   {[
-                    { label: "CUSTOMER", ok: assessment.customerOk },
-                    { label: "LINES", ok: assessment.linesOk },
-                    { label: "QUANTITIES", ok: assessment.quantitiesOk },
-                    { label: "REQUIRED DATE", ok: assessment.requiredDateOk },
-                    { label: "DIMENSIONS", ok: assessment.dimensionsOk },
+                    { label: "Customer", ok: assessment.customerOk },
+                    { label: "Lines", ok: assessment.linesOk },
+                    { label: "Quantities", ok: assessment.quantitiesOk },
+                    { label: "Required date", ok: assessment.requiredDateOk },
+                    { label: "Dimensions", ok: assessment.dimensionsOk },
                   ].map((check) => (
                     <li
                       key={check.label}
@@ -2345,20 +2346,20 @@ export function SalesOrderFormPage({
                       <StatusDot tone={check.ok ? "bright" : "faint"} />
                       <span className="check-label">{check.label}</span>
                       <span className="check-value">
-                        {check.ok ? "OK" : "ERROR"}
+                        {check.ok ? "OK" : "Error"}
                       </span>
                     </li>
                   ))}
                 </ul>
                 {!assessment.strictOk && status === 20 ? (
-                  <p className="checks-note">ACKNOWLEDGE BLOCKED WHILE ERRORS EXIST</p>
+                  <p className="checks-note">Acknowledge blocked while errors exist</p>
                 ) : null}
               </PanelBody>
             </Panel>
           ) : null}
 
           <Panel aria-labelledby="so-customer-card-title">
-            <PanelHead title="CUSTOMER" id="so-customer-card-title" meta="PARTNER" />
+            <PanelHead title="Customer" id="so-customer-card-title" meta="Partner" />
             <PanelBody>
               <p className="rail-name">
                 {liveCustomerForDisplay?.name ?? detail?.customer_name ?? "—"}
@@ -2366,27 +2367,27 @@ export function SalesOrderFormPage({
               {customerId ? (
                 <p data-testid="so-customer-hold-indicator">
                   {customerOnHold ? (
-                    <StatusPill tone="danger">ON HOLD</StatusPill>
+                    <StatusPill tone="danger">On hold</StatusPill>
                   ) : (
-                    <span className="cell-sub">[ NOT ON HOLD ]</span>
+                    <span className="cell-sub">Not on hold</span>
                   )}
                 </p>
               ) : null}
               <dl>
                 <div className="kv">
-                  <dt>CONTACT</dt>
+                  <dt>Contact</dt>
                   <dd>{liveCustomerForDisplay?.email ?? "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>PHONE</dt>
+                  <dt>Phone</dt>
                   <dd>{liveCustomerForDisplay?.phone ?? "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>TERMS</dt>
+                  <dt>Terms</dt>
                   <dd>{termLabel(paymentTermId || detail?.payment_term_id || null)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>CREDIT LIMIT</dt>
+                  <dt>Credit limit</dt>
                   <dd>
                     {liveCustomerForDisplay?.credit_limit
                       ? formatMoneyGBP(liveCustomerForDisplay.credit_limit)
@@ -2394,11 +2395,11 @@ export function SalesOrderFormPage({
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>WARN ONLY</dt>
-                  <dd>{customerWarnOnly ? "YES" : "NO"}</dd>
+                  <dt>Warn only</dt>
+                  <dd>{customerWarnOnly ? "Yes" : "No"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>LOCATION</dt>
+                  <dt>Location</dt>
                   <dd>
                     {[
                       liveCustomerForDisplay?.city ?? detail?.customer_city,
@@ -2415,7 +2416,7 @@ export function SalesOrderFormPage({
                   to="/master-data/customers/$customerId"
                   params={{ customerId }}
                 >
-                  [ VIEW CUSTOMER ]
+                  View customer
                 </Link>
               ) : null}
               {customerId && canHoldCustomer ? (
@@ -2429,7 +2430,7 @@ export function SalesOrderFormPage({
                       setHoldOpen(true);
                     }}
                   >
-                    {customerOnHold ? "[ UNHOLD ]" : "[ HOLD ]"}
+                    {customerOnHold ? "Unhold" : "Hold"}
                   </Button>
                 </div>
               ) : null}
@@ -2438,11 +2439,11 @@ export function SalesOrderFormPage({
 
           {detail && detail.status >= 30 && detail.status !== 99 ? (
             <Panel aria-labelledby="so-credit-title">
-              <PanelHead title="CREDIT OUTCOME" id="so-credit-title" meta="AT ACK" />
+              <PanelHead title="Credit outcome" id="so-credit-title" meta="At ACK" />
               <PanelBody>
                 <dl>
                   <div className="kv">
-                    <dt>ACKNOWLEDGED</dt>
+                    <dt>Acknowledged</dt>
                     <dd>
                       {detail.acknowledged_at
                         ? `${formatTimestamp(detail.acknowledged_at)} · ${detail.acknowledged_by ?? ""}`
@@ -2450,7 +2451,7 @@ export function SalesOrderFormPage({
                     </dd>
                   </div>
                   <div className="kv">
-                    <dt>EXPOSURE AT ACK</dt>
+                    <dt>Exposure at ACK</dt>
                     <dd data-testid="so-credit-exposure-at-ack">
                       {formatMoneyGBP(
                         ackOutcome?.credit_exposure ??
@@ -2460,53 +2461,53 @@ export function SalesOrderFormPage({
                     </dd>
                   </div>
                   <div className="kv">
-                    <dt>OVERRIDE USED</dt>
+                    <dt>Override used</dt>
                     <dd data-testid="so-credit-override-at-ack">
                       {ackOutcome
                         ? ackOutcome.credit_override_used
-                          ? "YES"
-                          : "NO"
+                          ? "Yes"
+                          : "No"
                         : detail.credit_override_reason
-                          ? "YES"
-                          : "NO"}
+                          ? "Yes"
+                          : "No"}
                     </dd>
                   </div>
                 </dl>
                 {detail.credit_override_reason ? (
                   <p className="cell-sub">
-                    REASON: {detail.credit_override_reason} ·{" "}
+                    Reason: {detail.credit_override_reason} ·{" "}
                     {detail.credit_override_by ?? ""}
                   </p>
                 ) : null}
                 {ackOutcome?.credit_warning ? (
                   <p className="cell-sub" data-testid="so-credit-warning-at-ack">
-                    [!] {ackOutcome.credit_warning}
+                    {ackOutcome.credit_warning}
                   </p>
                 ) : null}
                 {ackOutcome ? (
                   <p className="cell-sub" data-testid="so-allocation-at-ack">
-                    ALLOCATION: {ackOutcome.allocation_requested_lines} REQUESTED
-                    · {ackOutcome.allocation_allocated_lines} ALLOCATED ·{" "}
-                    {ackOutcome.allocation_shortfall_lines} SHORTFALL — SEE
-                    THE ALLOCATIONS SECTION BELOW FOR DETAIL.
+                    Allocation: {ackOutcome.allocation_requested_lines} requested
+                    · {ackOutcome.allocation_allocated_lines} allocated ·{" "}
+                    {ackOutcome.allocation_shortfall_lines} shortfall — see
+                    the allocations section below for detail.
                   </p>
                 ) : (
                   <p className="cell-sub">
-                    ALLOCATION COUNTS ARE SHOWN IN THE ACKNOWLEDGMENT RESULT.
+                    Allocation counts are shown in the acknowledgment result.
                   </p>
                 )}
                 <p className="cell-sub">
-                  THE CONFIRMATION IS RECORDED WITH ACTOR AND TIME.
+                  The confirmation is recorded with actor and time.
                 </p>
               </PanelBody>
             </Panel>
           ) : null}
 
           <Panel aria-labelledby="so-audit-title">
-            <PanelHead title="AUDIT TRAIL" id="so-audit-title" meta="EVENTS" />
+            <PanelHead title="Audit trail" id="so-audit-title" meta="Events" />
             <PanelBody>
               {auditEntries.length === 0 ? (
-                <p className="cell-sub">[ NONE ]</p>
+                <p className="cell-sub">None</p>
               ) : (
                 <dl>
                   {auditEntries.map((entry) => (
@@ -2520,7 +2521,7 @@ export function SalesOrderFormPage({
                   ))}
                   {detail?.cancel_reason ? (
                     <div className="kv">
-                      <dt>CANCEL REASON</dt>
+                      <dt>Cancel reason</dt>
                       <dd>{detail.cancel_reason}</dd>
                     </div>
                   ) : null}
@@ -2541,9 +2542,9 @@ export function SalesOrderFormPage({
 
       <EntityPicker
         open={customerPickerOpen}
-        title="SELECT CUSTOMER"
+        title="Select customer"
         searchLabel="Search customers"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Active customers that sales orders can be raised against. On-hold customers are flagged."
         records={customers}
         getKey={(row) => row.id}
@@ -2554,40 +2555,40 @@ export function SalesOrderFormPage({
         loading={customersQuery.isPending}
         error={
           customersQuery.isError
-            ? "THE CUSTOMER LIST COULD NOT BE LOADED."
+            ? "The customer list could not be loaded."
             : undefined
         }
         addedKeys={customerId ? [customerId] : []}
-        emptyMessage="NO ACTIVE CUSTOMERS"
+        emptyMessage="No active customers"
         onSelect={(row) => handleCustomerSelect(row.id)}
         onClose={() => setCustomerPickerOpen(false)}
       />
 
       <EntityPicker
         open={priceListPickerOpen}
-        title="SELECT PRICE LIST"
+        title="Select price list"
         searchLabel="Search price lists"
-        searchPlaceholder="SEARCH NAME"
+        searchPlaceholder="Search name"
         caption="Active price lists that can headline an order."
         records={priceLists}
         getKey={(row) => row.id}
         getSearchText={(row) => row.name}
         columns={[
-          { key: "name", header: "PRICE LIST", render: (row) => row.name },
+          { key: "name", header: "Price list", render: (row) => row.name },
           {
             key: "status",
-            header: "STATUS",
-            render: (row) => (row.is_active ? "ACTIVE" : "INACTIVE"),
+            header: "Status",
+            render: (row) => (row.is_active ? "Active" : "Inactive"),
           },
         ]}
         loading={priceListsQuery.isPending}
         error={
           priceListsQuery.isError
-            ? "THE PRICE LIST CATALOGUE COULD NOT BE LOADED."
+            ? "The price list catalogue could not be loaded."
             : undefined
         }
         addedKeys={priceListId ? [priceListId] : []}
-        emptyMessage="NO PRICE LISTS"
+        emptyMessage="No price lists"
         onSelect={(row) => {
           setPriceListId(row.id);
           setIsDirty(true);
@@ -2598,9 +2599,9 @@ export function SalesOrderFormPage({
 
       <EntityPicker
         open={productPickerIndex !== null}
-        title="SELECT PRODUCT"
+        title="Select product"
         searchLabel="Search products"
-        searchPlaceholder="SEARCH SKU OR DESCRIPTION"
+        searchPlaceholder="Search SKU or description"
         caption="Active products that can be ordered, including service and charge lines."
         records={products}
         getKey={(row) => row.id}
@@ -2613,24 +2614,24 @@ export function SalesOrderFormPage({
           },
           {
             key: "description",
-            header: "PRODUCT",
+            header: "Product",
             render: (row: ProductRecord) => row.description,
           },
           {
             key: "type",
-            header: "TYPE",
+            header: "Type",
             render: (row: ProductRecord) => row.type_code ?? "—",
           },
           {
             key: "status",
-            header: "STATUS",
-            render: (row: ProductRecord) => (row.is_active ? "ACTIVE" : "INACTIVE"),
+            header: "Status",
+            render: (row: ProductRecord) => (row.is_active ? "Active" : "Inactive"),
           },
         ]}
         loading={productsQuery.isPending}
         error={
           productsQuery.isError
-            ? "THE PRODUCT LIST COULD NOT BE LOADED."
+            ? "The product list could not be loaded."
             : undefined
         }
         addedKeys={
@@ -2638,20 +2639,20 @@ export function SalesOrderFormPage({
             ? [lines[productPickerIndex].productId]
             : []
         }
-        emptyMessage="NO ACTIVE PRODUCTS"
+        emptyMessage="No active products"
         onSelect={(row) => handleProductSelect(row)}
         onClose={() => setProductPickerIndex(null)}
       />
 
       <ConfirmDialog
         open={removeIndex !== null}
-        title="REMOVE LINE"
+        title="Remove line"
         description={
           removeIndex !== null
-            ? `LINE ${removeIndex + 1}${lines[removeIndex]?.productSku ? ` · ${lines[removeIndex].productSku}` : ""} WILL BE REMOVED. THIS CANNOT BE UNDONE BEFORE SAVING.`
+            ? `Line ${removeIndex + 1}${lines[removeIndex]?.productSku ? ` · ${lines[removeIndex].productSku}` : ""} will be removed. This cannot be undone before saving.`
             : undefined
         }
-        confirmLabel="[ REMOVE ]"
+        confirmLabel="Remove"
         onConfirm={() => {
           if (removeIndex !== null) {
             actuallyRemoveLine(removeIndex);
@@ -2663,11 +2664,11 @@ export function SalesOrderFormPage({
       {detail ? (
         <ReasonDialog
           open={closeOpen}
-          title="CLOSE SHORT"
+          title="Close short"
           subject={`${detail.document_number} · ${statusLabel(detail.status)}`}
-          note="THE OPEN QUANTITY IS CLOSED SHORT AND CANNOT BE FULFILLED AGAIN. THE ORDER MOVES TO CLOSED."
-          confirmLabel="[ CLOSE SHORT ]"
-          busyLabel="[ CLOSING ... ]"
+          note="The open quantity is closed short and cannot be fulfilled again. The order moves to closed."
+          confirmLabel="Close short"
+          busyLabel="Closing…"
           busy={closeBusy}
           error={closeError}
           onConfirm={(reason) => void handleCloseConfirm(reason)}
@@ -2683,11 +2684,11 @@ export function SalesOrderFormPage({
       {detail ? (
         <ReasonDialog
           open={cancelOpen}
-          title="CANCEL SALES ORDER"
+          title="Cancel sales order"
           subject={`${detail.document_number} · ${statusLabel(detail.status)}`}
-          note="THE ORDER BECOMES CANCELLED AND CANNOT BE EDITED. ACTIVE ALLOCATIONS ARE RELEASED."
-          confirmLabel="[ CANCEL ORDER ]"
-          busyLabel="[ CANCELLING ... ]"
+          note="The order becomes cancelled and cannot be edited. Active allocations are released."
+          confirmLabel="Cancel order"
+          busyLabel="Cancelling…"
           busy={cancelBusy}
           error={cancelError}
           onConfirm={(reason) => void handleCancelConfirm(reason)}
@@ -2703,15 +2704,15 @@ export function SalesOrderFormPage({
       {customerId ? (
         <ReasonDialog
           open={holdOpen}
-          title={customerOnHold ? "RELEASE CREDIT HOLD" : "PLACE ON CREDIT HOLD"}
+          title={customerOnHold ? "Release credit hold" : "Place on credit hold"}
           subject={customerDisplay || undefined}
           note={
             customerOnHold
-              ? "RELEASING THE HOLD ALLOWS NEW STRICT ORDERS AND ACKNOWLEDGMENTS FOR THIS CUSTOMER."
-              : "A HOLD BLOCKS NEW STRICT ORDERS AND ACKNOWLEDGMENTS FOR THIS CUSTOMER. HISTORY IS UNCHANGED."
+              ? "Releasing the hold allows new strict orders and acknowledgments for this customer."
+              : "A hold blocks new strict orders and acknowledgments for this customer. History is unchanged."
           }
-          confirmLabel={customerOnHold ? "[ UNHOLD ]" : "[ HOLD ]"}
-          busyLabel="[ SAVING ... ]"
+          confirmLabel={customerOnHold ? "Unhold" : "Hold"}
+          busyLabel="Saving…"
           busy={holdBusy}
           error={holdError}
           onConfirm={(reason) => void handleHoldConfirm(reason)}

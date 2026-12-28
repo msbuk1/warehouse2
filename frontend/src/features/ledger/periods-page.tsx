@@ -21,7 +21,7 @@ import {
   type PeriodOut,
 } from "./api";
 import { apiErrorMessage } from "./errors";
-import { formatDate } from "./format";
+import { formatDate, formatPeriod } from "./format";
 import {
   accountingSettingsQueryOptions,
   fiscalYearsQueryOptions,
@@ -34,6 +34,11 @@ export interface PeriodsPageProps {
   canCloseYear: boolean;
 }
 
+interface PendingPeriod {
+  year: FiscalYearOut;
+  period: PeriodOut;
+}
+
 export function PeriodsPage({
   canEditSettings,
   canClosePeriod,
@@ -44,8 +49,8 @@ export function PeriodsPage({
   const { showToast } = useToast();
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingClosePeriod, setPendingClosePeriod] =
-    useState<PeriodOut | null>(null);
-  const [pendingReopen, setPendingReopen] = useState<PeriodOut | null>(null);
+    useState<PendingPeriod | null>(null);
+  const [pendingReopen, setPendingReopen] = useState<PendingPeriod | null>(null);
   const [reopenReason, setReopenReason] = useState("");
   const [pendingCloseYear, setPendingCloseYear] =
     useState<FiscalYearOut | null>(null);
@@ -206,12 +211,12 @@ export function PeriodsPage({
             canCloseYear={canCloseYear}
             onClosePeriod={(period) => {
               setActionError(null);
-              setPendingClosePeriod(period);
+              setPendingClosePeriod({ year, period });
             }}
             onReopenPeriod={(period) => {
               setActionError(null);
               setReopenReason("");
-              setPendingReopen(period);
+              setPendingReopen({ year, period });
             }}
             onCloseYear={(target) => {
               setActionError(null);
@@ -226,7 +231,7 @@ export function PeriodsPage({
         title="CLOSE PERIOD"
         description={
           pendingClosePeriod
-            ? `PERIOD ${pendingClosePeriod.period_number} · ${formatDate(pendingClosePeriod.start_date)} TO ${formatDate(pendingClosePeriod.end_date)}. ORDINARY POSTINGS TO THIS PERIOD ARE THEN REJECTED.`
+            ? `PERIOD ${formatPeriod(pendingClosePeriod.year, pendingClosePeriod.period.period_number)} · ${formatDate(pendingClosePeriod.period.start_date)} TO ${formatDate(pendingClosePeriod.period.end_date)}. ORDINARY POSTINGS TO THIS PERIOD ARE THEN REJECTED.`
             : undefined
         }
         confirmLabel="[ CLOSE PERIOD ]"
@@ -234,7 +239,7 @@ export function PeriodsPage({
         error={actionError}
         onConfirm={() => {
           if (pendingClosePeriod) {
-            closePeriodMutation.mutate(pendingClosePeriod);
+            closePeriodMutation.mutate(pendingClosePeriod.period);
           }
         }}
         onClose={() => {
@@ -263,7 +268,7 @@ export function PeriodsPage({
             </h2>
             <p className="dialog-sub">
               {pendingReopen
-                ? `PERIOD ${pendingReopen.period_number} · ${formatDate(pendingReopen.start_date)} TO ${formatDate(pendingReopen.end_date)}. THE REOPEN IS AUDITED WITH YOUR REASON.`
+                ? `PERIOD ${formatPeriod(pendingReopen.year, pendingReopen.period.period_number)} · ${formatDate(pendingReopen.period.start_date)} TO ${formatDate(pendingReopen.period.end_date)}. THE REOPEN IS AUDITED WITH YOUR REASON.`
                 : ""}
             </p>
           </div>
@@ -308,7 +313,7 @@ export function PeriodsPage({
             onClick={() => {
               if (pendingReopen) {
                 reopenMutation.mutate({
-                  period: pendingReopen,
+                  period: pendingReopen.period,
                   reason: reopenReason.trim(),
                 });
               }
@@ -376,7 +381,7 @@ function FiscalYearPanel({
     {
       key: "number",
       header: "PERIOD",
-      render: (period) => String(period.period_number).padStart(2, "0"),
+      render: (period) => formatPeriod(year, period.period_number),
     },
     {
       key: "dates",

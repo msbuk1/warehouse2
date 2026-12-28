@@ -65,10 +65,10 @@ export function isNegativeDecimal(value: string | null | undefined): boolean {
 }
 
 export const LOT_STATUSES: { value: LotStatus; label: string }[] = [
-  { value: "SELLABLE", label: "SELLABLE" },
-  { value: "QC_HOLD", label: "QC HOLD" },
-  { value: "EXPIRED", label: "EXPIRED" },
-  { value: "BLOCKED", label: "BLOCKED" },
+  { value: "SELLABLE", label: "Sellable" },
+  { value: "QC_HOLD", label: "QC hold" },
+  { value: "EXPIRED", label: "Expired" },
+  { value: "BLOCKED", label: "Blocked" },
 ];
 
 const LOT_STATUS_TONES: Record<LotStatus, StatusPillTone> = {

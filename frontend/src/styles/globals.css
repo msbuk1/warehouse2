@@ -2478,9 +2478,11 @@ html[data-document-rail="hidden"] .document-layout > .rail {
   width: calc(100px * var(--col-scale));
 }
 
+/* Issue 63: the LINE column carries Copy and Remove actions, so it needs
+   more than the 46px a lone [ X ] button took. */
 .journal-lines-table th:nth-child(6),
 .journal-lines-table td:nth-child(6) {
-  width: calc(46px * var(--col-scale));
+  width: calc(96px * var(--col-scale));
 }
 
 .dimension-cell {
@@ -2545,7 +2547,7 @@ html[data-document-rail="hidden"] .document-layout > .rail {
 
   .journal-lines-table th:nth-child(6),
   .journal-lines-table td:nth-child(6) {
-    width: calc(42px * var(--col-scale));
+    width: calc(96px * var(--col-scale));
   }
 }
 

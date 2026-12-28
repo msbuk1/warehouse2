@@ -51,7 +51,7 @@ function ReasonDialogBody({
   subject,
   note,
   confirmLabel,
-  busyLabel = "[ WORKING ... ]",
+  busyLabel = "Working…",
   busy = false,
   error,
   onConfirm,
@@ -66,7 +66,7 @@ function ReasonDialogBody({
     <>
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">REQUIRED REASON</span>
+          <span className="dialog-eyebrow">Required reason</span>
           <h2 id={titleId} className="dialog-title">
             {title}
           </h2>
@@ -80,30 +80,30 @@ function ReasonDialogBody({
       <div className="dialog-body">
         {error ? (
           <div className="error-state" role="alert">
-            [!] {error}
+            {error}
           </div>
         ) : null}
         <div className="field">
-          <label htmlFor={reasonId}>REASON *</label>
+          <label htmlFor={reasonId}>Reason *</label>
           <Input
             id={reasonId}
             value={reason}
             autoComplete="off"
             disabled={busy}
-            placeholder="E.G. DUPLICATE OF ANOTHER RUN"
+            placeholder="e.g. Duplicate of another run"
             aria-invalid={reasonValid ? undefined : true}
             onChange={(event) => setReason(event.target.value)}
           />
           {!reasonValid ? (
             <p className="field-hint" role="note">
-              [!] A REASON IS REQUIRED.
+              A reason is required.
             </p>
           ) : null}
         </div>
       </div>
       <div className="dialog-foot">
         <Button onClick={onClose} disabled={busy}>
-          [ CANCEL ]
+          Cancel
         </Button>
         <Button
           variant="danger"

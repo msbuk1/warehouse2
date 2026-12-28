@@ -1108,10 +1108,10 @@ test("count list renders sessions with status, scope and variance", async ({
   ).toBeVisible();
   await expect(page.getByText("SC-2026-001")).toBeVisible();
   await expect(page.getByText("SC-2026-002")).toBeVisible();
-  await expect(page.getByText("[ DRAFT ]")).toBeVisible();
-  await expect(page.getByText("[ COUNTING ]")).toBeVisible();
-  await expect(page.getByText("2 LOCATIONS · ALL PRODUCTS").first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "[ NEW COUNT ]" })).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Draft" }).first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Counting" }).first()).toBeVisible();
+  await expect(page.getByText("2 locations · All products").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "New count" })).toBeVisible();
 });
 
 test("create flow posts warehouse, sellable + ticked virtual locations and a product subset", async ({
@@ -1157,7 +1157,7 @@ test("create flow posts warehouse, sellable + ticked virtual locations and a pro
   await expect(
     page.getByRole("heading", { name: "SC-2026-099" }),
   ).toBeVisible();
-  await expect(page.getByText("[ DRAFT ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Draft" }).first()).toBeVisible();
 });
 
 test("detail DRAFT start counting opens the sheet", async ({ page }) => {
@@ -1173,7 +1173,7 @@ test("detail DRAFT start counting opens the sheet", async ({ page }) => {
   ).toBeVisible();
   await dialog.getByRole("button", { name: "[ START COUNTING ]" }).click();
 
-  await expect(page.getByText("[ COUNTING ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Counting" }).first()).toBeVisible();
   await expect(state.lastIfMatch).toBe('"1"');
   await expect(page.getByText(/BLIND COUNTING/)).toBeVisible();
   // Blind: no SNAPSHOT column header in the count sheet thead.
@@ -1268,7 +1268,7 @@ test("submit freezes variances and review columns appear", async ({ page }) => {
   await expect(dialog.getByText(/BLANK \(NOT COUNTED/)).toBeVisible();
   await dialog.getByRole("button", { name: "[ SUBMIT FOR APPROVAL ]" }).click();
 
-  await expect(page.getByText("[ SUBMITTED ]").first()).toBeVisible();
+  await expect(page.getByText("Submitted").first()).toBeVisible();
   const head = page.locator(".doc-table thead");
   await expect(head.getByText("SNAPSHOT", { exact: true })).toBeVisible();
   await expect(head.getByText("EXPECTED", { exact: true })).toBeVisible();
@@ -1276,9 +1276,9 @@ test("submit freezes variances and review columns appear", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "REVIEW" }),
   ).toBeVisible();
-  await expect(page.getByText(/NOT COUNTED LINES/)).toBeVisible();
-  await expect(page.getByText(/ALLOCATED EXCEEDS COUNTED/).first()).toBeVisible();
-  await expect(page.getByText("[ PENDING ]")).toBeVisible();
+  await expect(page.getByText(/NOT COUNTED LINES/i)).toBeVisible();
+  await expect(page.getByText(/ALLOCATED EXCEEDS COUNTED/i).first()).toBeVisible();
+  await expect(page.getByText("Pending")).toBeVisible();
 });
 
 test("approve goes through re-authentication and unlocks posting", async ({
@@ -1287,7 +1287,7 @@ test("approve goes through re-authentication and unlocks posting", async ({
   const state = await setup(page, FULL_PERMISSIONS);
 
   await page.goto(`/inventory/counts/${SESSION_SUBMITTED_ID}`);
-  await expect(page.getByText("[ SUBMITTED ]").first()).toBeVisible();
+  await expect(page.getByText("Submitted").first()).toBeVisible();
 
   await page.getByRole("button", { name: "[ APPROVE ]" }).click();
   await decideWithReauth(page, "APPROVE", "Counts checked and agreed");
@@ -1296,7 +1296,7 @@ test("approve goes through re-authentication and unlocks posting", async ({
   expect(state.decideBodies[1]).toMatchObject({
     reason: "Counts checked and agreed",
   });
-  await expect(page.getByText("[ APPROVED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Approved" }).first()).toBeVisible();
   await expect(
     page.getByRole("button", { name: "[ POST VARIANCE ]" }),
   ).toBeVisible();
@@ -1311,8 +1311,8 @@ test("reject returns the count to counting for a recount", async ({ page }) => {
   await decideWithReauth(page, "REJECT", "Recount the pick faces");
 
   await expect.poll(() => state.decideBodies.length).toBe(2);
-  await expect(page.getByText("[ COUNTING ]").first()).toBeVisible();
-  await expect(page.getByText("[ REJECTED ]")).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Counting" }).first()).toBeVisible();
+  await expect(page.getByText("Rejected")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "[ SUBMIT FOR APPROVAL ]" }),
   ).toBeVisible();
@@ -1334,8 +1334,8 @@ test("post variance ends POSTED with the adjustment document link", async ({
 
   await expect.poll(() => state.postBody).not.toBeNull();
   expect(state.postBody).toMatchObject({ reason: "Stock count SC-2026-004" });
-  await expect(page.getByText("[ POSTED ]").first()).toBeVisible();
-  await expect(page.getByText(/BLANK LINES WERE SKIPPED/)).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Posted" }).first()).toBeVisible();
+  await expect(page.getByText(/BLANK LINES WERE SKIPPED/i)).toBeVisible();
   await expect(
     page.getByRole("link", { name: "VIEW ADJUSTMENT DOCUMENT" }).first(),
   ).toBeVisible();
@@ -1366,7 +1366,7 @@ test("cancel with an empty reason is blocked client-side", async ({ page }) => {
 
   await expect.poll(() => state.cancelBody).not.toBeNull();
   expect(state.cancelBody).toMatchObject({ reason: "Opened in error" });
-  await expect(page.getByText("[ CANCELLED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Cancelled" }).first()).toBeVisible();
 });
 
 test("denied without inventory:count:view", async ({ page }) => {

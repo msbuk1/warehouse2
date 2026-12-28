@@ -77,11 +77,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 dismiss();
               }}
             >
-              [ {toast.actionLabel} ]
+              {toast.actionLabel}
             </button>
           ) : null}
           <button type="button" aria-label="Dismiss notification" onClick={dismiss}>
-            [ X ]
+            ×
           </button>
         </div>
       ) : null}

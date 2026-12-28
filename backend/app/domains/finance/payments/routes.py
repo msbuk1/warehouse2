@@ -39,6 +39,7 @@ from app.api.deps import (
 )
 from app.core.db import get_db
 from app.core.errors import PermissionDeniedError, UnprocessableError
+from app.domains.finance.currency.conversion import DocumentCurrencyService
 from app.domains.finance.payments.models import (
     STATUS_LABELS,
     PartyCredit,
@@ -130,6 +131,15 @@ def _detail_out(payment: Payment, session: Session) -> PaymentOut:
         status_label=_status_label(payment.status),
         version=payment.version,
         currency_code=payment.currency_code,
+        exchange_rate=payment.exchange_rate,
+        rate_source=payment.rate_source,
+        forward_contract_ref=payment.forward_contract_ref,
+        amount_base=payment.amount_base,
+        rate_feed_variance_pct=DocumentCurrencyService(session).tolerance_variance_pct(
+            currency_code=payment.currency_code,
+            document_date=payment.accounting_date,
+            rate=payment.exchange_rate,
+        ),
         payment_type=payment.payment_type,
         party_type=payment.party_type,
         source_type=payment.source_type,
@@ -170,6 +180,10 @@ def _list_out(payment: Payment) -> PaymentListOut:
         status=payment.status,
         status_label=_status_label(payment.status),
         version=payment.version,
+        currency_code=payment.currency_code,
+        exchange_rate=payment.exchange_rate,
+        rate_source=payment.rate_source,
+        forward_contract_ref=payment.forward_contract_ref,
         payment_type=payment.payment_type,
         party_type=payment.party_type,
         source_type=payment.source_type,
@@ -177,6 +191,7 @@ def _list_out(payment: Payment) -> PaymentListOut:
         customer_id=payment.customer_id,
         payment_method_id=payment.payment_method_id,
         amount=payment.amount,
+        amount_base=payment.amount_base,
         allocated_amount=payment.allocated_amount,
         unallocated_amount=payment.unallocated_amount,
         is_prepayment=payment.is_prepayment,
@@ -251,6 +266,10 @@ def create_payment(
                 )
                 for line in payload.allocations
             ],
+            currency_code=payload.currency_code or "GBP",
+            exchange_rate=payload.exchange_rate,
+            rate_source=payload.rate_source,
+            forward_contract_ref=payload.forward_contract_ref,
             request_id=request_id(request),
         )
     elif payment_type == "PAYMENT":
@@ -282,6 +301,10 @@ def create_payment(
                 )
                 for line in payload.allocations
             ],
+            currency_code=payload.currency_code or "GBP",
+            exchange_rate=payload.exchange_rate,
+            rate_source=payload.rate_source,
+            forward_contract_ref=payload.forward_contract_ref,
             request_id=request_id(request),
         )
     else:
