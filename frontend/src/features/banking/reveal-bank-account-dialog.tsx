@@ -29,12 +29,12 @@ export function RevealBankAccountDialog({
         <>
           <div className="dialog-head">
             <div className="dialog-head-main">
-              <span className="dialog-eyebrow">AUDITED</span>
+              <span className="dialog-eyebrow">Audited</span>
               <h2 id={titleId} className="dialog-title">
-                BANK ACCOUNT DETAILS
+                Bank account details
               </h2>
               <p className="dialog-sub">
-                {account ? `${account.name}. ` : ""}REVEAL IS AUDITED.
+                {account ? `${account.name}. ` : ""}Reveal is audited.
               </p>
             </div>
             <IconButton label="Close bank account details" size="sm" onClick={onClose}>
@@ -44,23 +44,23 @@ export function RevealBankAccountDialog({
           <div className="dialog-body">
             {error ? (
               <div className="error-state" role="alert">
-                [!] {error}
+                {error}
               </div>
             ) : null}
             {account ? (
               <dl data-testid="bank-account-revealed">
                 <div className="kv">
-                  <dt>SORT CODE</dt>
+                  <dt>Sort code</dt>
                   <dd data-testid="revealed-sort-code">{account.sort_code ?? "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>ACCOUNT NUMBER</dt>
+                  <dt>Account number</dt>
                   <dd data-testid="revealed-account-number">
                     {account.account_number ?? "—"}
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>GL ACCOUNT</dt>
+                  <dt>GL account</dt>
                   <dd>
                     {account.gl_account_code
                       ? `${account.gl_account_code} · ${account.gl_account_name ?? ""}`
@@ -69,12 +69,12 @@ export function RevealBankAccountDialog({
                 </div>
               </dl>
             ) : busy ? (
-              <p className="field-hint">REVEALING ...</p>
+              <p className="field-hint">Revealing…</p>
             ) : null}
           </div>
           <div className="dialog-foot">
             <Button onClick={onClose} disabled={busy}>
-              [ CLOSE ]
+              Close
             </Button>
           </div>
         </>

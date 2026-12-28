@@ -60,20 +60,20 @@ export function PaymentRunCreatePage({ canRun }: PaymentRunCreatePageProps) {
   const futureDate = dateValid && runDate > today;
 
   const checks: RunCheck[] = [
-    { label: "PERMISSION", value: canRun ? "RUN" : "DENIED", ok: canRun },
+    { label: "Permission", value: canRun ? "Run" : "Denied", ok: canRun },
     {
-      label: "BANK ACCOUNT",
-      value: bankAccountId ? "SET" : "NOT SET",
+      label: "Bank account",
+      value: bankAccountId ? "Set" : "Not set",
       ok: Boolean(bankAccountId),
     },
     {
-      label: "RUN DATE",
-      value: futureDate ? "IN THE FUTURE" : dateValid ? runDate : "NOT SET",
+      label: "Run date",
+      value: futureDate ? "In the future" : dateValid ? runDate : "Not set",
       ok: dateValid && !futureDate,
     },
     {
-      label: "SUPPLIER FILTER",
-      value: supplierId ? "ONE SUPPLIER" : "ALL SUPPLIERS",
+      label: "Supplier filter",
+      value: supplierId ? "One supplier" : "All suppliers",
       ok: true,
     },
   ];
@@ -89,13 +89,13 @@ export function PaymentRunCreatePage({ canRun }: PaymentRunCreatePageProps) {
         run_date: runDate,
         ...(supplierId ? { supplier_id: supplierId } : {}),
       });
-      showToast("PAYMENT RUN PROPOSED.");
+      showToast("Payment run proposed.");
       void navigate({
         to: "/purchasing/payment-runs/$paymentRunId",
         params: { paymentRunId: created.data.id },
       });
     } catch (error) {
-      setFormError(apiErrorMessage(error, "THE PAYMENT RUN COULD NOT BE PROPOSED."));
+      setFormError(apiErrorMessage(error, "The payment run could not be proposed."));
     } finally {
       setCreating(false);
     }
@@ -105,38 +105,38 @@ export function PaymentRunCreatePage({ canRun }: PaymentRunCreatePageProps) {
     <>
       <PageHeader
         documentRail
-        title="NEW PAYMENT RUN"
-        subtitle="PROPOSES DUE INVOICES AS AT THE RUN DATE · NO PAYMENT POSTS UNTIL CONFIRMED"
+        title="New payment run"
+        subtitle="Proposes due invoices as at the run date · No payment posts until confirmed"
         breadcrumbs={[
-          { label: "BANKING" },
-          { label: "PAYMENT RUNS", to: "/purchasing/payment-runs" },
-          { label: "NEW RUN" },
+          { label: "Banking" },
+          { label: "Payment runs", to: "/purchasing/payment-runs" },
+          { label: "New run" },
         ]}
         actions={
           <Link className="btn" to="/purchasing/payment-runs">
-            [ CANCEL ]
+            Cancel
           </Link>
         }
       />
       {formError ? (
         <div className="error-state" role="alert" data-testid="payment-run-form-error">
-          [!] {formError}
+          {formError}
         </div>
       ) : null}
       {!canRun ? (
         <div className="error-state" role="alert">
-          [!] accounting:payment:run IS REQUIRED TO PROPOSE A PAYMENT RUN.
+          accounting:payment:run is required to propose a payment run.
         </div>
       ) : null}
 
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="payment-run-create-title">
-            <PanelHead title="PAYMENT RUN" id="payment-run-create-title" meta="PROPOSAL" />
+            <PanelHead title="Payment run" id="payment-run-create-title" meta="Proposal" />
             <div className="doc-meta-grid">
               <div className="doc-meta-cell">
                 <label className="doc-meta-label" htmlFor="payment-run-bank-account">
-                  BANK ACCOUNT *
+                  Bank account *
                 </label>
                 <Select
                   id="payment-run-bank-account"
@@ -150,8 +150,8 @@ export function PaymentRunCreatePage({ canRun }: PaymentRunCreatePageProps) {
                 >
                   <option value="">
                     {bankAccountsQuery.isPending
-                      ? "LOADING BANK ACCOUNTS"
-                      : "SELECT BANK ACCOUNT"}
+                      ? "Loading bank accounts"
+                      : "Select bank account"}
                   </option>
                   {activeBankAccounts.map((account) => (
                     <option key={account.id} value={account.id}>
@@ -159,11 +159,11 @@ export function PaymentRunCreatePage({ canRun }: PaymentRunCreatePageProps) {
                     </option>
                   ))}
                 </Select>
-                <p className="field-hint">ACTIVE COMPANY BANK ACCOUNTS ONLY</p>
+                <p className="field-hint">Active company bank accounts only</p>
               </div>
               <div className="doc-meta-cell">
                 <label className="doc-meta-label" htmlFor="payment-run-date">
-                  RUN DATE *
+                  Run date *
                 </label>
                 <Input
                   id="payment-run-date"
@@ -180,17 +180,17 @@ export function PaymentRunCreatePage({ canRun }: PaymentRunCreatePageProps) {
                 />
                 {futureDate ? (
                   <p className="field-error" data-testid="payment-run-future-date">
-                    [!] RUN DATE MUST NOT BE IN THE FUTURE
+                    Run date must not be in the future
                   </p>
                 ) : (
                   <p className="field-hint">
-                    INVOICES DUE ON OR BEFORE THIS DATE ARE PROPOSED
+                    Invoices due on or before this date are proposed
                   </p>
                 )}
               </div>
               <div className="doc-meta-cell">
                 <label className="doc-meta-label" htmlFor="payment-run-supplier">
-                  SUPPLIER FILTER
+                  Supplier filter
                 </label>
                 <Select
                   id="payment-run-supplier"
@@ -199,22 +199,22 @@ export function PaymentRunCreatePage({ canRun }: PaymentRunCreatePageProps) {
                   disabled={!canRun}
                   onChange={(event) => setSupplierId(event.target.value)}
                 >
-                  <option value="">ALL SUPPLIERS</option>
+                  <option value="">All suppliers</option>
                   {(suppliersQuery.data?.data ?? []).map((supplier) => (
                     <option key={supplier.id} value={supplier.id}>
                       {supplier.code} · {supplier.name}
                     </option>
                   ))}
                 </Select>
-                <p className="field-hint">BLANK PROPOSES EVERY ACTIVE SUPPLIER</p>
+                <p className="field-hint">Blank proposes every active supplier</p>
               </div>
             </div>
             <PanelBody>
               <p className="doc-summary-note">
-                PROPOSING SNAPSHOTS EACH DUE INVOICE WITH ITS DEBIT-NOTE,
-                CREDIT AND CASH SPLIT. INACTIVE SUPPLIERS, MISSING BANK
-                DETAILS AND UNAPPLIED CREDITS ARE REPORTED AS EXCEPTIONS ON
-                THE RUN — NEVER PAID SILENTLY ELSEWHERE.
+                Proposing snapshots each due invoice with its debit-note,
+                credit and cash split. Inactive suppliers, missing bank
+                details and unapplied credits are reported as exceptions on
+                the run — never paid silently elsewhere.
               </p>
             </PanelBody>
           </Panel>
@@ -222,7 +222,7 @@ export function PaymentRunCreatePage({ canRun }: PaymentRunCreatePageProps) {
 
         <aside className="rail" aria-label="Payment run checks">
           <Panel aria-labelledby="payment-run-create-checks-title">
-            <PanelHead title="CHECKS" id="payment-run-create-checks-title" meta="BEFORE PROPOSING" />
+            <PanelHead title="Checks" id="payment-run-create-checks-title" meta="Before proposing" />
             <PanelBody>
               <ul className="checks-list">
                 {checks.map((check) => (
@@ -234,9 +234,9 @@ export function PaymentRunCreatePage({ canRun }: PaymentRunCreatePageProps) {
                 ))}
               </ul>
               <p className="checks-note">
-                CONFIRMING THE RUN POSTS ONE BACS PAYMENT PER SUPPLIER
-                THROUGH THE PAYMENT SERVICE. A PROPOSED RUN CAN BE ADJUSTED
-                WITH A REASON OR CANCELLED BEFORE CONFIRMATION.
+                Confirming the run posts one BACS payment per supplier
+                through the payment service. A proposed run can be adjusted
+                with a reason or cancelled before confirmation.
               </p>
             </PanelBody>
             <PanelFoot>
@@ -246,7 +246,7 @@ export function PaymentRunCreatePage({ canRun }: PaymentRunCreatePageProps) {
                 disabled={!canPropose}
                 onClick={() => void handlePropose()}
               >
-                {creating ? "[ PROPOSING ... ]" : "[ PROPOSE RUN ]"}
+                {creating ? "Proposing…" : "Propose run"}
               </Button>
             </PanelFoot>
           </Panel>

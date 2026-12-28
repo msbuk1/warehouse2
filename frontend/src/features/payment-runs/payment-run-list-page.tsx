@@ -77,7 +77,7 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
   const columns: DataTableColumn<PaymentRunListOut>[] = [
     {
       key: "documentNumber",
-      header: "RUN #",
+      header: "Run #",
       render: (row) => (
         <Link
           className="row-link"
@@ -91,17 +91,17 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
     },
     {
       key: "bankAccount",
-      header: "BANK ACCOUNT",
+      header: "Bank account",
       render: (row) => bankAccountById.get(row.bank_account_id)?.name ?? "—",
     },
     {
       key: "runDate",
-      header: "RUN DATE",
+      header: "Run date",
       render: (row) => row.run_date,
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={paymentRunStatusTone(row.status)}>
           {paymentRunStatusLabel(row.status, row.status_label)}
@@ -110,19 +110,19 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
     },
     {
       key: "paymentCount",
-      header: "PAYMENTS",
+      header: "Payments",
       numeric: true,
-      render: (row) => `[ ${row.payment_count} ]`,
+      render: (row) => `${row.payment_count}`,
     },
     {
       key: "totalCash",
-      header: "CASH TO PAY",
+      header: "Cash to pay",
       numeric: true,
       render: (row) => formatMoneyGBP(row.total_cash_amount),
     },
     {
       key: "createdAt",
-      header: "CREATED",
+      header: "Created",
       render: (row) => formatTimestamp(row.created_at),
     },
   ];
@@ -132,22 +132,22 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
   return (
     <>
       <PageHeader
-        title="PAYMENT RUNS"
-        subtitle="PURCHASE TO PAY · REVIEWED BATCHES WITH BACS OUTPUT"
-        breadcrumbs={[{ label: "BANKING" }, { label: "PAYMENT RUNS" }]}
+        title="Payment runs"
+        subtitle="Purchase to pay · Reviewed batches with BACS output"
+        breadcrumbs={[{ label: "Banking" }, { label: "Payment runs" }]}
         actions={
           canRun ? (
             <Link className="btn btn-primary" to="/purchasing/payment-runs/new">
-              [ NEW PAYMENT RUN ]
+              New payment run
             </Link>
           ) : null
         }
       />
       <Panel aria-labelledby="payment-run-list-title">
         <PanelHead
-          title="PAYMENT RUN WORKLIST"
+          title="Payment run worklist"
           id="payment-run-list-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -163,7 +163,7 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
           }}
         >
           <div className="filter-field">
-            <label htmlFor="payment-run-list-status">STATUS</label>
+            <label htmlFor="payment-run-list-status">Status</label>
             <Select
               id="payment-run-list-status"
               aria-label="Payment run status"
@@ -178,14 +178,14 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="payment-run-list-bank-account">BANK ACCOUNT</label>
+            <label htmlFor="payment-run-list-bank-account">Bank account</label>
             <Select
               id="payment-run-list-bank-account"
               aria-label="Bank account"
               value={bankAccountInput}
               onChange={(event) => setBankAccountInput(event.target.value)}
             >
-              <option value="">ALL BANK ACCOUNTS</option>
+              <option value="">All bank accounts</option>
               {(bankAccountsQuery.data?.data ?? []).map((account) => (
                 <option key={account.id} value={account.id}>
                   {account.name}
@@ -194,14 +194,14 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="payment-run-list-supplier">SUPPLIER</label>
+            <label htmlFor="payment-run-list-supplier">Supplier</label>
             <Select
               id="payment-run-list-supplier"
               aria-label="Supplier"
               value={supplierInput}
               onChange={(event) => setSupplierInput(event.target.value)}
             >
-              <option value="">ALL SUPPLIERS</option>
+              <option value="">All suppliers</option>
               {(suppliersQuery.data?.data ?? []).map((supplier) => (
                 <option key={supplier.id} value={supplier.id}>
                   {supplier.code} · {supplier.name}
@@ -210,7 +210,7 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setStatusInput("");
@@ -220,26 +220,25 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING PAYMENT RUNS</strong>
-            READING THE PAYMENT RUN WORKLIST.
+            <strong>Loading payment runs</strong>
+            Reading the payment run worklist.
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(query.error, "THE PAYMENT RUN LIST COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The payment run list could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -250,11 +249,11 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Payment runs with bank account, run date, status, planned payment count and cash total."
-            emptyTitle={filterActive ? "NO MATCHING RUNS" : "NO PAYMENT RUNS"}
+            emptyTitle={filterActive ? "No matching runs" : "No payment runs"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO PAYMENT RUNS HAVE BEEN PROPOSED YET."
+                ? "No matches for the current filters."
+                : "No payment runs have been proposed yet."
             }
           />
         )}
@@ -265,7 +264,7 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="PAYMENT RUNS"
+              unit="Payment runs"
             />
           </PanelFoot>
         ) : null}

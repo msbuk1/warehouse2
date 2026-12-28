@@ -1110,7 +1110,7 @@ test("approve goes through the re-authentication dialog and flips to APPROVED", 
     page.getByRole("heading", { name: "RE-AUTHENTICATE" }),
   ).toBeVisible();
   await page.locator("#reauth-password").fill("secret-password");
-  await page.getByRole("button", { name: "[ CONFIRM ]" }).click();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(
     page.getByText("RE-AUTHENTICATED. RECORD THE DECISION AGAIN.").first(),
   ).toBeVisible();

@@ -128,7 +128,7 @@ const adapter: AuthAdapter = {
     try {
       await reauthenticateRequest(input);
     } catch (error) {
-      throw authError(error, "RE-AUTHENTICATION FAILED.");
+      throw authError(error, "Re-authentication failed.");
     }
   },
 

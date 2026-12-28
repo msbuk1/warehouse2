@@ -75,7 +75,7 @@ export function BankAccountListPage({
     },
     onError: (error) => {
       setRevealError(
-        apiErrorMessage(error, "THE BANK ACCOUNT DETAILS COULD NOT BE REVEALED."),
+        apiErrorMessage(error, "The bank account details could not be revealed."),
       );
     },
   });
@@ -83,7 +83,7 @@ export function BankAccountListPage({
   const columns: DataTableColumn<BankAccountOut>[] = [
     {
       key: "name",
-      header: "NAME",
+      header: "Name",
       render: (row) => (
         <Link
           className="row-link"
@@ -97,7 +97,7 @@ export function BankAccountListPage({
     },
     {
       key: "gl",
-      header: "GL ACCOUNT",
+      header: "GL account",
       render: (row) =>
         row.gl_account_code
           ? `${row.gl_account_code} · ${row.gl_account_name ?? ""}`
@@ -105,32 +105,32 @@ export function BankAccountListPage({
     },
     {
       key: "sortCode",
-      header: "SORT CODE",
+      header: "Sort code",
       render: (row) => row.sort_code ?? "—",
     },
     {
       key: "accountNumber",
-      header: "ACCOUNT NUMBER",
+      header: "Account number",
       render: (row) => row.account_number ?? "—",
     },
     {
       key: "openingBalance",
-      header: "OPENING BALANCE",
+      header: "Opening balance",
       numeric: true,
       render: (row) => formatMoneyGBP(row.opening_balance),
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           {canReveal ? (
@@ -141,7 +141,7 @@ export function BankAccountListPage({
               disabled={reveal.isPending}
               onClick={() => reveal.mutate(row)}
             >
-              [ REVEAL ]
+              Reveal
             </button>
           ) : null}
           {canRunReconciliation ? (
@@ -151,7 +151,7 @@ export function BankAccountListPage({
               data-testid={`bank-account-import-${row.id}`}
               onClick={() => setImportFor(row)}
             >
-              [ IMPORT ]
+              Import
             </button>
           ) : null}
           {!canReveal && !canRunReconciliation ? (
@@ -160,7 +160,7 @@ export function BankAccountListPage({
               to="/finance/bank-accounts/$bankAccountId"
               params={{ bankAccountId: row.id }}
             >
-              {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
+              {canEdit ? "Edit" : "View"}
             </Link>
           ) : null}
         </span>
@@ -174,26 +174,26 @@ export function BankAccountListPage({
   return (
     <>
       <PageHeader
-        title="BANK ACCOUNTS"
-        subtitle="COMPANY BANK ACCOUNTS · NUMBERS MASKED WITHOUT accounting:bank:reveal"
-        breadcrumbs={[{ label: "BANKING" }, { label: "BANK ACCOUNTS" }]}
+        title="Bank accounts"
+        subtitle="Company bank accounts · Numbers masked without accounting:bank:reveal"
+        breadcrumbs={[{ label: "Banking" }, { label: "Bank accounts" }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/finance/bank-accounts/new">
-              [ NEW BANK ACCOUNT ]
+              New bank account
             </Link>
           ) : (
             <span className="cell-sub" data-testid="bank-account-list-read-only">
-              READ ONLY · accounting:bank:edit REQUIRED
+              Read only · accounting:bank:edit required
             </span>
           )
         }
       />
       <Panel aria-labelledby="bank-accounts-title">
         <PanelHead
-          title="COMPANY BANK ACCOUNTS"
+          title="Company bank accounts"
           id="bank-accounts-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -213,17 +213,17 @@ export function BankAccountListPage({
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="bank-account-search">SEARCH</label>
+            <label htmlFor="bank-account-search">Search</label>
             <Input
               id="bank-account-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="SEARCH NAME"
+              placeholder="Search name"
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="bank-account-status">STATUS</label>
+            <label htmlFor="bank-account-status">Status</label>
             <Select
               id="bank-account-status"
               value={statusInput}
@@ -231,13 +231,13 @@ export function BankAccountListPage({
                 setStatusInput(event.target.value as "all" | "active" | "inactive")
               }
             >
-              <option value="all">ALL</option>
-              <option value="active">ACTIVE</option>
-              <option value="inactive">INACTIVE</option>
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -246,29 +246,28 @@ export function BankAccountListPage({
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING BANK ACCOUNTS</strong>
-            READING COMPANY BANK ACCOUNTS.
+            <strong>Loading bank accounts</strong>
+            Reading company bank accounts.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 query.error,
-                "THE BANK ACCOUNT LIST COULD NOT BE LOADED.",
+                "The bank account list could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -279,11 +278,11 @@ export function BankAccountListPage({
             rows={rows}
             getRowKey={(row) => row.id}
             caption="Company bank accounts with GL account, masked sort code and account number, opening balance and status."
-            emptyTitle={filterActive ? "NO MATCHING BANK ACCOUNTS" : "NO BANK ACCOUNTS"}
+            emptyTitle={filterActive ? "No matching bank accounts" : "No bank accounts"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO COMPANY BANK ACCOUNTS HAVE BEEN CREATED YET."
+                ? "No matches for the current filters."
+                : "No company bank accounts have been created yet."
             }
           />
         )}
@@ -294,7 +293,7 @@ export function BankAccountListPage({
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="BANK ACCOUNTS"
+              unit="Bank accounts"
             />
           </PanelFoot>
         ) : null}

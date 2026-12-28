@@ -30,6 +30,7 @@ import { apiErrorMessage, conflictField, isConflict } from "./errors";
 import { bankAccountsQueryOptions, bankAccountQueryOptions } from "./queries";
 import { RevealBankAccountDialog } from "./reveal-bank-account-dialog";
 import { bankAccountSchema, type BankAccountFormValues } from "./schemas";
+import { sentenceCase } from "@/lib/wording";
 
 export interface BankAccountFormPageProps {
   bankAccountId?: string;
@@ -73,18 +74,18 @@ function toFormValues(account: BankAccountOut): BankAccountFormValues {
 const pickerColumns: EntityPickerColumn<AccountOut>[] = [
   {
     key: "code",
-    header: "CODE",
+    header: "Code",
     render: (row) => <span className="sku">{row.code}</span>,
   },
   {
     key: "name",
-    header: "NAME",
+    header: "Name",
     render: (row) => row.name,
   },
   {
     key: "type",
-    header: "TYPE",
-    render: (row) => row.account_type,
+    header: "Type",
+    render: (row) => sentenceCase(row.account_type),
   },
 ];
 
@@ -161,7 +162,7 @@ export function BankAccountFormPage({
       : glAccountId
         ? glAccountId
         : accountsQuery.isPending
-          ? "LOADING ..."
+          ? "Loading…"
           : "";
 
   const save = useMutation({
@@ -203,7 +204,7 @@ export function BankAccountFormPage({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["banking", "bank-accounts"] });
       void queryClient.invalidateQueries({ queryKey: ["banking", "bank-account"] });
-      showToast(editing ? "BANK ACCOUNT UPDATED." : "BANK ACCOUNT CREATED.");
+      showToast(editing ? "Bank account updated." : "Bank account created.");
       void navigate({ to: "/finance/bank-accounts" });
     },
     onError: (error) => {
@@ -212,7 +213,7 @@ export function BankAccountFormPage({
         if (field === "gl_account_id") {
           const message = apiErrorMessage(
             error,
-            "THAT GL ACCOUNT IS ALREADY LINKED TO A BANK ACCOUNT.",
+            "That GL account is already linked to a bank account.",
           );
           setError("glAccountId", { type: "server", message });
           setFormError(message);
@@ -221,20 +222,20 @@ export function BankAccountFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "THE BANK ACCOUNT CHANGED SINCE THIS FORM WAS LOADED.",
+            "The bank account changed since this form was loaded.",
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "THE BANK ACCOUNT COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The bank account could not be saved."),
       );
     },
   });
 
   const reveal = useMutation({
     mutationFn: () => {
-      if (!bankAccountId) throw new Error("NO BANK ACCOUNT SELECTED.");
+      if (!bankAccountId) throw new Error("No bank account selected.");
       return revealBankAccount(bankAccountId);
     },
     onSuccess: (full) => {
@@ -243,7 +244,7 @@ export function BankAccountFormPage({
     },
     onError: (error) => {
       setRevealError(
-        apiErrorMessage(error, "THE BANK ACCOUNT DETAILS COULD NOT BE REVEALED."),
+        apiErrorMessage(error, "The bank account details could not be revealed."),
       );
     },
   });
@@ -264,32 +265,32 @@ export function BankAccountFormPage({
     }
   };
 
-  const title = editing ? (account?.name ?? "EDIT BANK ACCOUNT") : "NEW BANK ACCOUNT";
+  const title = editing ? (account?.name ?? "Edit bank account") : "New bank account";
   const subtitle = editing
-    ? `${account?.gl_account_code ?? ""} · ${account?.gl_account_name ?? "COMPANY BANK ACCOUNT"}`
-    : "LINK A CASH-AT-BANK GL ACCOUNT TO THIS BANK ACCOUNT";
+    ? `${account?.gl_account_code ?? ""} · ${account?.gl_account_name ?? "company bank account"}`
+    : "Link a cash-at-bank GL account to this bank account";
 
   const numberHint = editing
     ? account?.has_full_details
-      ? "FULL VALUES VISIBLE · LEAVE BLANK TO KEEP"
-      : "LEAVE BLANK TO KEEP THE STORED VALUE · ENTER A NEW VALUE TO REPLACE IT"
-    : "FULL ENTRY · OPTIONAL IN V1";
+      ? "Full values visible · Leave blank to keep"
+      : "Leave blank to keep the stored value · Enter a new value to replace it"
+    : "Full entry · Optional in V1";
 
   if (editing && accountQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="EDIT BANK ACCOUNT"
-          subtitle="LOADING BANK ACCOUNT RECORD"
+          title="Edit bank account"
+          subtitle="Loading bank account record"
           breadcrumbs={[
-            { label: "BANKING" },
-            { label: "BANK ACCOUNTS", to: "/finance/bank-accounts" },
-            { label: "EDIT" },
+            { label: "Banking" },
+            { label: "Bank accounts", to: "/finance/bank-accounts" },
+            { label: "Edit" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING BANK ACCOUNT</strong>
-          READING THE BANK ACCOUNT.
+          <strong>Loading bank account</strong>
+          Reading the bank account.
         </div>
       </>
     );
@@ -299,28 +300,27 @@ export function BankAccountFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT BANK ACCOUNT"
-          subtitle="THE BANK ACCOUNT COULD NOT BE LOADED"
+          title="Edit bank account"
+          subtitle="The bank account could not be loaded"
           breadcrumbs={[
-            { label: "BANKING" },
-            { label: "BANK ACCOUNTS", to: "/finance/bank-accounts" },
-            { label: "EDIT" },
+            { label: "Banking" },
+            { label: "Bank accounts", to: "/finance/bank-accounts" },
+            { label: "Edit" },
           ]}
         />
         <Panel aria-labelledby="bank-account-load-error">
-          <PanelHead title="BANK ACCOUNT" id="bank-account-load-error" meta="[!]" />
+          <PanelHead title="Bank account" id="bank-account-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 accountQuery.error,
-                "THE BANK ACCOUNT COULD NOT BE LOADED.",
+                "The bank account could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void accountQuery.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void accountQuery.refetch()}>Retry</Button>
               <Link className="btn" to="/finance/bank-accounts">
-                [ BACK TO BANK ACCOUNTS ]
+                Back to bank accounts
               </Link>
             </div>
           </PanelBody>
@@ -335,15 +335,15 @@ export function BankAccountFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "BANKING" },
-          { label: "BANK ACCOUNTS", to: "/finance/bank-accounts" },
+          { label: "Banking" },
+          { label: "Bank accounts", to: "/finance/bank-accounts" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/finance/bank-accounts">
-              [ CANCEL ]
+              Cancel
             </Link>
             {canEdit ? (
               <Button
@@ -352,11 +352,11 @@ export function BankAccountFormPage({
                 form="bank-account-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="bank-account-read-only">
-                READ ONLY · accounting:bank:edit REQUIRED
+                Read only · accounting:bank:edit required
               </span>
             )}
           </>
@@ -367,15 +367,15 @@ export function BankAccountFormPage({
           <div>
             {formError ? (
               <div className="error-state" role="alert">
-                [!] {formError}
+                {formError}
               </div>
             ) : null}
             {conflictError ? (
               <div className="error-state" role="alert" data-testid="bank-account-conflict">
-                [!] {conflictError}
+                {conflictError}
                 <div className="form-actions">
                   <Button type="button" onClick={() => void reloadRecord()}>
-                    [ RELOAD RECORD ]
+                    Reload record
                   </Button>
                 </div>
               </div>
@@ -384,12 +384,12 @@ export function BankAccountFormPage({
             <section className="form-section" aria-labelledby="bank-account-identity">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="bank-account-identity">IDENTITY</h2>
-                <span className="panel-meta">GL LINK IS IMMUTABLE</span>
+                <h2 id="bank-account-identity">Identity</h2>
+                <span className="panel-meta">GL link is immutable</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="NAME"
+                  label="Name"
                   htmlFor="bank-account-name"
                   required
                   error={errors.name?.message}
@@ -403,15 +403,15 @@ export function BankAccountFormPage({
                 </Field>
                 <LookupField
                   id="bank-account-gl"
-                  label="GL ACCOUNT"
+                  label="GL account"
                   required
                   value={glDisplay}
-                  placeholder="OPEN THE RECORD PICKER"
+                  placeholder="Open the record picker"
                   disabled={!canEdit || editing}
                   hint={
                     editing
-                      ? "GL ACCOUNT IS IMMUTABLE AFTER CREATION"
-                      : "CASH-AT-BANK ASSET ACCOUNT · ALREADY-LINKED ACCOUNTS ARE HIDDEN"
+                      ? "GL account is immutable after creation"
+                      : "Cash-at-bank asset account · Already-linked accounts are hidden"
                   }
                   error={errors.glAccountId?.message}
                   onBrowse={() => setPickerOpen(true)}
@@ -424,9 +424,9 @@ export function BankAccountFormPage({
                   testId="bank-account-gl-display"
                 />
                 <Field
-                  label="CURRENCY"
+                  label="Currency"
                   htmlFor="bank-account-currency"
-                  hint="GBP IN V1"
+                  hint="GBP in V1"
                   error={errors.currencyCode?.message}
                 >
                   <Input
@@ -438,9 +438,9 @@ export function BankAccountFormPage({
                   />
                 </Field>
                 <Field
-                  label="ACTIVE"
+                  label="Active"
                   htmlFor="bank-account-active"
-                  hint="INACTIVE ACCOUNTS CANNOT SETTLE PAYMENTS"
+                  hint="Inactive accounts cannot settle payments"
                 >
                   <label className="check-control" htmlFor="bank-account-active">
                     <input
@@ -449,7 +449,7 @@ export function BankAccountFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "ON" : "OFF"}</span>
+                    <span>{isActive ? "On" : "Off"}</span>
                   </label>
                 </Field>
               </div>
@@ -458,12 +458,12 @@ export function BankAccountFormPage({
             <section className="form-section" aria-labelledby="bank-account-details">
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="bank-account-details">BANK DETAILS</h2>
-                <span className="panel-meta">MASKED · REVEAL AUDITED</span>
+                <h2 id="bank-account-details">Bank details</h2>
+                <span className="panel-meta">Masked · Reveal audited</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="ACCOUNT NUMBER"
+                  label="Account number"
                   htmlFor="bank-account-number"
                   hint={numberHint}
                   error={errors.accountNumber?.message}
@@ -474,14 +474,14 @@ export function BankAccountFormPage({
                     disabled={!canEdit}
                     placeholder={
                       editing && !account?.has_full_details
-                        ? (account?.account_number ?? "NOT SET")
+                        ? (account?.account_number ?? "Not set")
                         : undefined
                     }
                     {...register("accountNumber")}
                   />
                 </Field>
                 <Field
-                  label="SORT CODE"
+                  label="Sort code"
                   htmlFor="bank-account-sort-code"
                   hint={numberHint}
                   error={errors.sortCode?.message}
@@ -492,7 +492,7 @@ export function BankAccountFormPage({
                     disabled={!canEdit}
                     placeholder={
                       editing && !account?.has_full_details
-                        ? (account?.sort_code ?? "NOT SET")
+                        ? (account?.sort_code ?? "Not set")
                         : undefined
                     }
                     {...register("sortCode")}
@@ -507,16 +507,16 @@ export function BankAccountFormPage({
                       disabled={reveal.isPending}
                       onClick={() => reveal.mutate()}
                     >
-                      {reveal.isPending ? "[ REVEALING ... ]" : "[ REVEAL ]"}
+                      {reveal.isPending ? "Revealing…" : "Reveal"}
                     </Button>
-                    <span className="field-hint">REVEAL IS AUDITED.</span>
+                    <span className="field-hint">Reveal is audited.</span>
                   </div>
                 </div>
               ) : null}
               {editing && account?.has_full_details ? (
                 <div className="panel-body">
                   <p className="field-hint">
-                    FULL DETAILS ARE VISIBLE WITH accounting:bank:reveal.
+                    Full details are visible with accounting:bank:reveal.
                   </p>
                 </div>
               ) : null}
@@ -525,15 +525,15 @@ export function BankAccountFormPage({
             <section className="form-section" aria-labelledby="bank-account-opening">
               <div className="form-section-head">
                 <span className="ordinal">03</span>
-                <h2 id="bank-account-opening">OPENING BALANCE</h2>
-                <span className="panel-meta">RECONCILIATION START POINT</span>
+                <h2 id="bank-account-opening">Opening balance</h2>
+                <span className="panel-meta">Reconciliation start point</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="OPENING BALANCE"
+                  label="Opening balance"
                   htmlFor="bank-account-opening-balance"
                   required
-                  hint="SIGNED DECIMAL · NEGATIVE FOR AN OVERDRAWN OPENING"
+                  hint="Signed decimal · Negative for an overdrawn opening"
                   error={errors.openingBalance?.message}
                 >
                   <Input
@@ -545,12 +545,12 @@ export function BankAccountFormPage({
                   />
                 </Field>
                 <Field
-                  label="OPENING BALANCE DATE"
+                  label="Opening balance date"
                   htmlFor="bank-account-opening-date"
                   hint={
                     editing
-                      ? "REQUIRED WHEN THE BALANCE IS NOT ZERO · LEAVE BLANK TO KEEP"
-                      : "REQUIRED WHEN THE BALANCE IS NOT ZERO"
+                      ? "Required when the balance is not zero · Leave blank to keep"
+                      : "Required when the balance is not zero"
                   }
                   error={errors.openingBalanceDate?.message}
                 >
@@ -567,28 +567,28 @@ export function BankAccountFormPage({
 
           <aside className="rail" aria-label="Bank account record rail">
             <Panel aria-labelledby="bank-account-status-title">
-              <PanelHead title="STATUS" id="bank-account-status-title" meta="BANKING" />
+              <PanelHead title="Status" id="bank-account-status-title" meta="Banking" />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "ACTIVE" : "INACTIVE"}
+                    {isActive ? "Active" : "Inactive"}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>GL ACCOUNT</dt>
+                    <dt>GL account</dt>
                     <dd>{selectedGl?.code ?? account?.gl_account_code ?? "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>ACCOUNT NUMBER</dt>
+                    <dt>Account number</dt>
                     <dd>{account?.account_number ?? "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>SORT CODE</dt>
+                    <dt>Sort code</dt>
                     <dd>{account?.sort_code ?? "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>VERSION</dt>
+                    <dt>Version</dt>
                     <dd>{account?.version ?? "—"}</dd>
                   </div>
                 </dl>
@@ -600,9 +600,9 @@ export function BankAccountFormPage({
 
       <EntityPicker
         open={pickerOpen}
-        title="SELECT GL ACCOUNT"
+        title="Select GL account"
         searchLabel="Search GL accounts"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Asset GL accounts that can be linked to this bank account."
         records={assetAccounts}
         getKey={(row) => row.id}
@@ -611,11 +611,11 @@ export function BankAccountFormPage({
         loading={accountsQuery.isPending}
         error={
           accountsQuery.isError
-            ? "THE CHART OF ACCOUNTS COULD NOT BE LOADED."
+            ? "The chart of accounts could not be loaded."
             : undefined
         }
         addedKeys={glAccountId ? [glAccountId] : []}
-        emptyMessage="NO UNLINKED ASSET ACCOUNTS"
+        emptyMessage="No unlinked asset accounts"
         onSelect={(row) => {
           setValue("glAccountId", row.id, { shouldValidate: true, shouldDirty: true });
           setPickerOpen(false);

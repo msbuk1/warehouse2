@@ -1,4 +1,5 @@
 import type { StatusPillTone } from "@/components/ui/status-pill";
+import { sentenceCase } from "@/lib/wording";
 
 /**
  * Payment-run vocabulary (feature 24). Statuses are word codes from the
@@ -28,29 +29,29 @@ export function paymentRunStatusTone(status: string): StatusPillTone {
 }
 
 export function paymentRunStatusLabel(status: string, label?: string | null): string {
-  return (label ?? status).replaceAll("_", " ").toUpperCase();
+  return sentenceCase(label ?? status);
 }
 
 export const PAYMENT_RUN_STATUS_FILTER_OPTIONS = [
-  { value: "", label: "ALL" },
-  { value: "PROPOSED", label: "PROPOSED" },
-  { value: "CONFIRMED", label: "CONFIRMED" },
-  { value: "CANCELLED", label: "CANCELLED" },
+  { value: "", label: "All" },
+  { value: "PROPOSED", label: "Proposed" },
+  { value: "CONFIRMED", label: "Confirmed" },
+  { value: "CANCELLED", label: "Cancelled" },
 ];
 
 export function humaniseCode(value: string): string {
-  return value.replaceAll("_", " ").toUpperCase();
+  return sentenceCase(value);
 }
 
 const EXCEPTION_LABELS: Record<string, string> = {
-  INACTIVE_SUPPLIER: "INACTIVE SUPPLIER",
-  MISSING_BANK_DETAILS: "MISSING BANK DETAILS",
-  MISSING_DUE_DATE: "MISSING DUE DATE",
-  UNSUPPORTED_CURRENCY: "UNSUPPORTED CURRENCY",
-  USER_EXCLUDED: "EXCLUDED BY USER",
-  UNAPPLIED_DEBIT_NOTE: "UNAPPLIED DEBIT NOTE",
-  UNAPPLIED_CREDIT: "UNAPPLIED CREDIT",
-  ZERO_NET_SUPPLIER: "ZERO-NET SUPPLIER",
+  INACTIVE_SUPPLIER: "Inactive supplier",
+  MISSING_BANK_DETAILS: "Missing bank details",
+  MISSING_DUE_DATE: "Missing due date",
+  UNSUPPORTED_CURRENCY: "Unsupported currency",
+  USER_EXCLUDED: "Excluded by user",
+  UNAPPLIED_DEBIT_NOTE: "Unapplied debit note",
+  UNAPPLIED_CREDIT: "Unapplied credit",
+  ZERO_NET_SUPPLIER: "Zero-net supplier",
 };
 
 export function exceptionTypeLabel(exceptionType: string): string {
@@ -58,9 +59,9 @@ export function exceptionTypeLabel(exceptionType: string): string {
 }
 
 const ALLOCATION_SOURCE_LABELS: Record<string, string> = {
-  CASH: "CASH",
-  PARTY_CREDIT: "SUPPLIER CREDIT",
-  DEBIT_NOTE: "DEBIT NOTE",
+  CASH: "Cash",
+  PARTY_CREDIT: "Supplier credit",
+  DEBIT_NOTE: "Debit note",
 };
 
 export function allocationSourceLabel(sourceType: string): string {
@@ -68,12 +69,12 @@ export function allocationSourceLabel(sourceType: string): string {
 }
 
 const STALE_REASON_LABELS: Record<string, string> = {
-  invoice_missing: "INVOICE MISSING",
-  invoice_void: "INVOICE VOID",
-  supplier_inactive: "SUPPLIER INACTIVE",
-  open_balance_changed: "OPEN BALANCE CHANGED",
-  plan_split_changed: "PLAN SPLIT CHANGED",
-  supplier_totals_changed: "SUPPLIER TOTALS CHANGED",
+  invoice_missing: "Invoice missing",
+  invoice_void: "Invoice void",
+  supplier_inactive: "Supplier inactive",
+  open_balance_changed: "Open balance changed",
+  plan_split_changed: "Plan split changed",
+  supplier_totals_changed: "Supplier totals changed",
 };
 
 export function staleReasonLabel(reason: string): string {
