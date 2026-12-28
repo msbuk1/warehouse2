@@ -38,6 +38,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.domains.platform.money import Money
 from app.domains.platform.quantity import Quantity
+from app.domains.purchasing.orders.models import PRICE_SOURCE_CHECK
 from app.models.base import Base, TimestampMixin
 
 FORECAST_PERIOD_TYPES = ("MONTH", "WEEK")
@@ -371,6 +372,7 @@ class PlannedPurchaseOrderLine(Base, TimestampMixin):
     quantity: Mapped[Decimal] = mapped_column(Quantity, nullable=False)
     required_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     estimated_unit_cost: Mapped[Decimal | None] = mapped_column(Money, nullable=True)
+    price_source: Mapped[str | None] = mapped_column(String(20), nullable=True)
     notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
     source_suggestion_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
@@ -396,6 +398,7 @@ class PlannedPurchaseOrderLine(Base, TimestampMixin):
             "estimated_unit_cost IS NULL OR estimated_unit_cost >= 0",
             name="estimated_non_negative",
         ),
+        CheckConstraint(PRICE_SOURCE_CHECK, name="price_source_allowed"),
         CheckConstraint(
             "notes IS NULL OR length(btrim(notes)) BETWEEN 1 AND 500", name="notes_present"
         ),

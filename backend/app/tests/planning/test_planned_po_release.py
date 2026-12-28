@@ -339,7 +339,11 @@ def test_P2I_12_release_creates_one_po_at_20_entered(
                 "required_date": "2027-02-01",
                 "estimated_unit_cost": "12.5000",
             },
-            {"product_id": world["product"]["id"], "quantity": "4"},
+            {
+                "product_id": world["product"]["id"],
+                "quantity": "4",
+                "estimated_unit_cost": "0",
+            },
         ],
     )
     _auto_approve(admin_client, masterdata_session, created["id"])
@@ -918,3 +922,136 @@ def test_convert_partial_group(admin_client: TestClient, masterdata_session: Ses
     assert other_row is not None
     assert other_row.status == "OPEN"
     assert other_row.planned_po_id is None
+
+
+# ---------------------------------------------------------------------------
+# Prices (feature 41, SIT-03/SIT-04)
+# ---------------------------------------------------------------------------
+
+
+def _agree_price(client: TestClient, world: dict[str, Any], price: str) -> dict[str, Any]:
+    response = client.post(
+        "/api/v1/supplier-items",
+        json={
+            "product_id": world["product"]["id"],
+            "supplier_id": world["supplier"]["id"],
+            "unit_cost": price,
+        },
+        headers=idempotency_headers(),
+    )
+    assert response.status_code == 201, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def test_SIT_03_release_without_a_price_is_refused(
+    admin_client: TestClient, masterdata_session: Session
+) -> None:
+    world = _world(admin_client, "NOPRICE")
+    created = _create_planned_ok(
+        admin_client, world, [{"product_id": world["product"]["id"], "quantity": "3"}]
+    )
+    assert created["lines"][0]["estimated_unit_cost"] is None
+    _auto_approve(admin_client, masterdata_session, created["id"])
+
+    refused = _release(admin_client, created["id"])
+    assert refused.status_code == 422
+    assert refused.json()["error"]["details"] == {
+        "field": "unit_cost",
+        "line": 1,
+        "reason": "no_price",
+    }
+    assert _get_planned(admin_client, created["id"])["status"] == "APPROVED"
+
+    # A price agreed since then is enough.
+    _agree_price(admin_client, world, "4.1000")
+    line = _release_ok(admin_client, created["id"])["lines"][0]
+    assert (dec(line["unit_cost"]), line["price_source"]) == (Decimal("4.1"), "SUPPLIER_ITEM")
+
+
+def test_SIT_04_release_keeps_the_approved_price_and_its_source(
+    admin_client: TestClient, masterdata_session: Session
+) -> None:
+    world = _world(admin_client, "KEEPSRC")
+    item = _agree_price(admin_client, world, "4.1000")
+    product_id = world["product"]["id"]
+    created = _create_planned_ok(
+        admin_client,
+        world,
+        [
+            {"product_id": product_id, "quantity": "3"},
+            {"product_id": product_id, "quantity": "2", "estimated_unit_cost": "3.9000"},
+        ],
+    )
+    _auto_approve(admin_client, masterdata_session, created["id"])
+    changed = admin_client.patch(
+        f"/api/v1/supplier-items/{item['id']}",
+        json={"unit_cost": "9.0000"},
+        headers={**idempotency_headers(), "If-Match": f'"{item["version"]}"'},
+    )
+    assert changed.status_code == 200, changed.text
+
+    lines = _release_ok(admin_client, created["id"])["lines"]
+    assert [(dec(line["unit_cost"]), line["price_source"]) for line in lines] == [
+        (Decimal("4.1"), "SUPPLIER_ITEM"),
+        (Decimal("3.9"), "TYPED"),
+    ]
+
+
+def test_SIT_03_changing_a_planned_orders_supplier_finds_prices_again(
+    admin_client: TestClient,
+) -> None:
+    world = _world(admin_client, "NEWSUP")
+    _agree_price(admin_client, world, "4.1000")
+    other = create_supplier(admin_client, code="SUP-OTHER")
+    _agree_price(admin_client, {**world, "supplier": other}, "5.0000")
+    product_id = world["product"]["id"]
+    created = _create_planned_ok(
+        admin_client,
+        world,
+        [
+            {"product_id": product_id, "quantity": "3"},
+            {"product_id": product_id, "quantity": "2", "estimated_unit_cost": "3.9000"},
+        ],
+    )
+
+    moved = admin_client.patch(
+        f"{PLANNED_POS}/{created['id']}",
+        json={"supplier_id": other["id"]},
+        headers={**idempotency_headers(), "If-Match": f'"{created["version"]}"'},
+    )
+    assert moved.status_code == 200, moved.text
+    assert [
+        (dec(line["estimated_unit_cost"]), line["price_source"]) for line in moved.json()["lines"]
+    ] == [(Decimal("5"), "SUPPLIER_ITEM"), (Decimal("3.9"), "TYPED")]
+
+
+def test_SIT_04_removing_a_planned_line_leaves_the_others_their_own_price(
+    admin_client: TestClient,
+) -> None:
+    world = _world(admin_client, "REMOVE")
+    _agree_price(admin_client, world, "4.1000")
+    product_id = world["product"]["id"]
+    created = _create_planned_ok(
+        admin_client,
+        world,
+        [
+            {"product_id": product_id, "quantity": "2", "estimated_unit_cost": "3.9000"},
+            {"product_id": product_id, "quantity": "3"},
+        ],
+    )
+
+    saved = admin_client.patch(
+        f"{PLANNED_POS}/{created['id']}",
+        json={
+            "lines": [
+                {"id": created["lines"][1]["id"], "product_id": product_id, "quantity": "3"},
+                {"product_id": product_id, "quantity": "1"},
+            ]
+        },
+        headers={**idempotency_headers(), "If-Match": f'"{created["version"]}"'},
+    )
+    assert saved.status_code == 200, saved.text
+    assert [
+        (dec(line["estimated_unit_cost"]), line["price_source"]) for line in saved.json()["lines"]
+    ] == [(Decimal("4.1"), "SUPPLIER_ITEM")] * 2

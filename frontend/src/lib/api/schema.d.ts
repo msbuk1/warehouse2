@@ -3926,6 +3926,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-pricing/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview the prices a purchase order would use
+         * @description Return one row per product, in the order asked for. Read-only.
+         */
+        post: operations["preview_purchase_prices_api_v1_purchase_pricing_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/goods-receipts": {
         parameters: {
             query?: never;
@@ -13616,6 +13636,8 @@ export interface components {
             required_date: string | null;
             /** Estimated Unit Cost */
             estimated_unit_cost: string | null;
+            /** Price Source */
+            price_source: ("TYPED" | "SUPPLIER_ITEM" | "LAST_PURCHASE") | null;
             /** Notes */
             notes: string | null;
             /** Source Suggestion Id */
@@ -13627,6 +13649,11 @@ export interface components {
          */
         PlannedPurchaseOrderLineRequest: {
             /**
+             * Id
+             * @description The saved line this one replaces, so that it keeps its price
+             */
+            id?: string | null;
+            /**
              * Product Id
              * Format: uuid
              */
@@ -13635,7 +13662,10 @@ export interface components {
             quantity: number | string;
             /** Required Date */
             required_date?: string | null;
-            /** Estimated Unit Cost */
+            /**
+             * Estimated Unit Cost
+             * @description Send a price only when the planner typed it. Leave it out to find the price, or to keep the price the line has. Null finds the price again.
+             */
             estimated_unit_cost?: number | string | null;
             /** Notes */
             notes?: string | null;
@@ -15518,6 +15548,8 @@ export interface components {
             quantity: string;
             /** Unit Cost */
             unit_cost: string;
+            /** Price Source */
+            price_source: ("TYPED" | "SUPPLIER_ITEM" | "LAST_PURCHASE") | null;
             /** Discount Percent */
             discount_percent: string;
             /** Expected Date */
@@ -15571,8 +15603,11 @@ export interface components {
             product_id: string;
             /** Quantity */
             quantity: number | string;
-            /** Unit Cost */
-            unit_cost: number | string;
+            /**
+             * Unit Cost
+             * @description Send a price only when the buyer typed it. Leave it out to find the price, or to keep the price of an existing line. Null finds the price again.
+             */
+            unit_cost?: number | string | null;
             /**
              * Discount Percent
              * @default 0
@@ -15933,6 +15968,48 @@ export interface components {
             rate_source?: ("MANUAL" | "FORWARD") | null;
             /** Forward Contract Ref */
             forward_contract_ref?: string | null;
+        };
+        /**
+         * PurchasePricePreviewOut
+         * @description One product's price, or nulls when it has none.
+         */
+        PurchasePricePreviewOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Unit Cost */
+            unit_cost: string | null;
+            /** Price Source */
+            price_source: ("TYPED" | "SUPPLIER_ITEM" | "LAST_PURCHASE") | null;
+            /** Source Order Number */
+            source_order_number: string | null;
+            /** Source Order Date */
+            source_order_date: string | null;
+        };
+        /**
+         * PurchasePricePreviewRequest
+         * @description Ask what a supplier's products would cost on an order.
+         */
+        PurchasePricePreviewRequest: {
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Product Ids */
+            product_ids: string[];
+            /**
+             * Currency Code
+             * @default GBP
+             */
+            currency_code: string;
+            /**
+             * Purchase Order Id
+             * @description The order being edited, which is not its own last purchase
+             */
+            purchase_order_id?: string | null;
         };
         /**
          * PurchaseReturnCreateRequest
@@ -33401,6 +33478,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_purchase_prices_api_v1_purchase_pricing_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchasePricePreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchasePricePreviewOut"][];
+                };
             };
             /** @description Validation Error */
             422: {

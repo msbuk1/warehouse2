@@ -31,6 +31,9 @@ import {
 } from "@/features/master-data/queries";
 import { suppliersQueryOptions } from "@/features/partners/queries";
 import { purchaseOrderQueryOptions } from "@/features/purchasing/queries";
+import type { PurchasePriceSource } from "@/features/purchasing/api";
+import { PriceSourceNote } from "@/features/purchasing/price-source-note";
+import { priceToSend } from "@/features/purchasing/purchase-price";
 import { isPositiveQuantity, isValidUnitCost } from "@/features/purchasing/schemas";
 import type { PlannedPoOut } from "./api";
 import {
@@ -76,6 +79,7 @@ interface DraftLine {
   quantity: string;
   requiredDate: string;
   estimatedUnitCost: string;
+  priceSource: PurchasePriceSource | null;
   notes: string;
   sourceSuggestionId: string | null;
 }
@@ -91,6 +95,7 @@ function blankLine(): DraftLine {
     quantity: "",
     requiredDate: "",
     estimatedUnitCost: "",
+    priceSource: null,
     notes: "",
     sourceSuggestionId: null,
   };
@@ -107,9 +112,17 @@ function draftLineFromServer(
     quantity: line.quantity,
     requiredDate: line.required_date ?? "",
     estimatedUnitCost: line.estimated_unit_cost ?? "",
+    priceSource: line.price_source,
     notes: line.notes ?? "",
     sourceSuggestionId: line.source_suggestion_id,
   };
+}
+
+/** Clears a price that was found for another product or supplier. */
+function withoutFoundPrice(line: DraftLine): Partial<DraftLine> {
+  return line.priceSource === "SUPPLIER_ITEM" || line.priceSource === "LAST_PURCHASE"
+    ? { estimatedUnitCost: "", priceSource: null }
+    : {};
 }
 
 function isValidDateText(value: string): boolean {
@@ -337,13 +350,18 @@ export function PlannedPoFormPage({
     requested_date: requestedDate.trim() || null,
     notes: notes.trim() || null,
     lines: pickedLines.map((line) => ({
+      ...(line.id ? { id: line.id } : {}),
       product_id: line.productId,
       quantity: normalizeDecimalText(line.quantity),
       required_date: line.requiredDate.trim() || null,
-      estimated_unit_cost:
-        line.estimatedUnitCost.trim() === ""
-          ? null
-          : normalizeDecimalText(line.estimatedUnitCost),
+      estimated_unit_cost: priceToSend({
+        id: line.id,
+        unitCost: line.estimatedUnitCost.trim()
+          ? normalizeDecimalText(line.estimatedUnitCost)
+          : "",
+        priceSource: line.priceSource,
+        findPrice: false,
+      }),
       notes: line.notes.trim() || null,
       ...(line.sourceSuggestionId
         ? { source_suggestion_id: line.sourceSuggestionId }
@@ -521,7 +539,9 @@ export function PlannedPoFormPage({
     if (index === null) return;
     setLines((current) =>
       current.map((line, i) =>
-        i === index ? { ...line, productId: product.id } : line,
+        i === index
+          ? { ...line, productId: product.id, ...withoutFoundPrice(line) }
+          : line,
       ),
     );
     setIsDirty(true);
@@ -912,6 +932,7 @@ export function PlannedPoFormPage({
                             onChange={(event) =>
                               updateLine(index, {
                                 estimatedUnitCost: event.target.value,
+                                priceSource: event.target.value.trim() ? "TYPED" : null,
                               })
                             }
                           />
@@ -920,6 +941,19 @@ export function PlannedPoFormPage({
                         ) : (
                           "—"
                         )}
+                        {line.estimatedUnitCost.trim() ? (
+                          <PriceSourceNote
+                            line={{
+                              id: line.id,
+                              unitCost: line.estimatedUnitCost,
+                              priceSource: line.priceSource,
+                              priceOrderNumber: null,
+                            }}
+                            testId={`planned-po-line-${index}-price-source`}
+                          />
+                        ) : editable && line.productId ? (
+                          <span className="cell-sub">Looked up on save</span>
+                        ) : null}
                       </td>
                       <td className="num col-total">
                         {lineTotal === null ? "—" : formatMoneyGBP(lineTotal)}
@@ -1212,6 +1246,11 @@ export function PlannedPoFormPage({
         emptyMessage="No active suppliers"
         onSelect={(row) => {
           setSupplierId(row.id);
+          if (row.id !== supplierId) {
+            setLines((current) =>
+              current.map((line) => ({ ...line, ...withoutFoundPrice(line) })),
+            );
+          }
           setIsDirty(true);
           setSupplierPickerOpen(false);
         }}

@@ -2374,9 +2374,13 @@ html[data-document-rail="hidden"] .document-layout > .rail {
   width: calc(150px * var(--col-scale));
 }
 
-.doc-table.po-lines-table .col-qty,
-.doc-table.po-lines-table .col-unit {
+.doc-table.po-lines-table .col-qty {
   width: calc(88px * var(--col-scale));
+}
+
+/* Holds the price source under the cost, such as "Last purchase PO-000123". */
+.doc-table.po-lines-table .col-unit {
+  width: calc(124px * var(--col-scale));
 }
 
 .doc-table.po-lines-table .col-disc {
@@ -2493,7 +2497,10 @@ html[data-document-rail="hidden"] .document-layout > .rail {
   width: calc(170px * var(--col-scale));
 }
 
-/* The price source can name a price list, so it wraps under the price. */
+/* The price source can name a price list or an order, so it wraps under the
+   price. */
+.po-lines-table .col-unit .cell-sub,
+.planned-lines-table .col-unit .cell-sub,
 .so-lines-table .col-unit .cell-sub {
   white-space: normal;
   overflow-wrap: anywhere;

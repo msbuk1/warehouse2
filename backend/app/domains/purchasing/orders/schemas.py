@@ -18,6 +18,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.api.deps import PageMeta
 from app.domains.purchasing.orders.models import STATUS_LABELS
 
+PriceSource = Literal["TYPED", "SUPPLIER_ITEM", "LAST_PURCHASE"]
+
 
 class _StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -29,7 +31,14 @@ class PurchaseOrderLineRequest(_StrictModel):
     id: uuid.UUID | None = None
     product_id: uuid.UUID
     quantity: Decimal = Field(gt=0)
-    unit_cost: Decimal = Field(ge=0)
+    unit_cost: Decimal | None = Field(
+        default=None,
+        ge=0,
+        description=(
+            "Send a price only when the buyer typed it. Leave it out to find the price, "
+            "or to keep the price of an existing line. Null finds the price again."
+        ),
+    )
     discount_percent: Decimal = Field(default=Decimal("0"), ge=0, le=100)
     expected_date: date | None = None
     vat_code_id: uuid.UUID | None = None
@@ -136,6 +145,7 @@ class PurchaseOrderLineOut(BaseModel):
     unit_volume_m3: Decimal
     quantity: Decimal
     unit_cost: Decimal
+    price_source: PriceSource | None
     discount_percent: Decimal
     expected_date: date | None
     vat_code_id: uuid.UUID | None
@@ -333,3 +343,24 @@ __all__ = [
     "PurchaseOrderUpdateRequest",
     "status_label",
 ]
+
+
+class PurchasePricePreviewRequest(_StrictModel):
+    """Ask what a supplier's products would cost on an order."""
+
+    supplier_id: uuid.UUID
+    product_ids: list[uuid.UUID] = Field(min_length=1, max_length=100)
+    currency_code: str = Field(default="GBP", pattern="^[A-Z]{3}$")
+    purchase_order_id: uuid.UUID | None = Field(
+        default=None, description="The order being edited, which is not its own last purchase"
+    )
+
+
+class PurchasePricePreviewOut(BaseModel):
+    """One product's price, or nulls when it has none."""
+
+    product_id: uuid.UUID
+    unit_cost: Decimal | None
+    price_source: PriceSource | None
+    source_order_number: str | None
+    source_order_date: date | None

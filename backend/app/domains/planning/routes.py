@@ -141,8 +141,11 @@ def _line_inputs(
             quantity=line.quantity,
             required_date=line.required_date,
             estimated_unit_cost=line.estimated_unit_cost,
+            find_price="estimated_unit_cost" in line.model_fields_set
+            and line.estimated_unit_cost is None,
             notes=line.notes,
             source_suggestion_id=line.source_suggestion_id,
+            line_id=line.id,
         )
         for line in lines
     ]
