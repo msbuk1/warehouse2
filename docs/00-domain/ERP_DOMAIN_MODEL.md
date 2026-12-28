@@ -127,7 +127,11 @@ flowchart LR
 | QRY-07 | CSV export reuses the feature-21 asynchronous export job, re-running the query in the worker (labelled as at export time) under its own caps and audit. There are no writes, scheduled queries or dashboard dashlets in v1. | `PROC` |
 | QRY-08 | The reporting role may select only from the approved `reporting_*` views published by feature 21. Identity, session, MFA, bank-detail, audit and secret tables are unreachable — blocked by the validator and, as the hard backstop, by database grants. Data outside the views becomes a curated report or a new approved view. | `INV` |
 | QRY-09 | Reporting views expose business-readable codes and names for referenced parties, products, accounts, warehouses/locations, VAT codes, lots and documents. UUID keys may remain for joins and dimension grouping, but are never the only way to identify a record; the query-writer schema marks key columns and the visual builder hides them by default. | `INV` |
+| INS-01 | The record inspector is only for users who hold `reports:query:view`, which only the Reporting role grants (QRY-01). The server refuses everyone else, administrators included. | `POL` |
+| INS-03 | The inspector shows a record only to a user who may also open that record's own page. Each kind of related record needs its own view permission; without it that kind is left out, not shown as zero. | `POL` |
+| INS-04 | The inspector is read-only. It cannot change a record. | `INV` |
 | INS-05 | Every stored field of a declared record type has one sensitivity: Open, Restricted or Hidden. Open fields may appear in reporting views, exports and the record inspector; Restricted fields only in the inspector, with the permission named on the field; Hidden fields are named without a value. A column that nobody has declared fails the tests and is never shown. | `INV` |
+| INS-07 | A generated reporting view holds the Open fields of its record type, with the code and name of each linked record, and nothing else. It is created only by a reviewed migration; the running application never changes a view. | `INV` |
 
 ## 3. Record to Report (R2R)
 

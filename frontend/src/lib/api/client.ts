@@ -1,3 +1,5 @@
+import { isCapitals } from "@/lib/wording";
+
 import type { components } from "./schema";
 
 export type HealthResponse = components["schemas"]["HealthResponse"];
@@ -24,6 +26,42 @@ export class ApiError extends Error {
     this.details = details;
     this.requestId = requestId;
   }
+}
+
+const STALE_VERSION_MESSAGE = /If-Match does not match the current version \((\d+)\)/;
+
+/**
+ * The version an If-Match refusal reported, or null for any other error.
+ * The server message is the only place the current version is sent back;
+ * forms keep the user's edits and need it for a deliberate second save.
+ */
+export function staleVersionConflict(error: unknown): number | null {
+  if (!(error instanceof ApiError)) {
+    return null;
+  }
+  const match = STALE_VERSION_MESSAGE.exec(error.message);
+  return match ? Number(match[1]) : null;
+}
+
+/**
+ * Translate an If-Match refusal into a plain-English recovery message.
+ * Every versioned form uses this so a stale save never exposes the raw
+ * header wording or leaves the user with only a discard button.
+ */
+export function formatApiErrorMessage(error: unknown, fallback: string): string {
+  const version = staleVersionConflict(error);
+  if (version !== null) {
+    const recovery = `It is now at version ${version}. Your edits are still here. Press Save again to save them over the current version, or reload the record to discard them.`;
+    // Screens not yet on the plain wording (feature 38, slice 4) pass capitals.
+    return `${fallback} ${isCapitals(fallback) ? recovery.toUpperCase() : recovery}`;
+  }
+  return error instanceof ApiError ? error.message : fallback;
+}
+
+const adoptedIfMatchVersions = new Map<string, number>();
+
+function versionKey(path: string): string {
+  return path.split("?")[0] ?? path;
 }
 
 export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
@@ -105,6 +143,15 @@ async function performRequest<T>(
 ): Promise<ApiResult<T>> {
   const { body, idempotencyKey, headers: inputHeaders, ...init } = options;
   const headers = new Headers(inputHeaders);
+  const method = (init.method ?? "GET").toUpperCase();
+  const key = versionKey(path);
+  const sentIfMatch = headers.get("If-Match");
+  if (sentIfMatch !== null && method !== "GET") {
+    const adopted = adoptedIfMatchVersions.get(key);
+    if (adopted !== undefined) {
+      headers.set("If-Match", `"${adopted}"`);
+    }
+  }
   headers.set("Accept", "application/json");
   if (body !== undefined) {
     headers.set("Content-Type", "application/json");
@@ -122,12 +169,19 @@ async function performRequest<T>(
 
   if (!response.ok) {
     const error = await parseError(response);
+    if (sentIfMatch !== null) {
+      const currentVersion = staleVersionConflict(error);
+      if (currentVersion !== null) {
+        adoptedIfMatchVersions.set(key, currentVersion);
+      }
+    }
     if (error.code === "mfa_required") {
       await notifyMfaRequired();
     }
     throw error;
   }
 
+  adoptedIfMatchVersions.delete(key);
   const etag = response.headers.get("ETag");
   if (response.status === 204) {
     return { data: undefined as T, etag };

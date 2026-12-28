@@ -1137,8 +1137,8 @@ test("entry from a received PO posts with its GRN line, idempotency key and upda
   await page.locator("#invoice-line-0-quantity").fill("2");
   await page.getByRole("button", { name: "[ RECORD INVOICE ]" }).click();
 
-  await expect(page.getByRole("heading", { name: /PIN-20261213-/ })).toBeVisible();
-  await expect(page.getByTestId("invoice-match-overall")).toContainText("MATCHED");
+  await expect(page.getByRole("heading", { name: /PIN-20261213-/i })).toBeVisible();
+  await expect(page.getByTestId("invoice-match-overall")).toContainText("Matched");
   // Charges copied: DEL 25 + FUEL 8 net, VAT 20% -> 48 + 39.60 = 87.60.
   await expect(page.getByTestId("invoice-grand-total")).toContainText("£87.60");
   await expect(page.getByText("FROM PURCHASE ORDER")).toBeVisible();
@@ -1191,7 +1191,7 @@ test("price variance beyond tolerance posts, flags the hint and shows in the mat
   await page.getByRole("button", { name: "[ RECORD INVOICE ]" }).click();
   await expect(page.getByRole("heading", { name: /PIN-20261213-/ })).toBeVisible();
   await expect(page.getByTestId("invoice-variance-notice")).toBeVisible();
-  await expect(page.getByTestId("invoice-match-overall")).toContainText("PRICE VARIANCE");
+  await expect(page.getByTestId("invoice-match-overall")).toContainText("Price variance");
   await expect(page.getByText("£2.00").first()).toBeVisible();
 });
 
@@ -1342,7 +1342,7 @@ test("void flow marks the invoice voided, keeps the originals and records the re
   await dialog.getByRole("button", { name: "[ VOID INVOICE ]" }).click();
 
   await expect(page.getByTestId("invoice-void-notice")).toContainText("HAS BEEN VOIDED");
-  await expect(page.getByText("[ VOID ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Void" }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "[ VOID ]" })).toHaveCount(0);
   // Original numbers remain visible.
   await expect(page.getByText("INV-SEED-1").first()).toBeVisible();

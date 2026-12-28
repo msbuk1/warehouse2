@@ -23,6 +23,16 @@ import { SECTION_ORDER } from "./constants";
 const MM_TO_PX = 96 / 25.4;
 const PT_TO_PX = 96 / 72;
 
+/** Light table styling, matched by render_pdf.py (_SHADE and _RULE). */
+const SHADE = "#edeff2";
+const RULE = "1px solid #c7ccd1";
+/** Browsers drop backgrounds when printing unless a page asks for them. */
+const SHADED: CSSProperties = {
+  background: SHADE,
+  printColorAdjust: "exact",
+  WebkitPrintColorAdjust: "exact",
+};
+
 const FONT_STACKS: Record<FontFamily, string> = {
   sans: "'Liberation Sans'",
   serif: "'Liberation Serif'",
@@ -73,6 +83,15 @@ function soloMarginLeft(block: ResolvedBlock): string | undefined {
   return undefined;
 }
 
+/** Printed documents leave out these tables when they have no rows, like the PDF. */
+function isEmptyOptionalTable(block: ResolvedBlock): boolean {
+  return (
+    block.kind === "table" &&
+    (block.source === "charges" || block.source === "vat_summary") &&
+    block.rows.length === 0
+  );
+}
+
 interface IndexedResolvedBlock {
   block: ResolvedBlock;
   /** Position in the section/column array (renderer identity path segment). */
@@ -86,7 +105,10 @@ interface IndexedResolvedBlock {
  * aligns content inside it. Each entry keeps its original array index so the
  * interaction layer can map a rendered block back to its layout path.
  */
-function groupBlocks(blocks: ResolvedBlock[]): IndexedResolvedBlock[][] {
+function groupBlocks(
+  blocks: ResolvedBlock[],
+  mode: "print" | "preview",
+): IndexedResolvedBlock[][] {
   const rows: IndexedResolvedBlock[][] = [];
   let current: IndexedResolvedBlock[] = [];
   let used = 0;
@@ -95,7 +117,11 @@ function groupBlocks(blocks: ResolvedBlock[]): IndexedResolvedBlock[][] {
     // DOC-25: a block whose rule failed never enters the flow — canvas,
     // preview and print reflow identically. The original index is kept so
     // path -> bid mapping stays stable.
-    if (!block || ("visible" in block && block.visible === false)) {
+    if (
+      !block ||
+      ("visible" in block && block.visible === false) ||
+      (mode === "print" && isEmptyOptionalTable(block))
+    ) {
       continue;
     }
     const entry = { block, index };
@@ -269,7 +295,7 @@ function BlockView({
             width: "100%",
           }}
         >
-          {groupBlocks(block.blocks).map((row, rowIndex) => (
+          {groupBlocks(block.blocks, mode).map((row, rowIndex) => (
             <div
               key={rowIndex}
               style={{
@@ -379,10 +405,11 @@ function BlockView({
                     key={column.field}
                     scope="col"
                     style={{
-                      border: "1px solid #999999",
-                      padding: "3px 5px",
-                      fontWeight: column.bold ? 700 : 600,
                       ...fontStyle(column),
+                      ...SHADED,
+                      borderBottom: RULE,
+                      padding: "6px 5px",
+                      fontWeight: 700,
                     }}
                   >
                     {column.label}
@@ -399,8 +426,10 @@ function BlockView({
                       <td
                         key={cellIndex}
                         style={{
-                          border: "1px solid #999999",
-                          padding: "3px 5px",
+                          borderBottom: RULE,
+                          padding: "6px 5px",
+                          verticalAlign: "top",
+                          whiteSpace: "pre-line",
                           ...(column ? fontStyle(column) : {}),
                         }}
                       >
@@ -416,7 +445,7 @@ function BlockView({
       );
     case "totals":
       return (
-        <div style={{ width: "100%", ...fontStyle(block) }}>
+        <div style={{ width: "100%", borderTop: RULE, ...fontStyle(block) }}>
           {block.rows.map((row) => (
             <div
               key={row.key}
@@ -429,6 +458,10 @@ function BlockView({
                       ? "center"
                       : "flex-start",
                 gap: "12px",
+                padding: "4px 5px",
+                ...(row.key === "grand_total"
+                  ? { ...SHADED, borderTop: "1px solid #000000", fontWeight: 700 }
+                  : {}),
               }}
             >
               <span>{row.label}</span>
@@ -538,7 +571,7 @@ function SectionFlow({
           })}
         </div>
       ) : null}
-      {groupBlocks(blocks).map((row, rowIndex) => (
+      {groupBlocks(blocks, mode).map((row, rowIndex) => (
         <div
           key={rowIndex}
           style={{

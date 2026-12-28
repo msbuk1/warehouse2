@@ -72,7 +72,7 @@ export function DocumentRailToggle() {
       aria-expanded={!hidden}
       onClick={toggle}
     >
-      {hidden ? "[ SHOW PANEL ]" : "[ HIDE PANEL ]"}
+      {hidden ? "Show panel" : "Hide panel"}
     </Button>
   );
 }

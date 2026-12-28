@@ -28,11 +28,11 @@ export function PartyDesignSection({ partyKind, partyId, ordinal = "08" }: Party
 
   const documentType =
     partyKind === "supplier" ? "purchase_order" : "sales_order_acknowledgement";
-  const title = partyKind === "supplier" ? "PURCHASE ORDER DESIGN" : "ACKNOWLEDGEMENT DESIGN";
+  const title = partyKind === "supplier" ? "Purchase order design" : "Acknowledgement design";
   const standardLabel =
     partyKind === "supplier"
-      ? "NO PARTY DESIGN — STANDARD PO TEMPLATE IS USED"
-      : "NO PARTY DESIGN — STANDARD ACKNOWLEDGEMENT TEMPLATE IS USED";
+      ? "No party design — standard PO template is used"
+      : "No party design — standard acknowledgement template is used";
 
   const templatesQuery = useQuery({
     ...templatesQueryOptions({
@@ -64,11 +64,11 @@ export function PartyDesignSection({ partyKind, partyId, ordinal = "08" }: Party
     mutationFn: (templateId: string) => setDefaultTemplate(templateId),
     onSuccess: () => {
       setError(null);
-      showToast("PARTY DESIGN DEFAULT UPDATED.");
+      showToast("Party design default updated.");
       invalidateDocumentQueries(queryClient);
     },
     onError: (err) => {
-      setError(apiErrorMessage(err, "THE PARTY DESIGN DEFAULT COULD NOT BE SET."));
+      setError(apiErrorMessage(err, "The party design default could not be set."));
     },
   });
 
@@ -81,16 +81,16 @@ export function PartyDesignSection({ partyKind, partyId, ordinal = "08" }: Party
       <div className="form-section-head">
         <span className="ordinal">{ordinal}</span>
         <h2 id={`party-design-${partyKind}`}>{title}</h2>
-        <span className="panel-meta">DOCUMENT DESIGNER</span>
+        <span className="panel-meta">Document designer</span>
       </div>
       <div className="form-grid">
         <Field
-          label={partyKind === "supplier" ? "PO TEMPLATE" : "ACKNOWLEDGEMENT TEMPLATE"}
+          label={partyKind === "supplier" ? "PO template" : "Acknowledgement template"}
           htmlFor={`party-design-${partyKind}-template`}
           hint={
             templates.length === 0
               ? standardLabel
-              : "SETTING A TEMPLATE MAKES IT THIS PARTY'S DEFAULT DESIGN."
+              : "Setting a template makes it this party's default design."
           }
           error={error ?? undefined}
         >
@@ -114,18 +114,18 @@ export function PartyDesignSection({ partyKind, partyId, ordinal = "08" }: Party
             {templates.map((template) => (
               <option key={template.id} value={template.id}>
                 {template.name}
-                {template.is_default ? " [ DEFAULT ]" : ""}
+                {template.is_default ? " default" : ""}
               </option>
             ))}
           </Select>
         </Field>
         <div>
           <Link className="btn" to="/system/document-designer">
-            [ OPEN DOCUMENT DESIGNER ]
+            Open document designer
           </Link>
           {templatesQuery.isError ? (
             <p className="field-error" role="alert">
-              [!] {apiErrorMessage(templatesQuery.error, "TEMPLATES COULD NOT BE LOADED.")}
+              {apiErrorMessage(templatesQuery.error, "Templates could not be loaded.")}
             </p>
           ) : null}
         </div>

@@ -284,7 +284,7 @@ def test_QRY_09_reporting_role_can_select_all_approved_views(
             sql=f"SELECT COUNT(*) AS n FROM {view}",
         )
         assert result.run.outcome == "SUCCEEDED", (view, result.run.error_message)
-    assert len(APPROVED_VIEWS) == 11
+    assert len(APPROVED_VIEWS) == 14
 
 
 # --- QRY-08: only approved views are reachable ----------------------------

@@ -84,6 +84,7 @@ from app.domains.purchasing.receiving.routes import (
 from app.domains.purchasing.receiving.routes import router as goods_receipts_router
 from app.domains.purchasing.returns.routes import performance_router as supplier_performance_router
 from app.domains.purchasing.returns.routes import router as purchase_returns_router
+from app.domains.reporting.inspector_routes import router as inspector_router
 from app.domains.reporting.querywriter_routes import router as query_writer_router
 from app.domains.reporting.routes import dashboard_router as reporting_dashboard_router
 from app.domains.reporting.routes import exports_router as reporting_exports_router
@@ -193,6 +194,7 @@ router.include_router(reporting_operational_router)
 router.include_router(reporting_dashboard_router)
 router.include_router(reporting_exports_router)
 router.include_router(query_writer_router)
+router.include_router(inspector_router)
 router.include_router(creditcontrol_statements_router)
 router.include_router(creditcontrol_disputes_router)
 router.include_router(creditcontrol_promises_router)

@@ -34,7 +34,7 @@ FORMATS_BY_KIND: dict[str, tuple[str, ...]] = {
     "money": ("gbp_2dp", "plain_2dp", "plain_0dp"),
     "quantity": ("trimmed", "fixed_0", "fixed_1", "fixed_2", "fixed_3"),
     "date": ("uk_short", "uk_long", "iso"),
-    "percent": ("pct_1dp", "pct_2dp"),
+    "percent": ("pct_1dp", "pct_2dp", "pct_trimmed"),
 }
 DEFAULT_FORMAT_BY_KIND: dict[str, str] = {
     "text": "plain",
@@ -51,12 +51,20 @@ class FieldDef:
     label: str
     kind: str
     group: str
-    scope: str  # header | lines | charges | totals | page
+    scope: str  # header | lines | charges | vat_summary | totals | page
     barcode_capable: bool = False
+    # Totals only: a clearer name when the document also shows charge totals.
+    label_with_charges: str | None = None
 
 
 PAGE_NUMBER_FIELD = FieldDef("page_number", "Page", "text", "page", "page", barcode_capable=False)
 PAGE_NUMBER_MARKER = "Page — of —"
+# Tables that print nothing, not bare headings, when they have no rows.
+OPTIONAL_TABLES = ("charges", "vat_summary")
+# Left out of a totals block when the document has no charges.
+CHARGE_TOTALS = ("charge_net_total", "charge_vat_total")
+# Rows that only say something new when there are charges.
+TOTALS_WITH_CHARGES = (*CHARGE_TOTALS, "total_net")
 
 
 def _f(
@@ -67,9 +75,16 @@ def _f(
     group: str = "document",
     scope: str = "header",
     barcode: bool = False,
+    with_charges: str | None = None,
 ) -> FieldDef:
     return FieldDef(
-        key=key, label=label, kind=kind, group=group, scope=scope, barcode_capable=barcode
+        key=key,
+        label=label,
+        kind=kind,
+        group=group,
+        scope=scope,
+        barcode_capable=barcode,
+        label_with_charges=with_charges,
     )
 
 
@@ -85,6 +100,7 @@ def _company_fields() -> tuple[FieldDef, ...]:
         _f("company_vat_registration_number", "Company VAT number", group="company"),
         _f("company_phone", "Company phone", group="company"),
         _f("company_email", "Company email", group="company"),
+        _f("company_address", "Company address", group="company"),
     )
 
 
@@ -92,6 +108,27 @@ def _warehouse_fields() -> tuple[FieldDef, ...]:
     return (
         _f("warehouse_code", "Warehouse code", group="warehouse"),
         _f("warehouse_name", "Warehouse name", group="warehouse"),
+    )
+
+
+def _customer_and_delivery_fields() -> tuple[FieldDef, ...]:
+    return (
+        _f("customer_code", "Customer code", group="customer"),
+        _f("customer_name", "Customer name", group="customer"),
+        _f("customer_address", "Customer address", group="customer"),
+        _f("customer_address_line1", "Customer address line 1", group="customer"),
+        _f("customer_address_line2", "Customer address line 2", group="customer"),
+        _f("customer_city", "Customer city", group="customer"),
+        _f("customer_county", "Customer county", group="customer"),
+        _f("customer_postcode", "Customer postcode", group="customer"),
+        _f("customer_country_code", "Customer country", group="customer"),
+        _f("delivery_address", "Delivery address", group="delivery"),
+        _f("delivery_address_line1", "Delivery address line 1", group="delivery"),
+        _f("delivery_address_line2", "Delivery address line 2", group="delivery"),
+        _f("delivery_city", "Delivery city", group="delivery"),
+        _f("delivery_county", "Delivery county", group="delivery"),
+        _f("delivery_postcode", "Delivery postcode", group="delivery"),
+        _f("delivery_country_code", "Delivery country", group="delivery"),
     )
 
 
@@ -106,6 +143,31 @@ def _charge_fields() -> tuple[FieldDef, ...]:
         _f("vat_rate_pct", "VAT %", "percent", group="charges", scope="charges"),
         _f("vat_amount", "VAT", "money", group="charges", scope="charges"),
         _f("gross_amount", "Gross", "money", group="charges", scope="charges"),
+    )
+
+
+def _total_fields(net_key: str, vat_key: str) -> tuple[FieldDef, ...]:
+    """One wording for the totals of every order document."""
+    names = (
+        (net_key, "Net total", "Goods net"),
+        (vat_key, "VAT", "VAT on goods"),
+        ("charge_net_total", "Carriage and charges net", None),
+        ("charge_vat_total", "VAT on carriage and charges", None),
+        ("total_net", "Total net", None),
+        ("total_vat", "VAT", "Total VAT"),
+        ("grand_total", "Grand total", None),
+    )
+    return tuple(
+        _f(key, label, "money", group="totals", scope="totals", with_charges=with_charges)
+        for key, label, with_charges in names
+    )
+
+
+def _vat_summary_fields() -> tuple[FieldDef, ...]:
+    return (
+        _f("vat_rate_label", "VAT rate", group="vat_summary", scope="vat_summary"),
+        _f("net_amount", "Net", "money", group="vat_summary", scope="vat_summary"),
+        _f("vat_amount", "VAT", "money", group="vat_summary", scope="vat_summary"),
     )
 
 
@@ -173,32 +235,20 @@ _SO_FIELDS: tuple[FieldDef, ...] = (
     _f("order_date", "Order date", "date"),
     _f("required_date", "Required date", "date"),
     _f("reference", "Reference"),
+    _f("currency_code", "Currency"),
     _f("status_label", "Status"),
     _f("payment_term_code", "Payment term"),
     _f("acknowledged_by", "Acknowledged by"),
     _f("acknowledged_at", "Acknowledged at", "date"),
-    _f("customer_code", "Customer code", group="customer"),
-    _f("customer_name", "Customer name", group="customer"),
-    _f("customer_address_line1", "Customer address line 1", group="customer"),
-    _f("customer_address_line2", "Customer address line 2", group="customer"),
-    _f("customer_city", "Customer city", group="customer"),
-    _f("customer_county", "Customer county", group="customer"),
-    _f("customer_postcode", "Customer postcode", group="customer"),
-    _f("customer_country_code", "Customer country", group="customer"),
-    _f("delivery_address_line1", "Delivery address line 1", group="delivery"),
-    _f("delivery_address_line2", "Delivery address line 2", group="delivery"),
-    _f("delivery_city", "Delivery city", group="delivery"),
-    _f("delivery_county", "Delivery county", group="delivery"),
-    _f("delivery_postcode", "Delivery postcode", group="delivery"),
-    _f("delivery_country_code", "Delivery country", group="delivery"),
+    *_customer_and_delivery_fields(),
+    _f("next_steps_heading", "Next steps heading", group="wording"),
+    _f("next_steps", "Next steps", group="wording"),
+    _f("contact_line", "Contact for questions", group="wording"),
     *_warehouse_fields(),
     *_SO_LINES,
     *_charge_fields(),
-    _f("net_total", "Net total", "money", group="totals", scope="totals"),
-    _f("vat_total", "VAT total", "money", group="totals", scope="totals"),
-    _f("charge_net_total", "Charges net total", "money", group="totals", scope="totals"),
-    _f("charge_vat_total", "Charges VAT total", "money", group="totals", scope="totals"),
-    _f("grand_total", "Grand total", "money", group="totals", scope="totals"),
+    *_vat_summary_fields(),
+    *_total_fields("net_total", "vat_total"),
     PAGE_NUMBER_FIELD,
 )
 
@@ -290,7 +340,7 @@ CATALOGUES: dict[str, tuple[FieldDef, ...]] = {
 
 ALLOWED_TABLE_SOURCES: dict[str, tuple[str, ...]] = {
     "purchase_order": ("lines", "charges"),
-    "sales_order_acknowledgement": ("lines", "charges"),
+    "sales_order_acknowledgement": ("lines", "charges", "vat_summary"),
     "sales_invoice": ("lines", "charges"),
     "putaway_label": (),
     "package_label": (),
@@ -349,8 +399,10 @@ def _quantize(value: Decimal, places: int) -> Decimal:
     return value.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
 
 
-def format_value(kind: str, format_key: str | None, value: Any) -> str:
+def format_value(kind: str, format_key: str | None, value: Any, *, currency: str = "GBP") -> str:
     """Format one catalogue value; ``None`` renders as empty text.
+
+    An amount in another currency carries its code rather than a pound sign.
 
     This is the ONLY formatter: ``resolve`` uses it for the browser designer
     and the PDF renderer consumes already-formatted strings.
@@ -377,13 +429,16 @@ def format_value(kind: str, format_key: str | None, value: Any) -> str:
             return f"{_quantize(number, 2):,.2f}"
         quantized = _quantize(number, 2)
         sign = "-" if quantized < 0 else ""
-        return f"{sign}£{abs(quantized):,.2f}"
+        symbol = "£" if currency == "GBP" else f"{currency}\u00a0"
+        return f"{sign}{symbol}{abs(quantized):,.2f}"
     if kind == "quantity":
         if fmt == "trimmed":
             return format(number.normalize(), "f")
         places = int(fmt.rsplit("_", 1)[1])
         return f"{_quantize(number, places):.{places}f}"
     if kind == "percent":
+        if fmt == "pct_trimmed":
+            return f"{format(number.normalize(), 'f')}%"
         places = 2 if fmt == "pct_2dp" else 1
         return f"{_quantize(number, places):.{places}f}%"
     return str(value)

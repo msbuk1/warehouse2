@@ -20,10 +20,6 @@ import { formatQuantity, formatTimestamp } from "@/features/inventory/format";
 import { allAccountsQueryOptions, journalQueryOptions } from "@/features/ledger/queries";
 import { formatMoneyGBP, normalizeMoney2dp } from "@/features/ledger/format";
 import { paymentMethodsQueryOptions } from "@/features/partners/queries";
-import {
-  paymentQueryOptions,
-  paymentsQueryOptions,
-} from "@/features/purchasing/payment-queries";
 import { isValidMoneyAmount } from "@/features/purchasing/payment-constants";
 import { salesOrderQueryOptions } from "@/features/sales/queries";
 import { trimDecimalZeros } from "@/features/charges/constants";
@@ -31,6 +27,7 @@ import { DisputePanel } from "@/features/credit-control/dispute-panel";
 import type {
   SalesInvoiceChargeOut,
   SalesInvoiceLineOut,
+  SalesInvoiceReceiptAllocationOut,
   WriteOffAllocationOut,
 } from "./api";
 import {
@@ -129,53 +126,6 @@ export function InvoiceDetailPage({
     return map;
   }, [invoice?.shipment_ids, shipmentDetailQueries]);
 
-  // Receipt allocations received against this invoice.
-  const receiptsListQuery = useQuery({
-    ...paymentsQueryOptions({
-      customerId: invoice?.customer_id,
-      paymentType: "RECEIPT",
-      pageSize: 100,
-    }),
-    enabled: Boolean(invoice?.customer_id) && !isCreditNote,
-    retry: false,
-  });
-  const receiptIds = useMemo(
-    () =>
-      (receiptsListQuery.data?.data ?? [])
-        .filter((row) => row.status === "POSTED")
-        .map((row) => row.id),
-    [receiptsListQuery.data?.data],
-  );
-  const receiptDetailQueries = useQueries({
-    queries: receiptIds.map((id) => paymentQueryOptions(id)),
-  });
-  const receiptAllocations = useMemo(() => {
-    const rows: Array<{
-      id: string;
-      documentNumber: string;
-      paymentId: string;
-      sourceType: string;
-      amount: string;
-      status: string;
-    }> = [];
-    for (const q of receiptDetailQueries) {
-      const payment = q.data?.data;
-      if (!payment) continue;
-      for (const allocation of payment.allocations) {
-        if (allocation.sales_invoice_id === salesInvoiceId) {
-          rows.push({
-            id: allocation.id,
-            documentNumber: payment.document_number,
-            paymentId: payment.id,
-            sourceType: allocation.source_type,
-            amount: allocation.amount,
-            status: allocation.status,
-          });
-        }
-      }
-    }
-    return rows;
-  }, [receiptDetailQueries, salesInvoiceId]);
   const methodsQuery = useQuery(paymentMethodsQueryOptions({ pageSize: 100 }));
   void methodsQuery;
 
@@ -489,6 +439,61 @@ export function InvoiceDetailPage({
       header: "GROSS",
       numeric: true,
       render: (row) => formatMoneyGBP(row.gross_amount),
+    },
+  ];
+
+  const receiptAllocations = invoice.receipt_allocations ?? [];
+  const receiptAllocationColumns: DataTableColumn<SalesInvoiceReceiptAllocationOut>[] = [
+    {
+      key: "receipt",
+      header: "RECEIPT #",
+      render: (row) => {
+        if (!row.source_document_number) return "—";
+        return row.source_payment_id ? (
+          <Link
+            className="row-link"
+            to="/sales/customer-receipts/$paymentId"
+            params={{ paymentId: row.source_payment_id }}
+          >
+            {row.source_document_number}
+          </Link>
+        ) : (
+          row.source_document_number
+        );
+      },
+    },
+    {
+      key: "source",
+      header: "SOURCE",
+      render: (row) => (row.source_type === "PARTY_CREDIT" ? "CUSTOMER CREDIT" : "CASH"),
+    },
+    {
+      key: "amount",
+      header: "AMOUNT",
+      numeric: true,
+      render: (row) => (
+        <span data-testid={`invoice-receipt-amount-${row.id}`}>{formatMoneyGBP(row.amount)}</span>
+      ),
+    },
+    {
+      key: "unallocated",
+      header: "UNALLOCATED",
+      numeric: true,
+      render: (row) =>
+        row.receipt_unallocated_amount === null ? (
+          "—"
+        ) : (
+          <span data-testid={`invoice-receipt-unallocated-${row.id}`}>
+            {formatMoneyGBP(row.receipt_unallocated_amount)}
+          </span>
+        ),
+    },
+    {
+      key: "status",
+      header: "STATUS",
+      render: (row) => (
+        <StatusPill tone={row.status === "ACTIVE" ? "default" : "danger"}>{row.status}</StatusPill>
+      ),
     },
   ];
 
@@ -837,45 +842,10 @@ export function InvoiceDetailPage({
                   </div>
                 ) : (
                   <DataTable
-                    columns={[
-                      {
-                        key: "receipt",
-                        header: "RECEIPT #",
-                        render: (row) => (
-                          <Link
-                            className="row-link"
-                            to="/sales/customer-receipts/$paymentId"
-                            params={{ paymentId: row.paymentId }}
-                          >
-                            {row.documentNumber}
-                          </Link>
-                        ),
-                      },
-                      {
-                        key: "source",
-                        header: "SOURCE",
-                        render: (row) =>
-                          row.sourceType === "PARTY_CREDIT" ? "CUSTOMER CREDIT" : "CASH",
-                      },
-                      {
-                        key: "amount",
-                        header: "AMOUNT",
-                        numeric: true,
-                        render: (row) => formatMoneyGBP(row.amount),
-                      },
-                      {
-                        key: "status",
-                        header: "STATUS",
-                        render: (row) => (
-                          <StatusPill tone={row.status === "ACTIVE" ? "default" : "danger"}>
-                            {row.status}
-                          </StatusPill>
-                        ),
-                      },
-                    ]}
+                    columns={receiptAllocationColumns}
                     rows={receiptAllocations}
                     getRowKey={(row) => row.id}
-                    caption="Customer receipt allocations against this invoice with source and amount."
+                    caption="Customer receipt allocations against this invoice, including credit-funded receipts, with the funding receipt, amount allocated and receipt balance still unallocated."
                   />
                 )}
                 {appliedCreditNotes.length > 0 ? (

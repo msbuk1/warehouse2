@@ -19611,7 +19611,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "lines" | "charges";
+            source: "lines" | "charges" | "vat_summary";
             /** Columns */
             columns: components["schemas"]["TableColumn"][];
         };

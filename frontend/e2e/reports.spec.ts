@@ -705,7 +705,7 @@ test("trial balance renders rows, totals and the balanced indicator", async ({ p
   await expect(page.getByText("Sales Revenue")).toBeVisible();
   await expect(page.getByTestId("tb-total-debit")).toHaveText("£300.00");
   await expect(page.getByTestId("tb-total-credit")).toHaveText("£300.00");
-  await expect(page.getByTestId("tb-balanced")).toContainText("BALANCED");
+  await expect(page.getByTestId("tb-balanced")).toContainText("Balanced");
 });
 
 test("include closing toggle switches the trial balance to post-closing", async ({ page }) => {
@@ -747,9 +747,9 @@ test("balance sheet shows profit for the period to date inside equity", async ({
   await expect(page.getByTestId("report-row-3")).toContainText(
     "Profit for the period to date",
   );
-  await expect(page.getByTestId("report-row-3")).toContainText("[ COMPUTED ]");
+  await expect(page.getByTestId("report-row-3")).toContainText("Computed");
   await expect(page.getByTestId("bs-total-assets")).toHaveText("£500.00");
-  await expect(page.getByTestId("bs-balanced")).toContainText("BALANCED");
+  await expect(page.getByTestId("bs-balanced")).toContainText("Balanced");
 });
 
 test("aged receivables render buckets and the reconciliation panel", async ({ page }) => {

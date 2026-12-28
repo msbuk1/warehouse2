@@ -10,6 +10,7 @@ default.
 from __future__ import annotations
 
 import io
+import re
 import uuid
 from collections.abc import Sequence
 from datetime import date
@@ -30,6 +31,7 @@ from app.domains.documents.models import (
     DocumentLogo,
     DocumentTemplate,
 )
+from app.domains.documents.printed_text import built_in_text
 from app.domains.documents.render_pdf import render_pdf
 from app.domains.documents.schemas import DEFAULT_COLOUR, TemplateLayout
 from app.domains.finance.banking.models import BankAccount
@@ -144,12 +146,71 @@ def _position_of(block: Any) -> str:
     return str(getattr(block, "position", "left") or "left")
 
 
+def _vat_summary(
+    lines: list[dict[str, Any]], charges: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Net and VAT per rate, highest rate first, only when the rates are mixed.
+
+    It adds up the rounded line and charge amounts, so it agrees with the totals.
+    """
+    by_rate: dict[Decimal | None, list[Decimal]] = {}
+    amounts = [(row["vat_rate_pct"], row["net_amount"], row["vat_amount"]) for row in lines]
+    amounts += [
+        (row["vat_rate_pct"], row["effective_amount"], row["vat_amount"]) for row in charges
+    ]
+    for rate, net, vat in amounts:
+        entry = by_rate.setdefault(rate, [ZERO, ZERO])
+        entry[0] += net
+        entry[1] += vat
+    if len(by_rate) < 2:
+        return []
+    return [
+        {
+            "vat_rate_label": "No VAT code"
+            if rate is None
+            else fields_mod.format_value("percent", "pct_trimmed", rate),
+            "net_amount": net,
+            "vat_amount": vat,
+        }
+        for rate, (net, vat) in sorted(
+            by_rate.items(),
+            key=lambda item: item[0] if item[0] is not None else Decimal(-1),
+            reverse=True,
+        )
+    ]
+
+
+def _with_combined_totals(totals: dict[str, Any]) -> dict[str, Any]:
+    """Add the net and VAT of the lines and charges together."""
+
+    def added(*keys: str) -> Decimal:
+        return sum((totals.get(key) or ZERO for key in keys), ZERO)
+
+    return {
+        **totals,
+        "total_net": added("line_net_total", "net_total", "charge_net_total"),
+        "total_vat": added("line_vat_total", "vat_total", "charge_vat_total"),
+    }
+
+
 def _sort_code_text(value: str | None) -> str:
     """Six digits print as 12-34-56; anything else prints as it was entered."""
     digits = (value or "").replace("-", "").replace(" ", "")
     if len(digits) == 6 and digits.isdigit():
         return f"{digits[:2]}-{digits[2:4]}-{digits[4:]}"
     return value or ""
+
+
+_POSTCODE_SPACE = re.compile(r"\b([A-Z]{1,2}\d[A-Z\d]?) (\d[A-Z]{2})\b")
+
+
+def _address_text(*parts: str | None) -> str:
+    """One address as text, a line per part, leaving out the empty ones.
+
+    A UK postcode never breaks across two lines.
+    """
+    address = "\n".join(part.strip() for part in parts if part and part.strip())
+    return _POSTCODE_SPACE.sub("\\1\u00a0\\2", address)
 
 
 class DocumentDesignService:
@@ -348,6 +409,26 @@ class DocumentDesignService:
             "company_vat_registration_number": profile.vat_registration_number,
             "company_phone": profile.phone,
             "company_email": profile.email,
+            "company_address": _address_text(
+                profile.address_line1,
+                profile.address_line2,
+                profile.city,
+                profile.county,
+                profile.postcode,
+            ),
+        }
+
+    @staticmethod
+    def _printed_text(profile: CompanyDocumentProfile) -> dict[str, Any]:
+        """The next-steps wording; no contact line until there is a contact."""
+        texts = built_in_text()
+        contact = " or ".join(part for part in (profile.phone, profile.email) if part)
+        return {
+            "next_steps_heading": texts["printed.next-steps-heading"],
+            "next_steps": texts["printed.next-steps"],
+            "contact_line": texts["printed.contact"].replace("{contact}", contact)
+            if contact
+            else "",
         }
 
     @staticmethod
@@ -1001,6 +1082,7 @@ class DocumentDesignService:
         header_map: dict[str, Any],
     ) -> dict[str, Any]:
         kind = block.type
+        currency = str(flat.get("currency_code") or "GBP")
         if kind == "column":
             return {
                 "kind": "column",
@@ -1052,7 +1134,7 @@ class DocumentDesignService:
             if field_def is None:
                 fmt_value = "" if raw is None else str(raw)
             else:
-                fmt_value = fields_mod.format_value(value_kind, fmt, raw)
+                fmt_value = fields_mod.format_value(value_kind, fmt, raw, currency=currency)
             label = None
             if block.show_label:
                 label = block.label or (field_def.label if field_def is not None else key)
@@ -1093,7 +1175,9 @@ class DocumentDesignService:
                         formatted_row.append("" if raw is None else str(raw))
                     else:
                         formatted_row.append(
-                            fields_mod.format_value(col_def.kind, col_out["format"], raw)
+                            fields_mod.format_value(
+                                col_def.kind, col_out["format"], raw, currency=currency
+                            )
                         )
                 rows_out.append(formatted_row)
             return {
@@ -1108,10 +1192,20 @@ class DocumentDesignService:
             totals_map = {f.key: f for f in fields_mod.totals_for(document_type)}
             totals_data: dict[str, Any] = data.get("totals", {})
             rows_out_totals = []
+            totals_data = _with_combined_totals(totals_data)
+            has_charges = any(totals_data.get(key) for key in fields_mod.CHARGE_TOTALS)
             for key in block.rows:
+                if key in fields_mod.TOTALS_WITH_CHARGES and not has_charges:
+                    continue
                 total_def = totals_map.get(key)
                 label = total_def.label if total_def is not None else key
-                value = fields_mod.format_value("money", "gbp_2dp", totals_data.get(key))
+                if has_charges and total_def is not None and total_def.label_with_charges:
+                    label = total_def.label_with_charges
+                if key == "grand_total":
+                    label = f"{label} ({currency})"
+                value = fields_mod.format_value(
+                    "money", "gbp_2dp", totals_data.get(key), currency=currency
+                )
                 rows_out_totals.append({"key": key, "label": label, "value": value})
             return {
                 "kind": "totals",
@@ -1238,11 +1332,16 @@ class DocumentDesignService:
         if order.payment_term_id is not None:
             term = self._session.get(PaymentTerm, order.payment_term_id)
             term_code = term.code if term is not None else None
+        # A domestic address does not print its own country code; until the
+        # company profile names a country, domestic means GB.
+        domestic = profile.country_code or "GB"
         flat: dict[str, Any] = {
             **self._company_fields(profile),
+            **self._printed_text(profile),
             "document_number": order.document_number,
             "order_date": order.order_date,
             "required_date": order.required_date,
+            "currency_code": order.currency_code,
             "reference": order.reference,
             "status_label": order.status_label,
             "payment_term_code": term_code,
@@ -1256,12 +1355,28 @@ class DocumentDesignService:
             "customer_county": order.customer_county,
             "customer_postcode": order.customer_postcode,
             "customer_country_code": order.customer_country_code,
+            "customer_address": _address_text(
+                order.customer_address_line1,
+                order.customer_address_line2,
+                order.customer_city,
+                order.customer_county,
+                order.customer_postcode,
+                order.customer_country_code if order.customer_country_code != domestic else None,
+            ),
             "delivery_address_line1": order.delivery_address_line1,
             "delivery_address_line2": order.delivery_address_line2,
             "delivery_city": order.delivery_city,
             "delivery_county": order.delivery_county,
             "delivery_postcode": order.delivery_postcode,
             "delivery_country_code": order.delivery_country_code,
+            "delivery_address": _address_text(
+                order.delivery_address_line1,
+                order.delivery_address_line2,
+                order.delivery_city,
+                order.delivery_county,
+                order.delivery_postcode,
+                order.delivery_country_code if order.delivery_country_code != domestic else None,
+            ),
             "warehouse_code": order.warehouse_code,
             "warehouse_name": order.warehouse_name,
         }
@@ -1288,10 +1403,12 @@ class DocumentDesignService:
             "charge_vat_total": order.charge_vat_total,
             "grand_total": order.grand_total,
         }
+        charges = self._charge_rows(order.charges)
         data = {
             "fields": flat,
             "lines": lines,
-            "charges": self._charge_rows(order.charges),
+            "charges": charges,
+            "vat_summary": _vat_summary(lines, charges),
             "totals": totals,
         }
         return data, order
@@ -1630,6 +1747,8 @@ class DocumentDesignService:
         if document_type == "sales_order_acknowledgement":
             flat = {
                 **company,
+                **self._printed_text(profile),
+                "currency_code": "GBP",
                 "document_number": "SO-20261211-042",
                 "order_date": sample_date,
                 "required_date": sample_date,
@@ -1640,12 +1759,16 @@ class DocumentDesignService:
                 "acknowledged_at": sample_date,
                 "customer_code": "CUS-EXAMPLE-001",
                 "customer_name": "Example Customer With A Particularly Long Trading Name Limited",
+                "customer_address": "1 Example Street\nExample District\nExampleton\n"
+                "Exampleshire\nEX1 2AM",
                 "customer_address_line1": "1 Example Street",
                 "customer_address_line2": "Example District",
                 "customer_city": "Exampleton",
                 "customer_county": "Exampleshire",
                 "customer_postcode": "EX1 2AM",
                 "customer_country_code": "GB",
+                "delivery_address": "Unit 9 Example Logistics Park\nExample Avenue\n"
+                "Deliverton\nDeliveryshire\nDE2 3LI",
                 "delivery_address_line1": "Unit 9 Example Logistics Park",
                 "delivery_address_line2": "Example Avenue",
                 "delivery_city": "Deliverton",
@@ -1691,7 +1814,13 @@ class DocumentDesignService:
                 "charge_vat_total": Decimal("296.18"),
                 "grand_total": Decimal("1186962.24"),
             }
-            return {"fields": flat, "lines": lines, "charges": charges, "totals": totals}
+            return {
+                "fields": flat,
+                "lines": lines,
+                "charges": charges,
+                "vat_summary": _vat_summary(lines, charges),
+                "totals": totals,
+            }
         if document_type == "putaway_label":
             flat = {
                 **company,

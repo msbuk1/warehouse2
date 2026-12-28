@@ -719,7 +719,7 @@ test("product barcode add posts the barcode and shows the primary row", async ({
     is_primary: true,
   });
   await expect(page.getByText("5012345678900")).toBeVisible();
-  await expect(page.getByText("[ PRIMARY ]").first()).toBeVisible();
+  await expect(page.getByText("Primary").first()).toBeVisible();
 });
 
 test("item supplier default toggle posts is_default with a decimal-string cost", async ({
@@ -760,7 +760,7 @@ test("item supplier default toggle posts is_default with a decimal-string cost",
     is_default: true,
   });
   expect(typeof capture.itemSupplierPostBody?.unit_cost).toBe("string");
-  await expect(page.getByText("[ DEFAULT ]").first()).toBeVisible();
+  await expect(page.getByText("Default").first()).toBeVisible();
 });
 
 test("location type select is saved on create", async ({ page }) => {
@@ -944,7 +944,7 @@ test("customer bank reveal is gated without banking:view", async ({ page }) => {
 
   await page.goto(`/master-data/customers/${CUSTOMER_ID}`);
   await expect(page.getByTestId("customer-bank-masked")).toContainText("****4321");
-  await expect(page.getByRole("button", { name: "[ REVEAL ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Reveal", exact: true })).toHaveCount(0);
   await expect(page.getByText(CUSTOMER_ACCOUNT_NUMBER)).toHaveCount(0);
   expect(capture.bankGetCount).toBe(0);
 });
@@ -962,23 +962,23 @@ test("customer bank reveal fetches, hide clears, and the edit dialog patches", a
   await mockPaymentTermsAndGroups(page);
 
   await page.goto(`/master-data/customers/${CUSTOMER_ID}`);
-  await page.getByRole("button", { name: "[ REVEAL ]" }).click();
+  await page.getByRole("button", { name: "Reveal", exact: true }).click();
   await expect(page.getByTestId("customer-bank-revealed")).toContainText(
     CUSTOMER_ACCOUNT_NUMBER,
   );
   expect(capture.bankGetCount).toBe(1);
 
-  await page.getByRole("button", { name: "[ HIDE ]" }).click();
+  await page.getByRole("button", { name: "Hide", exact: true }).click();
   await expect(page.getByTestId("customer-bank-revealed")).toHaveCount(0);
   await expect(page.getByText(CUSTOMER_ACCOUNT_NUMBER)).toHaveCount(0);
 
-  await page.getByRole("button", { name: "[ EDIT BANK DETAILS ]" }).click();
+  await page.getByRole("button", { name: "Edit bank details" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "EDIT BANK DETAILS" }),
+    dialog.getByRole("heading", { name: "Edit bank details" }),
   ).toBeVisible();
   await page.locator("#bank-account-number").fill("99999999");
-  await dialog.getByRole("button", { name: "[ SAVE BANK DETAILS ]" }).click();
+  await dialog.getByRole("button", { name: "Save bank details" }).click();
   await expect.poll(() => capture.bankPatchBody).not.toBeNull();
   expect(capture.bankPatchBody).toMatchObject({
     account_number: "99999999",

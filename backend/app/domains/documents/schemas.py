@@ -112,7 +112,7 @@ class TableColumn(_BlockBase, _FontFields):
 
 class TableBlock(_PositionedBlock):
     type: Literal["table"] = "table"
-    source: Literal["lines", "charges"]
+    source: Literal["lines", "charges", "vat_summary"]
     columns: list[TableColumn] = Field(min_length=1, max_length=30)
 
 

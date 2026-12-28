@@ -28,7 +28,10 @@ class FieldKind(StrEnum):
     QUANTITY = "quantity"
     MEASUREMENT = "measurement"
     BOOLEAN = "boolean"
+    DATE = "date"
     TIMESTAMP = "timestamp"
+    STATUS = "status"
+    """A document status: a shared number (X-25) or the document's own word."""
 
 
 class Sensitivity(StrEnum):
@@ -46,12 +49,17 @@ class Sensitivity(StrEnum):
 
 @dataclass(frozen=True)
 class RecordLink:
-    """The record an ID field points to and the columns that name it (QRY-09)."""
+    """The record an ID field points to and the columns that name it (QRY-09).
+
+    ``view_permission`` opens the linked record's own page. The code and name
+    show without it, as they do in the reporting views.
+    """
 
     table: str
     prefix: str
     name_column: str = "name"
     code_column: str | None = "code"
+    view_permission: str = field(kw_only=True)
 
     @property
     def readable_keys(self) -> tuple[str, ...]:
@@ -59,12 +67,18 @@ class RecordLink:
 
         if self.code_column is None:
             return (f"{self.prefix}_name",)
-        return (f"{self.prefix}_code", f"{self.prefix}_name")
+        # The other views call these vat_code and vat_code_name, not vat_code_code.
+        code_key = self.prefix if self.prefix.endswith("_code") else f"{self.prefix}_code"
+        return (code_key, f"{self.prefix}_name")
 
 
 @dataclass(frozen=True)
 class FieldSpec:
-    """One stored field; ``key`` is the column and API name."""
+    """One stored field; ``key`` is the column and API name.
+
+    ``view_column`` renames the field in the reporting view, so that a record's
+    ID, code and name match the columns the other views already use.
+    """
 
     key: str
     label: str
@@ -72,6 +86,7 @@ class FieldSpec:
     sensitivity: Sensitivity = Sensitivity.OPEN
     permission: str | None = None
     link: RecordLink | None = None
+    view_column: str | None = None
 
     def __post_init__(self) -> None:
         if (self.sensitivity is Sensitivity.RESTRICTED) != (self.permission is not None):
@@ -80,6 +95,30 @@ class FieldSpec:
             )
         if self.link is not None and self.kind is not FieldKind.ID:
             raise ValueError(f"{self.key}: only an ID field can link to another record")
+        if self.view_column is not None and self.sensitivity is not Sensitivity.OPEN:
+            raise ValueError(f"{self.key}: only an Open field appears in a view")
+
+
+@dataclass(frozen=True)
+class RelationSpec:
+    """Records in another table that belong to a record, such as a customer's orders.
+
+    ``parent_column`` holds the record's ID and ``view_permission`` is the one
+    the related records' own list needs. ``only`` keeps the rows where one
+    column has one value. The fields are the few that identify a row, all Open.
+    """
+
+    key: str
+    label: str
+    table: str
+    parent_column: str
+    view_permission: str
+    fields: tuple[FieldSpec, ...]
+    only: tuple[str, str] | None = None
+
+    def __post_init__(self) -> None:
+        if any(spec.sensitivity is not Sensitivity.OPEN for spec in self.fields):
+            raise ValueError(f"{self.key}: a related list shows Open fields only")
 
 
 @dataclass(frozen=True)
@@ -92,17 +131,22 @@ class RecordTypeSpec:
 
     key: str
     label: str
+    view_name: str
     model: type[Base]
     api_schema: type[BaseModel]
     view_permission: str
     fields: tuple[FieldSpec, ...]
     api_only: Mapping[str, str] = field(default_factory=dict)
+    relations: tuple[RelationSpec, ...] = ()
 
     def __post_init__(self) -> None:
         keys = [
             key
             for spec in self.fields
-            for key in (spec.key, *(spec.link.readable_keys if spec.link else ()))
+            for key in (
+                spec.view_column or spec.key,
+                *(spec.link.readable_keys if spec.link else ()),
+            )
         ]
         repeated = sorted({key for key in keys if keys.count(key) > 1})
         if repeated:
@@ -118,6 +162,25 @@ def restricted(key: str, label: str, permission: str) -> FieldSpec:
     """Declare a text field that only the inspector shows, behind ``permission``."""
 
     return FieldSpec(key, label, sensitivity=Sensitivity.RESTRICTED, permission=permission)
+
+
+def document_fields(date_key: str | None = None, *, total: bool = True) -> tuple[FieldSpec, ...]:
+    """Declare the columns that identify a document in a related list."""
+
+    return (
+        FieldSpec("document_number", "Number"),
+        *((FieldSpec(date_key, "Date", FieldKind.DATE),) if date_key else ()),
+        FieldSpec("status", "Status", FieldKind.STATUS),
+        *(
+            (
+                FieldSpec("grand_total", "Total", FieldKind.MONEY),
+                FieldSpec("currency_code", "Currency"),
+            )
+            if total
+            else ()
+        ),
+        FieldSpec("created_at", "Created", FieldKind.TIMESTAMP),
+    )
 
 
 def master_data_fields(view_permission: str) -> tuple[FieldSpec, ...]:

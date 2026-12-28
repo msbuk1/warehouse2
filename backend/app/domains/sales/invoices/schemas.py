@@ -202,6 +202,28 @@ class SalesInvoiceChargeOut(BaseModel):
     gross_amount: Decimal
 
 
+class SalesInvoiceReceiptAllocationOut(BaseModel):
+    """A receipt-funded allocation against one sales invoice.
+
+    ``source_payment_id`` is the receipt that funded the allocation: the
+    payment itself for a CASH allocation, or the receipt that created the
+    customer credit for a PARTY_CREDIT allocation (null when that credit
+    came from a credit note). ``receipt_unallocated_amount`` is the
+    funding receipt's current unallocated balance after later credit
+    applications.
+    """
+
+    id: uuid.UUID
+    source_payment_id: uuid.UUID | None
+    source_document_number: str | None
+    party_credit_id: uuid.UUID | None
+    source_type: str
+    amount: Decimal
+    status: str
+    receipt_amount: Decimal | None
+    receipt_unallocated_amount: Decimal | None
+
+
 class SalesInvoiceOut(BaseModel):
     """An issued sales invoice / credit note with lines and charges."""
 
@@ -263,6 +285,7 @@ class SalesInvoiceOut(BaseModel):
     updated_at: datetime
     lines: list[SalesInvoiceLineOut] = Field(default_factory=list)
     charges: list[SalesInvoiceChargeOut] = Field(default_factory=list)
+    receipt_allocations: list[SalesInvoiceReceiptAllocationOut] = Field(default_factory=list)
 
 
 class SalesInvoiceListOut(BaseModel):
