@@ -11,6 +11,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -55,6 +56,14 @@ class PaymentCreateRequest(_StrictModel):
     reference: str | None = Field(default=None, max_length=100)
     is_prepayment: bool = False
     allocations: list[PaymentAllocationRequest] = Field(default_factory=list)
+    # 32C section 5 (FX-06): the payment currency and, optionally, an
+    # explicit rate. Omitted means "resolve from the feed for the resolved
+    # cash date"; an explicit rate needs rate_source MANUAL or FORWARD and
+    # the accounting:currency:edit scope on top of the route's own scope.
+    currency_code: str | None = Field(default=None, min_length=3, max_length=3)
+    exchange_rate: Decimal | None = Field(default=None, gt=0, decimal_places=12)
+    rate_source: Literal["MANUAL", "FORWARD"] | None = None
+    forward_contract_ref: str | None = Field(default=None, max_length=50)
 
 
 class PaymentReverseRequest(_StrictModel):
@@ -94,6 +103,9 @@ class PaymentAllocationOut(BaseModel):
     sales_invoice_id: uuid.UUID | None = None
     source_type: str
     amount: Decimal
+    # 32C D-C2: the two base sides whose difference is the realised FX.
+    amount_base: Decimal
+    funding_base: Decimal
     status: str
     reversed_by: str | None
     reversed_at: datetime | None
@@ -111,6 +123,14 @@ class PaymentOut(BaseModel):
     status_label: str
     version: int
     currency_code: str
+    # 32C D-C1: the snapshotted rate and its source (NULL/NULL means base
+    # currency), the base twin frozen at posting, and the advisory FX-04
+    # tolerance warning this payment's rate carries, if any.
+    exchange_rate: Decimal | None = None
+    rate_source: str | None = None
+    forward_contract_ref: str | None = None
+    amount_base: Decimal
+    rate_feed_variance_pct: Decimal | None = None
     payment_type: str
     party_type: str
     source_type: str
@@ -153,6 +173,11 @@ class PaymentListOut(BaseModel):
     status: str
     status_label: str
     version: int
+    # 32C D-C1: header rate fields and the frozen base twin (section 9).
+    currency_code: str
+    exchange_rate: Decimal | None = None
+    rate_source: str | None = None
+    forward_contract_ref: str | None = None
     payment_type: str
     party_type: str
     source_type: str
@@ -160,6 +185,7 @@ class PaymentListOut(BaseModel):
     customer_id: uuid.UUID | None = None
     payment_method_id: uuid.UUID
     amount: Decimal
+    amount_base: Decimal
     allocated_amount: Decimal
     unallocated_amount: Decimal
     is_prepayment: bool
