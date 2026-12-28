@@ -307,8 +307,8 @@ async function setup(page: Page) {
 
 async function openNewForecast(page: Page) {
   await page.goto("/planning/forecasts");
-  await page.getByRole("button", { name: "[ NEW FORECAST ]" }).click();
-  await expect(page.getByRole("heading", { name: "NEW FORECAST" })).toBeVisible();
+  await page.getByRole("button", { name: "New forecast" }).click();
+  await expect(page.getByRole("heading", { name: "New forecast" })).toBeVisible();
 }
 
 async function pickFirstPickerRow(page: Page) {
@@ -317,11 +317,11 @@ async function pickFirstPickerRow(page: Page) {
 
 async function selectProductAndWarehouse(page: Page) {
   await page.getByTestId("forecast-dialog-product-display").click();
-  await expect(page.getByRole("heading", { name: "SELECT PRODUCT" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Select product" })).toBeVisible();
   await pickFirstPickerRow(page);
 
   await page.getByTestId("forecast-dialog-warehouse-display").click();
-  await expect(page.getByRole("heading", { name: "SELECT WAREHOUSE" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Select warehouse" })).toBeVisible();
   await pickFirstPickerRow(page);
 }
 
@@ -331,19 +331,19 @@ test("forecast dialog shows period type, period start and period stop fields", a
 
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator('label[for="forecast-dialog-period-type"]')).toContainText(
-    "PERIOD TYPE",
+    "Period type",
   );
   await expect(dialog.locator('label[for="forecast-dialog-period-start"]')).toContainText(
-    "PERIOD START",
+    "Period start",
   );
   await expect(dialog.locator('label[for="forecast-dialog-period-stop"]')).toContainText(
-    "PERIOD STOP",
+    "Period stop",
   );
   await expect(dialog.locator("#forecast-dialog-period-type")).toBeVisible();
   await expect(dialog.locator("#forecast-dialog-period-start")).toBeVisible();
   await expect(dialog.locator("#forecast-dialog-period-stop")).toBeVisible();
   await expect(dialog.locator('label[for="forecast-dialog-quantity"]')).toContainText(
-    "TOTAL QUANTITY",
+    "Total quantity",
   );
 });
 
@@ -352,17 +352,17 @@ test("quantity hint splits the total across the range periods", async ({ page })
   await openNewForecast(page);
 
   const hint = page.locator("#forecast-dialog-quantity-hint");
-  await expect(hint).toHaveText("TOTAL FOR THE RANGE · IN THE PRODUCT UNIT OF MEASURE");
+  await expect(hint).toHaveText("Total for the range · In the product unit of measure");
 
   await page.locator("#forecast-dialog-period-start").fill("2026-01-01");
   await expect(hint).toHaveText(
-    "TOTAL FOR THE RANGE · SPLITS ACROSS 1 PERIOD · IN THE PRODUCT UNIT OF MEASURE",
+    "Total for the range · Splits across 1 period · In the product unit of measure",
   );
 
   await page.locator("#forecast-dialog-period-stop").fill("2026-12-01");
   await page.locator("#forecast-dialog-quantity").fill("1200");
   await expect(hint).toHaveText(
-    "TOTAL FOR THE RANGE · SPLITS ACROSS 12 PERIODS · IN THE PRODUCT UNIT OF MEASURE",
+    "Total for the range · Splits across 12 periods · In the product unit of measure",
   );
 
   if (process.env.SCREENSHOT_DIR)
@@ -375,7 +375,7 @@ test("quantity hint splits the total across the range periods", async ({ page })
   await page.locator("#forecast-dialog-period-start").fill("2026-01-05");
   await page.locator("#forecast-dialog-period-stop").fill("2026-01-26");
   await expect(hint).toHaveText(
-    "TOTAL FOR THE RANGE · SPLITS ACROSS 4 PERIODS · IN THE PRODUCT UNIT OF MEASURE",
+    "Total for the range · Splits across 4 periods · In the product unit of measure",
   );
 });
 
@@ -388,14 +388,14 @@ test("no stop date keeps the single-period upsert", async ({ page }) => {
   await page.locator("#forecast-dialog-period-start").fill("2027-02-01");
   await expect(page.locator("#forecast-dialog-period-stop")).toHaveValue("");
   await expect(page.locator("#forecast-dialog-quantity-hint")).toHaveText(
-    "TOTAL FOR THE RANGE · SPLITS ACROSS 1 PERIOD · IN THE PRODUCT UNIT OF MEASURE",
+    "Total for the range · Splits across 1 period · In the product unit of measure",
   );
 
   await page.locator("#forecast-dialog-quantity").fill("45.2500");
   await page.locator("#forecast-dialog-confidence").fill("75");
-  await page.getByRole("button", { name: "[ SAVE FORECAST ]" }).click();
+  await page.getByRole("button", { name: "Save forecast" }).click();
 
-  await expect(page.getByText("FORECAST SAVED.").first()).toBeVisible();
+  await expect(page.getByText("Forecast saved.").first()).toBeVisible();
   await expect.poll(() => state.upsertBodies.length).toBe(1);
   expect(state.upsertBodies[0]).toMatchObject({
     product_id: PRODUCT_ID,
@@ -419,9 +419,9 @@ test("a multi-period range posts to the range endpoint with the stop date", asyn
   await page.locator("#forecast-dialog-period-stop").fill("2026-12-01");
   await page.locator("#forecast-dialog-quantity").fill("1200");
   await page.locator("#forecast-dialog-confidence").fill("80");
-  await page.getByRole("button", { name: "[ SAVE FORECAST ]" }).click();
+  await page.getByRole("button", { name: "Save forecast" }).click();
 
-  await expect(page.getByText("FORECAST SAVED.").first()).toBeVisible();
+  await expect(page.getByText("Forecast saved.").first()).toBeVisible();
   await expect.poll(() => state.rangeBodies.length).toBe(1);
   expect(state.rangeBodies[0]).toMatchObject({
     product_id: PRODUCT_ID,
@@ -440,8 +440,8 @@ test("a multi-period range posts to the range endpoint with the stop date", asyn
 test("editing a forecast can extend the stop date without a PATCH", async ({ page }) => {
   const state = await setup(page);
   await page.goto("/planning/forecasts");
-  await page.getByRole("button", { name: "[ EDIT ]" }).first().click();
-  await expect(page.getByRole("heading", { name: "EDIT FORECAST" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit" }).first().click();
+  await expect(page.getByRole("heading", { name: "Edit forecast" })).toBeVisible();
 
   await expect(page.locator("#forecast-dialog-period-start")).toBeDisabled();
   const stop = page.locator("#forecast-dialog-period-stop");
@@ -450,12 +450,12 @@ test("editing a forecast can extend the stop date without a PATCH", async ({ pag
 
   await stop.fill("2027-03-01");
   await expect(page.locator("#forecast-dialog-quantity-hint")).toHaveText(
-    "TOTAL FOR THE RANGE · SPLITS ACROSS 3 PERIODS · IN THE PRODUCT UNIT OF MEASURE",
+    "Total for the range · Splits across 3 periods · In the product unit of measure",
   );
   await page.locator("#forecast-dialog-quantity").fill("300");
-  await page.getByRole("button", { name: "[ SAVE FORECAST ]" }).click();
+  await page.getByRole("button", { name: "Save forecast" }).click();
 
-  await expect(page.getByText("FORECAST SAVED.").first()).toBeVisible();
+  await expect(page.getByText("Forecast saved.").first()).toBeVisible();
   await expect.poll(() => state.rangeBodies.length).toBe(1);
   expect(state.rangeBodies[0]).toMatchObject({
     product_id: PRODUCT_ID,
@@ -479,15 +479,15 @@ test("a misaligned stop date shows an inline error and does not save", async ({ 
   await page.locator("#forecast-dialog-period-stop").fill("2026-03-15");
   await page.locator("#forecast-dialog-quantity").fill("1200");
   await expect(page.locator("#forecast-dialog-quantity-hint")).toHaveText(
-    "TOTAL FOR THE RANGE · IN THE PRODUCT UNIT OF MEASURE",
+    "Total for the range · In the product unit of measure",
   );
 
-  await page.getByRole("button", { name: "[ SAVE FORECAST ]" }).click();
+  await page.getByRole("button", { name: "Save forecast" }).click();
 
   await expect(page.locator("#forecast-dialog-period-stop-error")).toHaveText(
-    "MONTH STOP MUST BE THE FIRST DAY OF THE MONTH",
+    "Month stop must be the first day of the month",
   );
-  await expect(page.getByRole("heading", { name: "NEW FORECAST" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New forecast" })).toBeVisible();
   expect(state.rangeBodies).toHaveLength(0);
   expect(state.upsertBodies).toHaveLength(0);
   expect(state.updateBodies).toHaveLength(0);

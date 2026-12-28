@@ -118,7 +118,7 @@ export function WarehouseFormPage({
         const currentEtag = warehouseQuery.data?.etag;
         if (!currentEtag) {
           throw new Error(
-            "THE RECORD ETAG IS NOT AVAILABLE. RELOAD THE RECORD AND TRY AGAIN.",
+            "The record ETag is not available. Reload the record and try again.",
           );
         }
         return updateWarehouse(
@@ -146,7 +146,7 @@ export function WarehouseFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "warehouse"],
       });
-      showToast(editing ? "WAREHOUSE UPDATED." : "WAREHOUSE CREATED.");
+      showToast(editing ? "Warehouse updated." : "Warehouse created.");
       void navigate({ to: "/master-data/warehouses" });
     },
     onError: (error) => {
@@ -157,7 +157,7 @@ export function WarehouseFormPage({
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "code") {
-          const message = apiErrorMessage(error, "THE CODE ALREADY EXISTS.");
+          const message = apiErrorMessage(error, "The code already exists.");
           setError("code", { type: "server", message });
           setFormError(message);
           return;
@@ -165,13 +165,13 @@ export function WarehouseFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "THE WAREHOUSE CHANGED SINCE THIS FORM WAS LOADED.",
+            "The warehouse changed since this form was loaded.",
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "THE WAREHOUSE COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The warehouse could not be saved."),
       );
     },
   });
@@ -179,7 +179,7 @@ export function WarehouseFormPage({
   const deactivate = useMutation({
     mutationFn: () => {
       if (!warehouseId) {
-        throw new Error("NO WAREHOUSE SELECTED.");
+        throw new Error("No warehouse selected.");
       }
       return deactivateWarehouse(warehouseId);
     },
@@ -187,13 +187,13 @@ export function WarehouseFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "warehouses"],
       });
-      showToast("WAREHOUSE DEACTIVATED. LOCATIONS AND HISTORY REMAIN.");
+      showToast("Warehouse deactivated. Locations and history remain.");
       setDeactivateOpen(false);
       void navigate({ to: "/master-data/warehouses" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE WAREHOUSE COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The warehouse could not be deactivated."),
       );
     },
   });
@@ -216,26 +216,26 @@ export function WarehouseFormPage({
     }
   };
 
-  const title = editing ? (warehouse?.code ?? "EDIT WAREHOUSE") : "NEW WAREHOUSE";
+  const title = editing ? (warehouse?.code ?? "Edit warehouse") : "New warehouse";
   const subtitle = editing
-    ? `${warehouse?.name ?? "WAREHOUSE MASTER"} · LAST UPDATED ${formatStamp(warehouse?.updated_at)}`
-    : "CREATE A WAREHOUSE SITE";
+    ? `${warehouse?.name ?? "Warehouse master"} · Last updated ${formatStamp(warehouse?.updated_at)}`
+    : "Create a warehouse site";
 
   if (editing && warehouseQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="EDIT WAREHOUSE"
-          subtitle="LOADING WAREHOUSE RECORD"
+          title="Edit warehouse"
+          subtitle="Loading warehouse record"
           breadcrumbs={[
-            { label: "MASTER DATA" },
-            { label: "WAREHOUSES", to: "/master-data/warehouses" },
-            { label: "EDIT" },
+            { label: "Master data" },
+            { label: "Warehouses", to: "/master-data/warehouses" },
+            { label: "Edit" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING WAREHOUSE</strong>
-          READING THE WAREHOUSE MASTER.
+          <strong>Loading warehouse</strong>
+          Reading the warehouse master.
         </div>
       </>
     );
@@ -245,30 +245,29 @@ export function WarehouseFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT WAREHOUSE"
-          subtitle="THE WAREHOUSE COULD NOT BE LOADED"
+          title="Edit warehouse"
+          subtitle="The warehouse could not be loaded"
           breadcrumbs={[
-            { label: "MASTER DATA" },
-            { label: "WAREHOUSES", to: "/master-data/warehouses" },
-            { label: "EDIT" },
+            { label: "Master data" },
+            { label: "Warehouses", to: "/master-data/warehouses" },
+            { label: "Edit" },
           ]}
         />
         <Panel aria-labelledby="warehouse-load-error">
-          <PanelHead title="WAREHOUSE" id="warehouse-load-error" meta="[!]" />
+          <PanelHead title="Warehouse" id="warehouse-load-error" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 warehouseQuery.error,
-                "THE WAREHOUSE COULD NOT BE LOADED.",
+                "The warehouse could not be loaded.",
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void warehouseQuery.refetch()}>
-                [ RETRY ]
+                Retry
               </Button>
               <Link className="btn" to="/master-data/warehouses">
-                [ BACK TO WAREHOUSES ]
+                Back to warehouses
               </Link>
             </div>
           </PanelBody>
@@ -283,15 +282,15 @@ export function WarehouseFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "MASTER DATA" },
-          { label: "WAREHOUSES", to: "/master-data/warehouses" },
+          { label: "Master data" },
+          { label: "Warehouses", to: "/master-data/warehouses" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/master-data/warehouses">
-              [ CANCEL ]
+              Cancel
             </Link>
             {canEdit ? (
               <Button
@@ -300,11 +299,11 @@ export function WarehouseFormPage({
                 form="warehouse-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="warehouse-read-only">
-                READ ONLY · warehouse:warehouse:edit REQUIRED
+                Read only · warehouse:warehouse:edit required
               </span>
             )}
           </>
@@ -315,7 +314,7 @@ export function WarehouseFormPage({
           <div>
             {formError ? (
               <div className="error-state" role="alert">
-                [!] {formError}
+                {formError}
               </div>
             ) : null}
             {conflictError ? (
@@ -324,10 +323,10 @@ export function WarehouseFormPage({
                 role="alert"
                 data-testid="warehouse-conflict"
               >
-                [!] {conflictError}
+                {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    [ RELOAD RECORD ]
+                    Reload record
                   </Button>
                 </div>
               </div>
@@ -339,15 +338,15 @@ export function WarehouseFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="warehouse-identity">IDENTITY</h2>
-                <span className="panel-meta">SITE MASTER</span>
+                <h2 id="warehouse-identity">Identity</h2>
+                <span className="panel-meta">Site master</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="CODE"
+                  label="Code"
                   htmlFor="warehouse-code"
                   required
-                  hint={editing ? "IMMUTABLE AFTER USE" : "E.G. MAIN, NORTH"}
+                  hint={editing ? "Immutable after use" : "e.g. MAIN, NORTH"}
                   error={errors.code?.message}
                 >
                   <Input
@@ -358,7 +357,7 @@ export function WarehouseFormPage({
                   />
                 </Field>
                 <Field
-                  label="NAME"
+                  label="Name"
                   htmlFor="warehouse-name"
                   required
                   error={errors.name?.message}
@@ -371,9 +370,9 @@ export function WarehouseFormPage({
                   />
                 </Field>
                 <Field
-                  label="ADDRESS"
+                  label="Address"
                   htmlFor="warehouse-address"
-                  hint="OPTIONAL · POSTAL ADDRESS FOR THIS SITE"
+                  hint="Optional · Postal address for this site"
                   error={errors.address?.message}
                   className="field--full"
                 >
@@ -386,9 +385,9 @@ export function WarehouseFormPage({
                   />
                 </Field>
                 <Field
-                  label="ACTIVE"
+                  label="Active"
                   htmlFor="warehouse-active"
-                  hint="INACTIVE SITES BLOCK NEW DOCUMENTS"
+                  hint="Inactive sites block new documents"
                   className="field--full"
                 >
                   <label className="check-control" htmlFor="warehouse-active">
@@ -398,7 +397,7 @@ export function WarehouseFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "ON" : "OFF"}</span>
+                    <span>{isActive ? "On" : "Off"}</span>
                   </label>
                 </Field>
               </div>
@@ -423,27 +422,27 @@ export function WarehouseFormPage({
           <aside className="rail" aria-label="Warehouse record rail">
             <Panel aria-labelledby="warehouse-status-title">
               <PanelHead
-                title="STATUS"
+                title="Status"
                 id="warehouse-status-title"
-                meta="MASTER DATA"
+                meta="Master data"
               />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "ACTIVE" : "INACTIVE"}
+                    {isActive ? "Active" : "Inactive"}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>CODE</dt>
-                    <dd>{warehouse?.code ?? "NEW"}</dd>
+                    <dt>Code</dt>
+                    <dd>{warehouse?.code ?? "New"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>CREATED</dt>
+                    <dt>Created</dt>
                     <dd>{formatStamp(warehouse?.created_at)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>UPDATED</dt>
+                    <dt>Updated</dt>
                     <dd>{formatStamp(warehouse?.updated_at)}</dd>
                   </div>
                 </dl>
@@ -453,14 +452,14 @@ export function WarehouseFormPage({
             {editing && canEdit && warehouse?.is_active ? (
               <Panel aria-labelledby="warehouse-danger-title">
                 <PanelHead
-                  title="DANGER ZONE"
+                  title="Danger zone"
                   id="warehouse-danger-title"
-                  meta="AUDITED"
+                  meta="Audited"
                 />
                 <div className="danger-zone">
                   <p>
-                    DEACTIVATION BLOCKS NEW DOCUMENTS. LOCATIONS AND STOCK
-                    HISTORY REMAIN.
+                    Deactivation blocks new documents. Locations and stock
+                    history remain.
                   </p>
                   <Button
                     variant="danger"
@@ -470,7 +469,7 @@ export function WarehouseFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    [ DEACTIVATE ]
+                    Deactivate
                   </Button>
                 </div>
               </Panel>
@@ -481,13 +480,13 @@ export function WarehouseFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="DEACTIVATE WAREHOUSE"
+        title="Deactivate warehouse"
         description={
           warehouse
-            ? `${warehouse.code} · ${warehouse.name}. LOCATIONS AND HISTORY REMAIN.`
+            ? `${warehouse.code} · ${warehouse.name}. Locations and history remain.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

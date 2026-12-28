@@ -126,7 +126,7 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
         const currentEtag = uomQuery.data?.etag;
         if (!currentEtag) {
           throw new Error(
-            "THE RECORD ETAG IS NOT AVAILABLE. RELOAD THE RECORD AND TRY AGAIN.",
+            "The record ETag is not available. Reload the record and try again.",
           );
         }
         const payload = {
@@ -149,7 +149,7 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["master-data", "uoms"] });
       void queryClient.invalidateQueries({ queryKey: ["master-data", "uom"] });
-      showToast(editing ? "UNIT OF MEASURE UPDATED." : "UNIT OF MEASURE CREATED.");
+      showToast(editing ? "Unit of measure updated." : "Unit of measure created.");
       void navigate({ to: "/master-data/uoms" });
     },
     onError: (error) => {
@@ -160,7 +160,7 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "code") {
-          const message = apiErrorMessage(error, "THE CODE ALREADY EXISTS.");
+          const message = apiErrorMessage(error, "The code already exists.");
           setError("code", { type: "server", message });
           setFormError(message);
           return;
@@ -168,13 +168,13 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
         setConflictError(
           apiErrorMessage(
             error,
-            "THE UNIT OF MEASURE CHANGED SINCE THIS FORM WAS LOADED.",
+            "The unit of measure changed since this form was loaded.",
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "THE UNIT OF MEASURE COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The unit of measure could not be saved."),
       );
     },
   });
@@ -182,19 +182,19 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
   const deactivate = useMutation({
     mutationFn: () => {
       if (!uomId) {
-        throw new Error("NO UNIT OF MEASURE SELECTED.");
+        throw new Error("No unit of measure selected.");
       }
       return deactivateUom(uomId);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["master-data", "uoms"] });
-      showToast("UNIT OF MEASURE DEACTIVATED.");
+      showToast("Unit of measure deactivated.");
       setDeactivateOpen(false);
       void navigate({ to: "/master-data/uoms" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE UNIT OF MEASURE COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The unit of measure could not be deactivated."),
       );
     },
   });
@@ -217,27 +217,27 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
     }
   };
 
-  const title = editing ? (uom?.code ?? "EDIT UOM") : "NEW UNIT OF MEASURE";
+  const title = editing ? (uom?.code ?? "Edit UOM") : "New unit of measure";
   const subtitle = editing
-    ? `${uom?.description ?? "UNIT MASTER"} · PRECISION ${uom?.precision ?? "—"} DP`
-    : "CREATE A UNIT OF MEASURE AND ITS QUANTITY PRECISION";
+    ? `${uom?.description ?? "Unit master"} · Precision ${uom?.precision ?? "—"} dp`
+    : "Create a unit of measure and its quantity precision";
 
   const pickerColumns = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row: UomRecord) => <span className="sku">{row.code}</span>,
     },
     {
       key: "description",
-      header: "DESCRIPTION",
+      header: "Description",
       render: (row: UomRecord) => row.description,
     },
     {
       key: "precision",
-      header: "PRECISION",
+      header: "Precision",
       numeric: true,
-      render: (row: UomRecord) => `${row.precision} DP`,
+      render: (row: UomRecord) => `${row.precision} dp`,
     },
   ];
 
@@ -245,17 +245,17 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
     return (
       <>
         <PageHeader
-          title="EDIT UNIT OF MEASURE"
-          subtitle="LOADING UNIT MASTER RECORD"
+          title="Edit unit of measure"
+          subtitle="Loading unit master record"
           breadcrumbs={[
-            { label: "MASTER DATA" },
-            { label: "UNITS OF MEASURE", to: "/master-data/uoms" },
-            { label: "EDIT" },
+            { label: "Master data" },
+            { label: "Units of measure", to: "/master-data/uoms" },
+            { label: "Edit" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING UNIT OF MEASURE</strong>
-          READING THE UNIT MASTER.
+          <strong>Loading unit of measure</strong>
+          Reading the unit master.
         </div>
       </>
     );
@@ -265,28 +265,27 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
     return (
       <>
         <PageHeader
-          title="EDIT UNIT OF MEASURE"
-          subtitle="THE UNIT OF MEASURE COULD NOT BE LOADED"
+          title="Edit unit of measure"
+          subtitle="The unit of measure could not be loaded"
           breadcrumbs={[
-            { label: "MASTER DATA" },
-            { label: "UNITS OF MEASURE", to: "/master-data/uoms" },
-            { label: "EDIT" },
+            { label: "Master data" },
+            { label: "Units of measure", to: "/master-data/uoms" },
+            { label: "Edit" },
           ]}
         />
         <Panel aria-labelledby="uom-load-error">
-          <PanelHead title="UNIT OF MEASURE" id="uom-load-error" meta="[!]" />
+          <PanelHead title="Unit of measure" id="uom-load-error" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 uomQuery.error,
-                "THE UNIT OF MEASURE COULD NOT BE LOADED.",
+                "The unit of measure could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void uomQuery.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void uomQuery.refetch()}>Retry</Button>
               <Link className="btn" to="/master-data/uoms">
-                [ BACK TO UNITS ]
+                Back to units
               </Link>
             </div>
           </PanelBody>
@@ -301,15 +300,15 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "MASTER DATA" },
-          { label: "UNITS OF MEASURE", to: "/master-data/uoms" },
+          { label: "Master data" },
+          { label: "Units of measure", to: "/master-data/uoms" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/master-data/uoms">
-              [ CANCEL ]
+              Cancel
             </Link>
             {canEdit ? (
               <Button
@@ -318,11 +317,11 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
                 form="uom-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="uom-read-only">
-                READ ONLY · catalog:uom:edit REQUIRED
+                Read only · catalog:uom:edit required
               </span>
             )}
           </>
@@ -333,7 +332,7 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
           <div>
             {formError ? (
               <div className="error-state" role="alert">
-                [!] {formError}
+                {formError}
               </div>
             ) : null}
             {conflictError ? (
@@ -342,10 +341,10 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
                 role="alert"
                 data-testid="uom-conflict"
               >
-                [!] {conflictError}
+                {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    [ RELOAD RECORD ]
+                    Reload record
                   </Button>
                 </div>
               </div>
@@ -354,15 +353,15 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
             <section className="form-section" aria-labelledby="uom-identity">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="uom-identity">IDENTITY</h2>
-                <span className="panel-meta">IMMUTABLE CODE</span>
+                <h2 id="uom-identity">Identity</h2>
+                <span className="panel-meta">Immutable code</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="CODE"
+                  label="Code"
                   htmlFor="uom-code"
                   required
-                  hint={editing ? "CODE IS IMMUTABLE" : "E.G. EA, KG, M"}
+                  hint={editing ? "Code is immutable" : "e.g. EA, KG, M"}
                   error={errors.code?.message}
                 >
                   <Input
@@ -374,7 +373,7 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
                   />
                 </Field>
                 <Field
-                  label="DESCRIPTION"
+                  label="Description"
                   htmlFor="uom-description"
                   required
                   error={errors.description?.message}
@@ -387,10 +386,10 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
                   />
                 </Field>
                 <Field
-                  label="QUANTITY PRECISION"
+                  label="Quantity precision"
                   htmlFor="uom-precision"
                   required
-                  hint="DECIMAL PLACES · 0 TO 4"
+                  hint="Decimal places · 0 to 4"
                   error={errors.precision?.message}
                 >
                   <Select
@@ -400,15 +399,15 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
                   >
                     {quantityPrecisions.map((value) => (
                       <option key={value} value={value}>
-                        {value} DECIMAL PLACES
+                        {value} decimal places
                       </option>
                     ))}
                   </Select>
                 </Field>
                 <Field
-                  label="ACTIVE"
+                  label="Active"
                   htmlFor="uom-active"
-                  hint="INACTIVE UNITS CANNOT BE PICKED"
+                  hint="Inactive units cannot be picked"
                 >
                   <label className="check-control" htmlFor="uom-active">
                     <input
@@ -417,7 +416,7 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "ON" : "OFF"}</span>
+                    <span>{isActive ? "On" : "Off"}</span>
                   </label>
                 </Field>
               </div>
@@ -426,13 +425,13 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
             <section className="form-section" aria-labelledby="uom-conversion">
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="uom-conversion">CONVERSION</h2>
-                <span className="panel-meta">OPTIONAL BASE UNIT</span>
+                <h2 id="uom-conversion">Conversion</h2>
+                <span className="panel-meta">Optional base unit</span>
               </div>
               <div className="form-grid">
                 <LookupField
                   id="uom-base"
-                  label="BASE UNIT OF MEASURE"
+                  label="Base unit of measure"
                   value={
                     baseUom
                       ? `${baseUom.code} · ${baseUom.description}`
@@ -440,9 +439,9 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
                         ? "LOADING ..."
                         : ""
                   }
-                  placeholder="NO BASE UNIT"
+                  placeholder="No base unit"
                   disabled={!canEdit}
-                  hint="THE UNIT THIS ONE CONVERTS TO"
+                  hint="The unit this one converts to"
                   error={errors.baseUomId?.message}
                   onBrowse={() => setPickerOpen(true)}
                   onClear={
@@ -456,9 +455,9 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
                   browseLabel="Browse base units of measure"
                 />
                 <Field
-                  label="CONVERSION FACTOR"
+                  label="Conversion factor"
                   htmlFor="uom-factor"
-                  hint="ONE THIS UNIT EQUALS N BASE UNITS"
+                  hint="One this unit equals N base units"
                   error={errors.conversionFactor?.message}
                 >
                   <Input
@@ -474,28 +473,28 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
 
           <aside className="rail" aria-label="Unit of measure record rail">
             <Panel aria-labelledby="uom-status-title">
-              <PanelHead title="STATUS" id="uom-status-title" meta="MASTER DATA" />
+              <PanelHead title="Status" id="uom-status-title" meta="Master data" />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "ACTIVE" : "INACTIVE"}
+                    {isActive ? "Active" : "Inactive"}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>PRECISION</dt>
-                    <dd>{precision} DECIMAL PLACES</dd>
+                    <dt>Precision</dt>
+                    <dd>{precision} decimal places</dd>
                   </div>
                   <div className="kv">
-                    <dt>BASE UOM</dt>
+                    <dt>Base UOM</dt>
                     <dd>{baseUom?.code ?? "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>CREATED</dt>
+                    <dt>Created</dt>
                     <dd>{formatStamp(uom?.created_at)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>UPDATED</dt>
+                    <dt>Updated</dt>
                     <dd>{formatStamp(uom?.updated_at)}</dd>
                   </div>
                 </dl>
@@ -505,14 +504,14 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
             {editing && canEdit && uom?.is_active ? (
               <Panel aria-labelledby="uom-danger-title">
                 <PanelHead
-                  title="DANGER ZONE"
+                  title="Danger zone"
                   id="uom-danger-title"
-                  meta="AUDITED"
+                  meta="Audited"
                 />
                 <div className="danger-zone">
                   <p>
-                    DEACTIVATION REMOVES THE UNIT FROM NEW RECORDS. EXISTING
-                    QUANTITIES KEEP THEIR PRECISION.
+                    Deactivation removes the unit from new records. Existing
+                    quantities keep their precision.
                   </p>
                   <Button
                     variant="danger"
@@ -522,7 +521,7 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
                       setDeactivateOpen(true);
                     }}
                   >
-                    [ DEACTIVATE ]
+                    Deactivate
                   </Button>
                 </div>
               </Panel>
@@ -533,9 +532,9 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
 
       <EntityPicker
         open={pickerOpen}
-        title="SELECT BASE UNIT OF MEASURE"
+        title="Select base unit of measure"
         searchLabel="Search units of measure"
-        searchPlaceholder="SEARCH CODE OR DESCRIPTION"
+        searchPlaceholder="Search code or description"
         caption="Active units of measure that can be used as the base unit."
         records={availableBaseUoms}
         getKey={(row) => row.id}
@@ -544,11 +543,11 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
         loading={uomsQuery.isPending}
         error={
           uomsQuery.isError
-            ? "THE UNIT CATALOGUE COULD NOT BE LOADED."
+            ? "The unit catalogue could not be loaded."
             : undefined
         }
         addedKeys={baseUomId ? [baseUomId] : []}
-        emptyMessage="NO OTHER ACTIVE UNITS"
+        emptyMessage="No other active units"
         onSelect={(row) => {
           setValue("baseUomId", row.id, { shouldValidate: true });
           setPickerOpen(false);
@@ -558,11 +557,11 @@ export function UomFormPage({ uomId, canEdit }: UomFormPageProps) {
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="DEACTIVATE UNIT OF MEASURE"
+        title="Deactivate unit of measure"
         description={
           uom ? `${uom.code} · ${uom.description}.` : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

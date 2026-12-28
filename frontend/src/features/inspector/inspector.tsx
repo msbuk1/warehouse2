@@ -1,9 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import { useParams } from "@tanstack/react-router";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import { useLocation, useParams } from "@tanstack/react-router";
 import { ChevronRight, DatabaseZap } from "lucide-react";
+
+import { Dialog } from "@/components/ui/dialog";
 
 import type { RecordRef } from "./api";
 import { InspectorPanel } from "./inspector-panel";
+import type { QueryDraft } from "./query-popup";
+
+// The SQL editor is large, so it loads when the popup first opens.
+const QueryPopup = lazy(() => import("./query-popup"));
 
 /** The record on the page, read from the address so record screens need no changes. */
 function useCurrentRecord(): RecordRef | null {
@@ -14,14 +20,25 @@ function useCurrentRecord(): RecordRef | null {
   return null;
 }
 
-/** The edge tab and its panel, on every page while the user has it switched on. */
-export default function Inspector() {
+/**
+ * The edge tab on every page while the user has it switched on. It opens the
+ * record's panel, or the Query popup on a page without a record.
+ */
+export default function Inspector({ permissions }: { permissions: string[] }) {
   const record = useCurrentRecord();
-  const [open, setOpen] = useState(false);
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const [panelOpen, setPanelOpen] = useState(false);
+  // The page the popup was opened on, so moving to another page closes it.
+  const [queryPage, setQueryPage] = useState<string | null>(null);
+  const [draft, setDraft] = useState<QueryDraft | null>(null);
   const tabRef = useRef<HTMLButtonElement>(null);
+  const queryTitleId = useId();
 
+  const open = panelOpen && record !== null;
+  const openQuery = () => setQueryPage(pathname);
+  const closeQuery = () => setQueryPage(null);
   const close = () => {
-    setOpen(false);
+    setPanelOpen(false);
     tabRef.current?.focus();
   };
 
@@ -49,19 +66,38 @@ export default function Inspector() {
         className="inspector-tab"
         aria-label={label}
         title={label}
-        aria-expanded={open}
+        aria-haspopup={record ? undefined : "dialog"}
+        aria-expanded={record ? open : undefined}
         aria-controls={open ? "inspector-panel" : undefined}
-        onClick={() => (open ? close() : setOpen(true))}
+        onClick={() => (open ? close() : record ? setPanelOpen(true) : openQuery())}
       >
         {open ? <ChevronRight aria-hidden="true" /> : <DatabaseZap aria-hidden="true" />}
       </button>
       {open ? (
         <InspectorPanel
-          key={record ? `${record.type}-${record.id}` : "none"}
+          key={`${record.type}-${record.id}`}
           record={record}
+          onQuery={openQuery}
           onClose={close}
         />
       ) : null}
+      <Dialog
+        className="inspector-query"
+        aria-labelledby={queryTitleId}
+        open={queryPage === pathname}
+        onClose={closeQuery}
+      >
+        <Suspense fallback={<div className="dialog-body">Loading…</div>}>
+          <QueryPopup
+            titleId={queryTitleId}
+            record={record}
+            draft={draft}
+            onDraftChange={setDraft}
+            permissions={permissions}
+            onClose={closeQuery}
+          />
+        </Suspense>
+      </Dialog>
     </>
   );
 }

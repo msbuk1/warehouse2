@@ -667,18 +667,18 @@ test("forecasts list renders rows and applies the warehouse filter", async ({ pa
   await page.goto("/planning/forecasts");
 
   await expect(
-    page.getByRole("heading", { name: "FORECASTS", exact: true }),
+    page.getByRole("heading", { name: "Forecasts", exact: true }),
   ).toBeVisible();
   await expect(page.getByTestId("horizon-banner")).toContainText(
-    "PAST ACTUALS IMMUTABLE",
+    "Past actuals immutable",
   );
   await expect(page.getByText("FG-001-01").first()).toBeVisible();
   await expect(page.getByText("120.5").first()).toBeVisible();
 
   await page.getByTestId("forecast-filter-warehouse-display").click();
-  await expect(page.getByRole("heading", { name: "SELECT WAREHOUSE" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Select warehouse" })).toBeVisible();
   await pickFirstPickerRow(page);
-  await page.getByRole("button", { name: "[ APPLY ]" }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
 
   await expect
     .poll(() =>
@@ -691,23 +691,23 @@ test("forecasts list renders rows and applies the warehouse filter", async ({ pa
 test("new forecast dialog posts an upsert with the decimal string preserved", async ({ page }) => {
   const state = await setup(page);
   await page.goto("/planning/forecasts");
-  await page.getByRole("button", { name: "[ NEW FORECAST ]" }).click();
-  await expect(page.getByRole("heading", { name: "NEW FORECAST" })).toBeVisible();
+  await page.getByRole("button", { name: "New forecast" }).click();
+  await expect(page.getByRole("heading", { name: "New forecast" })).toBeVisible();
 
   await page.getByTestId("forecast-dialog-product-display").click();
-  await expect(page.getByRole("heading", { name: "SELECT PRODUCT" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Select product" })).toBeVisible();
   await pickFirstPickerRow(page);
 
   await page.getByTestId("forecast-dialog-warehouse-display").click();
-  await expect(page.getByRole("heading", { name: "SELECT WAREHOUSE" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Select warehouse" })).toBeVisible();
   await pickFirstPickerRow(page);
 
   await page.locator("#forecast-dialog-period-start").fill("2027-02-01");
   await page.locator("#forecast-dialog-quantity").fill("45.2500");
   await page.locator("#forecast-dialog-confidence").fill("75");
-  await page.getByRole("button", { name: "[ SAVE FORECAST ]" }).click();
+  await page.getByRole("button", { name: "Save forecast" }).click();
 
-  await expect(page.getByText("FORECAST SAVED.").first()).toBeVisible();
+  await expect(page.getByText("Forecast saved.").first()).toBeVisible();
   expect(state.upsertBodies[0]).toMatchObject({
     product_id: PRODUCT_ID,
     warehouse_id: WAREHOUSE_ID,
@@ -734,16 +734,16 @@ test("forecast import shows created, updated, unchanged and rejected rows", asyn
     });
 
   await expect(page.getByTestId("forecast-import-result")).toContainText(
-    "2 CREATED",
+    "2 created",
   );
   await expect(page.getByTestId("forecast-import-result")).toContainText(
-    "1 UPDATED",
+    "1 updated",
   );
   await expect(page.getByTestId("forecast-import-result")).toContainText(
-    "1 UNCHANGED",
+    "1 unchanged",
   );
   await expect(page.getByTestId("forecast-import-result")).toContainText(
-    "ROW 5:",
+    "Row 5:",
   );
   await expect(page.getByTestId("forecast-import-result")).toContainText(
     "UNKNOWN PRODUCT CODE",
@@ -754,7 +754,7 @@ test("accuracy page shows percent, null accuracy dash and signed variance", asyn
   await setup(page);
   await page.goto("/planning/accuracy");
 
-  await expect(page.getByRole("heading", { name: "FORECAST ACCURACY" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Forecast accuracy" })).toBeVisible();
   await expect(page.getByTestId("horizon-banner")).toBeVisible();
   await expect(page.getByText("87.5%").first()).toBeVisible();
   await expect(
@@ -763,29 +763,29 @@ test("accuracy page shows percent, null accuracy dash and signed variance", asyn
     ),
   ).toContainText("—");
   await expect(page.getByText("+17.5").first()).toBeVisible();
-  await expect(page.getByText("AVG ACCURACY").first()).toBeVisible();
+  await expect(page.getByText("Avg accuracy").first()).toBeVisible();
 });
 
 test("suggestions generate confirms scope and toasts the summary counts", async ({ page }) => {
   const state = await setup(page);
   await page.goto("/planning/suggestions");
 
-  await expect(page.getByRole("heading", { name: "REORDER SUGGESTIONS" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Reorder suggestions" })).toBeVisible();
   await expect(page.getByText("NW-001").first()).toBeVisible();
   await expect(page.getByText(/NO SUPPLIER/i).first()).toBeVisible();
   await expect(page.getByText(/PLANNED PO ACTIVE/i).first()).toBeVisible();
 
-  await page.getByRole("button", { name: "[ GENERATE ]" }).click();
+  await page.getByRole("button", { name: "Generate" }).click();
   await expect(
-    page.getByRole("heading", { name: "GENERATE REORDER SUGGESTIONS" }),
+    page.getByRole("heading", { name: "Generate reorder suggestions" }),
   ).toBeVisible();
-  await expect(page.getByText(/SCOPE: ALL WAREHOUSES/)).toBeVisible();
+  await expect(page.getByText(/Scope: all warehouses/)).toBeVisible();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "[ GENERATE ]" })
+    .getByRole("button", { name: "Generate" })
     .click();
 
-  await expect(page.getByText(/GENERATED: 3 OPEN/).first()).toBeVisible();
+  await expect(page.getByText(/Generated: 3 open/).first()).toBeVisible();
   expect(state.generateBodies[0]).toMatchObject({});
 });
 
@@ -793,19 +793,19 @@ test("suggestion details dialog shows the full input snapshot", async ({ page })
   await setup(page);
   await page.goto("/planning/suggestions");
 
-  await page.getByRole("button", { name: "[ DETAILS ]" }).first().click();
+  await page.getByRole("button", { name: "Details" }).first().click();
   await expect(
-    page.getByRole("heading", { name: "SUGGESTION DETAILS" }),
+    page.getByRole("heading", { name: "Suggestion details" }),
   ).toBeVisible();
   await expect(page.getByTestId("suggestion-details")).toContainText(
-    "SELLABLE ON HAND",
+    "Sellable on hand",
   );
   await expect(page.getByTestId("suggestion-details")).toContainText(
-    "INVENTORY POSITION",
+    "Inventory position",
   );
-  await expect(page.getByTestId("suggestion-details")).toContainText("ROP USED");
+  await expect(page.getByTestId("suggestion-details")).toContainText("ROP used");
   await expect(page.getByTestId("suggestion-details")).toContainText(
-    "GENERATED BY",
+    "Generated by",
   );
 });
 
@@ -815,20 +815,20 @@ test("reviewing a suggestion flips its status pill to REVIEWED", async ({ page }
 
   await expect(
     page.getByTestId(`suggestion-status-${SUGGESTION_1_ID}`),
-  ).toContainText("OPEN");
+  ).toContainText("Open");
 
-  await page.getByRole("button", { name: "[ REVIEW ]" }).first().click();
+  await page.getByRole("button", { name: "Review" }).first().click();
   await expect(
-    page.getByRole("heading", { name: "REVIEW SUGGESTION" }),
+    page.getByRole("heading", { name: "Review suggestion" }),
   ).toBeVisible();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "[ REVIEW ]" })
+    .getByRole("button", { name: "Review" })
     .click();
 
   await expect(
     page.getByTestId(`suggestion-status-${SUGGESTION_1_ID}`),
-  ).toContainText("REVIEWED");
+  ).toContainText("Reviewed");
   expect(state.reviewIds).toContain(SUGGESTION_1_ID);
 });
 
@@ -841,7 +841,7 @@ test("product form policy panel shows flags and the read-only hint without polic
   ).toBeVisible();
   await page
     .locator('section[aria-labelledby="product-warehouses"]')
-    .getByRole("button", { name: "[ EDIT ]" })
+    .getByRole("button", { name: "Edit" })
     .first()
     .click();
 

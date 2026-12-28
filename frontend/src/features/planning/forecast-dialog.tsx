@@ -169,18 +169,18 @@ function ForecastDialogBody({
   const periodCount = rangePeriodCount(draft.periodType, periodStart, effectiveStop);
   const quantityHint =
     periodCount === null
-      ? "TOTAL FOR THE RANGE · IN THE PRODUCT UNIT OF MEASURE"
-      : `TOTAL FOR THE RANGE · SPLITS ACROSS ${periodCount} ${
-          periodCount === 1 ? "PERIOD" : "PERIODS"
-        } · IN THE PRODUCT UNIT OF MEASURE`;
+      ? "Total for the range · In the product unit of measure"
+      : `Total for the range · Splits across ${periodCount} ${
+          periodCount === 1 ? "period" : "periods"
+        } · In the product unit of measure`;
 
   const validate = (): boolean => {
     const nextErrors: Partial<Record<keyof Draft, string>> = {};
     if (!draft.productId) {
-      nextErrors.productId = "PRODUCT IS REQUIRED";
+      nextErrors.productId = "Product is required";
     }
     if (!draft.warehouseId) {
-      nextErrors.warehouseId = "WAREHOUSE IS REQUIRED";
+      nextErrors.warehouseId = "Warehouse is required";
     }
     const periodError = periodStartError(draft.periodType, draft.periodStart);
     if (periodError) {
@@ -196,7 +196,7 @@ function ForecastDialogBody({
     }
     const quantity = normalizeDecimalText(draft.quantity);
     if (!isValidUnsignedDecimal(quantity, 4)) {
-      nextErrors.quantity = "QUANTITY MUST BE A NUMBER WITH AT MOST 4 DECIMALS";
+      nextErrors.quantity = "Quantity must be a number with at most 4 decimals";
     }
     const confidence = draft.confidence.trim();
     if (confidence !== "") {
@@ -207,7 +207,7 @@ function ForecastDialogBody({
         parsed < 0 ||
         parsed > 100
       ) {
-        nextErrors.confidence = "CONFIDENCE MUST BE 0-100 OR BLANK";
+        nextErrors.confidence = "Confidence must be 0-100 or blank";
       }
     }
     setErrors(nextErrors);
@@ -233,7 +233,7 @@ function ForecastDialogBody({
             { quantity, confidence, source: draft.source },
             forecast.version,
           );
-          showToast("FORECAST UPDATED.");
+          showToast("Forecast updated.");
         } else {
           await upsertForecastAndInvalidate(queryClient, {
             product_id: draft.productId,
@@ -244,7 +244,7 @@ function ForecastDialogBody({
             confidence,
             source: draft.source,
           });
-          showToast("FORECAST SAVED.");
+          showToast("Forecast saved.");
         }
       } else {
         await forecastRangeAndInvalidate(queryClient, {
@@ -257,13 +257,13 @@ function ForecastDialogBody({
           confidence,
           source: draft.source,
         });
-        showToast("FORECAST SAVED.");
+        showToast("Forecast saved.");
       }
       onSaved();
       onClose();
     } catch (error) {
       setFormError(
-        apiErrorMessage(error, "THE FORECAST COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The forecast could not be saved."),
       );
     } finally {
       setSaving(false);
@@ -274,14 +274,14 @@ function ForecastDialogBody({
     <>
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">{editing ? "EDIT" : "NEW"}</span>
+          <span className="dialog-eyebrow">{editing ? "Edit" : "New"}</span>
           <h2 id={titleId} className="dialog-title">
-            {editing ? "EDIT FORECAST" : "NEW FORECAST"}
+            {editing ? "Edit forecast" : "New forecast"}
           </h2>
           <p className="dialog-sub">
             {editing
-              ? "PRODUCT, WAREHOUSE, PERIOD TYPE AND PERIOD START ARE FIXED ON EDIT; PERIOD STOP, QUANTITY, CONFIDENCE AND SOURCE CHANGE."
-              : "SAVING CREATES OR REPLACES THE FORECAST FOR THIS PRODUCT, WAREHOUSE AND PERIOD."}
+              ? "Product, warehouse, period type and period start are fixed on edit; period stop, quantity, confidence and source change."
+              : "Saving creates or replaces the forecast for this product, warehouse and period."}
           </p>
         </div>
         <IconButton
@@ -296,19 +296,19 @@ function ForecastDialogBody({
       <div className="dialog-body">
         {formError ? (
           <div className="error-state" role="alert" data-testid="forecast-dialog-error">
-            [!] {formError}
+            {formError}
           </div>
         ) : null}
         <div className="form-grid">
           <LookupField
             id="forecast-dialog-product"
-            label="PRODUCT"
+            label="Product"
             required
             value={selectedProduct ? productLabel(selectedProduct) : draft.productId}
-            placeholder="SELECT PRODUCT"
+            placeholder="Select product"
             disabled={editing || saving}
             error={errors.productId}
-            hint={editing ? "FIXED ON EDIT" : undefined}
+            hint={editing ? "Fixed on edit" : undefined}
             onBrowse={() => setProductPickerOpen(true)}
             onClear={
               editing
@@ -322,15 +322,15 @@ function ForecastDialogBody({
           />
           <LookupField
             id="forecast-dialog-warehouse"
-            label="WAREHOUSE"
+            label="Warehouse"
             required
             value={
               selectedWarehouse ? warehouseLabel(selectedWarehouse) : draft.warehouseId
             }
-            placeholder="SELECT WAREHOUSE"
+            placeholder="Select warehouse"
             disabled={editing || saving}
             error={errors.warehouseId}
-            hint={editing ? "FIXED ON EDIT" : undefined}
+            hint={editing ? "Fixed on edit" : undefined}
             onBrowse={() => setWarehousePickerOpen(true)}
             onClear={
               editing
@@ -343,10 +343,10 @@ function ForecastDialogBody({
             testId="forecast-dialog-warehouse-display"
           />
           <Field
-            label="PERIOD TYPE"
+            label="Period type"
             htmlFor="forecast-dialog-period-type"
             required
-            hint={editing ? "FIXED ON EDIT" : undefined}
+            hint={editing ? "Fixed on edit" : undefined}
           >
             <Select
               id="forecast-dialog-period-type"
@@ -357,21 +357,21 @@ function ForecastDialogBody({
                 patch({ periodType: event.target.value as ForecastPeriodType })
               }
             >
-              <option value="MONTH">MONTH</option>
-              <option value="WEEK">WEEK</option>
+              <option value="MONTH">Month</option>
+              <option value="WEEK">Week</option>
             </Select>
           </Field>
           <Field
-            label="PERIOD START"
+            label="Period start"
             htmlFor="forecast-dialog-period-start"
             required
             error={errors.periodStart}
             hint={
               editing
-                ? "FIXED ON EDIT"
+                ? "Fixed on edit"
                 : draft.periodType === "MONTH"
-                  ? "MONTH PERIODS START ON DAY 01"
-                  : "WEEK PERIODS START ON A MONDAY"
+                  ? "Month periods start on day 01"
+                  : "Week periods start on a monday"
             }
           >
             <Input
@@ -384,10 +384,10 @@ function ForecastDialogBody({
             />
           </Field>
           <Field
-            label="PERIOD STOP"
+            label="Period stop"
             htmlFor="forecast-dialog-period-stop"
             error={errors.periodStop}
-            hint="EMPTY = SAME AS START DATE"
+            hint="Empty = same as start date"
           >
             <Input
               id="forecast-dialog-period-stop"
@@ -399,7 +399,7 @@ function ForecastDialogBody({
             />
           </Field>
           <Field
-            label="TOTAL QUANTITY"
+            label="Total quantity"
             htmlFor="forecast-dialog-quantity"
             required
             error={errors.quantity}
@@ -418,10 +418,10 @@ function ForecastDialogBody({
             />
           </Field>
           <Field
-            label="CONFIDENCE %"
+            label="Confidence %"
             htmlFor="forecast-dialog-confidence"
             error={errors.confidence}
-            hint="OPTIONAL · 0-100"
+            hint="Optional · 0-100"
           >
             <Input
               id="forecast-dialog-confidence"
@@ -429,13 +429,13 @@ function ForecastDialogBody({
               inputMode="numeric"
               style={{ textAlign: "right" }}
               autoComplete="off"
-              placeholder="BLANK = NONE"
+              placeholder="Blank = none"
               value={draft.confidence}
               disabled={saving}
               onChange={(event) => patch({ confidence: event.target.value })}
             />
           </Field>
-          <Field label="SOURCE" htmlFor="forecast-dialog-source" required>
+          <Field label="Source" htmlFor="forecast-dialog-source" required>
             <Select
               id="forecast-dialog-source"
               aria-label="Forecast source"
@@ -456,17 +456,17 @@ function ForecastDialogBody({
       </div>
       <div className="dialog-foot">
         <Button onClick={onClose} disabled={saving}>
-          [ CANCEL ]
+          Cancel
         </Button>
         <Button variant="primary" disabled={saving} onClick={() => void save()}>
-          {saving ? "[ SAVING ... ]" : "[ SAVE FORECAST ]"}
+          {saving ? "Saving…" : "Save forecast"}
         </Button>
       </div>
       <EntityPicker
         open={productPickerOpen}
-        title="SELECT PRODUCT"
+        title="Select product"
         searchLabel="Search products"
-        searchPlaceholder="SEARCH SKU OR DESCRIPTION"
+        searchPlaceholder="Search SKU or description"
         caption="Products for a demand forecast."
         records={products}
         getKey={(row) => row.id}
@@ -475,7 +475,7 @@ function ForecastDialogBody({
         loading={productsQuery.isPending}
         error={
           productsQuery.isError
-            ? apiErrorMessage(productsQuery.error, "THE PRODUCT LIST COULD NOT BE LOADED.")
+            ? apiErrorMessage(productsQuery.error, "The product list could not be loaded.")
             : undefined
         }
         onSelect={(row) => patch({ productId: row.id })}
@@ -483,9 +483,9 @@ function ForecastDialogBody({
       />
       <EntityPicker
         open={warehousePickerOpen}
-        title="SELECT WAREHOUSE"
+        title="Select warehouse"
         searchLabel="Search warehouses"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Warehouses for a demand forecast."
         records={warehouses}
         getKey={(row) => row.id}
@@ -494,7 +494,7 @@ function ForecastDialogBody({
         loading={warehousesQuery.isPending}
         error={
           warehousesQuery.isError
-            ? apiErrorMessage(warehousesQuery.error, "THE WAREHOUSE LIST COULD NOT BE LOADED.")
+            ? apiErrorMessage(warehousesQuery.error, "The warehouse list could not be loaded.")
             : undefined
         }
         onSelect={(row) => patch({ warehouseId: row.id })}

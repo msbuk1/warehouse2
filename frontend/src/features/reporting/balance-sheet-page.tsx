@@ -110,23 +110,23 @@ export function BalanceSheetPage({
   };
 
   const dimensionSummary = meta?.dimension_code
-    ? ` · DIMENSION ${meta.dimension_code} (${meta.dimension_mode ?? ""})`
+    ? ` · Dimension ${meta.dimension_code}, ${meta.dimension_mode ?? ""}`
     : "";
   const printSummary = meta
-    ? `AS AT ${formatDate(meta.as_at)}${
+    ? `As at ${formatDate(meta.as_at)}${
         meta.show_comparatives && meta.comparative_as_at
-          ? ` · COMPARATIVE AS AT ${formatDate(meta.comparative_as_at)}`
+          ? ` · Comparative as at ${formatDate(meta.comparative_as_at)}`
           : ""
       }${dimensionSummary}`
-    : "LOADING";
+    : "Loading";
 
   return (
     <ReportShell
-      title="BALANCE SHEET"
+      title="Balance sheet"
       subtitle={
         meta
-          ? `AS AT ${formatDate(meta.as_at)} · ASSETS = LIABILITIES + EQUITY`
-          : "POSTED JOURNALS ONLY"
+          ? `As at ${formatDate(meta.as_at)} · Assets = liabilities + equity`
+          : "Posted journals only"
       }
       printSummary={printSummary}
       exportRequest={
@@ -159,19 +159,19 @@ export function BalanceSheetPage({
           >
             <DateField
               id="bs-as-at"
-              label="AS AT"
+              label="As at"
               value={asAtInput}
               onChange={setAsAtInput}
             />
             <ToggleField
               id="bs-comparatives"
-              label="SHOW COMPARATIVES"
+              label="Show comparatives"
               checked={comparativesInput}
               onChange={setComparativesInput}
             />
             <ToggleField
               id="bs-show-zeros"
-              label="SHOW ZERO LINES"
+              label="Show zero lines"
               checked={showZerosInput}
               onChange={setShowZerosInput}
             />
@@ -191,16 +191,16 @@ export function BalanceSheetPage({
     >
       <Panel aria-labelledby="balance-sheet-title">
         <PanelHead
-          title="BALANCE SHEET"
+          title="Balance sheet"
           id="balance-sheet-title"
-          meta={data ? `${data.pagination.total} ROWS` : "LOADING"}
+          meta={data ? `${data.pagination.total} rows` : "Loading"}
         />
         {query.isPending ? (
-          <ReportLoading label="READING ASSETS, LIABILITIES AND EQUITY." />
+          <ReportLoading label="Reading assets, liabilities and equity." />
         ) : query.isError ? (
           <ReportError
             error={query.error}
-            fallback="THE BALANCE SHEET COULD NOT BE LOADED."
+            fallback="The balance sheet could not be loaded."
             onRetry={() => void query.refetch()}
           />
         ) : data ? (
@@ -209,42 +209,42 @@ export function BalanceSheetPage({
               <TotalsStrip
                 items={[
                   {
-                    label: "TOTAL ASSETS",
+                    label: "Total assets",
                     value: formatMoneyGBP(data.totals.total_assets),
                     testId: "bs-total-assets",
                   },
                   {
-                    label: "TOTAL LIABILITIES",
+                    label: "Total liabilities",
                     value: formatMoneyGBP(data.totals.total_liabilities),
                     testId: "bs-total-liabilities",
                   },
                   {
-                    label: "TOTAL EQUITY",
+                    label: "Total equity",
                     value: formatMoneyGBP(data.totals.total_equity),
                     testId: "bs-total-equity",
                   },
                   {
-                    label: "PROFIT TO DATE",
+                    label: "Profit to date",
                     value: formatMoneyGBP(
                       data.totals.profit_for_period_to_date,
                     ),
                     testId: "bs-profit-to-date",
                   },
                   {
-                    label: "LIABILITIES + EQUITY",
+                    label: "Liabilities + equity",
                     value: formatMoneyGBP(
                       data.totals.total_liabilities_and_equity,
                     ),
                     testId: "bs-total-ly-equity",
                   },
                   {
-                    label: "BALANCE CHECK",
+                    label: "Balance check",
                     value: balanced ? (
                       <StatusPill tone="success" done>
-                        BALANCED
+                        Balanced
                       </StatusPill>
                     ) : (
-                      <StatusPill tone="danger">OUT OF BALANCE</StatusPill>
+                      <StatusPill tone="danger">Out of balance</StatusPill>
                     ),
                     testId: "bs-balanced",
                   },
@@ -259,10 +259,10 @@ export function BalanceSheetPage({
                   key: "amount",
                   header: (
                     <>
-                      AMOUNT
+                      Amount
                       {meta ? (
                         <span className="cell-sub">
-                          AS AT {formatDate(meta.as_at)}
+                          As at {formatDate(meta.as_at)}
                         </span>
                       ) : null}
                     </>
@@ -275,10 +275,10 @@ export function BalanceSheetPage({
                         key: "comparative",
                         header: (
                           <>
-                            COMPARATIVE
+                            Comparative
                             {meta?.comparative_as_at ? (
                               <span className="cell-sub">
-                                PRIOR YEAR AS AT{" "}
+                                Prior year as at{" "}
                                 {formatDate(meta.comparative_as_at)}
                               </span>
                             ) : null}
@@ -298,8 +298,8 @@ export function BalanceSheetPage({
                   filled={{ asAt: meta?.as_at }}
                 />
               )}
-              emptyTitle="NO DATA FOR PERIOD"
-              emptyMessage="NO POSTED BALANCE-SHEET JOURNALS UP TO THE AS-AT DATE."
+              emptyTitle="No data for period"
+              emptyMessage="No posted balance-sheet journals up to the as-at date."
             />
             <PanelFoot>
               <Pagination
@@ -309,7 +309,7 @@ export function BalanceSheetPage({
                 onPageChange={(page) =>
                   onSearchChange({ ...search, page })
                 }
-                unit="ROWS"
+                unit="rows"
               />
             </PanelFoot>
           </>

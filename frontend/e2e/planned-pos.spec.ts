@@ -916,7 +916,7 @@ test("suggestions convert excludes ineligible rows and converts the eligible gro
   await page.goto("/planning/suggestions");
 
   await expect(
-    page.getByRole("heading", { name: "REORDER SUGGESTIONS" }),
+    page.getByRole("heading", { name: "Reorder suggestions" }),
   ).toBeVisible();
   await expect(
     page.getByRole("checkbox", { name: `Select ${SUGGESTION_3_ID}` }),
@@ -934,32 +934,32 @@ test("suggestions convert excludes ineligible rows and converts the eligible gro
   // Toggle-all picks only the two eligible same-group suggestions.
   await page.getByRole("checkbox", { name: "Select all rows" }).check();
   await expect(page.getByTestId("suggestion-convert-bar")).toContainText(
-    "SELECTED [ 2 ]",
+    "Selected 2",
   );
 
   await page
     .getByTestId("suggestion-convert-bar")
-    .getByRole("button", { name: "[ CONVERT ]" })
+    .getByRole("button", { name: "Convert" })
     .click();
   await expect(
-    page.getByRole("heading", { name: "CONVERT SUGGESTIONS" }),
+    page.getByRole("heading", { name: "Convert suggestions" }),
   ).toBeVisible();
   await expect(page.getByRole("dialog")).toContainText(
-    "ONE DRAFT PLANNED PO PER SUPPLIER AND WAREHOUSE",
+    "one draft planned PO per supplier and warehouse",
   );
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "[ CONVERT ]" })
+    .getByRole("button", { name: "Convert" })
     .click();
 
   await expect(
-    page.getByText(/CONVERTED: CREATED 1 PLANNED PO \(PPO-2026-0005\)/).first(),
+    page.getByText(/Converted: created 1 planned PO \(PPO-2026-0005\)/).first(),
   ).toBeVisible();
   await expect(page.getByTestId(`suggestion-status-${SUGGESTION_1_ID}`)).toContainText(
-    "CONVERTED",
+    "Converted",
   );
   await expect(page.getByTestId(`suggestion-status-${SUGGESTION_2_ID}`)).toContainText(
-    "CONVERTED",
+    "Converted",
   );
   const ids = (state.convertBodies[0]?.suggestion_ids as string[]) ?? [];
   expect(ids).toHaveLength(2);
@@ -972,20 +972,20 @@ test("planned PO list renders rows with status pills and links to the detail", a
   await page.goto("/planning/planned-pos");
 
   await expect(
-    page.getByRole("heading", { name: "PLANNED PURCHASE ORDERS" }),
+    page.getByRole("heading", { name: "Planned purchase orders" }),
   ).toBeVisible();
   await expect(page.getByTestId("horizon-banner")).toContainText(
-    "PAST ACTUALS IMMUTABLE",
+    "Past actuals immutable",
   );
   await expect(page.getByTestId(`planned-po-link-${PPO_DRAFT_ID}`)).toContainText(
     "PPO-2026-0001",
   );
   await expect(page.getByTestId(`planned-po-status-${PPO_DRAFT_ID}`)).toContainText(
-    "DRAFT",
+    "Draft",
   );
   await expect(
     page.getByTestId(`planned-po-status-${PPO_APPROVED_ID}`),
-  ).toContainText("APPROVED");
+  ).toContainText("Approved");
   await expect(page.getByText("NW-001").first()).toBeVisible();
 
   await page.getByTestId(`planned-po-link-${PPO_DRAFT_ID}`).click();
@@ -998,32 +998,32 @@ test("planned PO list renders rows with status pills and links to the detail", a
 test("manual create posts decimal-string lines and lands on the new DRAFT", async ({ page }) => {
   const state = await setup(page);
   await page.goto("/planning/planned-pos");
-  await page.getByRole("link", { name: "[ NEW PLANNED PO ]" }).click();
+  await page.getByRole("link", { name: "New planned PO" }).click();
   await expect(
-    page.getByRole("heading", { name: "NEW PLANNED PO" }),
+    page.getByRole("heading", { name: "New planned PO" }),
   ).toBeVisible();
 
   await page.getByTestId("planned-po-supplier-display").click();
-  await expect(page.getByRole("heading", { name: "SELECT SUPPLIER" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Select supplier" })).toBeVisible();
   await pickFirstPickerRow(page);
 
   await page.getByTestId("planned-po-warehouse-display").click();
-  await expect(page.getByRole("heading", { name: "SELECT WAREHOUSE" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Select warehouse" })).toBeVisible();
   await pickFirstPickerRow(page);
 
   await page.locator("#planned-po-requested-date").fill("2027-02-01");
 
   await page.locator("#planned-po-line-0-product").click();
-  await expect(page.getByRole("heading", { name: "SELECT PRODUCT" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Select product" })).toBeVisible();
   await pickFirstPickerRow(page);
 
   await page.locator("#planned-po-line-0-quantity").fill("12.5000");
   await page.locator("#planned-po-line-0-required-date").fill("2027-02-05");
   await page.locator("#planned-po-line-0-estimated-cost").fill("4.5000");
   await page.locator("#planned-po-line-0-note").fill("FIRST ORDER");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
-  await expect(page.getByText("PLANNED PO CREATED.").first()).toBeVisible();
+  await expect(page.getByText("Planned PO created.").first()).toBeVisible();
   await expect(page).toHaveURL(/\/planning\/planned-pos\/00000000-0000-0000-0000-000000001005$/);
   expect(state.createBodies[0]).toMatchObject({
     supplier_id: SUPPLIER_ID,
@@ -1051,9 +1051,9 @@ test("DRAFT edit saves with a PATCH carrying the loaded ETag", async ({ page }) 
 
   await page.locator("#planned-po-line-0-quantity").fill("25.5000");
   await page.locator("#planned-po-notes").fill("UPDATED NOTE");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
-  await expect(page.getByText("PLANNED PO SAVED.").first()).toBeVisible();
+  await expect(page.getByText("Planned PO saved.").first()).toBeVisible();
   expect(state.patchIfMatch[0]).toBe('"2"');
   expect(state.patchBodies[0]).toMatchObject({
     supplier_id: SUPPLIER_ID,
@@ -1066,25 +1066,25 @@ test("DRAFT edit saves with a PATCH carrying the loaded ETag", async ({ page }) 
 test("submit blocks a short reason client-side, then shows the PENDING state", async ({ page }) => {
   const state = await setup(page);
   await page.goto(`/planning/planned-pos/${PPO_DRAFT_ID}`);
-  await page.getByRole("button", { name: "[ SUBMIT FOR APPROVAL ]" }).click();
+  await page.getByRole("button", { name: "Submit for approval" }).click();
   await expect(
-    page.getByRole("heading", { name: "SUBMIT FOR APPROVAL" }),
+    page.getByRole("heading", { name: "Submit for approval" }),
   ).toBeVisible();
 
   await page.locator("#planned-po-submit-reason").fill("ab");
   await expect(page.getByTestId("planned-po-submit-reason-hint")).toContainText(
-    "AT LEAST 3 CHARACTERS",
+    "at least 3 characters",
   );
   await expect(
-    page.getByRole("dialog").getByRole("button", { name: "[ SUBMIT ]" }),
+    page.getByRole("dialog").getByRole("button", { name: "Submit" }),
   ).toBeDisabled();
 
   await page.locator("#planned-po-submit-reason").fill("READY TO ORDER");
-  await page.getByRole("dialog").getByRole("button", { name: "[ SUBMIT ]" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Submit" }).click();
 
-  await expect(page.getByText("SUBMITTED FOR APPROVAL.").first()).toBeVisible();
+  await expect(page.getByText("Submitted for approval.").first()).toBeVisible();
   await expect(page.getByTestId("planned-po-pending-banner")).toBeVisible();
-  await expect(page.getByTestId("planned-po-approval-status")).toContainText("PENDING");
+  await expect(page.getByTestId("planned-po-approval-status")).toContainText("Pending");
   await expect(page.locator("#planned-po-line-0-quantity")).toHaveCount(0);
   await expect(page.getByTestId("planned-po-supplier-display")).toBeDisabled();
   expect(state.submitBodies[0]).toMatchObject({ reason: "READY TO ORDER" });
@@ -1093,17 +1093,17 @@ test("submit blocks a short reason client-side, then shows the PENDING state", a
 test("approve goes through the re-authentication dialog and flips to APPROVED", async ({ page }) => {
   const state = await setup(page);
   await page.goto(`/planning/planned-pos/${PPO_PENDING_ID}`);
-  await expect(page.getByTestId("planned-po-approval-status")).toContainText("PENDING");
+  await expect(page.getByTestId("planned-po-approval-status")).toContainText("Pending");
   await expect(page.locator("#planned-po-line-0-quantity")).toHaveCount(0);
   await expect(page.getByTestId("planned-po-supplier-display")).toBeDisabled();
 
-  await page.getByRole("button", { name: "[ APPROVE ]" }).click();
+  await page.getByRole("button", { name: "Approve" }).click();
   await expect(
-    page.getByRole("heading", { name: "DECIDE PLANNED PO" }),
+    page.getByRole("heading", { name: "Decide planned PO" }),
   ).toBeVisible();
   await page.locator("#planned-po-decision-reason").fill("CHECKED AND APPROVED");
   await page
-    .getByRole("button", { name: "[ RECORD DECISION ]" })
+    .getByRole("button", { name: "Record decision" })
     .click();
 
   await expect(
@@ -1112,16 +1112,16 @@ test("approve goes through the re-authentication dialog and flips to APPROVED", 
   await page.locator("#reauth-password").fill("secret-password");
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(
-    page.getByText("RE-AUTHENTICATED. RECORD THE DECISION AGAIN.").first(),
+    page.getByText("Re-authenticated. Record the decision again.").first(),
   ).toBeVisible();
 
   await page
-    .getByRole("button", { name: "[ RECORD DECISION ]" })
+    .getByRole("button", { name: "Record decision" })
     .click();
-  await expect(page.getByText("APPROVAL DECISION RECORDED.").first()).toBeVisible();
-  await expect(page.getByTestId("planned-po-detail-status")).toContainText("APPROVED");
-  await expect(page.getByTestId("planned-po-approval-status")).toContainText("APPROVED");
-  await expect(page.getByRole("button", { name: "[ RELEASE ]" })).toBeVisible();
+  await expect(page.getByText("Approval decision recorded.").first()).toBeVisible();
+  await expect(page.getByTestId("planned-po-detail-status")).toContainText("Approved");
+  await expect(page.getByTestId("planned-po-approval-status")).toContainText("Approved");
+  await expect(page.getByRole("button", { name: "Release" })).toBeVisible();
   expect(state.decideBodies).toHaveLength(2);
   expect(state.decideBodies[1]).toMatchObject({
     decision: "APPROVED",
@@ -1134,22 +1134,22 @@ test("release confirms with a preview, then shows ORDERED and the PO link", asyn
   await page.goto(`/planning/planned-pos/${PPO_APPROVED_ID}`);
   await expect(page.getByTestId("planned-po-approved-banner")).toBeVisible();
 
-  await page.getByRole("button", { name: "[ RELEASE ]" }).click();
+  await page.getByRole("button", { name: "Release" }).click();
   await expect(
-    page.getByRole("heading", { name: "RELEASE PLANNED PO" }),
+    page.getByRole("heading", { name: "Release planned PO" }),
   ).toBeVisible();
   await expect(page.getByRole("dialog")).toContainText("ACME-002");
   await expect(page.getByRole("dialog")).toContainText("FG-001-02");
   await expect(page.getByRole("dialog")).toContainText(
-    "PO NUMBER WILL BE ASSIGNED AT ENTERED",
+    "PO number will be assigned when it is entered",
   );
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "[ RELEASE ]" })
+    .getByRole("button", { name: "Release" })
     .click();
 
-  await expect(page.getByText("RELEASED ONTO PO-2026-0042.").first()).toBeVisible();
-  await expect(page.getByTestId("planned-po-detail-status")).toContainText("ORDERED");
+  await expect(page.getByText("Released onto PO-2026-0042.").first()).toBeVisible();
+  await expect(page.getByTestId("planned-po-detail-status")).toContainText("Ordered");
   const link = page.getByTestId("planned-po-released-link");
   await expect(link).toContainText("PO-2026-0042");
   await expect(link).toHaveAttribute("href", new RegExp(`/purchasing/purchase-orders/${PO_ID}$`));
@@ -1159,19 +1159,19 @@ test("cancel requires a reason and lands on the CANCELLED banner", async ({ page
   const state = await setup(page);
   await page.goto(`/planning/planned-pos/${PPO_DRAFT_ID}`);
 
-  await page.getByRole("button", { name: "[ CANCEL ]" }).click();
+  await page.getByRole("button", { name: "Cancel" }).click();
   await expect(
-    page.getByRole("heading", { name: "CANCEL PLANNED PO" }),
+    page.getByRole("heading", { name: "Cancel planned PO" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ CANCEL PLANNED PO ]" }),
+    page.getByRole("button", { name: "Cancel planned PO" }),
   ).toBeDisabled();
 
   await page.getByRole("dialog").locator("input").fill("NO LONGER NEEDED");
-  await page.getByRole("button", { name: "[ CANCEL PLANNED PO ]" }).click();
+  await page.getByRole("button", { name: "Cancel planned PO" }).click();
 
-  await expect(page.getByText("PLANNED PO CANCELLED.").first()).toBeVisible();
-  await expect(page.getByTestId("planned-po-detail-status")).toContainText("CANCELLED");
+  await expect(page.getByText("Planned PO cancelled.").first()).toBeVisible();
+  await expect(page.getByTestId("planned-po-detail-status")).toContainText("Cancelled");
   await expect(page.getByTestId("planned-po-cancelled-banner")).toContainText(
     "NO LONGER NEEDED",
   );

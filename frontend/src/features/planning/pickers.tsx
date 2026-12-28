@@ -27,38 +27,38 @@ export const productPickerColumns: EntityPickerColumn<ProductRecord>[] = [
     header: "SKU",
     render: (row) => <span className="sku">{row.sku}</span>,
   },
-  { key: "description", header: "PRODUCT", render: (row) => row.description },
+  { key: "description", header: "Product", render: (row) => row.description },
   {
     key: "status",
-    header: "STATUS",
-    render: (row) => (row.is_active ? "ACTIVE" : "INACTIVE"),
+    header: "Status",
+    render: (row) => (row.is_active ? "Active" : "Inactive"),
   },
 ];
 
 export const warehousePickerColumns: EntityPickerColumn<WarehouseRecord>[] = [
   {
     key: "code",
-    header: "CODE",
+    header: "Code",
     render: (row) => <span className="sku">{row.code}</span>,
   },
-  { key: "name", header: "WAREHOUSE", render: (row) => row.name },
+  { key: "name", header: "Warehouse", render: (row) => row.name },
   {
     key: "status",
-    header: "STATUS",
-    render: (row) => (row.is_active ? "ACTIVE" : "INACTIVE"),
+    header: "Status",
+    render: (row) => (row.is_active ? "Active" : "Inactive"),
   },
 ];
 
 export const supplierPickerColumns: EntityPickerColumn<SupplierOut>[] = [
   {
     key: "code",
-    header: "CODE",
+    header: "Code",
     render: (row) => <span className="sku">{row.code}</span>,
   },
-  { key: "name", header: "SUPPLIER", render: (row) => row.name },
+  { key: "name", header: "Supplier", render: (row) => row.name },
   {
     key: "location",
-    header: "LOCATION",
+    header: "Location",
     secondary: true,
     render: (row) =>
       [row.city, row.postcode].filter(Boolean).join(" ") || "—",

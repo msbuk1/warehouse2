@@ -79,7 +79,7 @@ export function SalesOrderFulfilmentPage({
   const columns: DataTableColumn<SalesOrderFulfilmentRowOut>[] = [
     {
       key: "document",
-      header: "SALES ORDER",
+      header: "Sales order",
       render: (row) => (
         <Link
           className="row-link"
@@ -92,7 +92,7 @@ export function SalesOrderFulfilmentPage({
     },
     {
       key: "customer",
-      header: "CUSTOMER",
+      header: "Customer",
       render: (row) =>
         row.customer_name
           ? `${row.customer_code ?? ""} · ${row.customer_name}`
@@ -100,33 +100,33 @@ export function SalesOrderFulfilmentPage({
     },
     {
       key: "warehouse",
-      header: "WAREHOUSE",
+      header: "Warehouse",
       render: (row) => row.warehouse_code ?? "—",
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => <StatusPill>{row.status_label}</StatusPill>,
     },
     {
       key: "lines",
-      header: "LINES",
+      header: "Lines",
       numeric: true,
       render: (row) => String(row.line_count),
     },
-    { key: "ordered", header: "ORDERED", numeric: true, render: qty("qty_ordered") },
-    { key: "allocated", header: "ALLOCATED", numeric: true, render: qty("qty_allocated") },
-    { key: "fulfilled", header: "FULFILLED", numeric: true, render: qty("qty_fulfilled") },
-    { key: "open", header: "OPEN", numeric: true, render: qty("qty_open") },
-    { key: "backordered", header: "BACKORDERED", numeric: true, render: qty("backordered_qty") },
+    { key: "ordered", header: "Ordered", numeric: true, render: qty("qty_ordered") },
+    { key: "allocated", header: "Allocated", numeric: true, render: qty("qty_allocated") },
+    { key: "fulfilled", header: "Fulfilled", numeric: true, render: qty("qty_fulfilled") },
+    { key: "open", header: "Open", numeric: true, render: qty("qty_open") },
+    { key: "backordered", header: "Backordered", numeric: true, render: qty("backordered_qty") },
   ];
 
   return (
     <ReportShell
-      title="SALES ORDER FULFILMENT"
-      subtitle="ORDERED · ALLOCATED · FULFILLED · OPEN · BACKORDERED"
+      title="Sales order fulfilment"
+      subtitle="Ordered · Allocated · Fulfilled · Open · Backordered"
       printSummary={
-        data ? `${data.pagination.total} SALES ORDERS` : "LOADING"
+        data ? `${data.pagination.total} sales orders` : "Loading"
       }
       exportRequest={
         canExport
@@ -152,20 +152,20 @@ export function SalesOrderFulfilmentPage({
           >
             <NumberField
               id="so-status-code"
-              label="STATUS CODE"
+              label="Status code"
               value={statusInput}
-              placeholder="ANY"
+              placeholder="Any"
               onChange={setStatusInput}
             />
             <CustomerSelect
               id="so-fulfilment-customer"
-              label="CUSTOMER"
+              label="Customer"
               value={customerInput}
               onChange={setCustomerInput}
             />
             <WarehouseSelect
               id="so-fulfilment-warehouse"
-              label="WAREHOUSE"
+              label="Warehouse"
               value={warehouseInput}
               onChange={setWarehouseInput}
             />
@@ -176,16 +176,16 @@ export function SalesOrderFulfilmentPage({
     >
       <Panel aria-labelledby="so-fulfilment-title">
         <PanelHead
-          title="SALES ORDER FULFILMENT"
+          title="Sales order fulfilment"
           id="so-fulfilment-title"
-          meta={data ? `${data.pagination.total} ORDERS` : "LOADING"}
+          meta={data ? `${data.pagination.total} orders` : "Loading"}
         />
         {query.isPending ? (
-          <ReportLoading label="READING SALES ORDERS." />
+          <ReportLoading label="Reading sales orders." />
         ) : query.isError ? (
           <ReportError
             error={query.error}
-            fallback="THE SALES ORDER FULFILMENT REPORT COULD NOT BE LOADED."
+            fallback="The sales order fulfilment report could not be loaded."
             onRetry={() => void query.refetch()}
           />
         ) : data ? (
@@ -195,8 +195,8 @@ export function SalesOrderFulfilmentPage({
               rows={data.data}
               getRowKey={(row) => row.sales_order_id}
               caption="Sales order fulfilment with customer, warehouse, status, line count and ordered, allocated, fulfilled, open and backordered quantities."
-              emptyTitle="NO SALES ORDERS"
-              emptyMessage="NO SALES ORDERS FOR THE CURRENT FILTERS."
+              emptyTitle="No sales orders"
+              emptyMessage="No sales orders for the current filters."
             />
             <PanelFoot>
               <Pagination
@@ -206,7 +206,7 @@ export function SalesOrderFulfilmentPage({
                 onPageChange={(page) =>
                   onSearchChange({ ...search, page })
                 }
-                unit="ORDERS"
+                unit="orders"
               />
             </PanelFoot>
           </>

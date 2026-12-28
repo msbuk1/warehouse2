@@ -46,10 +46,10 @@ function statusValue(value: StatusFilter): boolean | undefined {
 
 function trackingLabel(product: ProductRecord): string {
   if (product.lot_tracked) {
-    return `LOT · ${product.lot_policy ?? "—"}`;
+    return `Lot · ${product.lot_policy ?? "—"}`;
   }
   if (product.serial_tracked) {
-    return "SERIAL";
+    return "Serial";
   }
   return "—";
 }
@@ -104,13 +104,13 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "product"],
       });
-      showToast("PRODUCT DEACTIVATED. HISTORY AND STOCK REMAIN.");
+      showToast("Product deactivated. History and stock remain.");
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE PRODUCT COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The product could not be deactivated."),
       );
     },
   });
@@ -123,7 +123,7 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
     },
     {
       key: "description",
-      header: "PRODUCT",
+      header: "Product",
       render: (row) => (
         <Link
           className="row-link"
@@ -136,7 +136,7 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
     },
     {
       key: "category",
-      header: "CATEGORY",
+      header: "Category",
       render: (row) => (
         <>
           <span className="sku">{row.category_code}</span> · {row.category_name}
@@ -145,7 +145,7 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
     },
     {
       key: "type",
-      header: "TYPE",
+      header: "Type",
       render: (row) => (
         <>
           <span className="sku">{row.type_code}</span> · {row.type_name}
@@ -159,7 +159,7 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
     },
     {
       key: "retail",
-      header: "RETAIL",
+      header: "Retail",
       numeric: true,
       render: (row) => formatGBP(Number(row.retail_price)),
     },
@@ -171,27 +171,27 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
     },
     {
       key: "lead",
-      header: "LEAD",
+      header: "Lead",
       numeric: true,
-      render: (row) => `${row.lead_time_days} D`,
+      render: (row) => `${row.lead_time_days} days`,
     },
     {
       key: "tracking",
-      header: "TRACKING",
+      header: "Tracking",
       render: (row) => trackingLabel(row),
     },
     {
       key: "active",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -199,7 +199,7 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
             to="/inventory/products/$productId"
             params={{ productId: row.id }}
           >
-            {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
+            {canEdit ? "Edit" : "View"}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -210,7 +210,7 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
                 setPendingDeactivate(row);
               }}
             >
-              [ DEACTIVATE ]
+              Deactivate
             </button>
           ) : null}
         </span>
@@ -227,26 +227,26 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
   return (
     <>
       <PageHeader
-        title="PRODUCTS"
-        subtitle="SKU · UOM · TRACKING · RETAIL AND WEIGHTED AVERAGE COST"
-        breadcrumbs={[{ label: "INVENTORY" }, { label: "PRODUCTS" }]}
+        title="Products"
+        subtitle="SKU · UOM · Tracking · Retail and weighted average cost"
+        breadcrumbs={[{ label: "Inventory" }, { label: "Products" }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/inventory/products/new">
-              [ NEW PRODUCT ]
+              New product
             </Link>
           ) : (
             <span className="cell-sub" data-testid="product-list-read-only">
-              READ ONLY · catalog:product:edit REQUIRED
+              Read only · catalog:product:edit required
             </span>
           )
         }
       />
       <Panel aria-labelledby="products-title">
         <PanelHead
-          title="PRODUCT MASTER"
+          title="Product master"
           id="products-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -263,23 +263,23 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="product-search">SEARCH</label>
+            <label htmlFor="product-search">Search</label>
             <Input
               id="product-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="SEARCH SKU OR PRODUCT"
+              placeholder="Search SKU or product"
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="product-category">CATEGORY</label>
+            <label htmlFor="product-category">Category</label>
             <Select
               id="product-category"
               value={categoryInput}
               onChange={(event) => setCategoryInput(event.target.value)}
             >
-              <option value="">ALL</option>
+              <option value="">All</option>
               {(categoriesQuery.data?.data ?? []).map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.code} · {category.name}
@@ -288,13 +288,13 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="product-type">TYPE</label>
+            <label htmlFor="product-type">Type</label>
             <Select
               id="product-type"
               value={typeInput}
               onChange={(event) => setTypeInput(event.target.value)}
             >
-              <option value="">ALL</option>
+              <option value="">All</option>
               {(productTypesQuery.data?.data ?? []).map((productType) => (
                 <option key={productType.id} value={productType.id}>
                   {productType.code} · {productType.name}
@@ -303,7 +303,7 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="product-status">STATUS</label>
+            <label htmlFor="product-status">Status</label>
             <Select
               id="product-status"
               value={statusInput}
@@ -311,13 +311,13 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
                 setStatusInput(event.target.value as StatusFilter)
               }
             >
-              <option value="all">ALL</option>
-              <option value="active">ACTIVE</option>
-              <option value="inactive">INACTIVE</option>
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -333,29 +333,28 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING PRODUCTS</strong>
-            READING THE PRODUCT MASTER.
+            <strong>Loading products</strong>
+            Reading the product master.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 query.error,
-                "THE PRODUCT LIST COULD NOT BE LOADED.",
+                "The product list could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -366,11 +365,11 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Products with SKU, description, category, type, unit of measure, retail price, weighted average cost, lead time, tracking and active status."
-            emptyTitle={filterActive ? "NO MATCHING PRODUCTS" : "NO PRODUCTS"}
+            emptyTitle={filterActive ? "No matching products" : "No products"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO PRODUCTS HAVE BEEN CREATED YET."
+                ? "No matches for the current filters."
+                : "No products have been created yet."
             }
           />
         )}
@@ -381,20 +380,20 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="PRODUCTS"
+              unit="products"
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="DEACTIVATE PRODUCT"
+        title="Deactivate product"
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.sku} · ${pendingDeactivate.description}. STOCK AND HISTORY REMAIN; NEW LINES ARE BLOCKED.`
+            ? `${pendingDeactivate.sku} · ${pendingDeactivate.description}. Stock and history remain; new lines are blocked.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {
