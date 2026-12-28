@@ -43,11 +43,14 @@ export function LinkedValue({
   column,
   value,
   table,
+  relation,
   newTab,
 }: {
   column: InspectorColumn;
   value: InspectorValue;
   table?: string;
+  /** The related list the value is in, which decides the page of a payment. */
+  relation?: string;
   newTab: boolean;
 }) {
   const { link } = value;
@@ -56,7 +59,12 @@ export function LinkedValue({
     return <span className="inspector-empty">Empty</span>;
   }
   return link?.can_open ? (
-    <RecordLink table={link.table} id={String(value.value)} newTab={newTab}>
+    <RecordLink
+      table={link.table}
+      id={String(value.value)}
+      relation={relation}
+      newTab={newTab}
+    >
       {text}
     </RecordLink>
   ) : (

@@ -25,9 +25,10 @@ import {
   useQueryRun,
 } from "@/features/query-writer/use-query-run";
 
-import { inspectorRecordQuery, type RecordRef } from "./api";
+import { inspectorRecordQuery } from "./api";
 import { recordHeading } from "./format";
 import { startingSql, viewsFor } from "./query-views";
+import type { RecordRef } from "./record-types";
 
 /** What the user has written, kept while the popup is closed. */
 export interface QueryDraft {

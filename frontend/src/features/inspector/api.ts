@@ -3,6 +3,8 @@ import { queryOptions } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 
+import type { RecordRef } from "./record-types";
+
 type Schemas = components["schemas"];
 export type InspectorRecord = Schemas["InspectorRecordOut"];
 export type InspectorField = Schemas["InspectorFieldOut"];
@@ -10,18 +12,6 @@ export type InspectorColumn = Schemas["InspectorColumnOut"];
 export type InspectorValue = Schemas["InspectorValueOut"];
 export type RelatedPage = Schemas["RelatedPageOut"];
 export type RelatedRow = Schemas["RelatedRowOut"];
-
-/** The record on the page. The type is one the server declares (INS-05). */
-export interface RecordRef {
-  type:
-    | "customer"
-    | "supplier"
-    | "product"
-    | "sales_order"
-    | "purchase_order"
-    | "sales_invoice";
-  id: string;
-}
 
 export const RELATED_PAGE_SIZE = 20;
 
