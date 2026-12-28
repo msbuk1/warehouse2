@@ -18,6 +18,12 @@ import { useToast } from "@/components/ui/toast";
 import { WorkflowStrip, type WorkflowStep } from "@/components/ui/workflow-strip";
 import { duplicateLineAt } from "@/lib/copy-line";
 import { AttachmentsPanel } from "@/features/attachments/attachments-panel";
+import type { FulfilmentMethodOut } from "@/features/fulfilment-methods/api";
+import { fulfilmentMethodSummary } from "@/features/fulfilment-methods/labels";
+import {
+  companyDefaultFulfilmentMethodQueryOptions,
+  fulfilmentMethodsQueryOptions,
+} from "@/features/fulfilment-methods/queries";
 import {
   downloadPdfBlob,
   generateSalesOrderAcknowledgementPdf,
@@ -296,6 +302,7 @@ function chargesFromDetail(detail: SalesOrderOut): DocumentChargeSnapshot[] {
 interface DetailDraft {
   customerId: string;
   warehouseId: string;
+  fulfilmentMethodId: string;
   orderDate: string;
   requiredDate: string;
   paymentTermId: string;
@@ -357,6 +364,7 @@ function draftFromDetail(detail: SalesOrderOut): DetailDraft {
   return {
     customerId: detail.customer_id ?? "",
     warehouseId: detail.warehouse_id ?? "",
+    fulfilmentMethodId: detail.fulfilment_method_id ?? "",
     orderDate: detail.order_date,
     requiredDate: detail.required_date ?? "",
     paymentTermId: detail.payment_term_id ?? "",
@@ -440,6 +448,9 @@ export function SalesOrderFormPage({
   const [etag, setEtag] = useState<string | null>(null);
   const [customerId, setCustomerId] = useState("");
   const [warehouseId, setWarehouseId] = useState("");
+  const [fulfilmentMethodId, setFulfilmentMethodId] = useState("");
+  const [fulfilmentMethodPickerOpen, setFulfilmentMethodPickerOpen] =
+    useState(false);
   const [orderDate, setOrderDate] = useState(() => todayISODate());
   const [requiredDate, setRequiredDate] = useState("");
   const [paymentTermId, setPaymentTermId] = useState("");
@@ -483,6 +494,7 @@ export function SalesOrderFormPage({
   const initializedRef = useRef<string | null>(null);
   const termsTouchedRef = useRef(false);
   const requiredTouchedRef = useRef(false);
+  const methodTouchedRef = useRef(false);
 
   /** Settle the delivery fields, dropping any default still on its way. */
   const settleDelivery = useCallback(
@@ -511,6 +523,7 @@ export function SalesOrderFormPage({
       const draft = draftFromDetail(data);
       setCustomerId(draft.customerId);
       setWarehouseId(draft.warehouseId);
+      setFulfilmentMethodId(draft.fulfilmentMethodId);
       setOrderDate(draft.orderDate);
       setRequiredDate(draft.requiredDate);
       setPaymentTermId(draft.paymentTermId);
@@ -580,6 +593,17 @@ export function SalesOrderFormPage({
     () => new Map(paymentTerms.map((row) => [row.id, row])),
     [paymentTerms],
   );
+  const fulfilmentMethodsQuery = useQuery(
+    fulfilmentMethodsQueryOptions({ isActive: true, pageSize: 100 }),
+  );
+  const fulfilmentMethods = useMemo(
+    () => fulfilmentMethodsQuery.data?.data ?? [],
+    [fulfilmentMethodsQuery.data?.data],
+  );
+  const companyDefaultMethodQuery = useQuery(
+    companyDefaultFulfilmentMethodQueryOptions(),
+  );
+  const companyDefaultMethod = companyDefaultMethodQuery.data ?? null;
   const termLabel = useCallback(
     (id: string | null) => {
       if (!id) return "—";
@@ -783,6 +807,35 @@ export function SalesOrderFormPage({
 
   // Derived state -------------------------------------------------------------
   const status = detail?.status ?? null;
+  const resolvedFulfilmentMethodId =
+    fulfilmentMethodId ||
+    (isNew ? (companyDefaultMethod?.id ?? "") : "");
+  const selectedMethodRecord: FulfilmentMethodOut | null =
+    fulfilmentMethods.find((row) => row.id === resolvedFulfilmentMethodId) ??
+    null;
+  const detailMethodSnapshot =
+    detail &&
+    detail.fulfilment_method_id === resolvedFulfilmentMethodId &&
+    detail.fulfilment_method_name
+      ? detail
+      : null;
+  const methodName =
+    detailMethodSnapshot?.fulfilment_method_name ??
+    selectedMethodRecord?.name ??
+    "";
+  const methodSummary = detailMethodSnapshot
+    ? fulfilmentMethodSummary({
+        allocation_mode: detailMethodSnapshot.fulfilment_allocation_mode ?? "",
+        ship_complete: detailMethodSnapshot.fulfilment_ship_complete ?? false,
+        non_stock_invoicing:
+          detailMethodSnapshot.fulfilment_non_stock_invoicing ?? "",
+        invoice_timing: detailMethodSnapshot.fulfilment_invoice_timing ?? "",
+      })
+    : selectedMethodRecord
+      ? fulfilmentMethodSummary(selectedMethodRecord)
+      : "";
+  const methodLocked =
+    !isNew && status !== null && ![10, 20, 30].includes(status);
   const readOnly = !isNew && status !== null && !EDITABLE_STATUSES.includes(status);
   const editable = !readOnly && canEdit;
   const showEnter =
@@ -953,6 +1006,9 @@ export function SalesOrderFormPage({
   const headerPayload = async (mode: "strict" | "planned") => ({
     customer_id: customerId || null,
     warehouse_id: warehouseId || null,
+    ...(resolvedFulfilmentMethodId
+      ? { fulfilment_method_id: resolvedFulfilmentMethodId }
+      : {}),
     order_date: orderDate || null,
     required_date: requiredDate.trim() || null,
     payment_term_id: paymentTermId || null,
@@ -965,6 +1021,9 @@ export function SalesOrderFormPage({
 
   /** Core save orchestration; throws on failure so enter/ack can chain. */
   const saveSalesOrder = async (): Promise<SalesOrderOut> => {
+    if (!resolvedFulfilmentMethodId) {
+      throw new Error("Choose a fulfilment method.");
+    }
     if (isNew) {
       const mode = intendedStatus === 10 ? "planned" : "strict";
       const result = await createSalesOrderAndInvalidate(queryClient, {
@@ -1372,6 +1431,18 @@ export function SalesOrderFormPage({
     if (customer && !termsTouchedRef.current) {
       setPaymentTermId(customer.payment_term_id ?? "");
     }
+    if (isNew) {
+      const inherited = customer?.fulfilment_method_id
+        ? fulfilmentMethods.find(
+            (method) => method.id === customer.fulfilment_method_id,
+          )
+        : undefined;
+      if (inherited) {
+        setFulfilmentMethodId(inherited.id);
+      } else if (companyDefaultMethod) {
+        setFulfilmentMethodId(companyDefaultMethod.id);
+      }
+    }
     void loadDefaultAddress(customerIdToUse);
     for (const line of lines) {
       if (line.productId && !line.id) {
@@ -1759,6 +1830,38 @@ export function SalesOrderFormPage({
                     : undefined
                 }
               />
+              <div className="field--full">
+                <LookupField
+                  id="so-fulfilment-method"
+                  label="Fulfilment method"
+                  required
+                  value={
+                    methodName ||
+                    (fulfilmentMethodsQuery.isPending ||
+                    companyDefaultMethodQuery.isPending
+                      ? "Loading…"
+                      : "")
+                  }
+                  placeholder="Choose a fulfilment method"
+                  disabled={!editable || methodLocked}
+                  hint="Required · Inherited from the customer, else the company default."
+                  error={
+                    saveAttempted && !resolvedFulfilmentMethodId
+                      ? "Choose a fulfilment method."
+                      : undefined
+                  }
+                  onBrowse={() => setFulfilmentMethodPickerOpen(true)}
+                  browseLabel="Browse fulfilment methods"
+                  testId="so-fulfilment-method"
+                />
+                <p
+                  className="field-hint"
+                  data-testid="so-fulfilment-method-summary"
+                >
+                  {methodSummary ||
+                    (resolvedFulfilmentMethodId ? "Loading settings…" : "")}
+                </p>
+              </div>
               <Field
                 label="Warehouse"
                 htmlFor="so-warehouse"
@@ -2764,6 +2867,53 @@ export function SalesOrderFormPage({
         emptyMessage="No active customers"
         onSelect={(row) => handleCustomerSelect(row.id)}
         onClose={() => setCustomerPickerOpen(false)}
+      />
+
+      <EntityPicker
+        open={fulfilmentMethodPickerOpen}
+        title="Select fulfilment method"
+        searchLabel="Search fulfilment methods"
+        searchPlaceholder="Search code or name"
+        caption="Active fulfilment methods. Changing it here affects this order only."
+        records={fulfilmentMethods}
+        getKey={(row) => row.id}
+        getSearchText={(row) => `${row.code} ${row.name}`}
+        columns={[
+          {
+            key: "code",
+            header: "Code",
+            render: (row: FulfilmentMethodOut) => (
+              <span className="sku">{row.code}</span>
+            ),
+          },
+          {
+            key: "name",
+            header: "Name",
+            render: (row: FulfilmentMethodOut) => row.name,
+          },
+          {
+            key: "summary",
+            header: "Settings",
+            render: (row: FulfilmentMethodOut) => fulfilmentMethodSummary(row),
+          },
+        ]}
+        loading={fulfilmentMethodsQuery.isPending}
+        error={
+          fulfilmentMethodsQuery.isError
+            ? "The fulfilment methods could not be loaded."
+            : undefined
+        }
+        addedKeys={
+          resolvedFulfilmentMethodId ? [resolvedFulfilmentMethodId] : []
+        }
+        emptyMessage="No active fulfilment methods"
+        onSelect={(row) => {
+          methodTouchedRef.current = true;
+          setFulfilmentMethodId(row.id);
+          setIsDirty(true);
+          setFulfilmentMethodPickerOpen(false);
+        }}
+        onClose={() => setFulfilmentMethodPickerOpen(false)}
       />
 
       <DeliveryAddressPicker

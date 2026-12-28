@@ -38,6 +38,10 @@ function NewCustomerRoute() {
         "partners:banking:edit",
       )}
       canViewVatCodes={auth.hasPermission(session, "accounting:vat:view")}
+      canViewFulfilmentMethods={auth.hasPermission(
+        session,
+        "sales:fulfilment-method:view",
+      )}
       canViewPostingAccounts={auth.hasPermission(
         session,
         "accounting:determination:view",
