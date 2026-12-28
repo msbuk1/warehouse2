@@ -262,7 +262,7 @@ export function DiscountListPage({ canEdit }: DiscountListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="Discounts"
+              unit="discounts"
             />
           </PanelFoot>
         ) : null}

@@ -383,7 +383,7 @@ export function PurchaseInvoiceListPage({ canCreate }: PurchaseInvoiceListPagePr
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="Purchase invoices"
+              unit="purchase invoices"
             />
           </PanelFoot>
         ) : null}

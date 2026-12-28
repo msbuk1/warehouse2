@@ -9,6 +9,7 @@ import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { formatMoneyGBP, isPositiveDecimal } from "@/features/ledger/format";
+import { sentenceCase } from "@/lib/wording";
 import {
   downloadStatementPdf,
   type StatementDetailOut,
@@ -53,10 +54,10 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
     try {
       const { blob, filename } = await downloadStatementPdf(statement.id);
       triggerDownload(blob, filename);
-      showToast("STATEMENT PDF DOWNLOADED.");
+      showToast("Statement PDF downloaded.");
     } catch (error) {
       setDownloadError(
-        apiErrorMessage(error, "THE STATEMENT PDF COULD NOT BE DOWNLOADED."),
+        apiErrorMessage(error, "The statement PDF could not be downloaded."),
       );
     } finally {
       setDownloading(false);
@@ -67,17 +68,17 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
     return (
       <>
         <PageHeader
-          title="STATEMENT"
-          subtitle="LOADING STATEMENT"
+          title="Statement"
+          subtitle="Loading statement"
           breadcrumbs={[
-            { label: "SALES" },
-            { label: "STATEMENTS", to: "/sales/statements" },
-            { label: "DETAIL" },
+            { label: "Sales" },
+            { label: "Statements", to: "/sales/statements" },
+            { label: "Detail" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING STATEMENT</strong>
-          READING THE STORED STATEMENT.
+          <strong>Loading statement</strong>
+          Reading the stored statement.
         </div>
       </>
     );
@@ -87,29 +88,28 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
     return (
       <>
         <PageHeader
-          title="STATEMENT"
-          subtitle="THE STATEMENT COULD NOT BE LOADED"
+          title="Statement"
+          subtitle="The statement could not be loaded"
           breadcrumbs={[
-            { label: "SALES" },
-            { label: "STATEMENTS", to: "/sales/statements" },
-            { label: "DETAIL" },
+            { label: "Sales" },
+            { label: "Statements", to: "/sales/statements" },
+            { label: "Detail" },
           ]}
         />
         <Panel aria-labelledby="statement-load-error">
-          <PanelHead title="STATEMENT" id="statement-load-error" meta="[ ! ]" />
+          <PanelHead title="Statement" id="statement-load-error" meta="!" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 query.error,
-                "THE STATEMENT COULD NOT BE LOADED.",
+                "The statement could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
               <Link
@@ -117,7 +117,7 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
                 to="/sales/statements"
                 search={{ runId: undefined }}
               >
-                [ BACK TO STATEMENTS ]
+                Back to statements
               </Link>
             </div>
           </PanelBody>
@@ -137,55 +137,55 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
   ].filter(Boolean) as string[];
 
   const lineColumns: DataTableColumn<StatementLineOut>[] = [
-    { key: "date", header: "DATE", render: (row) => row.date },
-    { key: "type", header: "TYPE", render: (row) => row.type },
-    { key: "reference", header: "REFERENCE", render: (row) => row.reference },
+    { key: "date", header: "Date", render: (row) => row.date },
+    { key: "type", header: "Type", render: (row) => sentenceCase(row.type) },
+    { key: "reference", header: "Reference", render: (row) => row.reference },
     {
       key: "due",
-      header: "DUE",
+      header: "Due",
       render: (row) => row.due_date ?? "—",
     },
     {
       key: "debit",
-      header: "DEBIT",
+      header: "Debit",
       numeric: true,
       render: (row) => formatMoneyGBP(row.debit),
     },
     {
       key: "credit",
-      header: "CREDIT",
+      header: "Credit",
       numeric: true,
       render: (row) => formatMoneyGBP(row.credit),
     },
     {
       key: "running",
-      header: "RUNNING BALANCE",
+      header: "Running balance",
       numeric: true,
       render: (row) => formatMoneyGBP(row.running_balance),
     },
   ];
 
   const ageingRows: Array<[string, string]> = [
-    ["CURRENT", statement.ageing.current],
-    ["1–30 DAYS", statement.ageing.days_1_30],
-    ["31–60 DAYS", statement.ageing.days_31_60],
-    ["61–90 DAYS", statement.ageing.days_61_90],
-    ["91–120 DAYS", statement.ageing.days_91_120],
-    ["OVER 120 DAYS", statement.ageing.over_120],
-    ["TOTAL", statement.ageing.total],
+    ["Current", statement.ageing.current],
+    ["1–30 days", statement.ageing.days_1_30],
+    ["31–60 days", statement.ageing.days_31_60],
+    ["61–90 days", statement.ageing.days_61_90],
+    ["91–120 days", statement.ageing.days_91_120],
+    ["Over 120 days", statement.ageing.over_120],
+    ["Total", statement.ageing.total],
   ];
 
   return (
     <>
       <PageHeader
-        title={`STATEMENT V${statement.version}`}
+        title={`Statement V${statement.version}`}
         subtitle={[
           statement.customer_name ?? statement.customer_id,
           `${statement.period_from} → ${statement.period_to}`,
         ].join(" · ")}
         breadcrumbs={[
-          { label: "SALES" },
-          { label: "STATEMENTS", to: "/sales/statements" },
+          { label: "Sales" },
+          { label: "Statements", to: "/sales/statements" },
           { label: `V${statement.version}` },
         ]}
         actions={
@@ -200,13 +200,13 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
               to="/sales/statements"
               search={{ runId: undefined }}
             >
-              [ BACK ]
+              Back
             </Link>
             <Button
               data-testid="statement-print"
               onClick={() => window.print()}
             >
-              [ PRINT ]
+              Print
             </Button>
             <Button
               variant="primary"
@@ -219,7 +219,7 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
                   : "The PDF is available once the statement has rendered"
               }
             >
-              {downloading ? "[ DOWNLOADING ... ]" : "[ DOWNLOAD PDF ]"}
+              {downloading ? "Downloading…" : "Download PDF"}
             </Button>
           </>
         }
@@ -227,51 +227,51 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
 
       {!rendered ? (
         <p className="cell-sub" data-testid="statement-pdf-hint">
-          PDF AVAILABLE WHEN THE STATEMENT STATUS IS RENDERED.
+          PDF available when the statement status is rendered.
         </p>
       ) : null}
       {downloadError ? (
         <div className="error-state" role="alert" data-testid="statement-download-error">
-          [!] {downloadError}
+          {downloadError}
         </div>
       ) : null}
       {statement.error_text ? (
         <div className="error-state" role="alert">
-          [!] {statement.error_text}
+          {statement.error_text}
         </div>
       ) : null}
 
       <Panel aria-labelledby="statement-meta-title">
         <PanelHead
-          title="STATEMENT"
+          title="Statement"
           id="statement-meta-title"
-          meta={`AS AT ${statement.ageing.as_at}`}
+          meta={`As at ${statement.ageing.as_at}`}
         />
         <div className="doc-meta-grid">
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">CUSTOMER</span>
+            <span className="doc-meta-label">Customer</span>
             <span className="doc-meta-value">
               {statement.customer_name ?? statement.customer_id}
             </span>
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">ADDRESS (SNAPSHOT)</span>
+            <span className="doc-meta-label">Address when issued</span>
             <span className="doc-meta-value">
               {addressLines.length > 0 ? addressLines.join(", ") : "—"}
             </span>
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">PERIOD</span>
+            <span className="doc-meta-label">Period</span>
             <span className="doc-meta-value">
               {statement.period_from} → {statement.period_to}
             </span>
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">VERSION</span>
+            <span className="doc-meta-label">Version</span>
             <span className="doc-meta-value">V{statement.version}</span>
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">OPENING BALANCE</span>
+            <span className="doc-meta-label">Opening balance</span>
             <span
               className="doc-meta-value"
               data-testid="statement-opening-balance"
@@ -280,7 +280,7 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
             </span>
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">CLOSING BALANCE</span>
+            <span className="doc-meta-label">Closing balance</span>
             <span
               className="doc-meta-value"
               data-testid="statement-closing-balance"
@@ -293,9 +293,9 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
 
       <Panel aria-labelledby="statement-lines-title">
         <PanelHead
-          title="TRANSACTIONS"
+          title="Transactions"
           id="statement-lines-title"
-          meta={`${statement.lines.length} LINES`}
+          meta={`${statement.lines.length} lines`}
         />
         <DataTable
           columns={lineColumns}
@@ -304,13 +304,13 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
             `${row.date}-${row.reference}-${row.type}-${row.debit}-${row.credit}`
           }
           caption="Statement transaction lines with date, type, reference, due date, debit, credit and running balance."
-          emptyTitle="NO TRANSACTIONS"
-          emptyMessage="NO POSTED MOVEMENTS IN THIS PERIOD."
+          emptyTitle="No transactions"
+          emptyMessage="No posted movements in this period."
         />
         {isPositiveDecimal(statement.credit_held_footer) ? (
           <PanelBody>
             <p data-testid="statement-credit-held">
-              CREDIT HELD: {formatMoneyGBP(statement.credit_held_footer)}
+              Credit held: {formatMoneyGBP(statement.credit_held_footer)}
             </p>
           </PanelBody>
         ) : null}
@@ -318,9 +318,9 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
 
       <Panel aria-labelledby="statement-ageing-title">
         <PanelHead
-          title="AGEING"
+          title="Ageing"
           id="statement-ageing-title"
-          meta={`AS AT ${statement.ageing.as_at}`}
+          meta={`As at ${statement.ageing.as_at}`}
         />
         <PanelBody>
           <dl data-testid="statement-ageing">

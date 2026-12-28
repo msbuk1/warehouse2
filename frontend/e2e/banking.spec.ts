@@ -81,7 +81,6 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
-    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -688,7 +687,7 @@ async function openReconSession(page: Page) {
   await page.getByTestId("recon-bank-select").selectOption(BANK_ID);
   await page.getByTestId("recon-create-session").click();
   await expect(page.getByText("PAY-001")).toBeVisible();
-  await expect(page.getByText("Bank-fee")).toBeVisible();
+  await expect(page.getByText("BANK-FEE")).toBeVisible();
 }
 
 // ---------------------------------------------------------------------------
@@ -791,7 +790,7 @@ test("reconciliation EXACT suggestion MATCH flips the line to MATCHED", async ({
   await openReconSession(page);
   await page.getByTestId(`recon-line-select-${TXN1_ID}`).click();
   await expect(page.getByText("Exact suggestions")).toBeVisible();
-  await expect(page.getByText(/FUZZY SUGGESTIONS/i)).toBeVisible();
+  await expect(page.getByText(/Fuzzy suggestions/)).toBeVisible();
   await expect(page.getByText("JE-2026-001").first()).toBeVisible();
   await page.getByTestId(`recon-candidate-match-${JL1_ID}`).click();
   await expect(page.locator("tr", { hasText: "PAY-001" })).toContainText("Matched");

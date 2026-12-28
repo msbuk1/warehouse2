@@ -29,7 +29,6 @@ import {
 import { promiseStatusTone } from "./constants";
 import { apiErrorMessage } from "./errors";
 import { accountHistoryQueryOptions, promisesQueryOptions } from "./queries";
-import { sentenceCase } from "@/lib/wording";
 
 export interface AccountHistorySectionProps {
   customerId: string;
@@ -191,7 +190,7 @@ export function AccountHistorySection({
       key: "kind",
       header: "Kind",
       render: (row) => (
-        <StatusPill tone="muted">{sentenceCase(row.kind)}</StatusPill>
+        <StatusPill tone="muted">{row.kind}</StatusPill>
       ),
     },
     {
@@ -209,7 +208,7 @@ export function AccountHistorySection({
       header: "Status",
       render: (row) =>
         row.status ? (
-          <StatusPill tone="default">{sentenceCase(row.status)}</StatusPill>
+          <StatusPill tone="default">{row.status}</StatusPill>
         ) : (
           "—"
         ),
@@ -234,7 +233,7 @@ export function AccountHistorySection({
       render: (row) => (
         <span>
           <StatusPill tone={promiseStatusTone(row.status)} done={row.status === "FULFILLED"}>
-            {sentenceCase(row.status)}
+            {row.status}
           </StatusPill>
           {row.is_overdue ? <StatusPill tone="danger">Overdue</StatusPill> : null}
         </span>
@@ -262,7 +261,6 @@ export function AccountHistorySection({
             </div>
           ) : promisesQuery.isError ? (
             <div className="error-state" role="alert">
-              {" "}
               {apiErrorMessage(
                 promisesQuery.error,
                 "The promises could not be loaded.",
@@ -287,7 +285,7 @@ export function AccountHistorySection({
                   <dt>Status</dt>
                   <dd>
                     <StatusPill tone={promiseStatusTone(activePromise.status)}>
-                      {sentenceCase(activePromise.status)}
+                      {activePromise.status}
                     </StatusPill>{" "}
                     {activePromise.is_overdue ? (
                       <StatusPill tone="danger">Overdue</StatusPill>
@@ -390,7 +388,6 @@ export function AccountHistorySection({
         ) : historyQuery.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              {" "}
               {apiErrorMessage(
                 historyQuery.error,
                 "The account history could not be loaded.",
@@ -413,7 +410,7 @@ export function AccountHistorySection({
                 pageSize={historyQuery.data.pagination.page_size}
                 total={historyQuery.data.pagination.total}
                 onPageChange={setPage}
-                unit="Entries"
+                unit="entries"
               />
             ) : null}
           </>

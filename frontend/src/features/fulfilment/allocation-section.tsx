@@ -403,7 +403,7 @@ export function AllocationSection({
     },
     {
       key: "quantity",
-      header: "Qty (stock)",
+      header: "Stock qty",
       numeric: true,
       render: (row) => formatQuantity(row.quantity),
     },
@@ -465,7 +465,7 @@ export function AllocationSection({
       header: "Status",
       render: (row) => (
         <StatusPill tone={row.status === "DISPATCHED" ? "success" : "warning"}>
-          {sentenceCase(row.status)}
+          {row.status}
         </StatusPill>
       ),
     },
@@ -660,7 +660,6 @@ export function AllocationSection({
                 </div>
               ) : allocationsQuery.isError ? (
                 <div className="error-state" role="alert">
-                  {" "}
                   {apiErrorMessage(
                     allocationsQuery.error,
                     "The allocations could not be loaded.",
@@ -703,7 +702,6 @@ export function AllocationSection({
                 </div>
               ) : shipmentsQuery.isError ? (
                 <div className="error-state" role="alert">
-                  {" "}
                   {apiErrorMessage(
                     shipmentsQuery.error,
                     "The shipments could not be loaded.",

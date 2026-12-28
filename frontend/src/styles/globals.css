@@ -2361,6 +2361,72 @@ html[data-document-rail="hidden"] .document-layout > .rail {
   width: calc(262px * var(--col-scale));
 }
 
+/* Issue 78: purchase order lines. Every column has a width, so a table with
+   more columns (progress, dimensions) grows and scrolls in its panel
+   instead of squeezing the ones without a width until their text overlaps. */
+.po-lines-table .col-desc {
+  width: calc(150px * var(--col-scale));
+}
+
+.doc-table.po-lines-table .col-qty,
+.doc-table.po-lines-table .col-unit {
+  width: calc(88px * var(--col-scale));
+}
+
+.doc-table.po-lines-table .col-disc {
+  width: calc(80px * var(--col-scale));
+}
+
+.po-lines-table .col-expected {
+  width: calc(130px * var(--col-scale));
+}
+
+.po-lines-table .col-vat {
+  width: calc(124px * var(--col-scale));
+}
+
+.po-lines-table .col-progress {
+  width: calc(80px * var(--col-scale));
+}
+
+/* Read-only: plain text, with no product picker or date input. */
+.po-lines-table .col-sku-text {
+  width: calc(170px * var(--col-scale));
+}
+
+.po-lines-table .col-expected-text {
+  width: calc(98px * var(--col-scale));
+}
+
+/* Room for Copy and Remove, or Close, in comfy density. */
+.doc-table.order-lines-table.po-lines-table .col-remove {
+  width: calc(108px * var(--col-scale));
+}
+
+/* Issue 78: payment run lines, same reason. By position, in heading order:
+   included, invoice, due date, open balance, debit note, credit, cash,
+   adjusted, allocations, actions (proposed runs only). */
+.payment-run-lines-table th {
+  width: calc(96px * var(--col-scale));
+}
+
+.payment-run-lines-table th:nth-child(2) {
+  width: calc(144px * var(--col-scale));
+}
+
+.payment-run-lines-table th:nth-child(4),
+.payment-run-lines-table th:nth-child(8) {
+  width: calc(116px * var(--col-scale));
+}
+
+.payment-run-lines-table th:nth-child(9) {
+  width: calc(180px * var(--col-scale));
+}
+
+.payment-run-lines-table th:nth-child(10) {
+  width: calc(112px * var(--col-scale));
+}
+
 .doc-table .col-ordered,
 .doc-table .col-received {
   width: calc(60px * var(--col-scale));
@@ -2380,6 +2446,51 @@ html[data-document-rail="hidden"] .document-layout > .rail {
 
 .doc-table .col-total {
   width: calc(84px * var(--col-scale));
+}
+
+/* Issue 78: sales order lines. Every column has a width, so extra columns
+   make the table scroll in its panel instead of squeezing the others. */
+.doc-table.order-lines-table.so-lines-table .col-desc {
+  width: calc(150px * var(--col-scale));
+}
+
+.doc-table.order-lines-table.so-lines-table .col-type {
+  width: calc(90px * var(--col-scale));
+}
+
+.doc-table.order-lines-table.so-lines-table .col-qty {
+  width: calc(88px * var(--col-scale));
+}
+
+.doc-table.order-lines-table.so-lines-table .col-unit {
+  width: calc(124px * var(--col-scale));
+}
+
+.doc-table.order-lines-table.so-lines-table .col-disc {
+  width: calc(80px * var(--col-scale));
+}
+
+.doc-table.order-lines-table.so-lines-table .col-vat {
+  width: calc(124px * var(--col-scale));
+}
+
+.doc-table.order-lines-table.so-lines-table .col-fulfilment {
+  width: calc(130px * var(--col-scale));
+}
+
+.doc-table.order-lines-table.so-lines-table .col-remove {
+  width: calc(108px * var(--col-scale));
+}
+
+/* Read-only: plain text, with no product picker. */
+.doc-table.order-lines-table.so-lines-table .col-sku-text {
+  width: calc(170px * var(--col-scale));
+}
+
+/* The price source can name a price list, so it wraps under the price. */
+.so-lines-table .col-unit .cell-sub {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .doc-table .col-account {

@@ -152,7 +152,7 @@ function StatementImportBody({
             </div>
           </div>
           <div className="field">
-            <label htmlFor={fileInputId}>Statement file (CSV) *</label>
+            <label htmlFor={fileInputId}>Statement file, CSV *</label>
             <div className="field-control">
               <Input
                 id={fileInputId}

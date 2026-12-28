@@ -46,6 +46,7 @@ import { Route as AppInventorySerialsRouteImport } from './routes/_app/inventory
 import { Route as AppInventoryStockRouteImport } from './routes/_app/inventory/stock'
 import { Route as AppMasterDataCustomerGroupsRouteImport } from './routes/_app/master-data/customer-groups'
 import { Route as AppMasterDataCustomersRouteImport } from './routes/_app/master-data/customers'
+import { Route as AppMasterDataFulfilmentMethodsRouteImport } from './routes/_app/master-data/fulfilment-methods'
 import { Route as AppMasterDataLocationsRouteImport } from './routes/_app/master-data/locations'
 import { Route as AppMasterDataPaymentMethodsRouteImport } from './routes/_app/master-data/payment-methods'
 import { Route as AppMasterDataPaymentTermsRouteImport } from './routes/_app/master-data/payment-terms'
@@ -145,6 +146,9 @@ import { Route as AppMasterDataCustomerGroupsNewRouteImport } from './routes/_ap
 import { Route as AppMasterDataCustomersIndexRouteImport } from './routes/_app/master-data/customers.index'
 import { Route as AppMasterDataCustomersCustomerIdRouteImport } from './routes/_app/master-data/customers.$customerId'
 import { Route as AppMasterDataCustomersNewRouteImport } from './routes/_app/master-data/customers.new'
+import { Route as AppMasterDataFulfilmentMethodsIndexRouteImport } from './routes/_app/master-data/fulfilment-methods.index'
+import { Route as AppMasterDataFulfilmentMethodsFulfilmentMethodIdRouteImport } from './routes/_app/master-data/fulfilment-methods.$fulfilmentMethodId'
+import { Route as AppMasterDataFulfilmentMethodsNewRouteImport } from './routes/_app/master-data/fulfilment-methods.new'
 import { Route as AppMasterDataLocationsIndexRouteImport } from './routes/_app/master-data/locations.index'
 import { Route as AppMasterDataLocationsLocationIdRouteImport } from './routes/_app/master-data/locations.$locationId'
 import { Route as AppMasterDataLocationsNewRouteImport } from './routes/_app/master-data/locations.new'
@@ -414,6 +418,12 @@ const AppMasterDataCustomersRoute = AppMasterDataCustomersRouteImport.update({
   path: '/master-data/customers',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMasterDataFulfilmentMethodsRoute =
+  AppMasterDataFulfilmentMethodsRouteImport.update({
+    id: '/master-data/fulfilment-methods',
+    path: '/master-data/fulfilment-methods',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppMasterDataLocationsRoute = AppMasterDataLocationsRouteImport.update({
   id: '/master-data/locations',
   path: '/master-data/locations',
@@ -956,6 +966,24 @@ const AppMasterDataCustomersNewRoute =
     path: '/new',
     getParentRoute: () => AppMasterDataCustomersRoute,
   } as any)
+const AppMasterDataFulfilmentMethodsIndexRoute =
+  AppMasterDataFulfilmentMethodsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppMasterDataFulfilmentMethodsRoute,
+  } as any)
+const AppMasterDataFulfilmentMethodsFulfilmentMethodIdRoute =
+  AppMasterDataFulfilmentMethodsFulfilmentMethodIdRouteImport.update({
+    id: '/$fulfilmentMethodId',
+    path: '/$fulfilmentMethodId',
+    getParentRoute: () => AppMasterDataFulfilmentMethodsRoute,
+  } as any)
+const AppMasterDataFulfilmentMethodsNewRoute =
+  AppMasterDataFulfilmentMethodsNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppMasterDataFulfilmentMethodsRoute,
+  } as any)
 const AppMasterDataLocationsIndexRoute =
   AppMasterDataLocationsIndexRouteImport.update({
     id: '/',
@@ -1478,6 +1506,7 @@ export interface FileRoutesByFullPath {
   '/inventory/stock': typeof AppInventoryStockRouteWithChildren
   '/master-data/customer-groups': typeof AppMasterDataCustomerGroupsRouteWithChildren
   '/master-data/customers': typeof AppMasterDataCustomersRouteWithChildren
+  '/master-data/fulfilment-methods': typeof AppMasterDataFulfilmentMethodsRouteWithChildren
   '/master-data/locations': typeof AppMasterDataLocationsRouteWithChildren
   '/master-data/payment-methods': typeof AppMasterDataPaymentMethodsRouteWithChildren
   '/master-data/payment-terms': typeof AppMasterDataPaymentTermsRouteWithChildren
@@ -1560,6 +1589,8 @@ export interface FileRoutesByFullPath {
   '/master-data/customer-groups/new': typeof AppMasterDataCustomerGroupsNewRoute
   '/master-data/customers/$customerId': typeof AppMasterDataCustomersCustomerIdRoute
   '/master-data/customers/new': typeof AppMasterDataCustomersNewRoute
+  '/master-data/fulfilment-methods/$fulfilmentMethodId': typeof AppMasterDataFulfilmentMethodsFulfilmentMethodIdRoute
+  '/master-data/fulfilment-methods/new': typeof AppMasterDataFulfilmentMethodsNewRoute
   '/master-data/locations/$locationId': typeof AppMasterDataLocationsLocationIdRoute
   '/master-data/locations/new': typeof AppMasterDataLocationsNewRoute
   '/master-data/payment-methods/$paymentMethodId': typeof AppMasterDataPaymentMethodsPaymentMethodIdRoute
@@ -1626,6 +1657,7 @@ export interface FileRoutesByFullPath {
   '/inventory/stock/': typeof AppInventoryStockIndexRoute
   '/master-data/customer-groups/': typeof AppMasterDataCustomerGroupsIndexRoute
   '/master-data/customers/': typeof AppMasterDataCustomersIndexRoute
+  '/master-data/fulfilment-methods/': typeof AppMasterDataFulfilmentMethodsIndexRoute
   '/master-data/locations/': typeof AppMasterDataLocationsIndexRoute
   '/master-data/payment-methods/': typeof AppMasterDataPaymentMethodsIndexRoute
   '/master-data/payment-terms/': typeof AppMasterDataPaymentTermsIndexRoute
@@ -1731,6 +1763,8 @@ export interface FileRoutesByTo {
   '/master-data/customer-groups/new': typeof AppMasterDataCustomerGroupsNewRoute
   '/master-data/customers/$customerId': typeof AppMasterDataCustomersCustomerIdRoute
   '/master-data/customers/new': typeof AppMasterDataCustomersNewRoute
+  '/master-data/fulfilment-methods/$fulfilmentMethodId': typeof AppMasterDataFulfilmentMethodsFulfilmentMethodIdRoute
+  '/master-data/fulfilment-methods/new': typeof AppMasterDataFulfilmentMethodsNewRoute
   '/master-data/locations/$locationId': typeof AppMasterDataLocationsLocationIdRoute
   '/master-data/locations/new': typeof AppMasterDataLocationsNewRoute
   '/master-data/payment-methods/$paymentMethodId': typeof AppMasterDataPaymentMethodsPaymentMethodIdRoute
@@ -1797,6 +1831,7 @@ export interface FileRoutesByTo {
   '/inventory/stock': typeof AppInventoryStockIndexRoute
   '/master-data/customer-groups': typeof AppMasterDataCustomerGroupsIndexRoute
   '/master-data/customers': typeof AppMasterDataCustomersIndexRoute
+  '/master-data/fulfilment-methods': typeof AppMasterDataFulfilmentMethodsIndexRoute
   '/master-data/locations': typeof AppMasterDataLocationsIndexRoute
   '/master-data/payment-methods': typeof AppMasterDataPaymentMethodsIndexRoute
   '/master-data/payment-terms': typeof AppMasterDataPaymentTermsIndexRoute
@@ -1870,6 +1905,7 @@ export interface FileRoutesById {
   '/_app/inventory/stock': typeof AppInventoryStockRouteWithChildren
   '/_app/master-data/customer-groups': typeof AppMasterDataCustomerGroupsRouteWithChildren
   '/_app/master-data/customers': typeof AppMasterDataCustomersRouteWithChildren
+  '/_app/master-data/fulfilment-methods': typeof AppMasterDataFulfilmentMethodsRouteWithChildren
   '/_app/master-data/locations': typeof AppMasterDataLocationsRouteWithChildren
   '/_app/master-data/payment-methods': typeof AppMasterDataPaymentMethodsRouteWithChildren
   '/_app/master-data/payment-terms': typeof AppMasterDataPaymentTermsRouteWithChildren
@@ -1952,6 +1988,8 @@ export interface FileRoutesById {
   '/_app/master-data/customer-groups/new': typeof AppMasterDataCustomerGroupsNewRoute
   '/_app/master-data/customers/$customerId': typeof AppMasterDataCustomersCustomerIdRoute
   '/_app/master-data/customers/new': typeof AppMasterDataCustomersNewRoute
+  '/_app/master-data/fulfilment-methods/$fulfilmentMethodId': typeof AppMasterDataFulfilmentMethodsFulfilmentMethodIdRoute
+  '/_app/master-data/fulfilment-methods/new': typeof AppMasterDataFulfilmentMethodsNewRoute
   '/_app/master-data/locations/$locationId': typeof AppMasterDataLocationsLocationIdRoute
   '/_app/master-data/locations/new': typeof AppMasterDataLocationsNewRoute
   '/_app/master-data/payment-methods/$paymentMethodId': typeof AppMasterDataPaymentMethodsPaymentMethodIdRoute
@@ -2018,6 +2056,7 @@ export interface FileRoutesById {
   '/_app/inventory/stock/': typeof AppInventoryStockIndexRoute
   '/_app/master-data/customer-groups/': typeof AppMasterDataCustomerGroupsIndexRoute
   '/_app/master-data/customers/': typeof AppMasterDataCustomersIndexRoute
+  '/_app/master-data/fulfilment-methods/': typeof AppMasterDataFulfilmentMethodsIndexRoute
   '/_app/master-data/locations/': typeof AppMasterDataLocationsIndexRoute
   '/_app/master-data/payment-methods/': typeof AppMasterDataPaymentMethodsIndexRoute
   '/_app/master-data/payment-terms/': typeof AppMasterDataPaymentTermsIndexRoute
@@ -2091,6 +2130,7 @@ export interface FileRouteTypes {
     | '/inventory/stock'
     | '/master-data/customer-groups'
     | '/master-data/customers'
+    | '/master-data/fulfilment-methods'
     | '/master-data/locations'
     | '/master-data/payment-methods'
     | '/master-data/payment-terms'
@@ -2173,6 +2213,8 @@ export interface FileRouteTypes {
     | '/master-data/customer-groups/new'
     | '/master-data/customers/$customerId'
     | '/master-data/customers/new'
+    | '/master-data/fulfilment-methods/$fulfilmentMethodId'
+    | '/master-data/fulfilment-methods/new'
     | '/master-data/locations/$locationId'
     | '/master-data/locations/new'
     | '/master-data/payment-methods/$paymentMethodId'
@@ -2239,6 +2281,7 @@ export interface FileRouteTypes {
     | '/inventory/stock/'
     | '/master-data/customer-groups/'
     | '/master-data/customers/'
+    | '/master-data/fulfilment-methods/'
     | '/master-data/locations/'
     | '/master-data/payment-methods/'
     | '/master-data/payment-terms/'
@@ -2344,6 +2387,8 @@ export interface FileRouteTypes {
     | '/master-data/customer-groups/new'
     | '/master-data/customers/$customerId'
     | '/master-data/customers/new'
+    | '/master-data/fulfilment-methods/$fulfilmentMethodId'
+    | '/master-data/fulfilment-methods/new'
     | '/master-data/locations/$locationId'
     | '/master-data/locations/new'
     | '/master-data/payment-methods/$paymentMethodId'
@@ -2410,6 +2455,7 @@ export interface FileRouteTypes {
     | '/inventory/stock'
     | '/master-data/customer-groups'
     | '/master-data/customers'
+    | '/master-data/fulfilment-methods'
     | '/master-data/locations'
     | '/master-data/payment-methods'
     | '/master-data/payment-terms'
@@ -2482,6 +2528,7 @@ export interface FileRouteTypes {
     | '/_app/inventory/stock'
     | '/_app/master-data/customer-groups'
     | '/_app/master-data/customers'
+    | '/_app/master-data/fulfilment-methods'
     | '/_app/master-data/locations'
     | '/_app/master-data/payment-methods'
     | '/_app/master-data/payment-terms'
@@ -2564,6 +2611,8 @@ export interface FileRouteTypes {
     | '/_app/master-data/customer-groups/new'
     | '/_app/master-data/customers/$customerId'
     | '/_app/master-data/customers/new'
+    | '/_app/master-data/fulfilment-methods/$fulfilmentMethodId'
+    | '/_app/master-data/fulfilment-methods/new'
     | '/_app/master-data/locations/$locationId'
     | '/_app/master-data/locations/new'
     | '/_app/master-data/payment-methods/$paymentMethodId'
@@ -2630,6 +2679,7 @@ export interface FileRouteTypes {
     | '/_app/inventory/stock/'
     | '/_app/master-data/customer-groups/'
     | '/_app/master-data/customers/'
+    | '/_app/master-data/fulfilment-methods/'
     | '/_app/master-data/locations/'
     | '/_app/master-data/payment-methods/'
     | '/_app/master-data/payment-terms/'
@@ -2931,6 +2981,13 @@ declare module '@tanstack/react-router' {
       path: '/master-data/customers'
       fullPath: '/master-data/customers'
       preLoaderRoute: typeof AppMasterDataCustomersRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/master-data/fulfilment-methods': {
+      id: '/_app/master-data/fulfilment-methods'
+      path: '/master-data/fulfilment-methods'
+      fullPath: '/master-data/fulfilment-methods'
+      preLoaderRoute: typeof AppMasterDataFulfilmentMethodsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/master-data/locations': {
@@ -3625,6 +3682,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/master-data/customers/new'
       preLoaderRoute: typeof AppMasterDataCustomersNewRouteImport
       parentRoute: typeof AppMasterDataCustomersRoute
+    }
+    '/_app/master-data/fulfilment-methods/': {
+      id: '/_app/master-data/fulfilment-methods/'
+      path: '/'
+      fullPath: '/master-data/fulfilment-methods/'
+      preLoaderRoute: typeof AppMasterDataFulfilmentMethodsIndexRouteImport
+      parentRoute: typeof AppMasterDataFulfilmentMethodsRoute
+    }
+    '/_app/master-data/fulfilment-methods/$fulfilmentMethodId': {
+      id: '/_app/master-data/fulfilment-methods/$fulfilmentMethodId'
+      path: '/$fulfilmentMethodId'
+      fullPath: '/master-data/fulfilment-methods/$fulfilmentMethodId'
+      preLoaderRoute: typeof AppMasterDataFulfilmentMethodsFulfilmentMethodIdRouteImport
+      parentRoute: typeof AppMasterDataFulfilmentMethodsRoute
+    }
+    '/_app/master-data/fulfilment-methods/new': {
+      id: '/_app/master-data/fulfilment-methods/new'
+      path: '/new'
+      fullPath: '/master-data/fulfilment-methods/new'
+      preLoaderRoute: typeof AppMasterDataFulfilmentMethodsNewRouteImport
+      parentRoute: typeof AppMasterDataFulfilmentMethodsRoute
     }
     '/_app/master-data/locations/': {
       id: '/_app/master-data/locations/'
@@ -4546,6 +4624,27 @@ const AppMasterDataCustomersRouteWithChildren =
     AppMasterDataCustomersRouteChildren,
   )
 
+interface AppMasterDataFulfilmentMethodsRouteChildren {
+  AppMasterDataFulfilmentMethodsFulfilmentMethodIdRoute: typeof AppMasterDataFulfilmentMethodsFulfilmentMethodIdRoute
+  AppMasterDataFulfilmentMethodsNewRoute: typeof AppMasterDataFulfilmentMethodsNewRoute
+  AppMasterDataFulfilmentMethodsIndexRoute: typeof AppMasterDataFulfilmentMethodsIndexRoute
+}
+
+const AppMasterDataFulfilmentMethodsRouteChildren: AppMasterDataFulfilmentMethodsRouteChildren =
+  {
+    AppMasterDataFulfilmentMethodsFulfilmentMethodIdRoute:
+      AppMasterDataFulfilmentMethodsFulfilmentMethodIdRoute,
+    AppMasterDataFulfilmentMethodsNewRoute:
+      AppMasterDataFulfilmentMethodsNewRoute,
+    AppMasterDataFulfilmentMethodsIndexRoute:
+      AppMasterDataFulfilmentMethodsIndexRoute,
+  }
+
+const AppMasterDataFulfilmentMethodsRouteWithChildren =
+  AppMasterDataFulfilmentMethodsRoute._addFileChildren(
+    AppMasterDataFulfilmentMethodsRouteChildren,
+  )
+
 interface AppMasterDataLocationsRouteChildren {
   AppMasterDataLocationsLocationIdRoute: typeof AppMasterDataLocationsLocationIdRoute
   AppMasterDataLocationsNewRoute: typeof AppMasterDataLocationsNewRoute
@@ -5070,6 +5169,7 @@ interface AppRouteChildren {
   AppInventoryStockRoute: typeof AppInventoryStockRouteWithChildren
   AppMasterDataCustomerGroupsRoute: typeof AppMasterDataCustomerGroupsRouteWithChildren
   AppMasterDataCustomersRoute: typeof AppMasterDataCustomersRouteWithChildren
+  AppMasterDataFulfilmentMethodsRoute: typeof AppMasterDataFulfilmentMethodsRouteWithChildren
   AppMasterDataLocationsRoute: typeof AppMasterDataLocationsRouteWithChildren
   AppMasterDataPaymentMethodsRoute: typeof AppMasterDataPaymentMethodsRouteWithChildren
   AppMasterDataPaymentTermsRoute: typeof AppMasterDataPaymentTermsRouteWithChildren
@@ -5141,6 +5241,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppMasterDataCustomerGroupsRoute:
     AppMasterDataCustomerGroupsRouteWithChildren,
   AppMasterDataCustomersRoute: AppMasterDataCustomersRouteWithChildren,
+  AppMasterDataFulfilmentMethodsRoute:
+    AppMasterDataFulfilmentMethodsRouteWithChildren,
   AppMasterDataLocationsRoute: AppMasterDataLocationsRouteWithChildren,
   AppMasterDataPaymentMethodsRoute:
     AppMasterDataPaymentMethodsRouteWithChildren,

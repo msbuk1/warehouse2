@@ -44,6 +44,7 @@ import {
   pickLineError,
   type PickDraftLine,
 } from "./schemas";
+import { sentenceCase } from "@/lib/wording";
 
 export interface ShipmentDetailPageProps {
   shipmentId: string;
@@ -242,9 +243,9 @@ export function ShipmentDetailPage({
           barcode: draft.barcode.trim() || null,
         })),
       );
-      showToast("PICK RECORDED.");
+      showToast("Pick recorded.");
     } catch (error) {
-      setPickError(apiErrorMessage(error, "THE PICK COULD NOT BE RECORDED."));
+      setPickError(apiErrorMessage(error, "The pick could not be recorded."));
     } finally {
       setPickBusy(false);
     }
@@ -265,7 +266,7 @@ export function ShipmentDetailPage({
     if (!shipment || packageBusy) return;
     setPackageError(null);
     if (!isValidWeight(packageWeight)) {
-      setPackageError("WEIGHT KG MUST BE GREATER THAN 0");
+      setPackageError("Weight kg must be greater than 0");
       return;
     }
     if (
@@ -273,7 +274,7 @@ export function ShipmentDetailPage({
       !isValidDimension(packageWidth) ||
       !isValidDimension(packageHeight)
     ) {
-      setPackageError("DIMENSIONS MUST BE 0 OR MORE");
+      setPackageError("Dimensions must be 0 or more");
       return;
     }
     setPackageBusy(true);
@@ -297,10 +298,10 @@ export function ShipmentDetailPage({
       setPackageWidth("");
       setPackageHeight("");
       setPackageDimensionsText("");
-      showToast("PACKAGE ADDED.");
+      showToast("Package added.");
     } catch (error) {
       setPackageError(
-        apiErrorMessage(error, "THE PACKAGE COULD NOT BE ADDED."),
+        apiErrorMessage(error, "The package could not be added."),
       );
     } finally {
       setPackageBusy(false);
@@ -314,10 +315,10 @@ export function ShipmentDetailPage({
     try {
       const blob = await generatePackageLabelPdf(pkg.id);
       downloadPdfBlob(blob, `package-${pkg.package_index}.pdf`);
-      showToast("PACKAGE LABEL PDF GENERATED.");
+      showToast("Package label PDF generated.");
     } catch (error) {
       setLabelError(
-        apiErrorMessage(error, "THE PACKAGE LABEL COULD NOT BE GENERATED."),
+        apiErrorMessage(error, "The package label could not be generated."),
       );
     } finally {
       setLabelBusyId(null);
@@ -339,7 +340,7 @@ export function ShipmentDetailPage({
     setDispatchError(null);
     setDispatchFormError(null);
     if (!isValidDispatchDate(dispatchDate)) {
-      setDispatchFormError("DISPATCH DATE IS REQUIRED");
+      setDispatchFormError("Dispatch date is required");
       return;
     }
     setDispatchOpen(true);
@@ -361,10 +362,10 @@ export function ShipmentDetailPage({
         },
       );
       setDispatchOpen(false);
-      showToast("SHIPMENT DISPATCHED.");
+      showToast("Shipment dispatched.");
     } catch (error) {
       setDispatchError(
-        apiErrorMessage(error, "THE SHIPMENT COULD NOT BE DISPATCHED."),
+        apiErrorMessage(error, "The shipment could not be dispatched."),
       );
     } finally {
       setDispatchBusy(false);
@@ -378,7 +379,7 @@ export function ShipmentDetailPage({
   const lineColumns: DataTableColumn<ShipmentLineOut>[] = [
     {
       key: "lineNumber",
-      header: "LINE",
+      header: "Line",
       render: (row) => String(row.line_number).padStart(2, "0"),
     },
     {
@@ -388,7 +389,7 @@ export function ShipmentDetailPage({
     },
     {
       key: "soLine",
-      header: "SO LINE",
+      header: "SO line",
       render: (row) => {
         const allocation = allocationForLine(allocationsById, row);
         return allocation?.line_number !== null && allocation !== undefined
@@ -398,13 +399,13 @@ export function ShipmentDetailPage({
     },
     {
       key: "location",
-      header: "LOCATION",
+      header: "Location",
       render: (row) =>
         allocationForLine(allocationsById, row)?.location_code ?? "—",
     },
     {
       key: "lotSerial",
-      header: "LOT / SERIAL",
+      header: "Lot / serial",
       render: (row) => {
         const allocation = allocationForLine(allocationsById, row);
         return allocation?.serial_number ?? allocation?.lot_number ?? "—";
@@ -412,18 +413,18 @@ export function ShipmentDetailPage({
     },
     {
       key: "type",
-      header: "TYPE",
+      header: "Type",
       render: (row) => row.product_type_code,
     },
     {
       key: "allocated",
-      header: "ALLOCATED",
+      header: "Allocated",
       numeric: true,
       render: (row) => formatQuantity(row.quantity_allocated),
     },
     {
       key: "picked",
-      header: "PICKED",
+      header: "Picked",
       numeric: true,
       render: (row) =>
         row.quantity_picked !== null
@@ -432,7 +433,7 @@ export function ShipmentDetailPage({
     },
     {
       key: "shipped",
-      header: "SHIPPED",
+      header: "Shipped",
       numeric: true,
       render: (row) =>
         row.quantity_shipped !== null
@@ -441,12 +442,12 @@ export function ShipmentDetailPage({
     },
     {
       key: "shortPickReason",
-      header: "SHORT-PICK REASON",
+      header: "Short-pick reason",
       render: (row) => row.short_pick_reason ?? "—",
     },
     {
       key: "barcode",
-      header: "BARCODE",
+      header: "Barcode",
       render: (row) => row.scanned_barcode ?? "—",
     },
   ];
@@ -454,23 +455,23 @@ export function ShipmentDetailPage({
   const packageColumns: DataTableColumn<ShipmentPackageOut>[] = [
     {
       key: "index",
-      header: "PACKAGE",
+      header: "Package",
       render: (row) => String(row.package_index).padStart(2, "0"),
     },
     {
       key: "weight",
-      header: "WEIGHT KG",
+      header: "Weight kg",
       numeric: true,
       render: (row) => formatQuantity(row.weight_kg),
     },
     {
       key: "dimensions",
-      header: "DIMENSIONS",
+      header: "Dimensions",
       render: (row) => dimensionsLabel(row),
     },
     {
       key: "label",
-      header: "LABEL",
+      header: "Label",
       render: (row) => (
         <Button
           type="button"
@@ -479,7 +480,7 @@ export function ShipmentDetailPage({
           aria-label={`Download package label for package ${row.package_index}`}
           onClick={() => void handleDownloadLabel(row)}
         >
-          {labelBusyId === row.id ? "[ WORKING ... ]" : "[ LABEL ]"}
+          {labelBusyId === row.id ? "Working…" : "Label"}
         </Button>
       ),
     },
@@ -489,17 +490,17 @@ export function ShipmentDetailPage({
     return (
       <>
         <PageHeader
-          title="SHIPMENT"
-          subtitle="LOADING SHIPMENT"
+          title="Shipment"
+          subtitle="Loading shipment"
           breadcrumbs={[
-            { label: "SALES" },
-            { label: "SHIPMENTS", to: "/sales/shipments" },
-            { label: "SHIPMENT" },
+            { label: "Sales" },
+            { label: "Shipments", to: "/sales/shipments" },
+            { label: "Shipment" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING SHIPMENT</strong>
-          READING THE SHIPMENT.
+          <strong>Loading shipment</strong>
+          Reading the shipment.
         </div>
       </>
     );
@@ -509,35 +510,34 @@ export function ShipmentDetailPage({
     return (
       <>
         <PageHeader
-          title="SHIPMENT"
-          subtitle="THE SHIPMENT COULD NOT BE LOADED"
+          title="Shipment"
+          subtitle="The shipment could not be loaded"
           breadcrumbs={[
-            { label: "SALES" },
-            { label: "SHIPMENTS", to: "/sales/shipments" },
-            { label: "SHIPMENT" },
+            { label: "Sales" },
+            { label: "Shipments", to: "/sales/shipments" },
+            { label: "Shipment" },
           ]}
         />
         <Panel aria-labelledby="shipment-load-error-title">
-          <PanelHead title="SHIPMENT" id="shipment-load-error-title" meta="[!]" />
+          <PanelHead title="Shipment" id="shipment-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 shipmentQuery.error,
-                "THE SHIPMENT COULD NOT BE LOADED.",
+                "The shipment could not be loaded.",
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void shipmentQuery.refetch()}>
-                [ RETRY ]
+                Retry
               </Button>
               {isUnauthenticated(shipmentQuery.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
               <Link className="btn" to="/sales/shipments">
-                [ BACK TO SHIPMENTS ]
+                Back to shipments
               </Link>
             </div>
           </PanelBody>
@@ -563,15 +563,15 @@ export function ShipmentDetailPage({
       <PageHeader
         title={shipment.document_number}
         subtitle={[
-          "SHIPMENT",
+          "Shipment",
           shipment.warehouse_code ?? undefined,
           shipment.customer_name ?? undefined,
         ]
           .filter(Boolean)
           .join(" · ")}
         breadcrumbs={[
-          { label: "SALES" },
-          { label: "SHIPMENTS", to: "/sales/shipments" },
+          { label: "Sales" },
+          { label: "Shipments", to: "/sales/shipments" },
           { label: shipment.document_number },
         ]}
         actions={
@@ -585,7 +585,7 @@ export function ShipmentDetailPage({
               </StatusPill>
             </span>
             <Link className="btn" to="/sales/shipments">
-              [ BACK ]
+              Back
             </Link>
             {canCreateInvoice && shipment.status === "DISPATCHED" ? (
               <Link
@@ -594,7 +594,7 @@ export function ShipmentDetailPage({
                 params={{ shipmentId: shipment.id }}
                 data-testid="shipment-create-invoice"
               >
-                [ CREATE INVOICE ]
+                Create invoice
               </Link>
             ) : null}
           </>
@@ -604,14 +604,14 @@ export function ShipmentDetailPage({
       <div className="stack">
         <Panel aria-labelledby="shipment-meta-title">
           <PanelHead
-            title="SHIPMENT DETAIL"
+            title="Shipment detail"
             id="shipment-meta-title"
-            meta={shipment.is_invoiceable ? "INVOICEABLE" : "NOT INVOICEABLE"}
+            meta={shipment.is_invoiceable ? "Invoiceable" : "Not invoiceable"}
           />
           <PanelBody>
             <dl>
               <div className="kv">
-                <dt>SALES ORDER</dt>
+                <dt>Sales order</dt>
                 <dd>
                   {soNumber ? (
                     <Link
@@ -627,43 +627,43 @@ export function ShipmentDetailPage({
                 </dd>
               </div>
               <div className="kv">
-                <dt>CUSTOMER</dt>
+                <dt>Customer</dt>
                 <dd>{shipment.customer_name ?? "—"}</dd>
               </div>
               <div className="kv">
-                <dt>WAREHOUSE</dt>
+                <dt>Warehouse</dt>
                 <dd>{shipment.warehouse_code ?? "—"}</dd>
               </div>
               <div className="kv">
-                <dt>CARRIER</dt>
+                <dt>Carrier</dt>
                 <dd data-testid="shipment-carrier-display">
                   {shipment.carrier ?? "—"}
                 </dd>
               </div>
               <div className="kv">
-                <dt>TRACKING</dt>
+                <dt>Tracking</dt>
                 <dd data-testid="shipment-tracking-display">
                   {shipment.tracking_number ?? "—"}
                 </dd>
               </div>
               <div className="kv">
-                <dt>DISPATCH DATE</dt>
+                <dt>Dispatch date</dt>
                 <dd data-testid="shipment-dispatch-date-display">
                   {shipment.dispatch_date ?? "—"}
                 </dd>
               </div>
               <div className="kv">
-                <dt>STATUS</dt>
-                <dd data-testid="shipment-status-display">{shipment.status}</dd>
+                <dt>Status</dt>
+                <dd data-testid="shipment-status-display">{sentenceCase(shipment.status)}</dd>
               </div>
               <div className="kv">
-                <dt>INVOICEABLE</dt>
+                <dt>Invoiceable</dt>
                 <dd data-testid="shipment-invoiceable-display">
-                  {shipment.is_invoiceable ? "YES" : "NO"}
+                  {shipment.is_invoiceable ? "Yes" : "No"}
                 </dd>
               </div>
               <div className="kv">
-                <dt>COGS JOURNAL</dt>
+                <dt>COGS journal</dt>
                 <dd data-testid="shipment-cogs-journal">
                   {shipment.journal_entry_id ? (
                     journalNumber ? (
@@ -675,24 +675,24 @@ export function ShipmentDetailPage({
                         {journalNumber}
                       </Link>
                     ) : (
-                      "POSTED"
+                      "Posted"
                     )
                   ) : (
-                    "— POSTS AT DISPATCH"
+                    "— posts at dispatch"
                   )}
                 </dd>
               </div>
               <div className="kv">
-                <dt>STOCK OUT</dt>
-                <dd>{shipment.stock_document_id ? "POSTED" : "—"}</dd>
+                <dt>Stock out</dt>
+                <dd>{shipment.stock_document_id ? "Posted" : "—"}</dd>
               </div>
               <div className="kv">
-                <dt>DELIVERY ADDRESS</dt>
+                <dt>Delivery address</dt>
                 <dd>{addressLabel(shipment)}</dd>
               </div>
               {shipment.dispatched_at ? (
                 <div className="kv">
-                  <dt>DISPATCHED</dt>
+                  <dt>Dispatched</dt>
                   <dd>
                     {formatTimestamp(shipment.dispatched_at)} ·{" "}
                     {shipment.dispatched_by ?? ""}
@@ -701,37 +701,37 @@ export function ShipmentDetailPage({
               ) : null}
             </dl>
             <p className="cell-sub">
-              A SHIPMENT IS INVOICEABLE ONLY WHEN DISPATCHED. DISPATCH POSTS
-              THE STOCK OUT AND ONE COGS JOURNAL FOR THIS SHIPMENT.
+              A shipment is invoiceable only when dispatched. Dispatch posts
+              the stock out and one COGS journal for this shipment.
             </p>
           </PanelBody>
         </Panel>
 
         <Panel aria-labelledby="shipment-lines-title">
           <PanelHead
-            title="SHIPMENT LINES"
+            title="Shipment lines"
             id="shipment-lines-title"
-            meta={`${shipment.lines.length} LINES`}
+            meta={`${shipment.lines.length} lines`}
           />
           <DataTable
             columns={lineColumns}
             rows={shipment.lines}
             getRowKey={(row) => row.id}
             caption="Shipment lines with SKU, sales order line, location, lot or serial, allocated, picked and shipped quantities and short-pick reason."
-            emptyTitle="NO LINES"
-            emptyMessage="THIS SHIPMENT HAS NO LINES."
+            emptyTitle="No lines"
+            emptyMessage="This shipment has no lines."
           />
         </Panel>
 
         {canViewInvoices || canCreateInvoice ? (
           <Panel aria-labelledby="shipment-invoicing-title">
             <PanelHead
-              title="INVOICING"
+              title="Invoicing"
               id="shipment-invoicing-title"
               meta={
                 shipment.status === "DISPATCHED"
-                  ? "INVOICEABLE"
-                  : "NOT INVOICEABLE UNTIL DISPATCHED"
+                  ? "Invoiceable"
+                  : "Not invoiceable until dispatched"
               }
             />
             <PanelBody>
@@ -739,19 +739,19 @@ export function ShipmentDetailPage({
                 {shipment.lines.map((line) => (
                   <div className="kv" key={line.id}>
                     <dt>
-                      <span className="sku">{line.product_sku}</span> LINE{" "}
-                      {line.line_number} INVOICED
+                      <span className="sku">{line.product_sku}</span> line{" "}
+                      {line.line_number} invoiced
                     </dt>
                     <dd data-testid={`shipment-invoiced-${line.id}`}>
                       {formatQuantity(
                         invoicedBySoLine.get(line.sales_order_line_id) ?? "0",
                       )}{" "}
-                      OF {formatQuantity(line.quantity_shipped ?? "0")} SHIPPED
+                      of {formatQuantity(line.quantity_shipped ?? "0")} shipped
                     </dd>
                   </div>
                 ))}
                 <div className="kv">
-                  <dt>LINKED INVOICES</dt>
+                  <dt>Linked invoices</dt>
                   <dd data-testid="shipment-linked-invoices">
                     {canViewInvoices && linkedInvoices.length > 0
                       ? linkedInvoices.map((row, index) => (
@@ -766,7 +766,7 @@ export function ShipmentDetailPage({
                             </Link>
                           </span>
                         ))
-                      : "— NONE YET"}
+                      : "— none yet"}
                   </dd>
                 </div>
               </dl>
@@ -777,19 +777,19 @@ export function ShipmentDetailPage({
         {isPacked && canPick ? (
           <Panel aria-labelledby="pick-station-title">
             <PanelHead
-              title="PICK STATION"
+              title="Pick station"
               id="pick-station-title"
-              meta="BY LOCATION · LOT"
+              meta="By location · Lot"
             />
             <PanelBody>
               <p className="cell-sub">
-                PICK IN LOCATION ORDER. PICKING LESS THAN ALLOCATED IS A
-                SHORT-PICK: THE UNFULFILLED ALLOCATION IS RELEASED AND THE
-                LINE STAYS BACKORDERED.
+                Pick in location order. Picking less than allocated is a
+                short-pick: the unfulfilled allocation is released and the
+                line stays backordered.
               </p>
               {pickError ? (
                 <div className="error-state" role="alert">
-                  [!] {pickError}
+                  {pickError}
                 </div>
               ) : null}
               <div className="table-scroll">
@@ -802,11 +802,11 @@ export function ShipmentDetailPage({
                   <thead>
                     <tr>
                       <th scope="col">SKU</th>
-                      <th scope="col">LOT / SERIAL</th>
-                      <th scope="col" className="num">ALLOCATED</th>
-                      <th scope="col" className="num">PICKED QTY</th>
-                      <th scope="col">SHORT-PICK REASON</th>
-                      <th scope="col">BARCODE (OPTIONAL SCAN)</th>
+                      <th scope="col">Lot / serial</th>
+                      <th scope="col" className="num">Allocated</th>
+                      <th scope="col" className="num">Picked qty</th>
+                      <th scope="col">Short-pick reason</th>
+                      <th scope="col">Barcode, optional</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -853,8 +853,8 @@ export function ShipmentDetailPage({
                             <tr key={`group-${line.id}`}>
                               <td colSpan={6} data-testid={`pick-group-${line.id}`}>
                                 <strong>
-                                  {locationCode ?? "LOCATION —"}
-                                  {lotLabel ? ` · LOT ${lotLabel}` : ""}
+                                  {locationCode ?? "Location —"}
+                                  {lotLabel ? ` · Lot ${lotLabel}` : ""}
                                 </strong>
                               </td>
                             </tr>
@@ -864,7 +864,7 @@ export function ShipmentDetailPage({
                               <span className="sku">{line.product_sku}</span>
                               <span className="cell-sub">
                                 {" "}
-                                · SO LINE{" "}
+                                · SO line{" "}
                                 {allocation?.line_number !== null &&
                                 allocation !== undefined
                                   ? allocation.line_number
@@ -898,7 +898,7 @@ export function ShipmentDetailPage({
                                 value={draft.shortPickReason}
                                 autoComplete="off"
                                 maxLength={500}
-                                placeholder="REQUIRED WHEN SHORT"
+                                placeholder="Required when short"
                                 onChange={(event) =>
                                   updatePickDraft(line.id, {
                                     shortPickReason: event.target.value,
@@ -906,7 +906,7 @@ export function ShipmentDetailPage({
                                 }
                               />
                               {error ? (
-                                <p className="field-error">[!] {error}</p>
+                                <p className="field-error">{error}</p>
                               ) : null}
                             </td>
                             <td>
@@ -916,7 +916,7 @@ export function ShipmentDetailPage({
                                 value={draft.barcode}
                                 autoComplete="off"
                                 maxLength={100}
-                                placeholder="SCAN (OPTIONAL)"
+                                placeholder="Scan, optional"
                                 onChange={(event) =>
                                   updatePickDraft(line.id, {
                                     barcode: event.target.value,
@@ -938,17 +938,17 @@ export function ShipmentDetailPage({
                   disabled={pickBusy}
                   onClick={() => void handleRecordPick()}
                 >
-                  {pickBusy ? "[ RECORDING ... ]" : "[ RECORD PICK ]"}
+                  {pickBusy ? "Recording…" : "Record pick"}
                 </Button>
               </div>
             </PanelBody>
           </Panel>
         ) : isPacked ? (
           <Panel aria-labelledby="pick-station-title">
-            <PanelHead title="PICK STATION" id="pick-station-title" meta="READ ONLY" />
+            <PanelHead title="Pick station" id="pick-station-title" meta="Read only" />
             <PanelBody>
               <p className="cell-sub">
-                RECORDING PICKS NEEDS warehouse:pick:execute.
+                Recording picks needs warehouse:pick:execute.
               </p>
             </PanelBody>
           </Panel>
@@ -956,14 +956,14 @@ export function ShipmentDetailPage({
 
         <Panel aria-labelledby="pack-station-title">
           <PanelHead
-            title="PACK STATION"
+            title="Pack station"
             id="pack-station-title"
-            meta={`${shipment.packages.length} PACKAGES`}
+            meta={`${shipment.packages.length} packages`}
           />
           {labelError ? (
             <PanelBody>
               <div className="error-state" role="alert">
-                [!] {labelError}
+                {labelError}
               </div>
             </PanelBody>
           ) : null}
@@ -972,14 +972,14 @@ export function ShipmentDetailPage({
             rows={shipment.packages}
             getRowKey={(row) => row.id}
             caption="Packages on this shipment with weight, dimensions and label download."
-            emptyTitle="NO PACKAGES"
-            emptyMessage="NO PACKAGES HAVE BEEN ADDED TO THIS SHIPMENT YET."
+            emptyTitle="No packages"
+            emptyMessage="No packages have been added to this shipment yet."
           />
           {isPacked && canPick ? (
             <PanelBody>
               {packageError ? (
                 <div className="error-state" role="alert">
-                  [!] {packageError}
+                  {packageError}
                 </div>
               ) : null}
               <form
@@ -990,7 +990,7 @@ export function ShipmentDetailPage({
                 }}
               >
                 <div className="form-grid">
-                  <Field label="WEIGHT KG" htmlFor="package-weight" required>
+                  <Field label="Weight kg" htmlFor="package-weight" required>
                     <Input
                       id="package-weight"
                       aria-label="Package weight kg"
@@ -1001,7 +1001,7 @@ export function ShipmentDetailPage({
                       onChange={(event) => setPackageWeight(event.target.value)}
                     />
                   </Field>
-                  <Field label="LENGTH M" htmlFor="package-length">
+                  <Field label="Length m" htmlFor="package-length">
                     <Input
                       id="package-length"
                       aria-label="Package length m"
@@ -1011,7 +1011,7 @@ export function ShipmentDetailPage({
                       onChange={(event) => setPackageLength(event.target.value)}
                     />
                   </Field>
-                  <Field label="WIDTH M" htmlFor="package-width">
+                  <Field label="Width m" htmlFor="package-width">
                     <Input
                       id="package-width"
                       aria-label="Package width m"
@@ -1021,7 +1021,7 @@ export function ShipmentDetailPage({
                       onChange={(event) => setPackageWidth(event.target.value)}
                     />
                   </Field>
-                  <Field label="HEIGHT M" htmlFor="package-height">
+                  <Field label="Height m" htmlFor="package-height">
                     <Input
                       id="package-height"
                       aria-label="Package height m"
@@ -1031,7 +1031,7 @@ export function ShipmentDetailPage({
                       onChange={(event) => setPackageHeight(event.target.value)}
                     />
                   </Field>
-                  <Field label="DIMENSIONS TEXT" htmlFor="package-dimensions-text">
+                  <Field label="Dimensions text" htmlFor="package-dimensions-text">
                     <Input
                       id="package-dimensions-text"
                       aria-label="Package dimensions text"
@@ -1046,7 +1046,7 @@ export function ShipmentDetailPage({
                 </div>
                 <div className="form-actions">
                   <Button type="submit" disabled={packageBusy}>
-                    {packageBusy ? "[ ADDING ... ]" : "[ ADD PACKAGE ]"}
+                    {packageBusy ? "Adding…" : "Add package"}
                   </Button>
                 </div>
               </form>
@@ -1054,8 +1054,8 @@ export function ShipmentDetailPage({
           ) : (
             <PanelBody>
               <p className="cell-sub">
-                PACKAGES ARE READ ONLY HERE
-                {isPacked ? " — ADDING PACKAGES NEEDS warehouse:pick:execute." : " ONCE DISPATCHED."}
+                Packages are read only here
+                {isPacked ? " — adding packages needs warehouse:pick:execute." : " once dispatched."}
               </p>
             </PanelBody>
           )}
@@ -1064,21 +1064,21 @@ export function ShipmentDetailPage({
         {shipment.charges.length > 0 ? (
           <Panel aria-labelledby="shipment-charges-title">
             <PanelHead
-              title="SHIPMENT CHARGES"
+              title="Shipment charges"
               id="shipment-charges-title"
-              meta="AT DISPATCH · NO GL"
+              meta="At dispatch · No GL"
             />
             <PanelBody>
               <p className="cell-sub">
-                SHIPMENT-LEVEL CHARGES RECALCULATED ON THE SHIPPED LINES AT
-                DISPATCH. NO GL IS POSTED FOR THESE CHARGES AT SHIPMENT; THE
-                INVOICE COPIES THEM.
+                Shipment-level charges recalculated on the shipped lines at
+                dispatch. No GL is posted for these charges at shipment; the
+                invoice copies them.
               </p>
               <DataTable
                 columns={[
                   {
                     key: "definition",
-                    header: "CHARGE",
+                    header: "Charge",
                     render: (row) => (
                       <span>
                         {row.definition_name ?? row.definition_code}
@@ -1086,27 +1086,27 @@ export function ShipmentDetailPage({
                       </span>
                     ),
                   },
-                  { key: "basis", header: "BASIS", render: (row) => row.basis },
+                  { key: "basis", header: "Basis", render: (row) => sentenceCase(row.basis) },
                   {
                     key: "apply",
-                    header: "APPLIES PER",
-                    render: (row) => row.applies_per,
+                    header: "Applies per",
+                    render: (row) => sentenceCase(row.applies_per),
                   },
                   {
                     key: "rate",
-                    header: "RATE",
+                    header: "Rate",
                     numeric: true,
                     render: (row) => trimDecimalZeros(row.rate),
                   },
                   {
                     key: "basisQty",
-                    header: "BASIS QTY",
+                    header: "Basis qty",
                     numeric: true,
                     render: (row) => formatQuantity(row.basis_quantity),
                   },
                   {
                     key: "amount",
-                    header: "AMOUNT",
+                    header: "Amount",
                     numeric: true,
                     render: (row) => formatMoneyGBP(row.amount),
                   },
@@ -1128,11 +1128,11 @@ export function ShipmentDetailPage({
 
         {isPacked && canDispatch ? (
           <Panel aria-labelledby="dispatch-title">
-            <PanelHead title="DISPATCH" id="dispatch-title" meta="POSTS COGS" />
+            <PanelHead title="Dispatch" id="dispatch-title" meta="Posts COGS" />
             <PanelBody>
               {dispatchFormError ? (
                 <div className="error-state" role="alert">
-                  [!] {dispatchFormError}
+                  {dispatchFormError}
                 </div>
               ) : null}
               <form
@@ -1143,7 +1143,7 @@ export function ShipmentDetailPage({
                 }}
               >
                 <div className="form-grid">
-                  <Field label="CARRIER" htmlFor="dispatch-carrier">
+                  <Field label="Carrier" htmlFor="dispatch-carrier">
                     <Input
                       id="dispatch-carrier"
                       aria-label="Carrier"
@@ -1153,7 +1153,7 @@ export function ShipmentDetailPage({
                       onChange={(event) => setCarrier(event.target.value)}
                     />
                   </Field>
-                  <Field label="TRACKING NUMBER" htmlFor="dispatch-tracking">
+                  <Field label="Tracking number" htmlFor="dispatch-tracking">
                     <Input
                       id="dispatch-tracking"
                       aria-label="Tracking number"
@@ -1163,7 +1163,7 @@ export function ShipmentDetailPage({
                       onChange={(event) => setTrackingNumber(event.target.value)}
                     />
                   </Field>
-                  <Field label="DISPATCH DATE" htmlFor="dispatch-date" required>
+                  <Field label="Dispatch date" htmlFor="dispatch-date" required>
                     <Input
                       id="dispatch-date"
                       aria-label="Dispatch date"
@@ -1174,14 +1174,14 @@ export function ShipmentDetailPage({
                   </Field>
                 </div>
                 <p className="cell-sub" data-testid="dispatch-summary">
-                  LINES: {dispatchSummaryLines || "—"}
+                  Lines: {dispatchSummaryLines || "—"}
                   {shipment.charges.length > 0
-                    ? ` · SHIPMENT CHARGES ${formatMoneyGBP(chargesTotal)}`
+                    ? ` · Shipment charges ${formatMoneyGBP(chargesTotal)}`
                     : ""}
                 </p>
                 <div className="form-actions">
                   <Button type="submit" variant="primary">
-                    [ DISPATCH ]
+                    Dispatch
                   </Button>
                 </div>
               </form>
@@ -1192,10 +1192,10 @@ export function ShipmentDetailPage({
 
       <ConfirmDialog
         open={dispatchOpen}
-        title="DISPATCH SHIPMENT"
-        description={`DISPATCH ${shipment.document_number}${carrier.trim() ? ` VIA ${carrier.trim()}` : ""}${trackingNumber.trim() ? ` · TRACKING ${trackingNumber.trim()}` : ""} ON ${dispatchDate}? LINES: ${dispatchSummaryLines || "—"}${shipment.charges.length > 0 ? ` · SHIPMENT CHARGES ${formatMoneyGBP(chargesTotal)}` : ""}. THIS POSTS THE STOCK OUT AND THE COGS JOURNAL AND MAKES THE SHIPMENT INVOICEABLE.`}
-        confirmLabel="[ DISPATCH ]"
-        busyLabel="[ DISPATCHING ... ]"
+        title="Dispatch shipment"
+        description={`Dispatch ${shipment.document_number}${carrier.trim() ? ` via ${carrier.trim()}` : ""}${trackingNumber.trim() ? ` · Tracking ${trackingNumber.trim()}` : ""} on ${dispatchDate}? Lines: ${dispatchSummaryLines || "—"}${shipment.charges.length > 0 ? ` · Shipment charges ${formatMoneyGBP(chargesTotal)}` : ""}. This posts the stock out and the COGS journal and makes the shipment invoiceable.`}
+        confirmLabel="Dispatch"
+        busyLabel="Dispatching…"
         busy={dispatchBusy}
         error={dispatchError}
         onConfirm={() => void handleDispatchConfirm()}

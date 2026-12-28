@@ -377,7 +377,7 @@ export function PartyCreditListPage({ canApply }: PartyCreditListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="Supplier cash balances"
+              unit="supplier cash balances"
             />
           </PanelFoot>
         ) : null}

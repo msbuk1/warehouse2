@@ -1424,7 +1424,14 @@ class DocumentDesignService:
             "charge_vat_total": order.charge_vat_total,
             "grand_total": order.grand_total,
         }
-        return {"fields": flat, "lines": lines, "charges": charges, "totals": totals}, order
+        data = {
+            "fields": flat,
+            "lines": lines,
+            "charges": charges,
+            "vat_summary": _vat_summary(lines, charges),
+            "totals": totals,
+        }
+        return data, order
 
     def sales_order_data(self, order_id: uuid.UUID) -> tuple[dict[str, Any], SalesOrder]:
         """Real acknowledgement data from one sales order's own snapshots.
@@ -1741,13 +1748,11 @@ class DocumentDesignService:
                 "status_label": "Confirmed",
                 "buyer_name": "Example Buyer With A Long Name",
                 "buyer_email": "buyer@example.com",
-                "accounts_payable_email": profile.accounts_payable_email or "accounts@example.com",
+                "accounts_payable_email": profile.accounts_payable_email,
                 "authorised_line": built_in_text()["printed.purchase-order-authorised"]
                 .replace("{name}", "Example Buyer With A Long Name")
                 .replace("{date}", "11 Dec 2026"),
-                "terms_line": built_in_text()["printed.purchase-order-terms"].replace(
-                    "{location}", profile.purchase_terms_location or "www.example.com"
-                ),
+                "terms_line": self._terms_line(profile),
                 "supplier_code": "SUP-EXAMPLE-001",
                 "supplier_name": "Example Supplier With A Particularly Long Trading Name Limited",
                 "supplier_address": "Unit 12 Example Industrial Estate\nExample Road\n"
@@ -1799,7 +1804,13 @@ class DocumentDesignService:
                 "charge_vat_total": Decimal("617.25"),
                 "grand_total": Decimal("1485184.72"),
             }
-            return {"fields": flat, "lines": lines, "charges": charges, "totals": totals}
+            return {
+                "fields": flat,
+                "lines": lines,
+                "charges": charges,
+                "vat_summary": _vat_summary(lines, charges),
+                "totals": totals,
+            }
         if document_type == "sales_invoice":
             flat = {
                 **company,

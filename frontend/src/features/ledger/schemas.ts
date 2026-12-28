@@ -6,13 +6,13 @@ function rateDecimal(label: string) {
   return z.string().superRefine((value, ctx) => {
     const text = value.trim();
     if (!text) {
-      ctx.addIssue({ code: "custom", message: `${label} IS REQUIRED.` });
+      ctx.addIssue({ code: "custom", message: `${label} is required.` });
       return;
     }
     if (!RATE_PATTERN.test(text)) {
       ctx.addIssue({
         code: "custom",
-        message: `${label} MUST BE A NUMBER WITH AT MOST 4 DECIMAL PLACES.`,
+        message: `${label} must be a number with at most 4 decimal places.`,
       });
     }
   });
@@ -22,23 +22,23 @@ export const accountSchema = z.object({
   code: z
     .string()
     .trim()
-    .min(1, "CODE IS REQUIRED.")
-    .max(20, "CODE MUST BE 20 CHARACTERS OR FEWER."),
+    .min(1, "Code is required.")
+    .max(20, "Code must be 20 characters or fewer."),
   name: z
     .string()
     .trim()
-    .min(1, "NAME IS REQUIRED.")
-    .max(100, "NAME MUST BE 100 CHARACTERS OR FEWER."),
+    .min(1, "Name is required.")
+    .max(100, "Name must be 100 characters or fewer."),
   accountType: z.enum(
     ["ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"],
-    { message: "ACCOUNT TYPE IS REQUIRED." },
+    { message: "Account type is required." },
   ),
   parentId: z.string(),
   // Amendment: optional description text.
   description: z
     .string()
     .trim()
-    .max(500, "DESCRIPTION MUST BE 500 CHARACTERS OR FEWER."),
+    .max(500, "Description must be 500 characters or fewer."),
   isHeader: z.boolean(),
   isControl: z.boolean(),
   isActive: z.boolean(),
@@ -50,19 +50,19 @@ export const vatCodeSchema = z.object({
   code: z
     .string()
     .trim()
-    .min(1, "CODE IS REQUIRED.")
-    .max(20, "CODE MUST BE 20 CHARACTERS OR FEWER."),
+    .min(1, "Code is required.")
+    .max(20, "Code must be 20 characters or fewer."),
   name: z
     .string()
     .trim()
-    .min(1, "NAME IS REQUIRED.")
-    .max(100, "NAME MUST BE 100 CHARACTERS OR FEWER."),
-  category: z.string().min(1, "CATEGORY IS REQUIRED."),
+    .min(1, "Name is required.")
+    .max(100, "Name must be 100 characters or fewer."),
+  category: z.string().min(1, "Category is required."),
   outputAccountId: z.string(),
   inputAccountId: z.string(),
   // Amendment: document directions this code applies to (default BOTH).
   appliesTo: z.enum(["SALES", "PURCHASE", "BOTH"], {
-    message: "APPLIES TO IS REQUIRED.",
+    message: "Applies to is required.",
   }),
   isActive: z.boolean(),
 });
@@ -71,7 +71,7 @@ export type VatCodeFormValues = z.infer<typeof vatCodeSchema>;
 
 export const vatRateSchema = z
   .object({
-    ratePct: rateDecimal("RATE %"),
+    ratePct: rateDecimal("Rate %"),
     validFrom: z.string(),
     validTo: z.string(),
   })
@@ -84,7 +84,7 @@ export const vatRateSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["validTo"],
-        message: "VALID TO MUST NOT BE BEFORE VALID FROM.",
+        message: "Valid to must not be before valid from.",
       });
     }
   });
@@ -108,7 +108,7 @@ export const determinationRuleSchema = z
         "PAYMENT",
         "MANUAL_JOURNAL",
       ],
-      { message: "TRANSACTION TYPE IS REQUIRED." },
+      { message: "Transaction type is required." },
     ),
     role: z.enum(
       [
@@ -133,9 +133,9 @@ export const determinationRuleSchema = z
         "FREIGHT_IN",
         "FREIGHT_OUT",
       ],
-      { message: "ROLE IS REQUIRED." },
+      { message: "Role is required." },
     ),
-    accountId: z.string().min(1, "ACCOUNT IS REQUIRED."),
+    accountId: z.string().min(1, "Account is required."),
     warehouseId: z.string(),
     productCategoryId: z.string(),
     productId: z.string(),
@@ -149,24 +149,24 @@ export const determinationRuleSchema = z
       .pipe(
         z
           .string()
-          .max(2, "COUNTRY MUST BE 2 CHARACTERS.")
+          .max(2, "Country must be 2 characters.")
           .refine(
             (value) => value === "" || /^[A-Z]{2}$/.test(value),
-            "COUNTRY MUST BE 2 CHARACTERS.",
+            "Country must be 2 characters.",
           ),
       ),
     priority: z
       .string()
       .trim()
       .refine((value) => /^-?\d+$/.test(value), {
-        message: "PRIORITY MUST BE A WHOLE NUMBER.",
+        message: "Priority must be a whole number.",
       }),
     validFrom: z.string(),
     validTo: z.string(),
     notes: z
       .string()
       .trim()
-      .max(500, "NOTES MUST BE 500 CHARACTERS OR FEWER."),
+      .max(500, "Notes must be 500 characters or fewer."),
     isActive: z.boolean(),
   })
   .superRefine((values, ctx) => {
@@ -174,7 +174,7 @@ export const determinationRuleSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["validTo"],
-        message: "VALID TO MUST NOT BE BEFORE VALID FROM.",
+        message: "Valid to must not be before valid from.",
       });
     }
   });
@@ -188,15 +188,15 @@ export const dimensionSchema = z.object({
   code: z
     .string()
     .trim()
-    .min(1, "CODE IS REQUIRED.")
-    .max(50, "CODE MUST BE 50 CHARACTERS OR FEWER."),
+    .min(1, "Code is required.")
+    .max(50, "Code must be 50 characters or fewer."),
   name: z
     .string()
     .trim()
-    .min(1, "NAME IS REQUIRED.")
-    .max(100, "NAME MUST BE 100 CHARACTERS OR FEWER."),
+    .min(1, "Name is required.")
+    .max(100, "Name must be 100 characters or fewer."),
   requiredFor: z.enum(["NONE", "PL_ONLY", "ALL"], {
-    message: "REQUIRED FOR IS REQUIRED.",
+    message: "Required for is required.",
   }),
   defaultValueId: z.string(),
   isActive: z.boolean(),
@@ -209,13 +209,13 @@ export const dimensionValueSchema = z.object({
   code: z
     .string()
     .trim()
-    .min(1, "CODE IS REQUIRED.")
-    .max(50, "CODE MUST BE 50 CHARACTERS OR FEWER."),
+    .min(1, "Code is required.")
+    .max(50, "Code must be 50 characters or fewer."),
   name: z
     .string()
     .trim()
-    .min(1, "NAME IS REQUIRED.")
-    .max(100, "NAME MUST BE 100 CHARACTERS OR FEWER."),
+    .min(1, "Name is required.")
+    .max(100, "Name must be 100 characters or fewer."),
   isActive: z.boolean(),
 });
 

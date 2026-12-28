@@ -35,16 +35,16 @@ export function pickLineError(
 ): string | null {
   const picked = draft.quantityPicked.trim();
   if (!isValidQuantityText(picked)) {
-    return "PICKED QTY MUST BE 0 OR MORE";
+    return "Picked qty must be 0 or more";
   }
   if (compareDecimalStrings(picked, quantityAllocated) > 0) {
-    return "PICKED QTY EXCEEDS ALLOCATED QTY";
+    return "Picked qty exceeds allocated qty";
   }
   if (
     compareDecimalStrings(picked, quantityAllocated) < 0 &&
     draft.shortPickReason.trim() === ""
   ) {
-    return "SHORT-PICK REASON REQUIRED";
+    return "Short-pick reason required";
   }
   return null;
 }

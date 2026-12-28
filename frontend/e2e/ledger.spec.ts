@@ -567,9 +567,9 @@ async function selectLineAccount(
     .click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT ACCOUNT" }),
+    dialog.getByRole("heading", { name: "Select account" }),
   ).toBeVisible();
-  await dialog.getByPlaceholder("SEARCH CODE OR NAME").fill(code);
+  await dialog.getByPlaceholder("Search code or name").fill(code);
   await dialog.getByRole("row").filter({ hasText: name }).click();
   await expect(page.locator(`#journal-line-${lineNumber - 1}-account`)).toHaveValue(
     `${code} · ${name}`,
@@ -583,7 +583,7 @@ test("accounts list renders system accounts with flags", async ({ page }) => {
   await page.goto("/finance/accounts");
 
   await expect(
-    page.getByRole("heading", { name: "ACCOUNTS", exact: true }),
+    page.getByRole("heading", { name: "Accounts", exact: true }),
   ).toBeVisible();
   const table = page.locator(".data-table");
   await expect(table.getByText("1100", { exact: true })).toBeVisible();
@@ -592,7 +592,7 @@ test("accounts list renders system accounts with flags", async ({ page }) => {
   await expect(table.locator("tbody").getByText("Header")).toBeVisible();
   await expect(table.locator("tbody").getByText("Control")).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "[ NEW ACCOUNT ]" }),
+    page.getByRole("link", { name: "New account" }),
   ).toBeVisible();
 });
 
@@ -644,7 +644,7 @@ test("accounts list fetches every page and renders parent before indented child"
   await expect(childIndent).toBeVisible();
   await expect(parentIndent).toHaveCSS("padding-left", "0px");
   await expect(childIndent).toHaveCSS("padding-left", "18px");
-  await expect(page.getByText("102 RECORDS")).toBeVisible();
+  await expect(page.getByText("102 records")).toBeVisible();
 
   const order = await page
     .locator('[data-testid^="account-indent-"]')
@@ -666,7 +666,7 @@ test("journal entry disables posting until balanced and posts decimal strings", 
 
   await page.goto("/finance/journals/new");
   await expect(
-    page.getByRole("heading", { name: "NEW JOURNAL" }),
+    page.getByRole("heading", { name: "New journal" }),
   ).toBeVisible();
 
   await selectLineAccount(page, 1, "1100", "Cash at Bank");
@@ -675,21 +675,21 @@ test("journal entry disables posting until balanced and posts decimal strings", 
   await page.locator("#journal-line-0-debit").fill("100.00");
   await page.locator("#journal-line-1-credit").fill("50.00");
 
-  await expect(page.getByText(/OUT OF BALANCE/)).toBeVisible();
+  await expect(page.getByText(/Out of balance/)).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ POST ]" }),
+    page.getByRole("button", { name: "Post" }),
   ).toBeDisabled();
 
-  await page.getByRole("button", { name: "[ ADD LINE ]" }).click();
+  await page.getByRole("button", { name: "Add line" }).click();
   await expect(page.locator("#journal-line-2-account")).toBeVisible();
   await page.getByRole("button", { name: "Remove line 3" }).click();
   await expect(page.locator("#journal-line-2-account")).toHaveCount(0);
 
   await page.locator("#journal-line-1-credit").fill("100.00");
-  await expect(page.getByText("[ BALANCED ]")).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeEnabled();
+  await expect(page.locator(".journal-balanced")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Post" })).toBeEnabled();
 
-  await page.getByRole("button", { name: "[ POST ]" }).click();
+  await page.getByRole("button", { name: "Post" }).click();
 
   await expect
     .poll(() => state.postBody)
@@ -727,18 +727,18 @@ test("journal list shows closing marker, reverse action and reversed-by link", a
   const table = page.locator(".data-table");
   await expect(table.getByText("JE-2026-002")).toBeVisible();
   await expect(table.locator("tbody").getByText("Closing")).toBeVisible();
-  await expect(table.getByText(/REVERSED BY/i)).toBeVisible();
+  await expect(table.getByText(/Reversed by/)).toBeVisible();
   await expect(
-    table.getByRole("button", { name: "[ REVERSE ]" }).first(),
+    table.getByRole("button", { name: "Reverse" }).first(),
   ).toBeVisible();
 
-  await table.getByRole("button", { name: "[ REVERSE ]" }).first().click();
+  await table.getByRole("button", { name: "Reverse" }).first().click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "REVERSE JOURNAL" }),
+    dialog.getByRole("heading", { name: "Reverse journal" }),
   ).toBeVisible();
-  await dialog.getByPlaceholder("E.G. POSTED IN ERROR").fill("POSTED IN ERROR");
-  await dialog.getByRole("button", { name: "[ REVERSE ]" }).click();
+  await dialog.getByPlaceholder("e.g. Posted in error").fill("POSTED IN ERROR");
+  await dialog.getByRole("button", { name: "Reverse" }).click();
 
   await expect.poll(() => state.reverseId).toBe(JOURNAL_1_ID);
 });
@@ -773,7 +773,7 @@ test("periods page renders cutoffs and disables out-of-order closes", async ({
   await page.goto("/finance/periods");
 
   await expect(
-    page.getByRole("heading", { name: "PERIODS", exact: true }),
+    page.getByRole("heading", { name: "Periods", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "FY 2026/27", exact: true }),
@@ -782,14 +782,14 @@ test("periods page renders cutoffs and disables out-of-order closes", async ({
 
   const aprilRow = page
     .locator(".data-table tbody tr")
-    .filter({ hasText: "2026-04-01 TO 2026-04-30" });
+    .filter({ hasText: "2026-04-01 to 2026-04-30" });
   const mayRow = page
     .locator(".data-table tbody tr")
-    .filter({ hasText: "2026-05-01 TO 2026-05-31" });
+    .filter({ hasText: "2026-05-01 to 2026-05-31" });
   await expect(aprilRow.getByText("2026/27-01", { exact: true })).toBeVisible();
-  await expect(aprilRow.getByRole("button", { name: "[ CLOSE ]" })).toBeEnabled();
+  await expect(aprilRow.getByRole("button", { name: "Close" })).toBeEnabled();
   await expect(mayRow.getByText("2026/27-02", { exact: true })).toBeVisible();
-  await expect(mayRow.getByRole("button", { name: "[ CLOSE ]" })).toBeDisabled();
+  await expect(mayRow.getByRole("button", { name: "Close" })).toBeDisabled();
   await expect(
     page
       .locator(".data-table tbody tr")
@@ -803,11 +803,11 @@ test("periods page renders cutoffs and disables out-of-order closes", async ({
       fullPage: true,
     });
 
-  await aprilRow.getByRole("button", { name: "[ CLOSE ]" }).click();
+  await aprilRow.getByRole("button", { name: "Close" }).click();
   const closeDialog = page.getByRole("dialog");
   await expect(
     closeDialog.getByText(
-      "PERIOD 2026/27-01 · 2026-04-01 TO 2026-04-30. ORDINARY POSTINGS TO THIS PERIOD ARE THEN REJECTED.",
+      "Period 2026/27-01 · 2026-04-01 to 2026-04-30. Ordinary postings to this period are then rejected.",
     ),
   ).toBeVisible();
 
@@ -823,11 +823,11 @@ test("periods page renders cutoffs and disables out-of-order closes", async ({
   const juneRow = page
     .locator(".data-table tbody tr")
     .filter({ hasText: "2026-06-01 TO 2026-06-30" });
-  await juneRow.getByRole("button", { name: "[ REOPEN ]" }).click();
+  await juneRow.getByRole("button", { name: "Reopen" }).click();
   const reopenDialog = page.getByRole("dialog");
   await expect(
     reopenDialog.getByText(
-      "PERIOD 2026/27-03 · 2026-06-01 TO 2026-06-30. THE REOPEN IS AUDITED WITH YOUR REASON.",
+      "Period 2026/27-03 · 2026-06-01 to 2026-06-30. The reopen is audited with your reason.",
     ),
   ).toBeVisible();
   await reopenDialog
@@ -836,12 +836,12 @@ test("periods page renders cutoffs and disables out-of-order closes", async ({
   await expect(reopenDialog).toBeHidden();
 
   await expect(
-    page.getByRole("button", { name: "[ CLOSE FISCAL YEAR ]" }),
+    page.getByRole("button", { name: "Close fiscal year" }),
   ).toBeDisabled();
-  await expect(page.getByText(/CLOSE ALL 12 PERIODS/)).toBeVisible();
+  await expect(page.getByText(/Close all 12 periods/)).toBeVisible();
   // Company accounting settings moved to System > Settings.
   await expect(
-    page.getByText(/COMPANY ACCOUNTING SETTINGS MOVED TO SYSTEM/),
+    page.getByText(/Company accounting settings moved to System/),
   ).toBeVisible();
   await expect(page.locator("#settings-ap-days")).toHaveCount(0);
   await expect(page.locator("#settings-start-month")).toHaveCount(0);
@@ -868,9 +868,9 @@ test("system account parent can be reassigned under a header", async ({
 
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT PARENT ACCOUNT" }),
+    dialog.getByRole("heading", { name: "Select parent account" }),
   ).toBeVisible();
-  await dialog.getByPlaceholder("SEARCH CODE OR NAME").fill("1000");
+  await dialog.getByPlaceholder("Search code or name").fill("1000");
   await dialog.getByRole("row").filter({ hasText: "Assets" }).click();
 
   await expect(page.locator("#account-parent")).toHaveValue("1000 · Assets");
@@ -878,7 +878,7 @@ test("system account parent can be reassigned under a header", async ({
     page.getByRole("button", { name: "Clear parent account" }),
   ).toBeEnabled();
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => state.patchBody).not.toBeNull();
   expect(state.patchId).toBe(ACCOUNT_REVENUE_ID);
@@ -894,7 +894,7 @@ test("journal line description defaults to the picked account name", async ({
 
   await page.goto("/finance/journals/new");
   await expect(
-    page.getByRole("heading", { name: "NEW JOURNAL" }),
+    page.getByRole("heading", { name: "New journal" }),
   ).toBeVisible();
 
   await selectLineAccount(page, 1, "1100", "Cash at Bank");
@@ -929,7 +929,7 @@ test("journal account column gives the lookup input a usable width", async (
 
   await page.goto("/finance/journals/new");
   await expect(
-    page.getByRole("heading", { name: "NEW JOURNAL" }),
+    page.getByRole("heading", { name: "New journal" }),
   ).toBeVisible();
 
   const box = await page.locator("#journal-line-0-account").boundingBox();
@@ -946,7 +946,7 @@ test("journal line inputs use document-edit density", async ({ page, isMobile })
 
   await page.goto("/finance/journals/new");
   await expect(
-    page.getByRole("heading", { name: "NEW JOURNAL" }),
+    page.getByRole("heading", { name: "New journal" }),
   ).toBeVisible();
 
   await page.evaluate(() => {
@@ -1001,7 +1001,7 @@ test("accounts route denies a session without the view scope", async ({
 
   await page.goto("/finance/accounts");
 
-  await expect(page.getByText("NO PERMISSION")).toBeVisible();
+  await expect(page.getByText("No permission")).toBeVisible();
   await expect(page.getByText("accounting:account:view")).toBeVisible();
 });
 
@@ -1017,13 +1017,13 @@ test("journal entry loads an active template and posts edited lines", async ({
 
   await page.goto("/finance/journals/new");
   await expect(
-    page.getByRole("heading", { name: "NEW JOURNAL" }),
+    page.getByRole("heading", { name: "New journal" }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "[ LOAD TEMPLATE ]" }).click();
+  await page.getByRole("button", { name: "Load template" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT TEMPLATE" }),
+    dialog.getByRole("heading", { name: "Select template" }),
   ).toBeVisible();
   await expect(dialog.getByText("Month End Accrual", { exact: true })).toBeVisible();
   await expect(dialog.getByText("Month end accrual", { exact: true })).toBeVisible();
@@ -1055,26 +1055,26 @@ test("journal entry loads an active template and posts edited lines", async ({
   // enabled either way (applicability is capture/default scope, DIM-03).
   await expect(
     page.getByTestId("journal-line-1-dimensions-button"),
-  ).toContainText("1 DIMENSION SET");
+  ).toContainText("1 dimension set");
   await expect(
     page.getByTestId("journal-line-1-dimension-chip-DEPT"),
   ).toContainText("DEPT=OPS");
   await page.getByTestId("journal-line-1-dimensions-button").click();
   const dimensionDialog = page.getByRole("dialog");
   await expect(
-    dimensionDialog.getByRole("heading", { name: "DIMENSIONS" }),
+    dimensionDialog.getByRole("heading", { name: "Dimensions" }),
   ).toBeVisible();
   await expect(
     dimensionDialog.locator("#journal-line-1-dimension-DEPT"),
   ).toHaveValue(OPS_VALUE_ID);
   await dimensionDialog.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByText("[ BALANCED ]")).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeEnabled();
+  await expect(page.locator(".journal-balanced")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Post" })).toBeEnabled();
 
   await page.locator("#journal-line-0-debit").fill("6000.00");
   await page.locator("#journal-line-1-credit").fill("6000.00");
-  await page.getByRole("button", { name: "[ POST ]" }).click();
+  await page.getByRole("button", { name: "Post" }).click();
 
   await expect.poll(() => state.postBody).not.toBeNull();
   const body = state.postBody as {
@@ -1116,14 +1116,14 @@ test("journal line dimension modal confirms, cancels and discards on Escape (iss
 
   await page.goto("/finance/journals/new");
   await expect(
-    page.getByRole("heading", { name: "NEW JOURNAL" }),
+    page.getByRole("heading", { name: "New journal" }),
   ).toBeVisible();
 
   // A balance-sheet line: DEPT is PL_ONLY, so nothing applies to it and the
   // modal says so cleanly instead of rendering an empty form.
   await selectLineAccount(page, 1, "1100", "Cash at Bank");
   const lineOne = page.getByTestId("journal-line-0-dimensions-button");
-  await expect(lineOne).toContainText("NO DIMENSIONS SET");
+  await expect(lineOne).toContainText("No dimensions set");
   await lineOne.click();
   let dialog = page.getByRole("dialog");
   await expect(
@@ -1131,14 +1131,14 @@ test("journal line dimension modal confirms, cancels and discards on Escape (iss
   ).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(lineOne).toContainText("NO DIMENSIONS SET");
+  await expect(lineOne).toContainText("No dimensions set");
 
   // An expense line prompts DEPT (DIM-03 hint stays as it was)...
   await selectLineAccount(page, 2, "5100", "Cost of Sales");
   const button = page.getByTestId("journal-line-1-dimensions-button");
-  await expect(button).toContainText("NO DIMENSIONS SET");
+  await expect(button).toContainText("No dimensions set");
   await expect(page.getByTestId("journal-dimension-hints")).toContainText(
-    "LINE 2: DEPT (Department) APPLIES HERE BUT IS NOT SET",
+    "Line 2: DEPT (Department) applies here but is not set",
   );
 
   // ...and Cancel discards the edit made in the modal.
@@ -1146,14 +1146,14 @@ test("journal line dimension modal confirms, cancels and discards on Escape (iss
   dialog = page.getByRole("dialog");
   // The unset-dimension hint is shown while the field is still empty and
   // drops as soon as the user picks a value.
-  await expect(dialog.getByText(/APPLIES HERE BUT IS NOT SET/)).toBeVisible();
+  await expect(dialog.getByText(/applies here but is not set/)).toBeVisible();
   await dialog
     .getByLabel("Department (DEPT) for line 2")
     .selectOption(OPS_VALUE_ID);
-  await expect(dialog.getByText(/APPLIES HERE BUT IS NOT SET/)).toHaveCount(0);
+  await expect(dialog.getByText(/applies here but is not set/)).toHaveCount(0);
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(button).toContainText("NO DIMENSIONS SET");
+  await expect(button).toContainText("No dimensions set");
   await expect(
     page.getByTestId("journal-line-1-dimension-chip-DEPT"),
   ).toHaveCount(0);
@@ -1167,7 +1167,7 @@ test("journal line dimension modal confirms, cancels and discards on Escape (iss
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(button).toBeFocused();
-  await expect(button).toContainText("NO DIMENSIONS SET");
+  await expect(button).toContainText("No dimensions set");
 
   // Confirm writes the choice back to the line: the summary counts it and
   // the chip shows it without reopening the modal.
@@ -1176,9 +1176,9 @@ test("journal line dimension modal confirms, cancels and discards on Escape (iss
   await dialog
     .getByLabel("Department (DEPT) for line 2")
     .selectOption(OPS_VALUE_ID);
-  await dialog.getByRole("button", { name: "[ CONFIRM ]" }).click();
+  await dialog.getByRole("button", { name: "Confirm" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(button).toContainText("1 DIMENSION SET");
+  await expect(button).toContainText("1 dimension set");
   await expect(
     page.getByTestId("journal-line-1-dimension-chip-DEPT"),
   ).toContainText("DEPT=OPS");
@@ -1188,7 +1188,7 @@ test("journal line dimension modal confirms, cancels and discards on Escape (iss
   // unchanged by issue 46).
   await page.locator("#journal-line-0-debit").fill("100.00");
   await page.locator("#journal-line-1-credit").fill("100.00");
-  await page.getByRole("button", { name: "[ POST ]" }).click();
+  await page.getByRole("button", { name: "Post" }).click();
   await expect.poll(() => state.postBody).not.toBeNull();
   const body = state.postBody as {
     lines: {
@@ -1215,15 +1215,15 @@ test("journal template load warns before replacing typed lines", async ({
 
   await page.goto("/finance/journals/new");
   await expect(
-    page.getByRole("heading", { name: "NEW JOURNAL" }),
+    page.getByRole("heading", { name: "New journal" }),
   ).toBeVisible();
 
   await page.locator("#journal-line-0-debit").fill("123.00");
 
-  await page.getByRole("button", { name: "[ LOAD TEMPLATE ]" }).click();
+  await page.getByRole("button", { name: "Load template" }).click();
   let dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT TEMPLATE" }),
+    dialog.getByRole("heading", { name: "Select template" }),
   ).toBeVisible();
   await dialog
     .getByRole("row")
@@ -1232,19 +1232,19 @@ test("journal template load warns before replacing typed lines", async ({
 
   const confirm = page.getByRole("dialog");
   await expect(
-    confirm.getByRole("heading", { name: "REPLACE LINES" }),
+    confirm.getByRole("heading", { name: "Replace lines" }),
   ).toBeVisible();
   await expect(
-    confirm.getByText(/CURRENT LINES WILL BE REPLACED/),
+    confirm.getByText(/current lines will be replaced/),
   ).toBeVisible();
   await confirm.getByRole("button", { name: "Cancel" }).click();
   await expect(confirm).toBeHidden();
   await expect(page.locator("#journal-line-0-debit")).toHaveValue("123.00");
 
-  await page.getByRole("button", { name: "[ LOAD TEMPLATE ]" }).click();
+  await page.getByRole("button", { name: "Load template" }).click();
   dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT TEMPLATE" }),
+    dialog.getByRole("heading", { name: "Select template" }),
   ).toBeVisible();
   await dialog
     .getByRole("row")
@@ -1254,9 +1254,9 @@ test("journal template load warns before replacing typed lines", async ({
   await expect(
     page
       .getByRole("dialog")
-      .getByRole("heading", { name: "REPLACE LINES" }),
+      .getByRole("heading", { name: "Replace lines" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "[ REPLACE LINES ]" }).click();
+  await page.getByRole("button", { name: "Replace lines" }).click();
 
   await expect(page.locator("#journal-line-0-account")).toHaveValue(
     "1100 · Cash at Bank",
@@ -1276,7 +1276,7 @@ test("journal line copy duplicates values and dimensions after the original (iss
 
   await page.goto("/finance/journals/new");
   await expect(
-    page.getByRole("heading", { name: "NEW JOURNAL" }),
+    page.getByRole("heading", { name: "New journal" }),
   ).toBeVisible();
 
   // Line 1: expense account, amount, a typed description and a dimension.
@@ -1289,14 +1289,14 @@ test("journal line copy duplicates values and dimensions after the original (iss
   await dialog
     .getByLabel("Department (DEPT) for line 1")
     .selectOption(OPS_VALUE_ID);
-  await dialog.getByRole("button", { name: "[ CONFIRM ]" }).click();
+  await dialog.getByRole("button", { name: "Confirm" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(sourceDimensions).toContainText("1 DIMENSION SET");
+  await expect(sourceDimensions).toContainText("1 dimension set");
 
   // Line 2 balances the journal (an asset line, so no dimension hint).
   await selectLineAccount(page, 2, "1100", "Cash at Bank");
   await page.locator("#journal-line-1-credit").fill("100.00");
-  await expect(page.getByText("[ BALANCED ]")).toBeVisible();
+  await expect(page.locator(".journal-balanced")).toBeVisible();
   await expect(page.getByRole("button", { name: "Copy line 1" })).toBeVisible();
 
   // Copy line 1: the duplicate lands directly after it and carries every
@@ -1313,7 +1313,7 @@ test("journal line copy duplicates values and dimensions after the original (iss
     "Copy source",
   );
   const copyDimensions = page.getByTestId("journal-line-1-dimensions-button");
-  await expect(copyDimensions).toContainText("1 DIMENSION SET");
+  await expect(copyDimensions).toContainText("1 dimension set");
   await expect(
     page.getByTestId("journal-line-1-dimension-chip-DEPT"),
   ).toContainText("DEPT=OPS");
@@ -1332,12 +1332,12 @@ test("journal line copy duplicates values and dimensions after the original (iss
   // copy goes through the same balance validation as a manual line.
   await page.locator("#journal-line-1-debit").fill("60.00");
   await expect(page.locator("#journal-line-0-debit")).toHaveValue("100.00");
-  await expect(page.getByText(/OUT OF BALANCE/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeDisabled();
+  await expect(page.getByText(/Out of balance/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Post" })).toBeDisabled();
 
   await page.locator("#journal-line-2-credit").fill("160.00");
-  await expect(page.getByText("[ BALANCED ]")).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeEnabled();
+  await expect(page.locator(".journal-balanced")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Post" })).toBeEnabled();
 
   // Screenshot 2: the edited copy balanced and ready to post.
   if (process.env.SCREENSHOT_DIR)
@@ -1346,7 +1346,7 @@ test("journal line copy duplicates values and dimensions after the original (iss
       fullPage: true,
     });
 
-  await page.getByRole("button", { name: "[ POST ]" }).click();
+  await page.getByRole("button", { name: "Post" }).click();
   await expect.poll(() => state.postBody).not.toBeNull();
   const body = state.postBody as {
     lines: {
@@ -1418,8 +1418,8 @@ test("journal line copy works without the post permission and posting stays disa
   // Balance the journal on the leftover blank line: still no posting.
   await selectLineAccount(page, 3, "4100", "Sales Revenue");
   await page.locator("#journal-line-2-credit").fill("50.00");
-  await expect(page.getByText("[ BALANCED ]")).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeDisabled();
+  await expect(page.locator(".journal-balanced")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Post" })).toBeDisabled();
   expect(state.postBody).toBeNull();
 });
 
@@ -1434,14 +1434,14 @@ test("a copied blank line counts as changed for template replacement (issue 63)"
 
   await page.goto("/finance/journals/new");
   await expect(
-    page.getByRole("heading", { name: "NEW JOURNAL" }),
+    page.getByRole("heading", { name: "New journal" }),
   ).toBeVisible();
 
   // Copying a blank line is treated exactly like adding one: the form is no
   // longer the pristine pair, so loading a template must confirm first.
   await page.getByTestId("journal-line-0-copy").click();
   await expect(page.locator(".journal-lines-table tbody tr")).toHaveCount(3);
-  await page.getByRole("button", { name: "[ LOAD TEMPLATE ]" }).click();
+  await page.getByRole("button", { name: "Load template" }).click();
   const dialog = page.getByRole("dialog");
   await dialog
     .getByRole("row")
@@ -1449,7 +1449,7 @@ test("a copied blank line counts as changed for template replacement (issue 63)"
     .click();
   const confirm = page.getByRole("dialog");
   await expect(
-    confirm.getByRole("heading", { name: "REPLACE LINES" }),
+    confirm.getByRole("heading", { name: "Replace lines" }),
   ).toBeVisible();
   await confirm.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);

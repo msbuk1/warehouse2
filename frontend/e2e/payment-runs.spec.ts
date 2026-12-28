@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 import type { AuthUser } from "../src/features/auth/auth-adapter";
+import { overlappingCells } from "./column-overlap";
 
 const USER_ID = "00000000-0000-0000-0000-000000000001";
 const BANK_1_ID = "00000000-0000-0000-0000-000000000901";
@@ -64,7 +65,6 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
-    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -914,6 +914,26 @@ test("detail groups suppliers and lines with DN/credit/cash splits and totals", 
   // First line splits: DN £20.00, credit £10.00, cash £90.00.
   await expect(page.getByText("£90.00")).toBeVisible();
 });
+
+for (const density of ["comfy", "compact"]) {
+  test(`run line columns never overlap in ${density} density (issue 78)`, async ({
+    page,
+  }) => {
+    await setup(page);
+    // Proposed has inputs and actions; confirmed has allocations to reverse.
+    for (const id of [RUN_PROPOSED_ID, RUN_CONFIRMED_ID]) {
+      await page.goto(`/purchasing/payment-runs/${id}`);
+      const tables = page.locator(".payment-run-lines-table");
+      await expect(tables).toHaveCount(3);
+      await page
+        .locator("html")
+        .evaluate((root, value) => root.setAttribute("data-density", value), density);
+      for (const table of await tables.all()) {
+        expect(await overlappingCells(table)).toEqual([]);
+      }
+    }
+  });
+}
 
 test("adjusting a line amount needs a reason, then PATCHes the decimal string", async ({ page }) => {
   const state = await setup(page);

@@ -23,6 +23,7 @@ import { createStockCount } from "./api";
 import { apiErrorMessage } from "./errors";
 import { countCreateSchema } from "./schemas";
 import { countsKeys } from "./queries";
+import { sentenceCase } from "@/lib/wording";
 
 /**
  * Scope setup for a new stock count (feature 20). Creating only opens a
@@ -114,7 +115,7 @@ export function CountCreatePage() {
       });
       if (!parsed.success) {
         throw new Error(
-          parsed.error.issues[0]?.message ?? "THE STOCK COUNT IS INCOMPLETE.",
+          parsed.error.issues[0]?.message ?? "The stock count is incomplete.",
         );
       }
       return createStockCount({
@@ -131,14 +132,14 @@ export function CountCreatePage() {
       void queryClient.invalidateQueries({
         queryKey: countsKeys.session(result.data.id),
       });
-      showToast("STOCK COUNT SESSION OPENED.");
+      showToast("Stock count session opened.");
       void navigate({
         to: "/inventory/counts/$sessionId",
         params: { sessionId: result.data.id },
       });
     },
     onError: (error) => {
-      setFormError(apiErrorMessage(error, "THE STOCK COUNT COULD NOT BE OPENED."));
+      setFormError(apiErrorMessage(error, "The stock count could not be opened."));
     },
   });
 
@@ -152,7 +153,7 @@ export function CountCreatePage() {
     <div>
       <span className="mini-label">{title}</span>
       {locations.length === 0 ? (
-        <p className="cell-sub">NONE</p>
+        <p className="cell-sub">None</p>
       ) : (
         locations.map((location) => (
           <label key={location.id} className="check-row">
@@ -168,7 +169,7 @@ export function CountCreatePage() {
             <span>
               {location.code}
               {location.name ? ` · ${location.name}` : ""} ·{" "}
-              {location.location_type.replaceAll("_", " ")}
+              {sentenceCase(location.location_type)}
             </span>
           </label>
         ))
@@ -181,34 +182,34 @@ export function CountCreatePage() {
     <>
       <PageHeader
         documentRail
-        title="NEW STOCK COUNT"
-        subtitle="OPENS A DRAFT SESSION · THE SNAPSHOT IS TAKEN WHEN COUNTING STARTS"
+        title="New stock count"
+        subtitle="Opens a draft session · The snapshot is taken when counting starts"
         breadcrumbs={[
-          { label: "INVENTORY" },
-          { label: "COUNTS", to: "/inventory/counts" },
-          { label: "NEW COUNT" },
+          { label: "Inventory" },
+          { label: "Counts", to: "/inventory/counts" },
+          { label: "New count" },
         ]}
         actions={
           <Link className="btn" to="/inventory/counts">
-            [ CANCEL ]
+            Cancel
           </Link>
         }
       />
       {formError ? (
         <div className="error-state" role="alert">
-          [!] {formError}
+          {formError}
         </div>
       ) : null}
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="count-create-scope-title">
             <PanelHead
-              title="SCOPE"
+              title="Scope"
               id="count-create-scope-title"
-              meta="STEP 01 · OPEN THE SESSION"
+              meta="Step 01 · Open the session"
             />
             <PanelBody>
-              <Field label="WAREHOUSE" htmlFor="count-warehouse" required>
+              <Field label="Warehouse" htmlFor="count-warehouse" required>
                 <Select
                   id="count-warehouse"
                   aria-label="Warehouse"
@@ -218,7 +219,7 @@ export function CountCreatePage() {
                     setLocationSelection(null);
                   }}
                 >
-                  <option value="">SELECT WAREHOUSE</option>
+                  <option value="">Select warehouse</option>
                   {warehouses.map((warehouse) => (
                     <option key={warehouse.id} value={warehouse.id}>
                       {warehouse.code} · {warehouse.name}
@@ -228,21 +229,21 @@ export function CountCreatePage() {
               </Field>
               {!warehouseId ? (
                 <p className="form-hint" role="alert">
-                  [!] WAREHOUSE IS REQUIRED.
+                  Warehouse is required.
                 </p>
               ) : locationsQuery.isPending ? (
-                <p className="cell-sub">LOADING LOCATIONS ...</p>
+                <p className="cell-sub">Loading locations…</p>
               ) : (
                 <>
                   {renderLocationGroup(
-                    "SELLABLE LOCATIONS (CHECKED BY DEFAULT)",
+                    "Sellable locations · Ticked by default",
                     sellableLocations,
-                    "UNTICK A LOCATION TO LEAVE IT OUT OF THIS COUNT.",
+                    "Untick a location to leave it out of this count.",
                   )}
                   {renderLocationGroup(
-                    "VIRTUAL LOCATIONS (UNCHECKED BY DEFAULT)",
+                    "Virtual locations · Not ticked by default",
                     virtualLocations,
-                    "VIRTUAL STOCK IS ONLY COUNTED WHEN TICKED EXPLICITLY.",
+                    "Virtual stock is only counted when ticked explicitly.",
                   )}
                 </>
               )}
@@ -251,19 +252,19 @@ export function CountCreatePage() {
 
           <Panel aria-labelledby="count-create-products-title">
             <PanelHead
-              title="PRODUCTS"
+              title="Products"
               id="count-create-products-title"
               meta={
                 selectedProducts.length === 0
-                  ? "ALL PRODUCTS"
-                  : `${selectedProducts.length} PRODUCTS`
+                  ? "All products"
+                  : `${selectedProducts.length} products`
               }
             />
             <PanelBody>
               <p className="cell-sub">
                 {selectedProducts.length === 0
-                  ? "NO PRODUCT LIMIT — EVERY ACTIVE PRODUCT IN THE SELECTED LOCATIONS IS COUNTED."
-                  : "ONLY THE PRODUCTS BELOW ARE COUNTED."}
+                  ? "No product limit — every active product in the selected locations is counted."
+                  : "Only the products below are counted."}
               </p>
               <div className="dimension-list" aria-label="Selected products">
                 {selectedProducts.map((product) => (
@@ -279,21 +280,21 @@ export function CountCreatePage() {
                         )
                       }
                     >
-                      [ X ]
+                      ×
                     </button>
                   </span>
                 ))}
               </div>
               <div className="form-actions">
                 <Button type="button" onClick={() => setProductPickerOpen(true)}>
-                  [ ADD PRODUCT ]
+                  Add product
                 </Button>
               </div>
             </PanelBody>
             <PanelFoot>
               <p className="cell-sub">
-                {selectedLocationIds.length} LOCATIONS IN SCOPE
-                {warehouseId === "" ? " · NO WAREHOUSE SELECTED" : ""}
+                {selectedLocationIds.length} locations in scope
+                {warehouseId === "" ? " · No warehouse selected" : ""}
               </p>
             </PanelFoot>
           </Panel>
@@ -301,11 +302,11 @@ export function CountCreatePage() {
 
         <aside className="rail" aria-label="Create stock count">
           <Panel aria-labelledby="count-create-title">
-            <PanelHead title="CREATE" id="count-create-title" meta="DRAFT ONLY" />
+            <PanelHead title="Create" id="count-create-title" meta="Draft only" />
             <PanelBody>
               <p className="cell-sub">
-                CREATING OPENS A DRAFT SESSION. NOTHING IS COUNTED OR POSTED
-                UNTIL YOU START COUNTING FROM THE SESSION SHEET.
+                Creating opens a draft session. Nothing is counted or posted
+                until you start counting from the session sheet.
               </p>
             </PanelBody>
             <PanelFoot>
@@ -319,8 +320,8 @@ export function CountCreatePage() {
                 }}
               >
                 {create.isPending
-                  ? "[ CREATING ... ]"
-                  : "[ CREATE COUNT SESSION ]"}
+                  ? "Creating…"
+                  : "Create count session"}
               </Button>
             </PanelFoot>
           </Panel>
@@ -329,9 +330,9 @@ export function CountCreatePage() {
 
       <EntityPicker
         open={productPickerOpen}
-        title="SELECT PRODUCT"
+        title="Select product"
         searchLabel="Search products"
-        searchPlaceholder="SEARCH SKU OR DESCRIPTION"
+        searchPlaceholder="Search SKU or description"
         caption="Active products that can be limited to this count."
         records={products}
         getKey={(row) => row.id}
@@ -346,18 +347,18 @@ export function CountCreatePage() {
           },
           {
             key: "description",
-            header: "DESCRIPTION",
+            header: "Description",
             render: (row: ProductRecord) => row.description,
           },
         ]}
         loading={productsQuery.isPending}
         error={
           productsQuery.isError
-            ? "THE PRODUCT LIST COULD NOT BE LOADED."
+            ? "The product list could not be loaded."
             : undefined
         }
         addedKeys={productIds}
-        emptyMessage="NO ACTIVE PRODUCTS"
+        emptyMessage="No active products"
         onSelect={(row) => {
           setProductIds((current) =>
             current.includes(row.id) ? current : [...current, row.id],

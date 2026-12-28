@@ -78,7 +78,7 @@ export function SerialLookupPage() {
   const balanceColumns: DataTableColumn<LotBalanceRecord>[] = [
     {
       key: "location",
-      header: "LOCATION",
+      header: "Location",
       render: (row) => {
         const location = locationById.get(row.location_id);
         return location
@@ -88,12 +88,12 @@ export function SerialLookupPage() {
     },
     {
       key: "warehouse",
-      header: "WAREHOUSE",
+      header: "Warehouse",
       render: (row) => row.warehouse_code ?? "—",
     },
     {
       key: "qty",
-      header: "QUANTITY",
+      header: "Quantity",
       numeric: true,
       render: (row) => formatQuantity(row.qty),
     },
@@ -110,17 +110,17 @@ export function SerialLookupPage() {
   return (
     <>
       <PageHeader
-        title="SERIAL LOOKUP"
-        subtitle="ONE SERIALISED UNIT · QUANTITY 0 OR 1"
-        breadcrumbs={[{ label: "INVENTORY" }, { label: "SERIAL LOOKUP" }]}
+        title="Serial lookup"
+        subtitle="One serialised unit · Quantity 0 or 1"
+        breadcrumbs={[{ label: "Inventory" }, { label: "Serial lookup" }]}
         actions={
           <Link className="btn" to="/inventory/lots">
-            [ LOTS ]
+            Lots
           </Link>
         }
       />
       <Panel aria-labelledby="serial-lookup-title">
-        <PanelHead title="FIND A UNIT" id="serial-lookup-title" meta="BY NUMBER" />
+        <PanelHead title="Find a unit" id="serial-lookup-title" meta="By number" />
         <form
           className="filter-bar"
           aria-label="Serial lookup"
@@ -130,49 +130,49 @@ export function SerialLookupPage() {
           }}
         >
           <div className="filter-field">
-            <label htmlFor="serial-number">SERIAL NUMBER</label>
+            <label htmlFor="serial-number">Serial number</label>
             <Input
               id="serial-number"
               value={serialInput}
               autoComplete="off"
-              placeholder="ENTER SERIAL NUMBER"
+              placeholder="Enter serial number"
               onChange={(event) => setSerialInput(event.target.value)}
             />
           </div>
           <LookupField
             id="serial-product"
-            label="PRODUCT (OPTIONAL)"
+            label="Product, optional"
             value={
               selectedProduct
                 ? `${selectedProduct.sku} · ${selectedProduct.description}`
                 : ""
             }
-            placeholder="ONLY IF THE SERIAL IS AMBIGUOUS"
+            placeholder="Only if the serial is ambiguous"
             onBrowse={() => setProductPickerOpen(true)}
             onClear={() => setProductInput("")}
             className="filter-field"
           />
           <div className="filter-actions">
             <Button type="submit" disabled={!serialInput.trim()}>
-              [ LOOKUP ]
+              Lookup
             </Button>
           </div>
         </form>
         <PanelBody>
           {submitted === null ? (
             <p className="cell-sub">
-              ENTER A SERIAL NUMBER TO SEE ITS PRODUCT, STATUS AND CURRENT
-              LOCATION BALANCE.
+              Enter a serial number to see its product, status and current
+              location balance.
             </p>
           ) : query.isPending ? (
-            <p className="cell-sub">LOOKING UP THE SERIAL NUMBER.</p>
+            <p className="cell-sub">Looking up the serial number.</p>
           ) : query.isError ? (
             <div data-testid="serial-lookup-error">
               {candidates.length > 0 ? (
                 <>
                   <div className="error-state" role="alert">
-                    [!] THIS SERIAL NUMBER EXISTS FOR MORE THAN ONE PRODUCT.
-                    PICK THE PRODUCT TO CONTINUE:
+                    This serial number exists for more than one product.
+                    pick the product to continue:
                   </div>
                   <div className="form-actions">
                     {candidates.map((productId, index) => {
@@ -188,7 +188,7 @@ export function SerialLookupPage() {
                             })
                           }
                         >
-                          [ {product ? `${product.sku} · ${product.description}` : "UNKNOWN PRODUCT"} ]
+                          {product ? `${product.sku} · ${product.description}` : "Unknown product"}
                         </Button>
                       );
                     })}
@@ -196,22 +196,21 @@ export function SerialLookupPage() {
                 </>
               ) : query.error instanceof ApiError && query.error.status === 404 ? (
                 <div className="error-state" role="alert">
-                  [!] SERIAL NUMBER NOT FOUND.
+                  Serial number not found.
                 </div>
               ) : (
                 <>
                   <div className="error-state" role="alert">
-                    [!]{" "}
                     {apiErrorMessage(
                       query.error,
-                      "THE SERIAL NUMBER COULD NOT BE LOOKED UP.",
+                      "The serial number could not be looked up.",
                     )}
                   </div>
                   <div className="form-actions">
-                    <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+                    <Button onClick={() => void query.refetch()}>Retry</Button>
                     {isUnauthenticated(query.error) ? (
                       <Link className="btn" to="/login">
-                        [ SIGN IN ]
+                        Sign in
                       </Link>
                     ) : null}
                   </div>
@@ -222,21 +221,21 @@ export function SerialLookupPage() {
             <div data-testid="serial-result">
               <div className="doc-meta-grid">
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">PRODUCT</span>
+                  <span className="doc-meta-label">Product</span>
                   <span className="doc-meta-value">
                     {foundProduct
                       ? `${foundProduct.sku} · ${foundProduct.description}`
-                      : "UNKNOWN PRODUCT"}
+                      : "Unknown product"}
                   </span>
                 </div>
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">SERIAL</span>
+                  <span className="doc-meta-label">Serial</span>
                   <span className="doc-meta-value">
                     {serial.serial_number ?? "—"}
                   </span>
                 </div>
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">STATUS</span>
+                  <span className="doc-meta-label">Status</span>
                   <span className="doc-meta-value">
                     <StatusPill tone={lotStatusTone(serial.status)}>
                       {lotStatusLabel(serial.status)}
@@ -244,19 +243,19 @@ export function SerialLookupPage() {
                   </span>
                 </div>
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">RECEIVED</span>
+                  <span className="doc-meta-label">Received</span>
                   <span className="doc-meta-value">
                     {formatDate(serial.received_date)}
                   </span>
                 </div>
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">EXPIRY</span>
+                  <span className="doc-meta-label">Expiry</span>
                   <span className="doc-meta-value">
                     {formatDate(serial.expiry_date)}
                   </span>
                 </div>
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">UPDATED</span>
+                  <span className="doc-meta-label">Updated</span>
                   <span className="doc-meta-value">
                     {formatTimestamp(serial.updated_at)}
                   </span>
@@ -267,8 +266,8 @@ export function SerialLookupPage() {
                 rows={serial.balances ?? []}
                 getRowKey={(row) => row.id}
                 caption="Current location balance of this serialised unit; quantity is 0 or 1."
-                emptyTitle="NO CURRENT BALANCE"
-                emptyMessage="THIS UNIT IS NOT AT ANY LOCATION (QUANTITY 0 EVERYWHERE)."
+                emptyTitle="No current balance"
+                emptyMessage="This unit is not at any location (quantity 0 everywhere)."
               />
               <div className="form-actions">
                 <Link
@@ -277,7 +276,7 @@ export function SerialLookupPage() {
                   params={{ lotId: serial.id }}
                   hash="lot-trace"
                 >
-                  [ VIEW LOT AND TRACE ]
+                  View lot and trace
                 </Link>
               </div>
             </div>
@@ -287,9 +286,9 @@ export function SerialLookupPage() {
 
       <EntityPicker
         open={productPickerOpen}
-        title="SELECT PRODUCT"
+        title="Select product"
         searchLabel="Search products"
-        searchPlaceholder="SEARCH SKU OR DESCRIPTION"
+        searchPlaceholder="Search SKU or description"
         caption="Only needed when a serial number exists for more than one product."
         records={products}
         getKey={(row) => row.id}
@@ -302,16 +301,16 @@ export function SerialLookupPage() {
           },
           {
             key: "description",
-            header: "DESCRIPTION",
+            header: "Description",
             render: (row: ProductRecord) => row.description,
           },
         ]}
         loading={productsQuery.isPending}
         error={
-          productsQuery.isError ? "THE PRODUCT LIST COULD NOT BE LOADED." : undefined
+          productsQuery.isError ? "The product list could not be loaded." : undefined
         }
         addedKeys={productInput ? [productInput] : []}
-        emptyMessage="NO PRODUCTS"
+        emptyMessage="No products"
         onSelect={(row) => setProductInput(row.id)}
         onClose={() => setProductPickerOpen(false)}
       />

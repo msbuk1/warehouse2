@@ -61,6 +61,7 @@ export interface SalesOrderCreateInput extends DeliveryAddressFields {
   required_date?: string | null;
   payment_term_id?: string | null;
   price_list_id?: string | null;
+  fulfilment_method_id?: string | null;
   reference?: string | null;
   lines?: SalesOrderLineRequest[];
   charges?: SalesOrderChargeRequest[];
@@ -73,6 +74,7 @@ export interface SalesOrderUpdateInput extends DeliveryAddressFields {
   required_date?: string | null;
   payment_term_id?: string | null;
   price_list_id?: string | null;
+  fulfilment_method_id?: string | null;
   reference?: string | null;
   lines?: SalesOrderLineRequest[] | null;
   charges?: SalesOrderChargeRequest[] | null;
@@ -173,6 +175,15 @@ export interface SalesOrderOut {
   warehouse_id: string | null;
   warehouse_code: string | null;
   warehouse_name: string | null;
+  fulfilment_method_id?: string;
+  fulfilment_method_code?: string;
+  fulfilment_method_name?: string;
+  fulfilment_allocation_mode?: string;
+  fulfilment_ship_complete?: boolean;
+  fulfilment_non_stock_invoicing?: string;
+  fulfilment_invoice_timing?: string;
+  fulfilment_despatch_method_id?: string | null;
+  fulfilment_default_warehouse_id?: string | null;
   order_date: string;
   required_date: string | null;
   due_date: string | null;

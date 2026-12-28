@@ -43,9 +43,9 @@ export interface RecurringFormPageProps {
 type SourceMode = "template" | "lines";
 
 const FREQUENCIES: { value: RecurringFrequency; label: string }[] = [
-  { value: "MONTHLY", label: "MONTHLY" },
-  { value: "QUARTERLY", label: "QUARTERLY" },
-  { value: "ANNUAL", label: "ANNUAL" },
+  { value: "MONTHLY", label: "Monthly" },
+  { value: "QUARTERLY", label: "Quarterly" },
+  { value: "ANNUAL", label: "Annual" },
 ];
 
 function dayValid(value: string): boolean {
@@ -189,12 +189,12 @@ export function RecurringFormPage({
       return createRecurringJournalAndInvalidate(queryClient, buildInput());
     },
     onSuccess: () => {
-      showToast(editing ? "RECURRING JOURNAL SAVED." : "RECURRING JOURNAL CREATED.");
+      showToast(editing ? "Recurring journal saved." : "Recurring journal created.");
       void navigate({ to: "/finance/recurring" });
     },
     onError: (error) => {
       setFormError(
-        apiErrorMessage(error, "THE RECURRING JOURNAL COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The recurring journal could not be saved."),
       );
     },
   });
@@ -203,7 +203,7 @@ export function RecurringFormPage({
     mutationFn: () =>
       deactivateRecurringJournalAndInvalidate(queryClient, recurringId ?? ""),
     onSuccess: () => {
-      showToast("RECURRING JOURNAL DEACTIVATED.");
+      showToast("Recurring journal deactivated.");
       setPendingDeactivate(false);
       void navigate({ to: "/finance/recurring" });
     },
@@ -211,7 +211,7 @@ export function RecurringFormPage({
       setDeactivateError(
         apiErrorMessage(
           error,
-          "THE RECURRING JOURNAL COULD NOT BE DEACTIVATED.",
+          "The recurring journal could not be deactivated.",
         ),
       );
     },
@@ -230,17 +230,17 @@ export function RecurringFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT RECURRING JOURNAL"
-          subtitle="LOADING RECURRING JOURNAL"
+          title="Edit recurring journal"
+          subtitle="Loading recurring journal"
           breadcrumbs={[
-            { label: "FINANCE" },
-            { label: "RECURRING", to: "/finance/recurring" },
-            { label: "EDIT" },
+            { label: "Finance" },
+            { label: "Recurring", to: "/finance/recurring" },
+            { label: "Edit" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING RECURRING JOURNAL</strong>
-          READING THE RECURRING SCHEDULE.
+          <strong>Loading recurring journal</strong>
+          Reading the recurring schedule.
         </div>
       </>
     );
@@ -250,35 +250,34 @@ export function RecurringFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT RECURRING JOURNAL"
-          subtitle="THE RECURRING JOURNAL COULD NOT BE LOADED"
+          title="Edit recurring journal"
+          subtitle="The recurring journal could not be loaded"
           breadcrumbs={[
-            { label: "FINANCE" },
-            { label: "RECURRING", to: "/finance/recurring" },
-            { label: "EDIT" },
+            { label: "Finance" },
+            { label: "Recurring", to: "/finance/recurring" },
+            { label: "Edit" },
           ]}
         />
         <Panel aria-labelledby="recurring-load-error">
-          <PanelHead title="RECURRING JOURNAL" id="recurring-load-error" meta="[!]" />
+          <PanelHead title="Recurring journal" id="recurring-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 recurringQuery.error,
-                "THE RECURRING JOURNAL COULD NOT BE LOADED.",
+                "The recurring journal could not be loaded.",
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void recurringQuery.refetch()}>
-                [ RETRY ]
+                Retry
               </Button>
               {isUnauthenticated(recurringQuery.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
               <Link className="btn" to="/finance/recurring">
-                [ BACK TO RECURRING ]
+                Back to recurring
               </Link>
             </div>
           </PanelBody>
@@ -288,26 +287,26 @@ export function RecurringFormPage({
   }
 
   const title = editing
-    ? (schedule?.name ?? "EDIT RECURRING JOURNAL")
-    : "NEW RECURRING JOURNAL";
+    ? (schedule?.name ?? "Edit recurring journal")
+    : "New recurring journal";
 
   const checks = [
-    { label: "NAME", ok: nameValid, value: nameValid ? "YES" : "NO" },
+    { label: "Name", ok: nameValid, value: nameValid ? "Yes" : "No" },
     {
-      label: "POSTING DAY 1-31",
+      label: "Posting day 1-31",
       ok: dayValid(postingDay),
-      value: dayValid(postingDay) ? "YES" : "NO",
+      value: dayValid(postingDay) ? "Yes" : "No",
     },
     {
-      label: "REVERSAL DAY 1-31",
+      label: "Reversal day 1-31",
       ok: dayValid(reversalDay),
-      value: dayValid(reversalDay) ? "YES" : "NO",
+      value: dayValid(reversalDay) ? "Yes" : "No",
     },
-    { label: "DATES", ok: datesValid, value: datesValid ? "YES" : "NO" },
+    { label: "Dates", ok: datesValid, value: datesValid ? "Yes" : "No" },
     {
-      label: "SOURCE LINES",
+      label: "Source lines",
       ok: sourceValid,
-      value: sourceValid ? "YES" : "NO",
+      value: sourceValid ? "Yes" : "No",
     },
   ];
 
@@ -316,17 +315,17 @@ export function RecurringFormPage({
       <PageHeader
         documentRail
         title={title}
-        subtitle="SUGGESTION ONLY ON THE DUE DATE · POSTING IS THE CONTROL · NO APPROVAL"
+        subtitle="Suggestion only on the due date · Posting is the control · No approval"
         breadcrumbs={[
-          { label: "FINANCE" },
-          { label: "RECURRING", to: "/finance/recurring" },
+          { label: "Finance" },
+          { label: "Recurring", to: "/finance/recurring" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/finance/recurring">
-              [ CANCEL ]
+              Cancel
             </Link>
             {canEdit ? (
               <Button
@@ -337,11 +336,11 @@ export function RecurringFormPage({
                   save.mutate();
                 }}
               >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="recurring-read-only">
-                READ ONLY · accounting:recurring:edit REQUIRED
+                Read only · accounting:recurring:edit required
               </span>
             )}
           </>
@@ -349,29 +348,29 @@ export function RecurringFormPage({
       />
       {formError ? (
         <div className="error-state" role="alert">
-          [!] {formError}
+          {formError}
         </div>
       ) : null}
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="recurring-meta-title">
-            <PanelHead title="SCHEDULE" id="recurring-meta-title" meta="CADENCE" />
+            <PanelHead title="Schedule" id="recurring-meta-title" meta="Cadence" />
             <div className="doc-meta-grid">
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">NAME *</span>
+                <span className="doc-meta-label">Name *</span>
                 <Input
                   id="recurring-name"
                   aria-label="Recurring journal name"
                   value={name}
                   autoComplete="off"
                   disabled={!canEdit}
-                  placeholder="E.G. MONTHLY RENT"
+                  placeholder="e.g. Monthly rent"
                   aria-invalid={nameValid ? undefined : true}
                   onChange={(event) => setName(event.target.value)}
                 />
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">FREQUENCY</span>
+                <span className="doc-meta-label">Frequency</span>
                 <Select
                   id="recurring-frequency"
                   aria-label="Frequency"
@@ -389,7 +388,7 @@ export function RecurringFormPage({
                 </Select>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">POSTING DAY *</span>
+                <span className="doc-meta-label">Posting day *</span>
                 <Input
                   id="recurring-posting-day"
                   aria-label="Posting day"
@@ -403,7 +402,7 @@ export function RecurringFormPage({
                 />
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">REVERSAL DAY *</span>
+                <span className="doc-meta-label">Reversal day *</span>
                 <Input
                   id="recurring-reversal-day"
                   aria-label="Reversal day"
@@ -417,7 +416,7 @@ export function RecurringFormPage({
                 />
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">START DATE *</span>
+                <span className="doc-meta-label">Start date *</span>
                 <Input
                   id="recurring-start-date"
                   aria-label="Start date"
@@ -428,7 +427,7 @@ export function RecurringFormPage({
                 />
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">END DATE</span>
+                <span className="doc-meta-label">End date</span>
                 <Input
                   id="recurring-end-date"
                   aria-label="End date"
@@ -442,15 +441,15 @@ export function RecurringFormPage({
               {schedule ? (
                 <>
                   <div className="doc-meta-cell">
-                    <span className="doc-meta-label">NEXT RUN DATE</span>
+                    <span className="doc-meta-label">Next run date</span>
                     <span className="doc-meta-value">
                       {formatDate(schedule.next_run_date)}
                     </span>
                   </div>
                   <div className="doc-meta-cell">
-                    <span className="doc-meta-label">STATUS</span>
+                    <span className="doc-meta-label">Status</span>
                     <span className="doc-meta-value">
-                      {schedule.is_active ? "ACTIVE" : "INACTIVE"}
+                      {schedule.is_active ? "Active" : "Inactive"}
                     </span>
                   </div>
                 </>
@@ -459,11 +458,11 @@ export function RecurringFormPage({
           </Panel>
 
           <Panel aria-labelledby="recurring-source-title">
-            <PanelHead title="SOURCE" id="recurring-source-title" meta="LINES OR TEMPLATE" />
+            <PanelHead title="Source" id="recurring-source-title" meta="Lines or template" />
             <PanelBody>
               <div className="field">
                 <span className="field-label" id="recurring-source-label">
-                  LINES COME FROM
+                  Lines come from
                 </span>
                 <div
                   role="radiogroup"
@@ -479,7 +478,7 @@ export function RecurringFormPage({
                       disabled={!canEdit}
                       onChange={() => setSourceMode("template")}
                     />
-                    <span>USE TEMPLATE</span>
+                    <span>Use template</span>
                   </label>
                   <label className="check-control">
                     <input
@@ -490,13 +489,13 @@ export function RecurringFormPage({
                       disabled={!canEdit}
                       onChange={() => setSourceMode("lines")}
                     />
-                    <span>USE LINES</span>
+                    <span>Use lines</span>
                   </label>
                 </div>
               </div>
               {sourceMode === "template" ? (
                 <div className="field">
-                  <label htmlFor="recurring-template">TEMPLATE *</label>
+                  <label htmlFor="recurring-template">Template *</label>
                   <Select
                     id="recurring-template"
                     aria-label="Template"
@@ -506,8 +505,8 @@ export function RecurringFormPage({
                   >
                     <option value="">
                       {templatesQuery.isPending
-                        ? "LOADING TEMPLATES ..."
-                        : "SELECT TEMPLATE"}
+                        ? "Loading templates…"
+                        : "Select template"}
                     </option>
                     {templateOptions.map((row) => (
                       <option key={row.id} value={row.id}>
@@ -517,13 +516,13 @@ export function RecurringFormPage({
                   </Select>
                   {templatesQuery.isError ? (
                     <p className="field-error" role="alert">
-                      [!] THE TEMPLATES COULD NOT BE LOADED.
+                      The templates could not be loaded.
                     </p>
                   ) : null}
                   <p className="field-hint">
-                    THE TEMPLATE LINES ARE COPIED AS A SNAPSHOT WHEN THIS
-                    SCHEDULE IS SAVED. LATER TEMPLATE CHANGES DO NOT CHANGE
-                    THIS SCHEDULE.
+                    The template lines are copied as a snapshot when this
+                    schedule is saved. Later template changes do not change
+                    this schedule.
                   </p>
                 </div>
               ) : null}
@@ -533,8 +532,8 @@ export function RecurringFormPage({
                 <TemplateLinesReadOnly lines={snapshotLines} />
               ) : (
                 <div className="empty-state">
-                  <strong>NO TEMPLATE LINES</strong>
-                  PICK A TEMPLATE TO SEE ITS LINES.
+                  <strong>No template lines</strong>
+                  Pick a template to see its lines.
                 </div>
               )
             ) : (
@@ -553,7 +552,7 @@ export function RecurringFormPage({
 
         <aside className="rail" aria-label="Recurring checks">
           <Panel aria-labelledby="recurring-checks-title">
-            <PanelHead title="CHECKS" id="recurring-checks-title" meta="BEFORE SAVING" />
+            <PanelHead title="Checks" id="recurring-checks-title" meta="Before saving" />
             <PanelBody>
               <ul className="checks-list">
                 {checks.map((check) => (
@@ -568,14 +567,14 @@ export function RecurringFormPage({
                 ))}
               </ul>
               <p className="checks-note">
-                A DUE SCHEDULE CREATES A SUGGESTION ON THE WORKBENCH. IT NEVER
-                POSTS AUTOMATICALLY. POSTING A SUGGESTION SCHEDULES ONE
-                AUTOMATIC REVERSAL.
+                A due schedule creates a suggestion on the workbench. It never
+                posts automatically. Posting a suggestion schedules one
+                automatic reversal.
               </p>
               {schedule ? (
                 <p className="rail-status">
                   <StatusPill tone={schedule.is_active ? "default" : "muted"}>
-                    {schedule.is_active ? "ACTIVE" : "INACTIVE"}
+                    {schedule.is_active ? "Active" : "Inactive"}
                   </StatusPill>
                 </p>
               ) : null}
@@ -590,7 +589,7 @@ export function RecurringFormPage({
                     setPendingDeactivate(true);
                   }}
                 >
-                  [ DEACTIVATE ]
+                  Deactivate
                 </Button>
               </PanelFoot>
             ) : null}
@@ -600,13 +599,13 @@ export function RecurringFormPage({
 
       <ConfirmDialog
         open={pendingDeactivate}
-        title="DEACTIVATE RECURRING JOURNAL"
+        title="Deactivate recurring journal"
         description={
           schedule
-            ? `${schedule.name}. NO NEW SUGGESTIONS ARE CREATED AFTER DEACTIVATION.`
+            ? `${schedule.name}. No new suggestions are created after deactivation.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

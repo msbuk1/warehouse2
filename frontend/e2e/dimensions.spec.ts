@@ -625,9 +625,9 @@ async function selectLineAccount(
     .click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT ACCOUNT" }),
+    dialog.getByRole("heading", { name: "Select account" }),
   ).toBeVisible();
-  await dialog.getByPlaceholder("SEARCH CODE OR NAME").fill(code);
+  await dialog.getByPlaceholder("Search code or name").fill(code);
   await dialog.getByRole("row").filter({ hasText: name }).click();
   await expect(page.locator(`#journal-line-${lineNumber - 1}-account`)).toHaveValue(
     `${code} · ${name}`,
@@ -646,9 +646,9 @@ async function selectEditorLineAccount(
     .click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT ACCOUNT" }),
+    dialog.getByRole("heading", { name: "Select account" }),
   ).toBeVisible();
-  await dialog.getByPlaceholder("SEARCH CODE OR NAME").fill(code);
+  await dialog.getByPlaceholder("Search code or name").fill(code);
   await dialog.getByRole("row").filter({ hasText: name }).click();
   await expect(
     page.locator(`#${idPrefix}-${lineNumber - 1}-account`),
@@ -761,17 +761,17 @@ test("dimensions list renders registry with required-for and default value", asy
   await page.goto("/finance/dimensions");
 
   await expect(
-    page.getByRole("heading", { name: "DIMENSIONS", exact: true }),
+    page.getByRole("heading", { name: "Dimensions", exact: true }),
   ).toBeVisible();
   const table = page.locator(".data-table");
   await expect(table.getByText("DEPT", { exact: true })).toBeVisible();
   await expect(table.getByText("Department")).toBeVisible();
-  await expect(table.getByText("PL_ONLY")).toBeVisible();
+  await expect(table.getByText("Revenue and expense lines")).toBeVisible();
   await expect(table.getByText("OPS · Operations")).toBeVisible();
-  await expect(table.getByText("PROJECT", { exact: true })).toBeVisible();
-  await expect(table.getByText("NOT SET")).toBeVisible();
+  await expect(table.getByText("Project", { exact: true })).toBeVisible();
+  await expect(table.getByText("Not set")).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "[ NEW DIMENSION ]" }),
+    page.getByRole("link", { name: "New dimension" }),
   ).toBeVisible();
 });
 
@@ -783,15 +783,15 @@ test("create dimension posts required_for/default, then its default value is set
   await mockDimensions(page, state);
 
   await page.goto("/finance/dimensions");
-  await page.getByRole("link", { name: "[ NEW DIMENSION ]" }).click();
+  await page.getByRole("link", { name: "New dimension" }).click();
   await expect(
-    page.getByRole("heading", { name: "NEW DIMENSION" }),
+    page.getByRole("heading", { name: "New dimension" }),
   ).toBeVisible();
 
   await page.locator("#dimension-code").fill("REGION");
   await page.locator("#dimension-name").fill("Region");
   await page.locator("#dimension-required-for").selectOption("PL_ONLY");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => state.createBody).not.toBeNull();
   expect(state.createBody).toMatchObject({
@@ -804,14 +804,14 @@ test("create dimension posts required_for/default, then its default value is set
     new RegExp(`/finance/dimensions/${NEW_DIM_ID}$`),
   );
   await expect(
-    page.getByRole("heading", { name: "REGION" }),
+    page.getByRole("heading", { name: "Region" }),
   ).toBeVisible();
 
   // Add a value, pick it as the dimension default, and save: the PATCH
   // carries required_for and the default value id.
   await page.locator("#dimension-value-code").fill("EU");
   await page.locator("#dimension-value-name").fill("Europe");
-  await page.getByRole("button", { name: "[ ADD VALUE ]" }).click();
+  await page.getByRole("button", { name: "Add value" }).click();
   await expect.poll(() => state.valueCreateBody).not.toBeNull();
   expect(state.valueCreateBody).toMatchObject({
     code: "EU",
@@ -824,14 +824,14 @@ test("create dimension posts required_for/default, then its default value is set
   await page.getByRole("button", { name: "Browse default values" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT DEFAULT VALUE" }),
+    dialog.getByRole("heading", { name: "Select default value" }),
   ).toBeVisible();
   await dialog.getByRole("row").filter({ hasText: "Europe" }).click();
   await expect(page.locator("#dimension-default-value")).toHaveValue(
     "EU · Europe",
   );
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => state.patchBody).not.toBeNull();
   expect(state.patchBody).toMatchObject({
     required_for: "PL_ONLY",
@@ -850,7 +850,7 @@ test("dimension values add, edit with immutable code, and deactivate", async ({
 
   await page.goto(`/finance/dimensions/${DEPT_DIM_ID}`);
   await expect(
-    page.getByRole("heading", { name: "DEPT" }),
+    page.getByRole("heading", { name: "Dept" }),
   ).toBeVisible();
   const table = page.locator(".data-table");
   await expect(table.getByText("Operations")).toBeVisible();
@@ -858,7 +858,7 @@ test("dimension values add, edit with immutable code, and deactivate", async ({
 
   await page.locator("#dimension-value-code").fill("MKT");
   await page.locator("#dimension-value-name").fill("Marketing");
-  await page.getByRole("button", { name: "[ ADD VALUE ]" }).click();
+  await page.getByRole("button", { name: "Add value" }).click();
   await expect.poll(() => state.valueCreateBody).not.toBeNull();
   expect(state.valueCreateBody).toMatchObject({
     code: "MKT",
@@ -871,7 +871,7 @@ test("dimension values add, edit with immutable code, and deactivate", async ({
   await expect(codeInput).toHaveValue("OPS");
   await expect(codeInput).toBeDisabled();
   await page.locator("#dimension-value-name").fill("Operations Updated");
-  await page.getByRole("button", { name: "[ SAVE VALUE ]" }).click();
+  await page.getByRole("button", { name: "Save value" }).click();
   await expect.poll(() => state.valuePatchBody).not.toBeNull();
   expect(state.valuePatchBody).toMatchObject({
     name: "Operations Updated",
@@ -882,9 +882,9 @@ test("dimension values add, edit with immutable code, and deactivate", async ({
   await page.getByTestId("dimension-value-deactivate-MKT").click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "DEACTIVATE DIMENSION VALUE" }),
+    dialog.getByRole("heading", { name: "Deactivate dimension value" }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "[ DEACTIVATE ]" }).click();
+  await dialog.getByRole("button", { name: "Deactivate" }).click();
   await expect.poll(() => state.deactivateValueId).toBe(NEW_VALUE_ID);
   const marketingRow = table.locator("tr").filter({ hasText: "Marketing" });
   await expect(marketingRow).toContainText("Inactive");
@@ -904,7 +904,7 @@ test("dimension defaults panel on the customer form saves the PUT shape", async 
   const panel = page.getByTestId("dimension-defaults-panel");
   await expect(panel).toBeVisible();
   await expect(
-    panel.getByRole("heading", { name: "DEFAULT DIMENSIONS" }),
+    panel.getByRole("heading", { name: "Default dimensions" }),
   ).toBeVisible();
 
   await panel
@@ -943,7 +943,7 @@ test("PL_ONLY dimension on an expense line prompts but does not block POST", asy
 
   await page.goto("/finance/journals/new");
   await expect(
-    page.getByRole("heading", { name: "NEW JOURNAL" }),
+    page.getByRole("heading", { name: "New journal" }),
   ).toBeVisible();
 
   await selectLineAccount(page, 1, "1100", "Cash at Bank");
@@ -956,11 +956,11 @@ test("PL_ONLY dimension on an expense line prompts but does not block POST", asy
   // POST is already enabled before a value is chosen.
   const hints = page.getByTestId("journal-dimension-hints");
   await expect(hints).toContainText(
-    "LINE 2: DEPT (Department) APPLIES HERE BUT IS NOT SET; THE DIMENSION DEFAULT WILL BE USED WHERE CONFIGURED.",
+    "Line 2: DEPT (Department) applies here but is not set; the dimension default will be used where configured.",
   );
-  await expect(hints).not.toContainText("LINE 1:");
+  await expect(hints).not.toContainText("Line 1:");
   await expect(
-    page.getByRole("button", { name: "[ POST ]" }),
+    page.getByRole("button", { name: "Post" }),
   ).toBeEnabled();
 
   // Issue 46: the line's dimensions live behind the summary button and open
@@ -968,22 +968,22 @@ test("PL_ONLY dimension on an expense line prompts but does not block POST", asy
   await page.getByTestId("journal-line-1-dimensions-button").click();
   const dimensionDialog = page.getByRole("dialog");
   await expect(
-    dimensionDialog.getByRole("heading", { name: "DIMENSIONS" }),
+    dimensionDialog.getByRole("heading", { name: "Dimensions" }),
   ).toBeVisible();
   await dimensionDialog
     .getByLabel("Department (DEPT) for line 2")
     .selectOption(OPS_VALUE_ID);
-  await dimensionDialog.getByRole("button", { name: "[ CONFIRM ]" }).click();
+  await dimensionDialog.getByRole("button", { name: "Confirm" }).click();
   await expect(dimensionDialog).toHaveCount(0);
   await expect(
     page.getByTestId("journal-line-1-dimension-chip-DEPT"),
   ).toContainText("DEPT=OPS");
   await expect(hints).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "[ POST ]" }),
+    page.getByRole("button", { name: "Post" }),
   ).toBeEnabled();
 
-  await page.getByRole("button", { name: "[ POST ]" }).click();
+  await page.getByRole("button", { name: "Post" }).click();
   await expect.poll(() => journalState.postBody).not.toBeNull();
   const body = journalState.postBody as {
     lines: {
@@ -1014,7 +1014,7 @@ test("journal detail shows the captured dimension and its source", async ({
   ).toBeVisible();
   const chip = page.getByTestId("journal-line-dimension-DEPT");
   await expect(chip).toContainText("DEPT=OPS");
-  await expect(chip).toContainText("LINE");
+  await expect(chip).toContainText("Line");
 });
 
 test("journal line summarises its dimensions behind a button that opens the modal", async (
@@ -1030,7 +1030,7 @@ test("journal line summarises its dimensions behind a button that opens the moda
 
   await page.goto("/finance/journals/new");
   await expect(
-    page.getByRole("heading", { name: "NEW JOURNAL" }),
+    page.getByRole("heading", { name: "New journal" }),
   ).toBeVisible();
 
   // Issue 46: the inline dimension selects are gone from the line — one
@@ -1038,10 +1038,10 @@ test("journal line summarises its dimensions behind a button that opens the moda
   // the modal behind it.
   const summary = page.getByTestId("journal-line-0-dimensions-button");
   await expect(summary).toBeVisible();
-  await expect(summary).toContainText("NO DIMENSIONS SET");
+  await expect(summary).toContainText("No dimensions set");
   await expect(
     page.getByTestId("journal-line-1-dimensions-button"),
-  ).toContainText("NO DIMENSIONS SET");
+  ).toContainText("No dimensions set");
   await expect(
     page.locator("select[id^='journal-line-0-dimension-']"),
   ).toHaveCount(0);
@@ -1049,7 +1049,7 @@ test("journal line summarises its dimensions behind a button that opens the moda
   await summary.click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "DIMENSIONS" }),
+    dialog.getByRole("heading", { name: "Dimensions" }),
   ).toBeVisible();
   // No account picked yet: both dimensions are offered on the line.
   const deptSelect = dialog.locator("#journal-line-0-dimension-DEPT");
@@ -1057,7 +1057,7 @@ test("journal line summarises its dimensions behind a button that opens the moda
   await expect(deptSelect).toBeVisible();
   await expect(projectSelect).toBeVisible();
   await expect(
-    dialog.getByRole("button", { name: "[ CONFIRM ]" }),
+    dialog.getByRole("button", { name: "Confirm" }),
   ).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeVisible();
 
@@ -1114,7 +1114,7 @@ test("template line dimension saves in the payload, reopens selected, and shows 
 
   await page.goto("/finance/templates/new");
   await expect(
-    page.getByRole("heading", { name: "NEW TEMPLATE" }),
+    page.getByRole("heading", { name: "New template" }),
   ).toBeVisible();
 
   await page.locator("#template-name").fill("Dimension accrual");
@@ -1131,9 +1131,9 @@ test("template line dimension saves in the payload, reopens selected, and shows 
 
   // DEPT is PL_ONLY and line 2 is an expense, but a missing required
   // dimension does not block saving a template (enforced at posting).
-  await expect(page.getByText("[ BALANCED ]")).toBeVisible();
+  await expect(page.locator(".journal-balanced")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ SAVE ]" }),
+    page.getByRole("button", { name: "Save" }),
   ).toBeEnabled();
   const deptSelect = page.locator("#template-line-1-dimension-DEPT");
   await expect(deptSelect).toBeVisible();
@@ -1143,7 +1143,7 @@ test("template line dimension saves in the payload, reopens selected, and shows 
     page.getByTestId("template-line-1-dimension-chip-DEPT"),
   ).toContainText("DEPT=OPS");
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => templateState.postBody).not.toBeNull();
   const body = templateState.postBody as {
     lines: {
@@ -1159,7 +1159,7 @@ test("template line dimension saves in the payload, reopens selected, and shows 
   await expect(page.getByText("Dimension accrual")).toBeVisible();
 
   // Reopening the template shows the saved selection.
-  await page.getByRole("link", { name: "[ EDIT ]" }).first().click();
+  await page.getByRole("link", { name: "Edit" }).first().click();
   await expect(page.locator("#template-line-1-dimension-DEPT")).toHaveValue(
     OPS_VALUE_ID,
   );
@@ -1170,7 +1170,7 @@ test("template line dimension saves in the payload, reopens selected, and shows 
   // The recurring template-mode snapshot shows the dimension chip.
   await page.goto("/finance/recurring/new");
   await expect(
-    page.getByRole("heading", { name: "NEW RECURRING JOURNAL" }),
+    page.getByRole("heading", { name: "New recurring journal" }),
   ).toBeVisible();
   await page.locator("#recurring-source-template").check();
   await page
@@ -1188,7 +1188,7 @@ test("dimensions route denies a session without the view scope", async ({
 
   await page.goto("/finance/dimensions");
 
-  await expect(page.getByText("NO PERMISSION")).toBeVisible();
+  await expect(page.getByText("No permission")).toBeVisible();
   await expect(page.getByText("accounting:dimension:view")).toBeVisible();
 });
 
@@ -1207,7 +1207,7 @@ test("dimension defaults panel on the product-category form saves the PUT shape"
   const panel = page.getByTestId("dimension-defaults-panel");
   await expect(panel).toBeVisible();
   await expect(
-    panel.getByRole("heading", { name: "DEFAULT DIMENSIONS" }),
+    panel.getByRole("heading", { name: "Default dimensions" }),
   ).toBeVisible();
   const deptSelect = panel.getByLabel("Default Department (DEPT)");
   await expect(deptSelect).toHaveValue(OPS_VALUE_ID);
@@ -1248,7 +1248,7 @@ test("dimension defaults panel on the customer-group form saves the PUT shape", 
   const panel = page.getByTestId("dimension-defaults-panel");
   await expect(panel).toBeVisible();
   await expect(
-    panel.getByRole("heading", { name: "DEFAULT DIMENSIONS" }),
+    panel.getByRole("heading", { name: "Default dimensions" }),
   ).toBeVisible();
   const deptSelect = panel.getByLabel("Default Department (DEPT)");
   await expect(deptSelect).toHaveValue(OPS_VALUE_ID);

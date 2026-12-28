@@ -195,30 +195,30 @@ export function assessDraftLines(
 
   const checks: LineSetCheck[] = [
     {
-      label: "BALANCED",
+      label: "Balanced",
       value: isBalanced
-        ? "BALANCED"
-        : `DIFF ${formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit))}`,
+        ? "Balanced"
+        : `Diff ${formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit))}`,
       ok: isBalanced,
     },
     {
-      label: "TWO OR MORE LINES",
+      label: "Two or more lines",
       value: String(lines.length).padStart(2, "0"),
       ok: lines.length >= 2,
     },
     {
-      label: "ONE-SIDED LINES",
-      value: everyLineOneSided ? "YES" : "NO",
+      label: "One-sided lines",
+      value: everyLineOneSided ? "Yes" : "No",
       ok: everyLineOneSided,
     },
     {
-      label: "ACCOUNTS POSTABLE",
-      value: accountsPostable ? "YES" : "NO",
+      label: "Accounts postable",
+      value: accountsPostable ? "Yes" : "No",
       ok: accountsPostable,
     },
     {
-      label: "AMOUNTS VALID",
-      value: amountsValid ? "YES" : "NO",
+      label: "Amounts valid",
+      value: amountsValid ? "Yes" : "No",
       ok: amountsValid,
     },
   ];

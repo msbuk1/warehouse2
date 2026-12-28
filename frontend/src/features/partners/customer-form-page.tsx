@@ -26,6 +26,9 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { ReasonDialog } from "@/features/ledger/reason-dialog";
 import { AccountHistorySection } from "@/features/credit-control/account-history-section";
+import type { FulfilmentMethodOut } from "@/features/fulfilment-methods/api";
+import { fulfilmentMethodSummary } from "@/features/fulfilment-methods/labels";
+import { fulfilmentMethodsQueryOptions } from "@/features/fulfilment-methods/queries";
 import {
   createCustomer,
   deactivateCustomer,
@@ -66,6 +69,8 @@ export interface CustomerFormPageProps {
   canViewCreditControl?: boolean;
   /** sales:creditcontrol:manage — gates promise create/cancel/break. */
   canManageCreditControl?: boolean;
+  /** sales:fulfilment-method:view — gates the fulfilment method picker. */
+  canViewFulfilmentMethods?: boolean;
 }
 
 const EMPTY_VALUES: CustomerFormValues = {
@@ -74,6 +79,7 @@ const EMPTY_VALUES: CustomerFormValues = {
   defaultBankAccountId: "",
   paymentTermId: "",
   customerGroupId: "",
+  fulfilmentMethodId: "",
   creditLimit: "0.00",
   currency: "GBP",
   vatRegistrationNumber: "",
@@ -97,6 +103,7 @@ function toFormValues(customer: CustomerOut): CustomerFormValues {
     defaultBankAccountId: customer.default_bank_account_id ?? "",
     paymentTermId: customer.payment_term_id ?? "",
     customerGroupId: customer.customer_group_id ?? "",
+    fulfilmentMethodId: customer.fulfilment_method_id ?? "",
     creditLimit: normalizeMoney2dp(customer.credit_limit),
     currency: customer.currency,
     vatRegistrationNumber: customer.vat_registration_number ?? "",
@@ -167,6 +174,29 @@ const customerGroupPickerColumns: EntityPickerColumn<CustomerGroupOut>[] = [
   },
 ];
 
+const fulfilmentMethodPickerColumns: EntityPickerColumn<FulfilmentMethodOut>[] = [
+  {
+    key: "code",
+    header: "Code",
+    render: (method) => <span className="sku">{method.code}</span>,
+  },
+  {
+    key: "name",
+    header: "Name",
+    render: (method) => method.name,
+  },
+  {
+    key: "summary",
+    header: "Settings",
+    render: (method) => fulfilmentMethodSummary(method),
+  },
+  {
+    key: "status",
+    header: "Status",
+    render: (method) => (method.is_active ? "Active" : "Inactive"),
+  },
+];
+
 export function CustomerFormPage({
   customerId,
   canEdit,
@@ -181,6 +211,7 @@ export function CustomerFormPage({
   canHoldCustomer = false,
   canViewCreditControl = false,
   canManageCreditControl = false,
+  canViewFulfilmentMethods = true,
 }: CustomerFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -190,6 +221,7 @@ export function CustomerFormPage({
   const [conflictError, setConflictError] = useState<string | null>(null);
   const [paymentTermPickerOpen, setPaymentTermPickerOpen] = useState(false);
   const [customerGroupPickerOpen, setCustomerGroupPickerOpen] = useState(false);
+  const [fulfilmentMethodPickerOpen, setFulfilmentMethodPickerOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
   const [holdDialogOpen, setHoldDialogOpen] = useState(false);
@@ -206,6 +238,10 @@ export function CustomerFormPage({
   const customerGroupsQuery = useQuery({
     ...customerGroupsQueryOptions({ pageSize: 100 }),
     enabled: canViewCustomerGroups,
+  });
+  const fulfilmentMethodsQuery = useQuery({
+    ...fulfilmentMethodsQueryOptions({ isActive: true, pageSize: 100 }),
+    enabled: canViewFulfilmentMethods,
   });
   const bankAccountsQuery = useQuery({
     ...bankAccountsQueryOptions({ pageSize: 100 }),
@@ -231,6 +267,10 @@ export function CustomerFormPage({
   const selectedCustomerGroupId = useWatch({
     control,
     name: "customerGroupId",
+  });
+  const selectedFulfilmentMethodId = useWatch({
+    control,
+    name: "fulfilmentMethodId",
   });
   const selectedVatCodeId = useWatch({ control, name: "vatCodeId" });
   const customer = customerQuery.data?.data;
@@ -262,6 +302,18 @@ export function CustomerFormPage({
         ? "Loading…"
         : "";
 
+  const selectedFulfilmentMethod = (
+    fulfilmentMethodsQuery.data?.data ?? []
+  ).find((method) => method.id === selectedFulfilmentMethodId);
+  const fulfilmentMethodDisplay = selectedFulfilmentMethod
+    ? `${selectedFulfilmentMethod.code} · ${selectedFulfilmentMethod.name}`
+    : selectedFulfilmentMethodId &&
+        customer?.fulfilment_method_id === selectedFulfilmentMethodId
+      ? selectedFulfilmentMethodId
+      : fulfilmentMethodsQuery.isPending && canViewFulfilmentMethods
+        ? "Loading…"
+        : "";
+
   useEffect(() => {
     if (!customer) {
       return;
@@ -282,6 +334,7 @@ export function CustomerFormPage({
         tax_status: values.taxStatus.trim() || null,
         vat_code_id: values.vatCodeId || null,
         customer_group_id: values.customerGroupId || null,
+        fulfilment_method_id: values.fulfilmentMethodId || null,
         email: values.email.trim() || null,
         phone: values.phone.trim() || null,
         address_line1: values.addressLine1.trim() || null,
@@ -654,6 +707,35 @@ export function CustomerFormPage({
                   browseLabel="Browse customer groups"
                   testId="customer-group-display"
                 />
+                <LookupField
+                  id="customer-fulfilment-method"
+                  label="Fulfilment method"
+                  value={fulfilmentMethodDisplay}
+                  placeholder="Company default"
+                  disabled={!canEdit || !canViewFulfilmentMethods}
+                  hint={
+                    canViewFulfilmentMethods
+                      ? "Optional · New orders inherit it; blank uses the company default."
+                      : "The fulfilment method settings require sales:fulfilment-method:view."
+                  }
+                  error={
+                    errors.fulfilmentMethodId?.message ??
+                    (canViewFulfilmentMethods && fulfilmentMethodsQuery.isError
+                      ? "The fulfilment methods could not be loaded."
+                      : undefined)
+                  }
+                  onBrowse={() => setFulfilmentMethodPickerOpen(true)}
+                  onClear={
+                    selectedFulfilmentMethodId
+                      ? () =>
+                          setValue("fulfilmentMethodId", "", {
+                            shouldValidate: true,
+                          })
+                      : undefined
+                  }
+                  browseLabel="Browse fulfilment methods"
+                  testId="customer-fulfilment-method-display"
+                />
                 <Field
                   label="Credit limit (GBP)"
                   htmlFor="customer-credit-limit"
@@ -1005,6 +1087,30 @@ export function CustomerFormPage({
           setCustomerGroupPickerOpen(false);
         }}
         onClose={() => setCustomerGroupPickerOpen(false)}
+      />
+
+      <EntityPicker
+        open={fulfilmentMethodPickerOpen}
+        title="Select fulfilment method"
+        searchLabel="Search fulfilment methods"
+        searchPlaceholder="Search code or name"
+        caption="Active fulfilment methods. New orders inherit the customer's method."
+        records={fulfilmentMethodsQuery.data?.data ?? []}
+        getKey={(method) => method.id}
+        getSearchText={(method) => `${method.code} ${method.name}`}
+        columns={fulfilmentMethodPickerColumns}
+        loading={fulfilmentMethodsQuery.isPending}
+        error={
+          fulfilmentMethodsQuery.isError
+            ? "The fulfilment methods could not be loaded."
+            : undefined
+        }
+        addedKeys={selectedFulfilmentMethodId ? [selectedFulfilmentMethodId] : []}
+        onSelect={(method) => {
+          setValue("fulfilmentMethodId", method.id, { shouldValidate: true });
+          setFulfilmentMethodPickerOpen(false);
+        }}
+        onClose={() => setFulfilmentMethodPickerOpen(false)}
       />
 
       <ReasonDialog
