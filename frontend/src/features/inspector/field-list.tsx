@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 
 import type { InspectorField } from "./api";
-import { linkText, valueText } from "./format";
+import { shownText } from "./format";
 import { LinkedValue } from "./linked-value";
 
 const KIND_LABELS: Record<InspectorField["kind"], string> = {
@@ -25,14 +25,19 @@ const KIND_LABELS: Record<InspectorField["kind"], string> = {
 
 const ACCESS_LABELS = { hidden: "Hidden", no_permission: "No permission" };
 
-/** Everything the filter searches: the names and the value as shown and as stored. */
+/** What the panel shows in place of a value the user may not see. */
+function withheldText(field: InspectorField): string | null {
+  return field.access === "visible" ? null : ACCESS_LABELS[field.access];
+}
+
+/** Everything the filter searches: the names, and the value as shown and as stored. */
 function searchText(field: InspectorField): string {
   const { content } = field;
   return [
     field.label,
     field.key,
-    content ? valueText(field, content) : null,
-    content ? linkText(content) : null,
+    withheldText(field),
+    content ? shownText(field, content) : null,
     content?.value,
   ]
     .join(" ")
@@ -46,13 +51,13 @@ export function FieldList({ fields, newTab }: { fields: InspectorField[]; newTab
   const wanted = find.trim().toLowerCase();
   const shown = fields.filter(
     (field) =>
-      (!hideEmpty || !field.content || valueText(field, field.content) !== null) &&
+      (!hideEmpty || !field.content || shownText(field, field.content) !== null) &&
       searchText(field).includes(wanted),
   );
 
-  const copy = async (field: InspectorField) => {
+  const copy = async (field: InspectorField, text: string) => {
     try {
-      await navigator.clipboard.writeText(String(field.content?.value));
+      await navigator.clipboard.writeText(text);
       showToast(`${field.label} copied.`);
     } catch {
       showToast("The value could not be copied. Select the text and copy it instead.");
@@ -90,37 +95,40 @@ export function FieldList({ fields, newTab }: { fields: InspectorField[]; newTab
           </div>
         ) : (
           <ul className="inspector-fields">
-            {shown.map((field) => (
-              <li key={field.key} data-field={field.key}>
-                <div>
-                  <strong>{field.label}</strong>
-                  <code>{field.key}</code>
-                  <span>{KIND_LABELS[field.kind]}</span>
-                </div>
-                <div>
-                  {field.access !== "visible" || !field.content ? (
-                    <span className="inspector-withheld">
-                      <Lock aria-hidden="true" />
-                      {ACCESS_LABELS[field.access as keyof typeof ACCESS_LABELS]}
-                    </span>
-                  ) : (
-                    <>
-                      <LinkedValue column={field} value={field.content} newTab={newTab} />
-                      {field.content.link ? <code>{field.content.value}</code> : null}
-                    </>
-                  )}
-                </div>
-                {field.content && valueText(field, field.content) !== null ? (
-                  <IconButton
-                    size="sm"
-                    label={`Copy ${field.label}`}
-                    onClick={() => void copy(field)}
-                  >
-                    <Copy aria-hidden="true" />
-                  </IconButton>
-                ) : null}
-              </li>
-            ))}
+            {shown.map((field) => {
+              const text = field.content ? shownText(field, field.content) : null;
+              return (
+                <li key={field.key} data-field={field.key}>
+                  <div>
+                    <strong>{field.label}</strong>
+                    <code>{field.key}</code>
+                    <span>{KIND_LABELS[field.kind]}</span>
+                  </div>
+                  <div>
+                    {field.access !== "visible" || !field.content ? (
+                      <span className="inspector-withheld">
+                        <Lock aria-hidden="true" />
+                        {withheldText(field)}
+                      </span>
+                    ) : (
+                      <>
+                        <LinkedValue column={field} value={field.content} newTab={newTab} />
+                        {field.content.link ? <code>{field.content.value}</code> : null}
+                      </>
+                    )}
+                  </div>
+                  {text !== null ? (
+                    <IconButton
+                      size="sm"
+                      label={`Copy ${field.label}`}
+                      onClick={() => void copy(field, text)}
+                    >
+                      <Copy aria-hidden="true" />
+                    </IconButton>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

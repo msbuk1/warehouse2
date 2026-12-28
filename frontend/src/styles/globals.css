@@ -6438,7 +6438,6 @@ svg[aria-label^="Barcode"] text {
   width: var(--inspector-w);
   border-left: 1px solid var(--line);
   background: var(--screen-soft);
-  box-shadow: var(--shadow);
 }
 
 .inspector-head {
@@ -6576,8 +6575,8 @@ svg[aria-label^="Barcode"] text {
 }
 
 .inspector-withheld svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 .inspector-relation {

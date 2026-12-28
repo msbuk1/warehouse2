@@ -131,8 +131,10 @@ approved reporting views only, through the read-only database role.
 - **Panel:** opens from the right over the page without leaving it, so unsaved
   edits stay as they are. It closes with **Close**, `Escape` or the icon, and
   works from the keyboard.
-- **On a record page:** the heading names the record type and number, with
-  **All data** and **Query** tabs.
+- **On a record page:** the heading names the record type and number. Under it a
+  switch changes between **Fields** and **Related records**, which together are
+  All data. Each has its own list, so the counts do not sit below every field.
+  A **Query** button beside the switch opens the query popup (slice 5).
 - **On a list or other page:** the icon opens the query popup directly, with
   every approved view listed and no record filled in.
 - The panel shows saved values. It says so if the page has unsaved changes.
@@ -142,8 +144,9 @@ approved reporting views only, through the read-only database role.
 - Every permitted stored field of the record: label, field name, type and value,
   including empty fields and those not on the screen, such as IDs, source
   document and created and updated details.
-- A filter that searches field names and values, a choice to hide empty fields,
-  and copy buttons for a value and for the record ID.
+- A filter that searches field names and values, including "Hidden" and "No
+  permission", a choice to hide empty fields, and copy buttons for a value and
+  for the record ID. Copying gives the text shown.
 - Fields that point to another record show its code or name, with a link when
   the user may open it.
 - **Related records:** each related type with its count, such as lines,
