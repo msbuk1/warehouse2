@@ -19,6 +19,7 @@ import {
 } from "./report-page-bits";
 import { ReportShell } from "./report-shell";
 import { stockPositionQueryOptions } from "./queries";
+import { sentenceCase } from "@/lib/wording";
 
 export interface StockPositionSearch {
   warehouseId: string;
@@ -74,7 +75,7 @@ export function StockPositionPage({
   const columns: DataTableColumn<StockPositionRowOut>[] = [
     {
       key: "product",
-      header: "PRODUCT",
+      header: "Product",
       render: (row) => (
         <>
           <span className="sku">{row.product_code}</span>{" "}
@@ -93,20 +94,20 @@ export function StockPositionPage({
     },
     {
       key: "warehouse",
-      header: "WAREHOUSE",
+      header: "Warehouse",
       render: (row) => `${row.warehouse_code} · ${row.warehouse_name}`,
     },
-    { key: "sellable", header: "SELLABLE ON HAND", numeric: true, render: qty("sellable_on_hand") },
-    { key: "allocated", header: "ALLOCATED", numeric: true, render: qty("allocated") },
-    { key: "available", header: "AVAILABLE", numeric: true, render: qty("available") },
-    { key: "backordered", header: "BACKORDERED", numeric: true, render: qty("backordered") },
-    { key: "committed", header: "COMMITTED", numeric: true, render: qty("committed") },
-    { key: "on_order", header: "ON ORDER", numeric: true, render: qty("on_order") },
-    { key: "position", header: "INVENTORY POSITION", numeric: true, render: qty("inventory_position") },
-    { key: "projected", header: "PROJECTED", numeric: true, render: qty("projected") },
+    { key: "sellable", header: "Sellable on hand", numeric: true, render: qty("sellable_on_hand") },
+    { key: "allocated", header: "Allocated", numeric: true, render: qty("allocated") },
+    { key: "available", header: "Available", numeric: true, render: qty("available") },
+    { key: "backordered", header: "Backordered", numeric: true, render: qty("backordered") },
+    { key: "committed", header: "Committed", numeric: true, render: qty("committed") },
+    { key: "on_order", header: "On order", numeric: true, render: qty("on_order") },
+    { key: "position", header: "Inventory position", numeric: true, render: qty("inventory_position") },
+    { key: "projected", header: "Projected", numeric: true, render: qty("projected") },
     {
       key: "rop",
-      header: "EFFECTIVE ROP",
+      header: "Effective ROP",
       numeric: true,
       render: (row) =>
         row.effective_reorder_point === null
@@ -115,13 +116,13 @@ export function StockPositionPage({
     },
     {
       key: "flags",
-      header: "ROP FLAGS",
+      header: "ROP flags",
       render: (row) =>
         row.rop_flags.length > 0 ? (
           <span className="row-flags">
             {row.rop_flags.map((flag) => (
               <StatusPill key={flag} tone="muted">
-                {flag.replaceAll("_", " ")}
+                {sentenceCase(flag)}
               </StatusPill>
             ))}
           </span>
@@ -131,20 +132,20 @@ export function StockPositionPage({
     },
     {
       key: "below",
-      header: "BELOW ROP",
+      header: "Below ROP",
       render: (row) =>
-        row.below_rop ? <StatusPill tone="warning">BELOW ROP</StatusPill> : "—",
+        row.below_rop ? <StatusPill tone="warning">Below ROP</StatusPill> : "—",
     },
   ];
 
   return (
     <ReportShell
-      title="STOCK POSITION"
-      subtitle="ON HAND · ALLOCATED · AVAILABLE · ON ORDER · PROJECTED"
+      title="Stock position"
+      subtitle="On hand · Allocated · Available · On order · Projected"
       printSummary={
         data
-          ? `${data.pagination.total} PRODUCT-WAREHOUSE ROWS${search.belowRop ? " · BELOW ROP ONLY" : ""}`
-          : "LOADING"
+          ? `${data.pagination.total} product-warehouse rows${search.belowRop ? " · Below ROP only" : ""}`
+          : "Loading"
       }
       exportRequest={
         canExport
@@ -170,19 +171,19 @@ export function StockPositionPage({
           >
             <WarehouseSelect
               id="stock-position-warehouse"
-              label="WAREHOUSE"
+              label="Warehouse"
               value={warehouseInput}
               onChange={setWarehouseInput}
             />
             <ProductSelect
               id="stock-position-product"
-              label="PRODUCT"
+              label="Product"
               value={productInput}
               onChange={setProductInput}
             />
             <ToggleField
               id="stock-position-below-rop"
-              label="BELOW ROP ONLY"
+              label="Below ROP only"
               checked={belowRopInput}
               onChange={setBelowRopInput}
             />
@@ -193,16 +194,16 @@ export function StockPositionPage({
     >
       <Panel aria-labelledby="stock-position-title">
         <PanelHead
-          title="STOCK POSITION"
+          title="Stock position"
           id="stock-position-title"
-          meta={data ? `${data.pagination.total} ROWS` : "LOADING"}
+          meta={data ? `${data.pagination.total} rows` : "Loading"}
         />
         {query.isPending ? (
-          <ReportLoading label="READING PRODUCT-WAREHOUSE POSITIONS." />
+          <ReportLoading label="Reading product-warehouse positions." />
         ) : query.isError ? (
           <ReportError
             error={query.error}
-            fallback="THE STOCK POSITION COULD NOT BE LOADED."
+            fallback="The stock position could not be loaded."
             onRetry={() => void query.refetch()}
           />
         ) : data ? (
@@ -212,8 +213,8 @@ export function StockPositionPage({
               rows={data.data}
               getRowKey={(row) => row.link_id}
               caption="Stock position by product and warehouse with sellable on hand, allocated, available, backordered, committed, on order, inventory position, projected, effective reorder point and flags."
-              emptyTitle="NO STOCK POSITIONS"
-              emptyMessage="NO PRODUCT-WAREHOUSE POSITIONS FOR THE CURRENT FILTERS."
+              emptyTitle="No stock positions"
+              emptyMessage="No product-warehouse positions for the current filters."
             />
             <PanelFoot>
               <Pagination
@@ -223,7 +224,7 @@ export function StockPositionPage({
                 onPageChange={(page) =>
                   onSearchChange({ ...search, page })
                 }
-                unit="ROWS"
+                unit="rows"
               />
             </PanelFoot>
           </>

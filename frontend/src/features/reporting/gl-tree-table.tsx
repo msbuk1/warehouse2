@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { formatMoneyGBP } from "@/features/ledger/format";
 import type { GlRowBase } from "./api";
+import { sentenceCase } from "@/lib/wording";
 
 export interface TotalsStripItem {
   label: string;
@@ -33,9 +34,9 @@ export function TotalsStrip({ items }: { items: TotalsStripItem[] }) {
 export type GlRowKind = "DETAIL" | "SUBTOTAL" | "SECTION_TOTAL" | "COMPUTED";
 
 const ROW_KIND_LABEL: Record<string, string> = {
-  SUBTOTAL: "SUBTOTAL",
-  SECTION_TOTAL: "SECTION TOTAL",
-  COMPUTED: "COMPUTED",
+  SUBTOTAL: "Subtotal",
+  SECTION_TOTAL: "Section total",
+  COMPUTED: "Computed",
 };
 
 const ROW_KIND_TONE: Record<string, StatusPillTone> = {
@@ -66,15 +67,15 @@ export interface GlTreeTableProps<Row extends GlRowBase> {
 /**
  * GL report tree table: account names indent by depth, and
  * SUBTOTAL / SECTION_TOTAL / COMPUTED rows carry a weight ramp plus a
- * bracketed pill label so the kind never relies on colour alone.
+ * pill label so the kind never relies on colour alone.
  */
 export function GlTreeTable<Row extends GlRowBase>({
   rows,
   columns,
   caption,
   renderAccount,
-  emptyTitle = "NO DATA FOR PERIOD",
-  emptyMessage = "NO DATA FOR THE CURRENT PARAMETERS.",
+  emptyTitle = "No data for period",
+  emptyMessage = "No data for the current parameters.",
   testId = "report-gl-table",
 }: GlTreeTableProps<Row>) {
   return (
@@ -83,8 +84,8 @@ export function GlTreeTable<Row extends GlRowBase>({
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>
-            <th scope="col">ACCOUNT</th>
-            <th scope="col">SECTION</th>
+            <th scope="col">Account</th>
+            <th scope="col">Section</th>
             {columns.map((column) => (
               <th key={column.key} scope="col" className="num">
                 {column.header}
@@ -131,7 +132,7 @@ export function GlTreeTable<Row extends GlRowBase>({
                       ) : null}
                     </span>
                   </td>
-                  <td>{row.section ?? "—"}</td>
+                  <td>{row.section ? sentenceCase(row.section) : "—"}</td>
                   {columns.map((column) => {
                     const raw = column.value(row);
                     const formatted =
