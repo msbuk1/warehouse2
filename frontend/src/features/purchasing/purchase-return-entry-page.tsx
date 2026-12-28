@@ -308,44 +308,44 @@ export function PurchaseReturnEntryPage({
   };
 
   const checks: ReturnCheck[] = [
-    { label: "PERMISSION", value: canCreate ? "CREATE" : "DENIED", ok: canCreate },
+    { label: "Permission", value: canCreate ? "Create" : "Denied", ok: canCreate },
     {
-      label: "PURCHASE INVOICE",
+      label: "Purchase invoice",
       value: invoice
         ? invoice.status === "VOID"
-          ? "VOID"
+          ? "Void"
           : invoiceStatusLabel(invoice.status)
         : purchaseInvoiceId
-          ? "LOADING"
-          : "NOT SET",
+          ? "Loading"
+          : "Not set",
       ok: Boolean(invoice) && invoice?.status !== "VOID",
     },
     {
-      label: "DOCUMENT DATE",
-      value: documentDate ? "SET" : "NOT SET",
+      label: "Document date",
+      value: documentDate ? "Set" : "Not set",
       ok: /^\d{4}-\d{2}-\d{2}$/.test(documentDate),
     },
     {
-      label: "LINES TO RETURN",
-      value: enteredDrafts.length > 0 ? `${enteredDrafts.length} SET` : "NONE SET",
+      label: "Lines to return",
+      value: enteredDrafts.length > 0 ? `${enteredDrafts.length} set` : "None set",
       ok: enteredDrafts.length > 0,
     },
     {
-      label: "QUANTITIES",
+      label: "Quantities",
       value:
         enteredDrafts.length > 0 &&
         enteredDrafts.every((draft) => lineChecks(draft).quantityOk)
-          ? "VALID"
-          : "INVALID",
+          ? "Valid"
+          : "Invalid",
       ok:
         enteredDrafts.length > 0 &&
         enteredDrafts.every((draft) => lineChecks(draft).quantityOk),
     },
     {
-      label: "LOCATIONS",
+      label: "Locations",
       value: enteredDrafts.every((draft) => lineChecks(draft).locationOk)
-        ? "SET"
-        : "MISSING",
+        ? "Set"
+        : "Missing",
       ok: enteredDrafts.every((draft) => lineChecks(draft).locationOk),
     },
   ];
@@ -374,13 +374,13 @@ export function PurchaseReturnEntryPage({
         ...(documentDate ? { document_date: documentDate } : {}),
         ...(reference.trim() ? { reference: reference.trim() } : {}),
       });
-      showToast("PURCHASE RETURN POSTED. DEBIT NOTE ISSUED.");
+      showToast("Purchase return posted. Debit note issued.");
       void navigate({
         to: "/purchasing/purchase-returns/$purchaseReturnId",
         params: { purchaseReturnId: created.data.id },
       });
     } catch (error) {
-      setFormError(apiErrorMessage(error, "THE PURCHASE RETURN COULD NOT BE POSTED."));
+      setFormError(apiErrorMessage(error, "The purchase return could not be posted."));
     } finally {
       setPosting(false);
     }
@@ -395,41 +395,41 @@ export function PurchaseReturnEntryPage({
     <>
       <PageHeader
         documentRail
-        title="NEW PURCHASE RETURN"
-        subtitle="POSTS ON ENTRY · STOCK OUT AND DEBIT NOTE COMMIT TOGETHER"
+        title="New purchase return"
+        subtitle="Posts on entry · Stock out and debit note commit together"
         breadcrumbs={[
-          { label: "PURCHASING" },
-          { label: "PURCHASE RETURNS", to: "/purchasing/purchase-returns" },
-          { label: "NEW RETURN" },
+          { label: "Purchasing" },
+          { label: "Purchase returns", to: "/purchasing/purchase-returns" },
+          { label: "New return" },
         ]}
         actions={
           <Link className="btn" to="/purchasing/purchase-returns">
-            [ CANCEL ]
+            Cancel
           </Link>
         }
       />
       {formError ? (
         <div className="error-state" role="alert" data-testid="return-form-error">
-          [!] {formError}
+          {formError}
         </div>
       ) : null}
       {!canCreate ? (
         <div className="error-state" role="alert">
-          [!] purchasing:return:create IS REQUIRED TO POST A PURCHASE RETURN.
+          purchasing:return:create is required to post a purchase return.
         </div>
       ) : null}
       {invoice?.status === "VOID" ? (
         <div className="error-state" role="alert">
-          [!] GOODS CANNOT BE RETURNED AGAINST A VOID PURCHASE INVOICE.
+          Goods cannot be returned against a void purchase invoice.
         </div>
       ) : null}
 
       <Panel aria-labelledby="return-entry-meta-title">
-        <PanelHead title="PURCHASE RETURN" id="return-entry-meta-title" meta="ENTRY" />
+        <PanelHead title="Purchase return" id="return-entry-meta-title" meta="Entry" />
         <div className="doc-meta-grid">
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="return-invoice">
-              PURCHASE INVOICE *
+              Purchase invoice *
             </label>
             <Select
               id="return-invoice"
@@ -445,7 +445,7 @@ export function PurchaseReturnEntryPage({
               }}
             >
               <option value="">
-                {invoicesQuery.isPending ? "LOADING INVOICES" : "SELECT PURCHASE INVOICE"}
+                {invoicesQuery.isPending ? "Loading invoices" : "Select purchase invoice"}
               </option>
               {purchaseInvoiceId &&
               !returnableInvoices.some((row) => row.id === purchaseInvoiceId) &&
@@ -464,7 +464,7 @@ export function PurchaseReturnEntryPage({
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="return-document-date">
-              DOCUMENT DATE *
+              Document date *
             </label>
             <Input
               id="return-document-date"
@@ -475,13 +475,13 @@ export function PurchaseReturnEntryPage({
               onChange={(event) => setDocumentDate(event.target.value)}
             />
             <p className="field-hint">
-              AP CUTOFF APPLIES ON POSTING: THE DATE IS PRESERVED; A LATE
-              POSTING IS FLAGGED ON THE DETAIL
+              AP cutoff applies on posting: the date is preserved; a late
+              posting is flagged on the detail
             </p>
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="return-reference">
-              REFERENCE
+              Reference
             </label>
             <Input
               id="return-reference"
@@ -489,13 +489,13 @@ export function PurchaseReturnEntryPage({
               autoComplete="off"
               maxLength={100}
               value={reference}
-              placeholder="E.G. RMA-4471"
+              placeholder="e.g. RMA-4471"
               disabled={!canCreate}
               onChange={(event) => setReference(event.target.value)}
             />
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">SUPPLIER / INVOICE</span>
+            <span className="doc-meta-label">Supplier / invoice</span>
             <span className="doc-meta-value">
               {invoice
                 ? `${supplier ? `${supplier.code} · ${supplier.name}` : "—"} · ${invoice.document_number} · ${invoiceStatusLabel(invoice.status)}`
@@ -510,10 +510,10 @@ export function PurchaseReturnEntryPage({
         </div>
         <PanelBody>
           <p className="doc-summary-note" data-testid="return-ap-cutoff-note">
-            ONE PURCHASE INVOICE PER RETURN IN V1. POSTING ISSUES STOCK OUT AT
-            THE RECEIPT LOCATION AND COST, AND ISSUES A DEBIT NOTE THAT
-            REDUCES AP AND VAT INPUT; ANY DIFFERENCE FROM THE INVOICE COST
-            POSTS TO PURCHASE PRICE VARIANCE.
+            One purchase invoice per return in V1. Posting issues stock out at
+            the receipt location and cost, and issues a debit note that
+            reduces AP and VAT input; any difference from the invoice cost
+            posts to purchase price variance.
           </p>
         </PanelBody>
       </Panel>
@@ -522,38 +522,37 @@ export function PurchaseReturnEntryPage({
         <div className="stack">
           <Panel aria-labelledby="return-entry-lines-title">
             <PanelHead
-              title="RETURN LINES"
+              title="Return lines"
               id="return-entry-lines-title"
-              meta={invoice ? `${String(drafts.length).padStart(2, "0")} LINES` : "NO INVOICE SELECTED"}
+              meta={invoice ? `${String(drafts.length).padStart(2, "0")} lines` : "No invoice selected"}
             />
             {invoiceQuery.isPending && purchaseInvoiceId ? (
               <div className="empty-state">
-                <strong>LOADING PURCHASE INVOICE</strong>
-                READING THE INVOICE LINES.
+                <strong>Loading purchase invoice</strong>
+                Reading the invoice lines.
               </div>
             ) : invoiceQuery.isError ? (
               <PanelBody>
                 <div className="error-state" role="alert">
-                  [!]{" "}
                   {apiErrorMessage(
                     invoiceQuery.error,
-                    "THE PURCHASE INVOICE COULD NOT BE LOADED.",
+                    "The purchase invoice could not be loaded.",
                   )}
                 </div>
                 <div className="form-actions">
-                  <Button onClick={() => void invoiceQuery.refetch()}>[ RETRY ]</Button>
+                  <Button onClick={() => void invoiceQuery.refetch()}>Retry</Button>
                 </div>
               </PanelBody>
             ) : !invoice ? (
               <div className="empty-state">
-                <strong>NO PURCHASE INVOICE SELECTED</strong>
-                SELECT A LIVE PURCHASE INVOICE TO RETURN GOODS AGAINST ITS
-                LINES.
+                <strong>No purchase invoice selected</strong>
+                Select a live purchase invoice to return goods against its
+                lines.
               </div>
             ) : drafts.length === 0 ? (
               <div className="empty-state">
-                <strong>NO INVOICE LINES</strong>
-                THIS INVOICE HAS NO LINES TO RETURN.
+                <strong>No invoice lines</strong>
+                This invoice has no lines to return.
               </div>
             ) : (
               <div className="table-scroll">
@@ -566,13 +565,13 @@ export function PurchaseReturnEntryPage({
                   <thead>
                     <tr>
                       <th scope="col">SKU</th>
-                      <th scope="col">DESCRIPTION</th>
-                      <th scope="col" className="num">INVOICED</th>
-                      <th scope="col" className="num">RECEIVED</th>
-                      <th scope="col" className="num">RETURNABLE</th>
-                      <th scope="col">GRN LINE</th>
-                      <th scope="col" className="num">RETURN QTY</th>
-                      <th scope="col">LOCATION / LOT</th>
+                      <th scope="col">Description</th>
+                      <th scope="col" className="num">Invoiced</th>
+                      <th scope="col" className="num">Received</th>
+                      <th scope="col" className="num">Returnable</th>
+                      <th scope="col">GRN line</th>
+                      <th scope="col" className="num">Return qty</th>
+                      <th scope="col">Location / lot</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -608,7 +607,7 @@ export function PurchaseReturnEntryPage({
                           <td className="desc">
                             {draft.description}
                             <span className="cell-sub">
-                              {draft.uomCode} · INVOICED AT{" "}
+                              {draft.uomCode} · Invoiced at{" "}
                               {formatMoneyGBP(draft.invoiceUnitCost)}
                             </span>
                           </td>
@@ -625,8 +624,8 @@ export function PurchaseReturnEntryPage({
                                 {!invoice.lines.find(
                                   (row) => row.id === draft.invoiceLineId,
                                 )?.is_stock_line
-                                  ? "NO STOCK LINE — NOTHING TO RETURN"
-                                  : "NO POSTED GRN LINE FOR THIS LINE"}
+                                  ? "No stock line — nothing to return"
+                                  : "No posted GRN line for this line"}
                               </span>
                             ) : (
                               <Select
@@ -641,7 +640,7 @@ export function PurchaseReturnEntryPage({
                                   })
                                 }
                               >
-                                <option value="">SELECT GRN LINE</option>
+                                <option value="">Select GRN line</option>
                                 {grnOptions.map((option) => (
                                   <option key={option.id} value={option.id}>
                                     {option.documentNumber} ·{" "}
@@ -669,21 +668,21 @@ export function PurchaseReturnEntryPage({
                             />
                             {capZero && grnOptions.length > 0 ? (
                               <p className="field-hint">
-                                [!] NOTHING LEFT TO RETURN ON THIS LINE
+                                Nothing left to return on this line
                               </p>
                             ) : qtyInvalid && overCap ? (
                               <p className="field-error">
-                                [!] ABOVE RETURNABLE {formatQuantity(cap)}{" "}
-                                {draft.uomCode} — RECEIVED/INVOICED NET OF PRIOR
-                                RETURNS
+                                Above returnable {formatQuantity(cap)}{" "}
+                                {draft.uomCode} — received/invoiced net of prior
+                                returns
                               </p>
                             ) : qtyInvalid ? (
                               <p className="field-error">
-                                [!] QTY MUST BE &gt; 0 AND A GRN LINE IS REQUIRED
+                                Qty must be &gt; 0 and a GRN line is required
                               </p>
                             ) : (
                               <p className="field-hint">
-                                RETURNABLE {formatQuantity(cap)} {draft.uomCode}
+                                Returnable {formatQuantity(cap)} {draft.uomCode}
                               </p>
                             )}
                           </td>
@@ -712,8 +711,8 @@ export function PurchaseReturnEntryPage({
                                 >
                                   <option value="">
                                     {locations.length === 0
-                                      ? "NO LOCATIONS IN WAREHOUSE"
-                                      : "SELECT LOCATION"}
+                                      ? "No locations in warehouse"
+                                      : "Select location"}
                                   </option>
                                   {effectiveLocation &&
                                   !locations.some(
@@ -735,8 +734,8 @@ export function PurchaseReturnEntryPage({
                                   data-testid={`return-line-${index}-lot`}
                                 >
                                   {selectedGrn.lotNumber
-                                    ? `LOT ${selectedGrn.lotNumber} (FROM GRN)`
-                                    : "NO LOT ON GRN LINE"}
+                                    ? `Lot ${selectedGrn.lotNumber} (from GRN)`
+                                    : "No lot on GRN line"}
                                 </p>
                               </>
                             ) : (
@@ -755,7 +754,7 @@ export function PurchaseReturnEntryPage({
 
         <aside className="rail" aria-label="Purchase return checks">
           <Panel aria-labelledby="return-entry-checks-title">
-            <PanelHead title="CHECKS" id="return-entry-checks-title" meta="BEFORE POSTING" />
+            <PanelHead title="Checks" id="return-entry-checks-title" meta="Before posting" />
             <PanelBody>
               <ul className="checks-list">
                 {checks.map((check) => (
@@ -767,9 +766,9 @@ export function PurchaseReturnEntryPage({
                 ))}
               </ul>
               <p className="checks-note" data-testid="return-preview-qty">
-                RETURNING {formatQuantity(previewQtyTotal)} UNIT(S). POSTING
-                ISSUES STOCK OUT AND A DEBIT NOTE IN ONE TRANSACTION. A
-                POSTED RETURN CANNOT BE EDITED — USE REVERSE TO CORRECT IT.
+                Returning {formatQuantity(previewQtyTotal)} unit(s). Posting
+                issues stock out and a debit note in one transaction. A
+                posted return cannot be edited — use reverse to correct it.
               </p>
             </PanelBody>
             <PanelFoot>
@@ -779,7 +778,7 @@ export function PurchaseReturnEntryPage({
                 disabled={!canPost}
                 onClick={() => void handlePost()}
               >
-                {posting ? "[ POSTING ... ]" : "[ POST RETURN ]"}
+                {posting ? "Posting…" : "Post return"}
               </Button>
             </PanelFoot>
           </Panel>

@@ -858,13 +858,13 @@ test("FINALISE confirm locks the session and removes mutation actions", async ({
 test("supplier payment entry bank picker prefills from the supplier default and posts it", async ({ page }) => {
   const state = await setup(page);
   await page.goto("/purchasing/supplier-payments/new");
-  await expect(page.getByRole("heading", { name: "NEW SUPPLIER PAYMENT" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New supplier payment" })).toBeVisible();
   await page.locator("#payment-supplier").selectOption(SUPPLIER_ID);
   await expect(page.getByTestId("payment-bank-account")).toHaveValue(BANK_ID);
   await page.locator("#payment-method").selectOption(METHOD_ID);
   await page.locator("#payment-amount").fill("10");
   await page.locator("#payment-prepayment").check();
-  await page.getByRole("button", { name: "[ POST PAYMENT ]" }).click();
+  await page.getByRole("button", { name: "Post payment" }).click();
   await expect(page.getByRole("heading", { name: "PAY-20261213-001" })).toBeVisible();
   expect(state.paymentBodies[0]).toMatchObject({
     supplier_id: SUPPLIER_ID,

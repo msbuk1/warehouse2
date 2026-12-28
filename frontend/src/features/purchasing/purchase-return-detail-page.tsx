@@ -144,10 +144,10 @@ export function PurchaseReturnDetailPage({
       });
       setReverseOpen(false);
       setReverseReason("");
-      showToast("PURCHASE RETURN REVERSED.");
+      showToast("Purchase return reversed.");
     } catch (error) {
       setReverseError(
-        apiErrorMessage(error, "THE PURCHASE RETURN COULD NOT BE REVERSED."),
+        apiErrorMessage(error, "The purchase return could not be reversed."),
       );
     } finally {
       setReverseBusy(false);
@@ -158,17 +158,17 @@ export function PurchaseReturnDetailPage({
     return (
       <>
         <PageHeader
-          title="PURCHASE RETURN"
-          subtitle="LOADING PURCHASE RETURN"
+          title="Purchase return"
+          subtitle="Loading purchase return"
           breadcrumbs={[
-            { label: "PURCHASING" },
-            { label: "PURCHASE RETURNS", to: "/purchasing/purchase-returns" },
-            { label: "DOCUMENT" },
+            { label: "Purchasing" },
+            { label: "Purchase returns", to: "/purchasing/purchase-returns" },
+            { label: "Document" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING PURCHASE RETURN</strong>
-          READING THE RETURN.
+          <strong>Loading purchase return</strong>
+          Reading the return.
         </div>
       </>
     );
@@ -178,33 +178,32 @@ export function PurchaseReturnDetailPage({
     return (
       <>
         <PageHeader
-          title="PURCHASE RETURN"
-          subtitle="THE PURCHASE RETURN COULD NOT BE LOADED"
+          title="Purchase return"
+          subtitle="The purchase return could not be loaded"
           breadcrumbs={[
-            { label: "PURCHASING" },
-            { label: "PURCHASE RETURNS", to: "/purchasing/purchase-returns" },
-            { label: "DOCUMENT" },
+            { label: "Purchasing" },
+            { label: "Purchase returns", to: "/purchasing/purchase-returns" },
+            { label: "Document" },
           ]}
         />
         <Panel aria-labelledby="return-load-error-title">
-          <PanelHead title="PURCHASE RETURN" id="return-load-error-title" meta="[!]" />
+          <PanelHead title="Purchase return" id="return-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 detailQuery.error,
-                "THE PURCHASE RETURN COULD NOT BE LOADED.",
+                "The purchase return could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void detailQuery.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void detailQuery.refetch()}>Retry</Button>
               {isUnauthenticated(detailQuery.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
               <Link className="btn" to="/purchasing/purchase-returns">
-                [ BACK TO PURCHASE RETURNS ]
+                Back to purchase returns
               </Link>
             </div>
           </PanelBody>
@@ -226,21 +225,21 @@ export function PurchaseReturnDetailPage({
     },
     {
       key: "description",
-      header: "DESCRIPTION",
+      header: "Description",
       render: (row) => (
         <>
           {row.product_description}
           <span className="cell-sub">
             {row.product_type_code}
-            {row.lot_number ? ` · LOT ${row.lot_number}` : ""}
-            {row.serial_number ? ` · SER ${row.serial_number}` : ""}
+            {row.lot_number ? ` · Lot ${row.lot_number}` : ""}
+            {row.serial_number ? ` · Ser ${row.serial_number}` : ""}
           </span>
         </>
       ),
     },
     {
       key: "sourceGrn",
-      header: "SOURCE GRN",
+      header: "Source GRN",
       render: (row) => {
         const source = grnNumberByLineId.get(row.goods_receipt_line_id);
         return source ? (
@@ -258,25 +257,25 @@ export function PurchaseReturnDetailPage({
     },
     {
       key: "quantity",
-      header: "RETURN QTY",
+      header: "Return qty",
       numeric: true,
       render: (row) => `${formatQuantity(row.quantity)} ${row.uom_code}`,
     },
     {
       key: "invoiceCost",
-      header: "INVOICE COST",
+      header: "Invoice cost",
       numeric: true,
       render: (row) => formatMoneyGBP(row.invoice_unit_cost),
     },
     {
       key: "receiptCost",
-      header: "RECEIPT COST",
+      header: "Receipt cost",
       numeric: true,
       render: (row) => formatMoneyGBP(row.receipt_unit_cost),
     },
     {
       key: "net",
-      header: "NET",
+      header: "Net",
       numeric: true,
       render: (row) => formatMoneyGBP(row.net_amount),
     },
@@ -288,13 +287,13 @@ export function PurchaseReturnDetailPage({
     },
     {
       key: "gross",
-      header: "GROSS",
+      header: "Gross",
       numeric: true,
       render: (row) => formatMoneyGBP(row.gross_amount),
     },
     {
       key: "location",
-      header: "FROM LOCATION",
+      header: "From location",
       render: (row) => {
         if (!row.location_id) return "—";
         const location = locationById.get(row.location_id);
@@ -313,13 +312,13 @@ export function PurchaseReturnDetailPage({
     },
     {
       key: "quantity",
-      header: "QTY",
+      header: "Qty",
       numeric: true,
       render: (row) => formatQuantity(row.quantity),
     },
     {
       key: "net",
-      header: "NET",
+      header: "Net",
       numeric: true,
       render: (row) => formatMoneyGBP(row.net_amount),
     },
@@ -331,13 +330,13 @@ export function PurchaseReturnDetailPage({
     },
     {
       key: "gross",
-      header: "GROSS",
+      header: "Gross",
       numeric: true,
       render: (row) => formatMoneyGBP(row.gross_amount),
     },
     {
       key: "inventory",
-      header: "INVENTORY",
+      header: "Inventory",
       numeric: true,
       render: (row) => formatMoneyGBP(row.inventory_amount),
     },
@@ -355,14 +354,14 @@ export function PurchaseReturnDetailPage({
         documentRail
         title={ret.document_number}
         subtitle={[
-          "PURCHASE RETURN",
+          "Purchase return",
           paymentStatusLabel(ret.status),
           debitNote ? debitNote.document_number : "—",
           sourceInvoice ? sourceInvoice.document_number : "—",
         ].join(" · ")}
         breadcrumbs={[
-          { label: "PURCHASING" },
-          { label: "PURCHASE RETURNS", to: "/purchasing/purchase-returns" },
+          { label: "Purchasing" },
+          { label: "Purchase returns", to: "/purchasing/purchase-returns" },
           { label: ret.document_number },
         ]}
         actions={
@@ -373,7 +372,7 @@ export function PurchaseReturnDetailPage({
               </StatusPill>
             </span>
             <Link className="btn" to="/purchasing/purchase-returns">
-              [ BACK ]
+              Back
             </Link>
             {!isReversed && canReverse ? (
               <Button
@@ -384,7 +383,7 @@ export function PurchaseReturnDetailPage({
                   setReverseOpen(true);
                 }}
               >
-                [ REVERSE ]
+                Reverse
               </Button>
             ) : null}
           </>
@@ -392,18 +391,18 @@ export function PurchaseReturnDetailPage({
       />
       {isReversed ? (
         <div className="error-state" role="alert" data-testid="return-reversed-notice">
-          [!] THIS PURCHASE RETURN HAS BEEN REVERSED
-          {ret.reversed_by ? ` BY ${ret.reversed_by}` : ""}
-          {ret.reversed_at ? ` ON ${formatTimestamp(ret.reversed_at)}` : "."}
-          {" "}STOCK IS BACK IN, AP/VAT ARE RESTORED AND THE DEBIT NOTE IS
-          REVERSED.
-          {ret.reversal_reason ? ` REASON: ${ret.reversal_reason}` : ""}
+          This purchase return has been reversed
+          {ret.reversed_by ? ` by ${ret.reversed_by}` : ""}
+          {ret.reversed_at ? ` on ${formatTimestamp(ret.reversed_at)}.` : "."}
+          {" "}Stock is back in, AP/VAT are restored and the debit note is
+          reversed.
+          {ret.reversal_reason ? ` Reason: ${ret.reversal_reason}` : ""}
         </div>
       ) : null}
       {ret.is_late ? (
         <div className="error-state" role="alert" data-testid="return-late-notice">
-          [!] LATE RETURN — DOCUMENT DATE {ret.document_date} IS PRESERVED;
-          POSTED IN ACCOUNTING PERIOD {ret.accounting_date}.
+          Late return — document date {ret.document_date} is preserved;
+          posted in accounting period {ret.accounting_date}.
         </div>
       ) : null}
 
@@ -411,29 +410,29 @@ export function PurchaseReturnDetailPage({
         <div className="stack">
           <Panel aria-labelledby="return-detail-lines-title">
             <PanelHead
-              title="RETURN LINES"
+              title="Return lines"
               id="return-detail-lines-title"
-              meta={`${String(ret.lines.length).padStart(2, "0")} LINES`}
+              meta={`${String(ret.lines.length).padStart(2, "0")} lines`}
             />
             <DataTable
               columns={lineColumns}
               rows={ret.lines}
               getRowKey={(row) => row.id}
               caption="Returned lines with quantities, invoice and receipt costs, VAT and the stock-out location."
-              emptyTitle="NO RETURN LINES"
-              emptyMessage="THIS RETURN HAS NO LINES."
+              emptyTitle="No return lines"
+              emptyMessage="This return has no lines."
             />
             <div className="doc-summary">
               <div className="doc-summary-left">
                 <p className="doc-summary-note">
-                  STOCK LEFT THE WAREHOUSE AT RECEIPT COST; THE INVOICE COST
-                  DIFFERENCE POSTED TO PURCHASE PRICE VARIANCE.
+                  Stock left the warehouse at receipt cost; the invoice cost
+                  difference posted to purchase price variance.
                 </p>
               </div>
               <div className="doc-totals">
                 <dl className="totals-list">
                   <div className="totals-row">
-                    <dt>NET</dt>
+                    <dt>Net</dt>
                     <dd>{formatMoneyGBP(ret.net_total)}</dd>
                   </div>
                   <div className="totals-row">
@@ -441,7 +440,7 @@ export function PurchaseReturnDetailPage({
                     <dd>{formatMoneyGBP(ret.vat_total)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>INVENTORY</dt>
+                    <dt>Inventory</dt>
                     <dd>{formatMoneyGBP(ret.inventory_total)}</dd>
                   </div>
                   <div className="totals-row">
@@ -449,7 +448,7 @@ export function PurchaseReturnDetailPage({
                     <dd data-testid="return-ppv-total">{formatMoneyGBP(ret.ppv_total)}</dd>
                   </div>
                   <div className="totals-row is-total">
-                    <dt>DEBIT TOTAL</dt>
+                    <dt>Debit total</dt>
                     <dd data-testid="return-grand-total">
                       {formatMoneyGBP(ret.grand_total)}
                     </dd>
@@ -462,7 +461,7 @@ export function PurchaseReturnDetailPage({
           {debitNote ? (
             <Panel aria-labelledby="return-detail-debit-title">
               <PanelHead
-                title={`DEBIT NOTE ${debitNote.document_number}`}
+                title={`Debit note ${debitNote.document_number}`}
                 id="return-detail-debit-title"
                 meta={paymentStatusLabel(debitNote.status)}
               />
@@ -471,18 +470,18 @@ export function PurchaseReturnDetailPage({
                 rows={debitNote.lines}
                 getRowKey={(row) => row.id}
                 caption="Debit-note lines with net, VAT, gross, inventory and price-variance amounts."
-                emptyTitle="NO DEBIT NOTE LINES"
-                emptyMessage="THIS DEBIT NOTE HAS NO LINES."
+                emptyTitle="No debit note lines"
+                emptyMessage="This debit note has no lines."
               />
               <PanelBody>
                 <p className="doc-summary-note" data-testid="return-debit-note-summary">
-                  DEBIT NOTE {debitNote.document_number}: NET{" "}
+                  Debit note {debitNote.document_number}: net{" "}
                   {formatMoneyGBP(debitNote.net_total)} · VAT{" "}
-                  {formatMoneyGBP(debitNote.vat_total)} · GROSS{" "}
+                  {formatMoneyGBP(debitNote.vat_total)} · Gross{" "}
                   {formatMoneyGBP(debitNote.grand_total)}
-                  {debitNote.is_late ? " · [!] LATE" : ""}
+                  {debitNote.is_late ? " · Late" : ""}
                   {debitNote.journal_entry_id
-                    ? ` · JOURNAL ${journal?.journal_number ?? "POSTED"}`
+                    ? ` · Journal ${journal?.journal_number ?? "posted"}`
                     : ""}
                 </p>
               </PanelBody>
@@ -492,15 +491,15 @@ export function PurchaseReturnDetailPage({
 
         <aside className="rail" aria-label="Purchase return rail">
           <Panel aria-labelledby="return-detail-meta-title">
-            <PanelHead title="RETURN" id="return-detail-meta-title" meta="P2P" />
+            <PanelHead title="Return" id="return-detail-meta-title" meta="P2P" />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>SUPPLIER</dt>
+                  <dt>Supplier</dt>
                   <dd>{supplier ? `${supplier.code} · ${supplier.name}` : "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>PURCHASE INVOICE</dt>
+                  <dt>Purchase invoice</dt>
                   <dd>
                     {sourceInvoice ? (
                       <Link
@@ -516,89 +515,89 @@ export function PurchaseReturnDetailPage({
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>SUPPLIER REF</dt>
+                  <dt>Supplier ref</dt>
                   <dd>{sourceInvoice?.invoice_reference ?? "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>DEBIT NOTE</dt>
+                  <dt>Debit note</dt>
                   <dd data-testid="return-debit-note-number">
                     {debitNote ? debitNote.document_number : "—"}
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>REFERENCE</dt>
+                  <dt>Reference</dt>
                   <dd>{ret.reference ?? "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>DOCUMENT DATE</dt>
+                  <dt>Document date</dt>
                   <dd>{ret.document_date}</dd>
                 </div>
                 <div className="kv">
-                  <dt>ACCOUNTING DATE</dt>
+                  <dt>Accounting date</dt>
                   <dd>
                     {ret.accounting_date}
-                    {ret.is_late ? <span className="cell-sub"> [!] LATE</span> : null}
+                    {ret.is_late ? <span className="cell-sub"> Late</span> : null}
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>LATE</dt>
-                  <dd>{ret.is_late ? "[ LATE ]" : "—"}</dd>
+                  <dt>Late</dt>
+                  <dd>{ret.is_late ? "Late" : "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>CURRENCY</dt>
+                  <dt>Currency</dt>
                   <dd>{ret.currency_code}</dd>
                 </div>
                 <div className="kv">
-                  <dt>STATUS</dt>
+                  <dt>Status</dt>
                   <dd>{paymentStatusLabel(ret.status)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>STOCK OUT</dt>
-                  <dd>{ret.stock_document_id ? "POSTED" : "—"}</dd>
+                  <dt>Stock out</dt>
+                  <dd>{ret.stock_document_id ? "Posted" : "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>JOURNAL</dt>
+                  <dt>Journal</dt>
                   <dd>
                     {ret.journal_entry_id
-                      ? (journal?.journal_number ?? "POSTED")
+                      ? (journal?.journal_number ?? "Posted")
                       : "—"}
                   </dd>
                 </div>
                 {ret.reversal_journal_entry_id ? (
                   <div className="kv">
-                    <dt>REVERSAL JOURNAL</dt>
-                    <dd>{reversalJournal?.journal_number ?? "POSTED"}</dd>
+                    <dt>Reversal journal</dt>
+                    <dd>{reversalJournal?.journal_number ?? "Posted"}</dd>
                   </div>
                 ) : null}
                 {ret.reversal_stock_document_id ? (
                   <div className="kv">
-                    <dt>REVERSAL STOCK IN</dt>
-                    <dd>POSTED</dd>
+                    <dt>Reversal stock in</dt>
+                    <dd>Posted</dd>
                   </div>
                 ) : null}
               </dl>
             </PanelBody>
           </Panel>
           <Panel aria-labelledby="return-detail-audit-title">
-            <PanelHead title="AUDIT TRAIL" id="return-detail-audit-title" meta="EVENTS" />
+            <PanelHead title="Audit trail" id="return-detail-audit-title" meta="Events" />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>CREATED</dt>
+                  <dt>Created</dt>
                   <dd>
                     {formatTimestamp(ret.created_at)} · {ret.created_by}
                   </dd>
                 </div>
                 {isReversed ? (
                   <div className="kv">
-                    <dt>REVERSED</dt>
+                    <dt>Reversed</dt>
                     <dd>
                       {formatTimestamp(ret.reversed_at)} · {ret.reversed_by ?? "—"}
                     </dd>
                   </div>
                 ) : null}
                 <div className="kv">
-                  <dt>UPDATED</dt>
+                  <dt>Updated</dt>
                   <dd>{formatTimestamp(ret.updated_at)}</dd>
                 </div>
               </dl>
@@ -620,17 +619,17 @@ export function PurchaseReturnDetailPage({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">CONFIRM</span>
+            <span className="dialog-eyebrow">Confirm</span>
             <h2 id={titleId} className="dialog-title">
-              REVERSE PURCHASE RETURN
+              Reverse purchase return
             </h2>
             <p className="dialog-sub">
               {ret.document_number}
-              {debitNote ? ` · DEBIT NOTE ${debitNote.document_number}` : ""}
+              {debitNote ? ` · Debit note ${debitNote.document_number}` : ""}
             </p>
             <p className="dialog-sub">
-              STOCK GOES BACK IN, THE DEBIT-NOTE JOURNAL IS REVERSED AND
-              AP/VAT ARE RESTORED. THIS CANNOT BE UNDONE HERE.
+              Stock goes back in, the debit-note journal is reversed and
+              AP/VAT are restored. This cannot be undone here.
             </p>
           </div>
           <IconButton
@@ -646,18 +645,18 @@ export function PurchaseReturnDetailPage({
         <div className="dialog-body">
           {reverseError ? (
             <div className="error-state" role="alert">
-              [!] {reverseError}
+              {reverseError}
             </div>
           ) : null}
           <div className="field">
-            <label htmlFor={reasonId}>REASON (OPTIONAL)</label>
+            <label htmlFor={reasonId}>Reason (optional)</label>
             <Input
               id={reasonId}
               value={reverseReason}
               autoComplete="off"
               maxLength={500}
               disabled={reverseBusy}
-              placeholder="E.G. GOODS KEPT AFTER ALL"
+              placeholder="e.g. Goods kept after all"
               onChange={(event) => setReverseReason(event.target.value)}
             />
           </div>
@@ -670,14 +669,14 @@ export function PurchaseReturnDetailPage({
             }}
             disabled={reverseBusy}
           >
-            [ CANCEL ]
+            Cancel
           </Button>
           <Button
             variant="danger"
             disabled={reverseBusy}
             onClick={() => void handleReverseConfirm()}
           >
-            {reverseBusy ? "[ REVERSING ... ]" : "[ REVERSE RETURN ]"}
+            {reverseBusy ? "Reversing…" : "Reverse return"}
           </Button>
         </div>
       </Dialog>

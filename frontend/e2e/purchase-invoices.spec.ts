@@ -83,6 +83,7 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
+    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -1135,14 +1136,14 @@ test("entry from a received PO posts with its GRN line, idempotency key and upda
 
   await page.locator("#invoice-reference").fill("INV-B-100");
   await page.locator("#invoice-line-0-quantity").fill("2");
-  await page.getByRole("button", { name: "[ RECORD INVOICE ]" }).click();
+  await page.getByRole("button", { name: "Record invoice" }).click();
 
   await expect(page.getByRole("heading", { name: /PIN-20261213-/i })).toBeVisible();
   await expect(page.getByTestId("invoice-match-overall")).toContainText("Matched");
   // Charges copied: DEL 25 + FUEL 8 net, VAT 20% -> 48 + 39.60 = 87.60.
   await expect(page.getByTestId("invoice-grand-total")).toContainText("£87.60");
-  await expect(page.getByText("FROM PURCHASE ORDER")).toBeVisible();
-  await expect(page.getByText("FROM GOODS RECEIPT")).toBeVisible();
+  await expect(page.getByText("From purchase order")).toBeVisible();
+  await expect(page.getByText("From goods receipt")).toBeVisible();
 
   const body = state.createBodies[0];
   expect(body).toMatchObject({
@@ -1168,10 +1169,10 @@ test("entry from a received PO posts with its GRN line, idempotency key and upda
 test("duplicate supplier reference 409 shows the plain error and stays on the form", async ({ page }) => {
   const state = await setup(page);
   await page.goto(`/purchasing/purchase-invoices/new?purchaseOrderId=${PO_B_ID}`);
-  await expect(page.getByRole("heading", { name: "NEW PURCHASE INVOICE" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New purchase invoice" })).toBeVisible();
   await page.locator("#invoice-reference").fill("DUP-001");
   await page.locator("#invoice-line-0-quantity").fill("1");
-  await page.getByRole("button", { name: "[ RECORD INVOICE ]" }).click();
+  await page.getByRole("button", { name: "Record invoice" }).click();
   await expect(page.getByTestId("invoice-form-error")).toContainText(
     "has already been recorded for this supplier",
   );
@@ -1186,10 +1187,10 @@ test("price variance beyond tolerance posts, flags the hint and shows in the mat
   await page.locator("#invoice-line-0-quantity").fill("1");
   await page.locator("#invoice-line-0-unit-cost").fill("22");
   await expect(page.getByTestId("invoice-price-variance-hint-0")).toContainText(
-    "PRICE VARIANCE BEYOND",
+    "Price variance beyond",
   );
-  await page.getByRole("button", { name: "[ RECORD INVOICE ]" }).click();
-  await expect(page.getByRole("heading", { name: /PIN-20261213-/ })).toBeVisible();
+  await page.getByRole("button", { name: "Record invoice" }).click();
+  await expect(page.getByRole("heading", { name: /PIN-20261213-/i })).toBeVisible();
   await expect(page.getByTestId("invoice-variance-notice")).toBeVisible();
   await expect(page.getByTestId("invoice-match-overall")).toContainText("Price variance");
   await expect(page.getByText("£2.00").first()).toBeVisible();
@@ -1202,15 +1203,15 @@ test("quantity above the remaining received quantity is blocked client-side", as
   // Received 4, already invoiced 1 -> remaining 3.
   await page.locator("#invoice-line-0-quantity").fill("4");
   await expect(page.locator("#invoice-line-0-quantity")).toBeVisible();
-  await expect(page.getByText(/ABOVE REMAINING 3/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ RECORD INVOICE ]" })).toBeDisabled();
+  await expect(page.getByText(/ABOVE REMAINING 3/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Record invoice" })).toBeDisabled();
   expect(state.createBodies).toHaveLength(0);
 });
 
 test("leading-dot unit cost posts as a normalized decimal on an EA line", async ({ page }) => {
   const state = await setup(page);
   await page.goto(`/purchasing/purchase-invoices/new?purchaseOrderId=${PO_B_ID}`);
-  await expect(page.getByRole("heading", { name: "NEW PURCHASE INVOICE" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New purchase invoice" })).toBeVisible();
   // Table fix: GRN header must not overlap INVOICE QTY and keeps its floor width.
   const grnHeader = page.locator(".invoice-lines-table thead th").nth(7);
   const qtyHeader = page.locator(".invoice-lines-table thead th").nth(8);
@@ -1236,11 +1237,11 @@ test("leading-dot unit cost posts as a normalized decimal on an EA line", async 
   await unitCost.blur();
   await expect(unitCost).toHaveValue("0.8");
   await expect(unitCost).not.toHaveAttribute("aria-invalid", "true");
-  await expect(page.getByText(/QTY MUST BE > 0/)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "[ RECORD INVOICE ]" })).toBeEnabled();
+  await expect(page.getByText(/QTY MUST BE > 0/i)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Record invoice" })).toBeEnabled();
 
-  await page.getByRole("button", { name: "[ RECORD INVOICE ]" }).click();
-  await expect(page.getByRole("heading", { name: /PIN-20261213-/ })).toBeVisible();
+  await page.getByRole("button", { name: "Record invoice" }).click();
+  await expect(page.getByRole("heading", { name: /PIN-20261213-/i })).toBeVisible();
 
   const body = state.createBodies[0];
   const lines = body?.lines as Array<Record<string, unknown>>;
@@ -1255,7 +1256,7 @@ test("leading-dot unit cost posts as a normalized decimal on an EA line", async 
 test("EA precision blocks a fractional invoice quantity inline but allows a trailing-zero quantity", async ({ page }) => {
   const state = await setup(page);
   await page.goto(`/purchasing/purchase-invoices/new?purchaseOrderId=${PO_B_ID}`);
-  await expect(page.getByRole("heading", { name: "NEW PURCHASE INVOICE" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New purchase invoice" })).toBeVisible();
   await page.locator("#invoice-reference").fill("INV-B-PRECISION");
 
   const quantity = page.locator("#invoice-line-0-quantity");
@@ -1263,10 +1264,10 @@ test("EA precision blocks a fractional invoice quantity inline but allows a trai
   await quantity.blur();
   await expect(quantity).toHaveValue("0.5");
   await expect(page.getByTestId("invoice-quantity-precision-error-0")).toContainText(
-    "QUANTITY FOR EA ALLOWS 0 DECIMAL PLACES",
+    "Quantity for EA allows 0 decimal places",
   );
   await expect(quantity).toHaveAttribute("aria-invalid", "true");
-  await expect(page.getByRole("button", { name: "[ RECORD INVOICE ]" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Record invoice" })).toBeDisabled();
   expect(state.createBodies).toHaveLength(0);
 
   // Trailing zeros beyond the precision are value-equal and pass, like
@@ -1278,9 +1279,9 @@ test("EA precision blocks a fractional invoice quantity inline but allows a trai
   await quantity.fill("2.0");
   await expect(page.getByTestId("invoice-quantity-precision-error-0")).toHaveCount(0);
   await expect(quantity).not.toHaveAttribute("aria-invalid", "true");
-  await expect(page.getByRole("button", { name: "[ RECORD INVOICE ]" })).toBeEnabled();
-  await page.getByRole("button", { name: "[ RECORD INVOICE ]" }).click();
-  await expect(page.getByRole("heading", { name: /PIN-20261213-/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Record invoice" })).toBeEnabled();
+  await page.getByRole("button", { name: "Record invoice" }).click();
+  await expect(page.getByRole("heading", { name: /PIN-20261213-/i })).toBeVisible();
   const body = state.createBodies[0];
   const lines = body?.lines as Array<Record<string, unknown>>;
   expect(lines).toHaveLength(1);
@@ -1293,10 +1294,10 @@ test("EA precision blocks a fractional invoice quantity inline but allows a trai
 test("non-stock-only invoice from a Confirmed PO succeeds and shows the expense account", async ({ page }) => {
   const state = await setup(page);
   await page.goto(`/purchasing/purchase-invoices/new?purchaseOrderId=${PO_A_ID}`);
-  await expect(page.getByRole("heading", { name: "NEW PURCHASE INVOICE" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New purchase invoice" })).toBeVisible();
   // Stock line blocked at 30 with an explanation.
   await expect(page.locator("#invoice-line-0-quantity")).toBeDisabled();
-  await expect(page.getByText(/STOCK LINES CAN ONLY BE INVOICED ONCE RECEIPT/).first()).toBeVisible();
+  await expect(page.getByText(/STOCK LINES CAN ONLY BE INVOICED ONCE RECEIPT/i).first()).toBeVisible();
   // Service line (index 1): no GRN picker, expense account preview shown.
   await expect(page.locator("#invoice-line-1-grn-line")).toHaveCount(0);
   await expect(page.getByTestId("invoice-expense-account-1")).toContainText("7000");
@@ -1304,9 +1305,9 @@ test("non-stock-only invoice from a Confirmed PO succeeds and shows the expense 
 
   await page.locator("#invoice-reference").fill("SVC-INV-1");
   await page.locator("#invoice-line-1-quantity").fill("1");
-  await page.getByRole("button", { name: "[ RECORD INVOICE ]" }).click();
+  await page.getByRole("button", { name: "Record invoice" }).click();
 
-  await expect(page.getByRole("heading", { name: /PIN-20261213-/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /PIN-20261213-/i })).toBeVisible();
   await expect(page.getByText("7000 · Purchase Expense").first()).toBeVisible();
   const body = state.createBodies[0];
   const lines = body?.lines as Array<Record<string, unknown>>;
@@ -1324,26 +1325,26 @@ test("a document date before the AP cutoff posts late with the document date pre
   await page.locator("#invoice-reference").fill("LATE-1");
   await page.locator("#invoice-document-date").fill("2026-11-15");
   await page.locator("#invoice-line-1-quantity").fill("1");
-  await page.getByRole("button", { name: "[ RECORD INVOICE ]" }).click();
-  await expect(page.getByRole("heading", { name: /PIN-20261213-/ })).toBeVisible();
+  await page.getByRole("button", { name: "Record invoice" }).click();
+  await expect(page.getByRole("heading", { name: /PIN-20261213-/i })).toBeVisible();
   await expect(page.getByTestId("invoice-late-notice")).toContainText("2026-11-15");
   await expect(page.getByTestId("invoice-late-notice")).toContainText("2026-12-01");
-  await expect(page.getByText("[ LATE ]").first()).toBeVisible();
+  await expect(page.getByText("Late", { exact: true }).first()).toBeVisible();
 });
 
 test("void flow marks the invoice voided, keeps the originals and records the reason", async ({ page }) => {
   const state = await setup(page);
   await page.goto(`/purchasing/purchase-invoices/${PIN_SEED_B_ID}`);
   await expect(page.getByRole("heading", { name: "PIN-20261206-001" })).toBeVisible();
-  await page.getByRole("button", { name: "[ VOID ]" }).click();
+  await page.getByRole("button", { name: "Void" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "VOID PURCHASE INVOICE" })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "Void purchase invoice" })).toBeVisible();
   await dialog.locator("input").fill("Wrong supplier reference");
-  await dialog.getByRole("button", { name: "[ VOID INVOICE ]" }).click();
+  await dialog.getByRole("button", { name: "Void invoice" }).click();
 
-  await expect(page.getByTestId("invoice-void-notice")).toContainText("HAS BEEN VOIDED");
+  await expect(page.getByTestId("invoice-void-notice")).toContainText("has been voided");
   await expect(page.locator(".status-pill", { hasText: "Void" }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ VOID ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Void", exact: true })).toHaveCount(0);
   // Original numbers remain visible.
   await expect(page.getByText("INV-SEED-1").first()).toBeVisible();
   await expect(page.getByTestId("invoice-grand-total")).toContainText("£24.00");
@@ -1355,24 +1356,24 @@ test("void button is absent without purchasing:invoice:void", async ({ page }) =
   await setup(page, permissions);
   await page.goto(`/purchasing/purchase-invoices/${PIN_SEED_B_ID}`);
   await expect(page.getByRole("heading", { name: "PIN-20261206-001" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ VOID ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Void" })).toHaveCount(0);
 });
 
 test("charge override without a reason is blocked, with a reason it posts", async ({ page }) => {
   const state = await setup(page);
   await page.goto(`/purchasing/purchase-invoices/new?purchaseOrderId=${PO_B_ID}`);
-  await expect(page.getByText("FROM PURCHASE ORDER · ORDER CHARGE")).toBeVisible();
+  await expect(page.getByText("From purchase order · Order charge")).toBeVisible();
   await page.locator("#invoice-reference").fill("INV-B-400");
   await page.locator("#invoice-line-0-quantity").fill("1");
   await page.locator("#invoice-charge-0-override-amount").fill("30");
-  await expect(page.getByText(/AN OVERRIDE REQUIRES A REASON/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ RECORD INVOICE ]" })).toBeDisabled();
+  await expect(page.getByText(/AN OVERRIDE REQUIRES A REASON/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Record invoice" })).toBeDisabled();
 
   await page.locator("#invoice-charge-0-override-reason").fill("Supplier actual delivery charge");
-  await expect(page.getByRole("button", { name: "[ RECORD INVOICE ]" })).toBeEnabled();
-  await page.getByRole("button", { name: "[ RECORD INVOICE ]" }).click();
-  await expect(page.getByRole("heading", { name: /PIN-20261213-/ })).toBeVisible();
-  await expect(page.getByText("[ OVERRIDDEN ]").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Record invoice" })).toBeEnabled();
+  await page.getByRole("button", { name: "Record invoice" }).click();
+  await expect(page.getByRole("heading", { name: /PIN-20261213-/i })).toBeVisible();
+  await expect(page.getByText("Overridden").first()).toBeVisible();
 
   const body = state.createBodies[0];
   const overrides = body?.charge_overrides as Array<Record<string, unknown>>;
@@ -1387,13 +1388,13 @@ test("charge override without a reason is blocked, with a reason it posts", asyn
 test("invoice list filters by supplier reference", async ({ page }) => {
   await setup(page);
   await page.goto("/purchasing/purchase-invoices");
-  await expect(page.getByRole("heading", { name: "PURCHASE INVOICES" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Purchase invoices" })).toBeVisible();
   await expect(page.getByText("PIN-20261206-001")).toBeVisible();
   await expect(page.getByText("INV-SEED-1")).toBeVisible();
   await expect(page.getByText("OTHER-99")).toBeVisible();
 
   await page.locator("#invoice-list-search").fill("INV-SEED-1");
-  await page.getByRole("button", { name: "[ APPLY ]" }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.locator(".data-table tbody tr")).toHaveCount(1);
   await expect(page.getByText("OTHER-99")).toHaveCount(0);
 });
@@ -1402,5 +1403,5 @@ test("route guard sends a session without the invoice view scope to /denied", as
   await setup(page, ["dashboard:view", "purchasing:order:view"]);
   await page.goto("/purchasing/purchase-invoices");
   await expect(page).toHaveURL(/\/denied\?scope=purchasing%3Ainvoice%3Aview/);
-  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
 });

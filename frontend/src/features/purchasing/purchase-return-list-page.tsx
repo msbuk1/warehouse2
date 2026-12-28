@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -91,12 +91,12 @@ export function PurchaseReturnListPage({ canCreate }: PurchaseReturnListPageProp
   const columns: DataTableColumn<PurchaseReturnListOut>[] = [
     {
       key: "documentNumber",
-      header: "RETURN #",
+      header: "Return #",
       render: (row) => <span className="sku">{row.document_number}</span>,
     },
     {
       key: "supplier",
-      header: "SUPPLIER",
+      header: "Supplier",
       render: (row) => {
         const supplier = supplierById.get(row.supplier_id);
         return supplier ? `${supplier.code} · ${supplier.name}` : "—";
@@ -104,7 +104,7 @@ export function PurchaseReturnListPage({ canCreate }: PurchaseReturnListPageProp
     },
     {
       key: "invoice",
-      header: "INVOICE #",
+      header: "Invoice #",
       render: (row) => {
         const invoice = invoiceById.get(row.purchase_invoice_id);
         return invoice ? (
@@ -122,12 +122,12 @@ export function PurchaseReturnListPage({ canCreate }: PurchaseReturnListPageProp
     },
     {
       key: "debitNote",
-      header: "DEBIT NOTE",
+      header: "Debit note",
       render: (row) => row.debit_note_number ?? "—",
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={paymentStatusTone(row.status)}>
           {paymentStatusLabel(row.status)}
@@ -136,18 +136,18 @@ export function PurchaseReturnListPage({ canCreate }: PurchaseReturnListPageProp
     },
     {
       key: "documentDate",
-      header: "DOCUMENT DATE",
+      header: "Document date",
       render: (row) => row.document_date,
     },
     {
       key: "accountingDate",
-      header: "ACCOUNTING DATE",
+      header: "Accounting date",
       render: (row) => (
         <>
           {row.accounting_date}
           {row.is_late ? (
             <span className="cell-sub" data-testid={`return-late-${row.id}`}>
-              [!] LATE
+              Late
             </span>
           ) : null}
         </>
@@ -155,19 +155,19 @@ export function PurchaseReturnListPage({ canCreate }: PurchaseReturnListPageProp
     },
     {
       key: "quantity",
-      header: "QTY",
+      header: "Qty",
       numeric: true,
       render: (row) => formatQuantity(row.total_quantity),
     },
     {
       key: "grandTotal",
-      header: "DEBIT TOTAL",
+      header: "Debit total",
       numeric: true,
       render: (row) => formatMoneyGBP(row.grand_total),
     },
     {
       key: "actions",
-      header: "ACTIONS",
+      header: "Actions",
       render: (row) => (
         <Link
           className="row-action"
@@ -175,7 +175,7 @@ export function PurchaseReturnListPage({ canCreate }: PurchaseReturnListPageProp
           params={{ purchaseReturnId: row.id }}
           aria-label={`Open ${row.document_number}`}
         >
-          [ OPEN ]
+          Open
         </Link>
       ),
     },
@@ -186,9 +186,9 @@ export function PurchaseReturnListPage({ canCreate }: PurchaseReturnListPageProp
   return (
     <>
       <PageHeader
-        title="PURCHASE RETURNS"
-        subtitle="PURCHASE TO PAY · GOODS BACK TO SUPPLIER WITH DEBIT NOTES"
-        breadcrumbs={[{ label: "PURCHASING" }, { label: "PURCHASE RETURNS" }]}
+        title="Purchase returns"
+        subtitle="Purchase to pay · Goods back to supplier with debit notes"
+        breadcrumbs={[{ label: "Purchasing" }, { label: "Purchase returns" }]}
         actions={
           canCreate ? (
             <Link
@@ -196,16 +196,16 @@ export function PurchaseReturnListPage({ canCreate }: PurchaseReturnListPageProp
               to="/purchasing/purchase-returns/new"
               search={{ purchaseInvoiceId: undefined }}
             >
-              [ NEW RETURN ]
+              New return
             </Link>
           ) : null
         }
       />
       <Panel aria-labelledby="return-list-title">
         <PanelHead
-          title="PURCHASE RETURN WORKLIST"
+          title="Purchase return worklist"
           id="return-list-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -234,21 +234,21 @@ export function PurchaseReturnListPage({ canCreate }: PurchaseReturnListPageProp
               <Input
                 id="return-list-search"
                 type="search"
-                placeholder="SEARCH RETURN NUMBER"
+                placeholder="Search return number"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
               />
             </span>
           </div>
           <div className="filter-field">
-            <label htmlFor="return-list-supplier">SUPPLIER</label>
+            <label htmlFor="return-list-supplier">Supplier</label>
             <Select
               id="return-list-supplier"
               aria-label="Supplier"
               value={supplierInput}
               onChange={(event) => setSupplierInput(event.target.value)}
             >
-              <option value="">ALL SUPPLIERS</option>
+              <option value="">All suppliers</option>
               {(suppliersQuery.data?.data ?? []).map((supplier) => (
                 <option key={supplier.id} value={supplier.id}>
                   {supplier.code} · {supplier.name}
@@ -257,7 +257,7 @@ export function PurchaseReturnListPage({ canCreate }: PurchaseReturnListPageProp
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="return-list-status">STATUS</label>
+            <label htmlFor="return-list-status">Status</label>
             <Select
               id="return-list-status"
               aria-label="Return status"
@@ -272,20 +272,20 @@ export function PurchaseReturnListPage({ canCreate }: PurchaseReturnListPageProp
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="return-list-late">TIMING</label>
+            <label htmlFor="return-list-late">Timing</label>
             <Select
               id="return-list-late"
               aria-label="Late flag"
               value={lateInput}
               onChange={(event) => setLateInput(event.target.value)}
             >
-              <option value="">ALL</option>
-              <option value="false">ON TIME</option>
-              <option value="true">LATE</option>
+              <option value="">All</option>
+              <option value="false">On time</option>
+              <option value="true">Late</option>
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="return-list-date-from">FROM</label>
+            <label htmlFor="return-list-date-from">From</label>
             <Input
               id="return-list-date-from"
               aria-label="Document date from"
@@ -295,7 +295,7 @@ export function PurchaseReturnListPage({ canCreate }: PurchaseReturnListPageProp
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="return-list-date-to">TO</label>
+            <label htmlFor="return-list-date-to">To</label>
             <Input
               id="return-list-date-to"
               aria-label="Document date to"
@@ -305,7 +305,7 @@ export function PurchaseReturnListPage({ canCreate }: PurchaseReturnListPageProp
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -318,26 +318,25 @@ export function PurchaseReturnListPage({ canCreate }: PurchaseReturnListPageProp
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING PURCHASE RETURNS</strong>
-            READING THE RETURN WORKLIST.
+            <strong>Loading purchase returns</strong>
+            Reading the return worklist.
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(query.error, "THE PURCHASE RETURN LIST COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The purchase return list could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -348,11 +347,11 @@ export function PurchaseReturnListPage({ canCreate }: PurchaseReturnListPageProp
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Purchase returns with supplier, source invoice, debit note, status, document and accounting dates and debit totals."
-            emptyTitle={filterActive ? "NO MATCHING RETURNS" : "NO PURCHASE RETURNS"}
+            emptyTitle={filterActive ? "No matching returns" : "No purchase returns"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO GOODS HAVE BEEN RETURNED YET."
+                ? "No matches for the current filters."
+                : "No goods have been returned yet."
             }
           />
         )}
@@ -363,7 +362,7 @@ export function PurchaseReturnListPage({ canCreate }: PurchaseReturnListPageProp
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="PURCHASE RETURNS"
+              unit="Purchase returns"
             />
           </PanelFoot>
         ) : null}

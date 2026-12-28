@@ -266,7 +266,7 @@ export function PurchaseInvoiceEntryPage({
       candidates.push({
         key: `order:${charge.id}`,
         definitionLabel: `${charge.definition_code}${charge.definition_name ? ` · ${charge.definition_name}` : ""}`,
-        sourceLabel: "FROM PURCHASE ORDER · ORDER CHARGE",
+        sourceLabel: "From purchase order · Order charge",
         amount: charge.effective_amount,
         vatRatePct: charge.vat_rate_pct,
         sourceChargeId: charge.id,
@@ -279,7 +279,7 @@ export function PurchaseInvoiceEntryPage({
         candidates.push({
           key: `receipt:${charge.id}`,
           definitionLabel: `${charge.definition_code}${charge.definition_name ? ` · ${charge.definition_name}` : ""}`,
-          sourceLabel: `FROM ${receipt.document_number} · RECEIPT CHARGE`,
+          sourceLabel: `From ${receipt.document_number} · Receipt charge`,
           amount: charge.effective_amount,
           vatRatePct: charge.vat_rate_pct,
           sourceChargeId: null,
@@ -417,52 +417,52 @@ export function PurchaseInvoiceEntryPage({
   });
 
   const checks: InvoiceCheck[] = [
-    { label: "PERMISSION", value: canCreate ? "CREATE" : "DENIED", ok: canCreate },
+    { label: "Permission", value: canCreate ? "Create" : "Denied", ok: canCreate },
     {
-      label: "PURCHASE ORDER",
+      label: "Purchase order",
       value: poDetail
         ? INVOICEABLE_PO_STATUSES.includes(poDetail.status)
           ? statusLabel(poDetail.status)
-          : "NOT INVOICEABLE"
+          : "Not invoiceable"
         : purchaseOrderId
-          ? "LOADING"
-          : "NOT SET",
+          ? "Loading"
+          : "Not set",
       ok: Boolean(poDetail) && INVOICEABLE_PO_STATUSES.includes(poDetail?.status ?? 0),
     },
     {
-      label: "SUPPLIER REFERENCE",
-      value: invoiceReference.trim() ? "SET" : "NOT SET",
+      label: "Supplier reference",
+      value: invoiceReference.trim() ? "Set" : "Not set",
       ok: invoiceReference.trim() !== "" && invoiceReference.trim().length <= 100,
     },
     {
-      label: "DOCUMENT DATE",
-      value: documentDate ? "SET" : "NOT SET",
+      label: "Document date",
+      value: documentDate ? "Set" : "Not set",
       ok: /^\d{4}-\d{2}-\d{2}$/.test(documentDate),
     },
     {
-      label: "LINES TO INVOICE",
-      value: enteredDrafts.length > 0 ? `${enteredDrafts.length} SET` : "NONE SET",
+      label: "Lines to invoice",
+      value: enteredDrafts.length > 0 ? `${enteredDrafts.length} set` : "None set",
       ok: enteredDrafts.length > 0,
     },
     {
-      label: "QUANTITIES",
+      label: "Quantities",
       value:
         enteredDrafts.length > 0 &&
         enteredDrafts.every((draft) => lineChecks(draft).quantityOk)
-          ? "VALID"
-          : "INVALID",
+          ? "Valid"
+          : "Invalid",
       ok:
         enteredDrafts.length > 0 &&
         enteredDrafts.every((draft) => lineChecks(draft).quantityOk),
     },
     {
-      label: "UNIT COSTS",
-      value: enteredDrafts.every((draft) => lineChecks(draft).costOk) ? "VALID" : "INVALID",
+      label: "Unit costs",
+      value: enteredDrafts.every((draft) => lineChecks(draft).costOk) ? "Valid" : "Invalid",
       ok: enteredDrafts.every((draft) => lineChecks(draft).costOk),
     },
     {
-      label: "CHARGE OVERRIDES",
-      value: chargeOverridesOk ? "REASON SET" : "REASON REQUIRED",
+      label: "Charge overrides",
+      value: chargeOverridesOk ? "Reason set" : "Reason required",
       ok: chargeOverridesOk,
     },
   ];
@@ -507,15 +507,15 @@ export function PurchaseInvoiceEntryPage({
       const created = await createPurchaseInvoiceAndInvalidate(queryClient, buildPayload());
       showToast(
         created.data.match_result === "PRICE_VARIANCE"
-          ? "PURCHASE INVOICE RECORDED. PRICE VARIANCE FLAGGED."
-          : "PURCHASE INVOICE RECORDED.",
+          ? "Purchase invoice recorded. Price variance flagged."
+          : "Purchase invoice recorded.",
       );
       void navigate({
         to: "/purchasing/purchase-invoices/$purchaseInvoiceId",
         params: { purchaseInvoiceId: created.data.id },
       });
     } catch (error) {
-      const message = apiErrorMessage(error, "THE PURCHASE INVOICE COULD NOT BE RECORDED.");
+      const message = apiErrorMessage(error, "The purchase invoice could not be recorded.");
       setFormError(message);
       if (error instanceof ApiError && error.status === 409) {
         setReferenceError(message);
@@ -532,44 +532,44 @@ export function PurchaseInvoiceEntryPage({
     <>
       <PageHeader
         documentRail
-        title="NEW PURCHASE INVOICE"
-        subtitle="RECORDS ON ENTRY · GRNI, VAT, PPV AND AP POST TOGETHER"
+        title="New purchase invoice"
+        subtitle="Records on entry · GRNI, VAT, PPV and AP post together"
         breadcrumbs={[
-          { label: "PURCHASING" },
-          { label: "PURCHASE INVOICES", to: "/purchasing/purchase-invoices" },
-          { label: "NEW INVOICE" },
+          { label: "Purchasing" },
+          { label: "Purchase invoices", to: "/purchasing/purchase-invoices" },
+          { label: "New invoice" },
         ]}
         actions={
           <Link className="btn" to="/purchasing/purchase-invoices">
-            [ CANCEL ]
+            Cancel
           </Link>
         }
       />
       {formError ? (
         <div className="error-state" role="alert" data-testid="invoice-form-error">
-          [!] {formError}
+          {formError}
         </div>
       ) : null}
       {!canCreate ? (
         <div className="error-state" role="alert">
-          [!] purchasing:invoice:create IS REQUIRED TO RECORD A PURCHASE INVOICE.
+          purchasing:invoice:create is required to record a purchase invoice.
         </div>
       ) : null}
       {poNotInvoiceable ? (
         <div className="error-state" role="alert">
-          [!] AN INVOICE CAN ONLY BE RECORDED AGAINST A CONFIRMED, PARTIALLY
-          RECEIVED OR RECEIVED PURCHASE ORDER. THIS ORDER IS{" "}
-          {poDetail ? statusLabel(poDetail.status) : ""}. STOCK LINES ALSO NEED
-          RECEIPT TO HAVE STARTED (PART. RECEIVED OR RECEIVED).
+          An invoice can only be recorded against a confirmed, partly
+          received or received purchase order. This order is{" "}
+          {poDetail ? statusLabel(poDetail.status) : ""}. Stock lines also need
+          receipt to have started (partly received or received).
         </div>
       ) : null}
 
       <Panel aria-labelledby="invoice-entry-meta-title">
-        <PanelHead title="SUPPLIER INVOICE" id="invoice-entry-meta-title" meta="ENTRY" />
+        <PanelHead title="Supplier invoice" id="invoice-entry-meta-title" meta="Entry" />
         <div className="doc-meta-grid">
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="invoice-po">
-              PURCHASE ORDER *
+              Purchase order *
             </label>
             <Select
               id="invoice-po"
@@ -586,8 +586,8 @@ export function PurchaseInvoiceEntryPage({
             >
               <option value="">
                 {confirmedQuery.isPending || partialQuery.isPending || receivedQuery.isPending
-                  ? "LOADING PURCHASE ORDERS"
-                  : "SELECT PURCHASE ORDER"}
+                  ? "Loading purchase orders"
+                  : "Select purchase order"}
               </option>
               {purchaseOrderId &&
               !invoiceablePos.some((row) => row.id === purchaseOrderId) &&
@@ -607,7 +607,7 @@ export function PurchaseInvoiceEntryPage({
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="invoice-reference">
-              SUPPLIER INVOICE REFERENCE *
+              Supplier invoice reference *
             </label>
             <Input
               id="invoice-reference"
@@ -615,7 +615,7 @@ export function PurchaseInvoiceEntryPage({
               autoComplete="off"
               maxLength={100}
               value={invoiceReference}
-              placeholder="E.G. INV-8841"
+              placeholder="e.g. INV-8841"
               aria-invalid={referenceError ? true : undefined}
               onChange={(event) => {
                 setInvoiceReference(event.target.value);
@@ -624,15 +624,15 @@ export function PurchaseInvoiceEntryPage({
             />
             {referenceError ? (
               <p className="field-error" data-testid="invoice-reference-error">
-                [!] {referenceError}
+                {referenceError}
               </p>
             ) : (
-              <p className="field-hint">UNIQUE PER SUPPLIER · VOIDED REFERENCES CAN BE REISSUED</p>
+              <p className="field-hint">Unique per supplier · Voided references can be reissued</p>
             )}
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="invoice-document-date">
-              DOCUMENT DATE (TAX POINT) *
+              Document date (tax point) *
             </label>
             <Input
               id="invoice-document-date"
@@ -643,7 +643,7 @@ export function PurchaseInvoiceEntryPage({
             />
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">SUPPLIER / WAREHOUSE</span>
+            <span className="doc-meta-label">Supplier / warehouse</span>
             <span className="doc-meta-value">
               {poDetail
                 ? `${poDetail.supplier_name ?? poDetail.supplier_code ?? "—"} · ${poDetail.warehouse_code ?? "—"}`
@@ -654,20 +654,20 @@ export function PurchaseInvoiceEntryPage({
         <PanelBody>
           <p className="doc-summary-note" data-testid="invoice-tolerance-hint">
             {settingsQuery.isPending
-              ? "INVOICE PRICE TOLERANCE: LOADING COMPANY SETTINGS ..."
+              ? "Invoice price tolerance: loading company settings…"
               : settingsQuery.isError
-                ? "INVOICE PRICE TOLERANCE UNAVAILABLE WITHOUT SETTINGS ACCESS — THE SERVER APPLIES THE CONFIGURED TOLERANCE; A COST BEYOND IT FLAGS PRICE VARIANCE WITHOUT BLOCKING."
-                : `INVOICE PRICE TOLERANCE: ${formatQuantity(tolerancePercent)}% OF THE EXPECTED COST (COMPANY SETTINGS). A COST BEYOND IT FLAGS PRICE VARIANCE ON THE INVOICE — FLAGGED, NOT BLOCKED.`}
+                ? "Invoice price tolerance unavailable without settings access — the server applies the configured tolerance; a cost beyond it flags price variance without blocking."
+                : `Invoice price tolerance: ${formatQuantity(tolerancePercent)}% of the expected cost (company settings). A cost beyond it flags price variance on the invoice — flagged, not blocked.`}
           </p>
           <p className="doc-summary-note" data-testid="invoice-accounting-note">
-            THE ACCOUNTING DATE IS SET ON POSTING FROM THE AP CUTOFF. THE
-            DOCUMENT DATE ABOVE IS PRESERVED AS THE TAX POINT; IF ITS PERIOD
-            HAS CLOSED FOR AP, THE INVOICE POSTS IN THE CURRENT OPEN PERIOD
-            AND IS FLAGGED LATE ON THE DETAIL.
+            The accounting date is set on posting from the AP cutoff. The
+            document date above is preserved as the tax point; if its period
+            has closed for AP, the invoice posts in the current open period
+            and is flagged late on the detail.
           </p>
           {poDetail ? (
             <p className="doc-summary-note">
-              ORDER STATUS:{" "}
+              Order status:{" "}
               <StatusPill tone={statusTone(poDetail.status)} done={poDetail.status === 50}>
                 {statusLabel(poDetail.status)}
               </StatusPill>
@@ -680,34 +680,34 @@ export function PurchaseInvoiceEntryPage({
         <div className="stack">
           <Panel aria-labelledby="invoice-entry-lines-title">
             <PanelHead
-              title="INVOICE LINES"
+              title="Invoice lines"
               id="invoice-entry-lines-title"
-              meta={poDetail ? `${String(drafts.length).padStart(2, "0")} LINES` : "NO ORDER SELECTED"}
+              meta={poDetail ? `${String(drafts.length).padStart(2, "0")} lines` : "No order selected"}
             />
             {poQuery.isPending && purchaseOrderId ? (
               <div className="empty-state">
-                <strong>LOADING PURCHASE ORDER</strong>
-                READING THE ORDER LINES.
+                <strong>Loading purchase order</strong>
+                Reading the order lines.
               </div>
             ) : poQuery.isError ? (
               <PanelBody>
                 <div className="error-state" role="alert">
-                  [!] {apiErrorMessage(poQuery.error, "THE PURCHASE ORDER COULD NOT BE LOADED.")}
+                  {apiErrorMessage(poQuery.error, "The purchase order could not be loaded.")}
                 </div>
                 <div className="form-actions">
-                  <Button onClick={() => void poQuery.refetch()}>[ RETRY ]</Button>
+                  <Button onClick={() => void poQuery.refetch()}>Retry</Button>
                 </div>
               </PanelBody>
             ) : !poDetail ? (
               <div className="empty-state">
-                <strong>NO PURCHASE ORDER SELECTED</strong>
-                SELECT A CONFIRMED, PARTIALLY RECEIVED OR RECEIVED ORDER TO
-                INVOICE AGAINST ITS LINES.
+                <strong>No purchase order selected</strong>
+                Select a confirmed, partly received or received order to
+                invoice against its lines.
               </div>
             ) : drafts.length === 0 ? (
               <div className="empty-state">
-                <strong>NO ORDER LINES</strong>
-                THIS ORDER HAS NO LINES TO INVOICE.
+                <strong>No order lines</strong>
+                This order has no lines to invoice.
               </div>
             ) : (
               <div className="table-scroll">
@@ -719,15 +719,15 @@ export function PurchaseInvoiceEntryPage({
                   <thead>
                     <tr>
                       <th scope="col">SKU</th>
-                      <th scope="col">DESCRIPTION</th>
-                      <th scope="col" className="num">ORDERED</th>
-                      <th scope="col" className="num">RECEIVED</th>
-                      <th scope="col" className="num">CLOSED</th>
-                      <th scope="col" className="num">INVOICED</th>
-                      <th scope="col" className="num">REMAINING</th>
-                      <th scope="col">GRN LINE / EXPENSE ACCOUNT</th>
-                      <th scope="col" className="num">INVOICE QTY</th>
-                      <th scope="col" className="num">UNIT COST</th>
+                      <th scope="col">Description</th>
+                      <th scope="col" className="num">Ordered</th>
+                      <th scope="col" className="num">Received</th>
+                      <th scope="col" className="num">Closed</th>
+                      <th scope="col" className="num">Invoiced</th>
+                      <th scope="col" className="num">Remaining</th>
+                      <th scope="col">GRN line / expense account</th>
+                      <th scope="col" className="num">Invoice qty</th>
+                      <th scope="col" className="num">Unit cost</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -774,15 +774,15 @@ export function PurchaseInvoiceEntryPage({
                       let expenseLabel = "—";
                       if (!draft.isStock) {
                         if (!canViewDetermination) {
-                          expenseLabel = "RESOLVED BY DETERMINATION ON POSTING";
+                          expenseLabel = "Resolved by determination on posting";
                         } else if (expenseQuery?.isPending) {
-                          expenseLabel = "LOADING ...";
+                          expenseLabel = "Loading…";
                         } else if (expenseQuery?.isError) {
-                          expenseLabel = "RESOLVED ON POSTING";
+                          expenseLabel = "Resolved on posting";
                         } else if (expenseQuery?.data?.code) {
                           expenseLabel = `${expenseQuery.data.code} · ${expenseQuery.data.name ?? ""}`;
                         } else {
-                          expenseLabel = "NOT SET";
+                          expenseLabel = "Not set";
                         }
                       }
                       const qtyDisabled = stockBlocked || capZero || !canCreate;
@@ -795,7 +795,7 @@ export function PurchaseInvoiceEntryPage({
                             {draft.description}
                             <span className="cell-sub">
                               {draft.uomCode}
-                              {draft.isStock ? "" : " · NO STOCK LINE"}
+                              {draft.isStock ? "" : " · No stock line"}
                             </span>
                           </td>
                           <td className="num">{formatQuantity(draft.ordered)}</td>
@@ -807,12 +807,12 @@ export function PurchaseInvoiceEntryPage({
                             {draft.isStock ? (
                               stockBlocked ? (
                                 <span className="field-hint">
-                                  NEEDS RECEIPT FIRST — AVAILABLE FROM PART.
-                                  RECEIVED
+                                  Needs receipt first — available once partly
+                                  received
                                 </span>
                               ) : grnOptions.length === 0 ? (
                                 <span className="field-hint">
-                                  NO POSTED GRN LINE FOR THIS LINE
+                                  No posted GRN line for this line
                                 </span>
                               ) : (
                                 <Select
@@ -826,7 +826,7 @@ export function PurchaseInvoiceEntryPage({
                                     })
                                   }
                                 >
-                                  <option value="">SELECT GRN LINE</option>
+                                  <option value="">Select GRN line</option>
                                   {grnOptions.map((option) => (
                                     <option key={option.id} value={option.id}>
                                       {option.documentNumber} ·{" "}
@@ -867,37 +867,37 @@ export function PurchaseInvoiceEntryPage({
                             />
                             {stockBlocked ? (
                               <p className="field-hint">
-                                [!] STOCK LINES CAN ONLY BE INVOICED ONCE
-                                RECEIPT HAS STARTED
+                                Stock lines can only be invoiced once
+                                receipt has started
                               </p>
                             ) : capZero && !draft.isStock ? (
                               <p className="field-hint">
-                                [!] NOTHING LEFT TO INVOICE ON THIS LINE
+                                Nothing left to invoice on this line
                               </p>
                             ) : capZero ? (
                               <p className="field-hint">
-                                [!] RECEIVED QUANTITY IS FULLY INVOICED
+                                Received quantity is fully invoiced
                               </p>
                             ) : precisionExceeded ? (
                               <p
                                 className="field-error"
                                 data-testid={`invoice-quantity-precision-error-${index}`}
                               >
-                                [!] QUANTITY FOR {draft.uomCode} ALLOWS{" "}
-                                {uomPrecision} DECIMAL PLACES
+                                Quantity for {draft.uomCode} allows{" "}
+                                {uomPrecision} decimal places
                               </p>
                             ) : qtyInvalid && overCap ? (
                               <p className="field-error">
-                                [!] ABOVE REMAINING {formatQuantity(draft.cap)}{" "}
-                                {draft.uomCode} — QUANTITY ABOVE{" "}
-                                {draft.isStock ? "RECEIVED" : "ORDERED"} IS
-                                REJECTED
+                                Above remaining {formatQuantity(draft.cap)}{" "}
+                                {draft.uomCode} — quantity above{" "}
+                                {draft.isStock ? "received" : "ordered"} is
+                                rejected
                               </p>
                             ) : qtyInvalid ? (
-                              <p className="field-error">[!] QTY MUST BE &gt; 0</p>
+                              <p className="field-error">Qty must be &gt; 0</p>
                             ) : (
                               <p className="field-hint">
-                                REMAINING {formatQuantity(draft.cap)} {draft.uomCode}
+                                Remaining {formatQuantity(draft.cap)} {draft.uomCode}
                               </p>
                             )}
                           </td>
@@ -932,14 +932,14 @@ export function PurchaseInvoiceEntryPage({
                             />
                             {priceVariance && expected ? (
                               <p className="field-hint" data-testid={`invoice-price-variance-hint-${index}`}>
-                                [!] PRICE VARIANCE BEYOND{" "}
-                                {formatQuantity(tolerancePercent)}% TOLERANCE —
-                                FLAGGED, NOT BLOCKED (EXPECTED{" "}
+                                Price variance beyond{" "}
+                                {formatQuantity(tolerancePercent)}% tolerance —
+                                flagged, not blocked (expected{" "}
                                 {formatMoneyGBP(expected)})
                               </p>
                             ) : expected ? (
                               <p className="field-hint">
-                                EXPECTED {formatMoneyGBP(expected)}
+                                Expected {formatMoneyGBP(expected)}
                               </p>
                             ) : null}
                           </td>
@@ -955,20 +955,20 @@ export function PurchaseInvoiceEntryPage({
           {poDetail ? (
             <Panel aria-labelledby="invoice-entry-charges-title">
               <PanelHead
-                title="COPIED CHARGES"
+                title="Copied charges"
                 id="invoice-entry-charges-title"
                 meta={
                   chargeCandidates.length > 0
-                    ? `${String(chargeCandidates.length).padStart(2, "0")} OPEN CHARGES`
-                    : "NONE OPEN"
+                    ? `${String(chargeCandidates.length).padStart(2, "0")} open charges`
+                    : "None open"
                 }
               />
               {chargeCandidates.length === 0 ? (
                 <div className="empty-state">
-                  <strong>NO OPEN CHARGES TO COPY</strong>
-                  ORDER CHARGES COPY ONCE ON THE FIRST INVOICE; RECEIPT
-                  CHARGES COPY FROM POSTED GOODS RECEIPTS. CHARGES ALREADY
-                  BILLED ARE NOT LISTED AGAIN.
+                  <strong>No open charges to copy</strong>
+                  Order charges copy once on the first invoice; receipt
+                  charges copy from posted goods receipts. Charges already
+                  billed are not listed again.
                 </div>
               ) : (
                 <div className="table-scroll">
@@ -979,11 +979,11 @@ export function PurchaseInvoiceEntryPage({
                     </caption>
                     <thead>
                       <tr>
-                        <th scope="col">CHARGE</th>
-                        <th scope="col">SOURCE</th>
-                        <th scope="col" className="num">AMOUNT</th>
-                        <th scope="col" className="num">OVERRIDE AMOUNT</th>
-                        <th scope="col">OVERRIDE REASON</th>
+                        <th scope="col">Charge</th>
+                        <th scope="col">Source</th>
+                        <th scope="col" className="num">Amount</th>
+                        <th scope="col" className="num">Override amount</th>
+                        <th scope="col">Override reason</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -999,7 +999,7 @@ export function PurchaseInvoiceEntryPage({
                               <span className="cell-sub">
                                 {candidate.vatRatePct
                                   ? `VAT ${formatQuantity(candidate.vatRatePct)}%`
-                                  : "NO VAT"}
+                                  : "No VAT"}
                               </span>
                             </td>
                             <td>{candidate.sourceLabel}</td>
@@ -1050,7 +1050,7 @@ export function PurchaseInvoiceEntryPage({
                                 value={edit.reason}
                                 autoComplete="off"
                                 maxLength={255}
-                                placeholder="REASON *"
+                                placeholder="Reason *"
                                 aria-invalid={reasonMissing ? true : undefined}
                                 onChange={(event) =>
                                   setChargeEdits((current) => ({
@@ -1064,7 +1064,7 @@ export function PurchaseInvoiceEntryPage({
                               />
                               {reasonMissing ? (
                                 <p className="field-error">
-                                  [!] AN OVERRIDE REQUIRES A REASON
+                                  An override requires a reason
                                 </p>
                               ) : null}
                             </td>
@@ -1081,7 +1081,7 @@ export function PurchaseInvoiceEntryPage({
 
         <aside className="rail" aria-label="Purchase invoice checks">
           <Panel aria-labelledby="invoice-entry-checks-title">
-            <PanelHead title="CHECKS" id="invoice-entry-checks-title" meta="BEFORE RECORDING" />
+            <PanelHead title="Checks" id="invoice-entry-checks-title" meta="Before recording" />
             <PanelBody>
               <ul className="checks-list">
                 {checks.map((check) => (
@@ -1093,9 +1093,9 @@ export function PurchaseInvoiceEntryPage({
                 ))}
               </ul>
               <p className="checks-note">
-                RECORDING POSTS GRNI, VAT INPUT, PRICE VARIANCE AND AP IN ONE
-                JOURNAL. INVENTORY IS NOT DEBITED AGAIN. A RECORDED INVOICE
-                CANNOT BE EDITED — USE VOID TO CORRECT IT.
+                Recording posts GRNI, VAT input, price variance and AP in one
+                journal. Inventory is not debited again. A recorded invoice
+                cannot be edited — use void to correct it.
               </p>
             </PanelBody>
             <PanelFoot>
@@ -1105,7 +1105,7 @@ export function PurchaseInvoiceEntryPage({
                 disabled={!canPost}
                 onClick={() => void handlePost()}
               >
-                {posting ? "[ RECORDING ... ]" : "[ RECORD INVOICE ]"}
+                {posting ? "Recording…" : "Record invoice"}
               </Button>
             </PanelFoot>
           </Panel>

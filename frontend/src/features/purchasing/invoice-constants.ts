@@ -1,4 +1,5 @@
 import type { StatusPillTone } from "@/components/ui/status-pill";
+import { sentenceCase } from "@/lib/wording";
 
 /**
  * Purchase-invoice vocabulary (feature 11). Statuses are word codes from
@@ -17,10 +18,10 @@ export const INVOICE_VOID_PERMISSION = "purchasing:invoice:void";
 export const INVOICEABLE_PO_STATUSES: readonly number[] = [30, 40, 50];
 
 export const INVOICE_STATUS_LABELS: Record<string, string> = {
-  RECORDED: "RECORDED",
-  PARTIALLY_PAID: "PARTLY PAID",
-  PAID: "PAID",
-  VOID: "VOID",
+  RECORDED: "Recorded",
+  PARTIALLY_PAID: "Partly paid",
+  PAID: "Paid",
+  VOID: "Void",
 };
 
 export const INVOICE_STATUS_TONES: Record<string, StatusPillTone> = {
@@ -31,7 +32,7 @@ export const INVOICE_STATUS_TONES: Record<string, StatusPillTone> = {
 };
 
 export function invoiceStatusLabel(status: string): string {
-  return INVOICE_STATUS_LABELS[status] ?? status.replaceAll("_", " ").toUpperCase();
+  return INVOICE_STATUS_LABELS[status] ?? sentenceCase(status);
 }
 
 export function invoiceStatusTone(status: string): StatusPillTone {
@@ -39,18 +40,18 @@ export function invoiceStatusTone(status: string): StatusPillTone {
 }
 
 export const INVOICE_STATUS_FILTER_OPTIONS = [
-  { value: "", label: "ALL" },
-  { value: "RECORDED", label: "RECORDED" },
-  { value: "PARTIALLY_PAID", label: "PARTLY PAID" },
-  { value: "PAID", label: "PAID" },
-  { value: "VOID", label: "VOID" },
+  { value: "", label: "All" },
+  { value: "RECORDED", label: "Recorded" },
+  { value: "PARTIALLY_PAID", label: "Partly paid" },
+  { value: "PAID", label: "Paid" },
+  { value: "VOID", label: "Void" },
 ];
 
 export const MATCH_RESULT_LABELS: Record<string, string> = {
-  MATCHED: "MATCHED",
-  PRICE_VARIANCE: "PRICE VARIANCE",
-  QUANTITY_VARIANCE: "QUANTITY VARIANCE",
-  UNMATCHED: "UNMATCHED",
+  MATCHED: "Matched",
+  PRICE_VARIANCE: "Price variance",
+  QUANTITY_VARIANCE: "Quantity variance",
+  UNMATCHED: "Unmatched",
 };
 
 export const MATCH_RESULT_TONES: Record<string, StatusPillTone> = {
@@ -61,7 +62,7 @@ export const MATCH_RESULT_TONES: Record<string, StatusPillTone> = {
 };
 
 export function matchResultLabel(result: string): string {
-  return MATCH_RESULT_LABELS[result] ?? result.replaceAll("_", " ").toUpperCase();
+  return MATCH_RESULT_LABELS[result] ?? sentenceCase(result);
 }
 
 export function matchResultTone(result: string): StatusPillTone {
@@ -69,15 +70,15 @@ export function matchResultTone(result: string): StatusPillTone {
 }
 
 export const MATCH_RESULT_FILTER_OPTIONS = [
-  { value: "", label: "ALL" },
-  { value: "MATCHED", label: "MATCHED" },
-  { value: "PRICE_VARIANCE", label: "PRICE VARIANCE" },
-  { value: "QUANTITY_VARIANCE", label: "QUANTITY VARIANCE" },
-  { value: "UNMATCHED", label: "UNMATCHED" },
+  { value: "", label: "All" },
+  { value: "MATCHED", label: "Matched" },
+  { value: "PRICE_VARIANCE", label: "Price variance" },
+  { value: "QUANTITY_VARIANCE", label: "Quantity variance" },
+  { value: "UNMATCHED", label: "Unmatched" },
 ];
 
 export const INVOICE_LATE_FILTER_OPTIONS = [
-  { value: "", label: "ALL" },
-  { value: "false", label: "ON TIME" },
-  { value: "true", label: "LATE" },
+  { value: "", label: "All" },
+  { value: "false", label: "On time" },
+  { value: "true", label: "Late" },
 ];

@@ -70,6 +70,7 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
+    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -915,13 +916,13 @@ async function setup(page: Page, permissions: string[] = FULL_PERMISSIONS) {
 /** Receive 8 more on PO_B's lot line (cumulative 12 vs ordered 10, tolerance 1). */
 async function receiveOverToleranceOnPoB(page: Page) {
   await page.goto(`/purchasing/goods-receipts/new?purchaseOrderId=${PO_B_ID}`);
-  await expect(page.getByRole("heading", { name: "NEW GOODS RECEIPT" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New goods receipt" })).toBeVisible();
   await expect(page.locator("#grn-po")).toHaveValue(PO_B_ID);
   await page.locator("#grn-line-0-quantity").fill("8");
   await page.locator("#grn-line-0-lot-number").fill("LOT-88");
   await page.locator("#grn-line-0-expiry-date").fill("2027-03-31");
-  await expect(page.getByText(/OVER TOLERANCE/)).toBeVisible();
-  await page.getByRole("button", { name: "[ POST RECEIPT ]" }).click();
+  await expect(page.getByText(/OVER TOLERANCE/i)).toBeVisible();
+  await page.getByRole("button", { name: "Post receipt" }).click();
   await expect(page.getByTestId("grn-discrepancies-notice")).toBeVisible();
 }
 
@@ -944,13 +945,13 @@ test("receive from PO detail posts lot fields, default location and a stock-free
   await expect(page.locator("#grn-line-2-location")).toHaveCount(0);
   await page.locator("#grn-line-2-quantity").fill("1");
 
-  await page.getByRole("button", { name: "[ POST RECEIPT ]" }).click();
+  await page.getByRole("button", { name: "Post receipt" }).click();
   await expect(
-    page.getByRole("heading", { name: /GRN-20261213-/ }),
+    page.getByRole("heading", { name: /GRN-20261213-/i }),
   ).toBeVisible();
   await expect(page.locator(".status-pill", { hasText: "Posted" }).first()).toBeVisible();
   await expect(page.getByText("LOT-77")).toBeVisible();
-  await expect(page.getByText("NO STOCK").first()).toBeVisible();
+  await expect(page.getByText("No stock").first()).toBeVisible();
 
   const body = state.createBodies[0];
   expect(body).toMatchObject({ purchase_order_id: PO_A_ID });
@@ -979,9 +980,9 @@ test("under-receipt leaves the PO partially received with progress and a related
   await page.locator("#grn-line-0-quantity").fill("4");
   await page.locator("#grn-line-0-lot-number").fill("LOT-77");
   await page.locator("#grn-line-0-expiry-date").fill("2027-01-31");
-  await page.getByRole("button", { name: "[ POST RECEIPT ]" }).click();
-  await expect(page.getByRole("heading", { name: /GRN-20261213-/ })).toBeVisible();
-  const grnNumber = await page.getByRole("heading", { name: /GRN-20261213-/ }).textContent();
+  await page.getByRole("button", { name: "Post receipt" }).click();
+  await expect(page.getByRole("heading", { name: /GRN-20261213-/i })).toBeVisible();
+  const grnNumber = await page.getByRole("heading", { name: /GRN-20261213-/i }).textContent();
 
   await page.goto(`/purchasing/purchase-orders/${PO_A_ID}`);
   await expect(page.getByText("Partly received").first()).toBeVisible();
@@ -1001,15 +1002,15 @@ test("over-tolerance receipt posts, raises a QUANTITY discrepancy and shows in t
   expect(state.createBodies[0]).toBeTruthy();
 
   await page.goto("/purchasing/receiving-discrepancies");
-  await expect(page.getByRole("heading", { name: "RECEIVING DISCREPANCIES" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Receiving discrepancies" })).toBeVisible();
   await expect(page.getByText("outside the configured over-receipt tolerance").first()).toBeVisible();
 
-  await page.getByRole("button", { name: "QUANTITY", exact: true }).click();
-  await page.getByRole("button", { name: "[ APPLY ]" }).click();
+  await page.getByRole("button", { name: "Quantity", exact: true }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.locator(".data-table tbody tr")).toHaveCount(1);
   const table = page.locator(".data-table");
   await expect(table.getByText("PO-20261204-003")).toBeVisible();
-  await expect(table.getByText(/GRN-20261213-/)).toBeVisible();
+  await expect(table.getByText(/GRN-20261213-/i)).toBeVisible();
   // The seeded PRICE discrepancy is filtered out.
   await expect(page.getByText("Recorded receipt cost 19.0000 differs").first()).toHaveCount(0);
 });
@@ -1022,8 +1023,8 @@ test("full receipt moves the PO to Received and the receive action disappears", 
   await page.locator("#grn-line-0-expiry-date").fill("2027-01-31");
   await page.locator("#grn-line-1-quantity").fill("5");
   await page.locator("#grn-line-2-quantity").fill("1");
-  await page.getByRole("button", { name: "[ POST RECEIPT ]" }).click();
-  await expect(page.getByRole("heading", { name: /GRN-20261213-/ })).toBeVisible();
+  await page.getByRole("button", { name: "Post receipt" }).click();
+  await expect(page.getByRole("heading", { name: /GRN-20261213-/i })).toBeVisible();
 
   await page.goto(`/purchasing/purchase-orders/${PO_A_ID}`);
   await expect(page.getByText("Received").first()).toBeVisible();
@@ -1044,10 +1045,10 @@ test("reverse flow confirms, marks the GRN reversed and restores PO progress", a
   const state = await setup(page);
   await page.goto(`/purchasing/goods-receipts/${GRN_B_ID}`);
   await expect(page.getByRole("heading", { name: "GRN-20261206-001" })).toBeVisible();
-  await page.getByRole("button", { name: "[ REVERSE ]" }).click();
+  await page.getByRole("button", { name: "Reverse" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "REVERSE GOODS RECEIPT" })).toBeVisible();
-  await dialog.getByRole("button", { name: "[ REVERSE RECEIPT ]" }).click();
+  await expect(dialog.getByRole("heading", { name: "Reverse goods receipt" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Reverse receipt" }).click();
 
   await expect(page.getByTestId("grn-reversed-notice")).toBeVisible();
   await expect(page.locator(".status-pill", { hasText: "Reversed" }).first()).toBeVisible();
@@ -1064,20 +1065,20 @@ test("reverse button is absent without purchasing:receipt:reverse", async ({ pag
   await setup(page, permissions);
   await page.goto(`/purchasing/goods-receipts/${GRN_B_ID}`);
   await expect(page.getByRole("heading", { name: "GRN-20261206-001" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ REVERSE ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Reverse" })).toHaveCount(0);
 });
 
 test("goods receipts list shows posted GRN with PO, supplier and totals", async ({ page }) => {
   await setup(page);
   await page.goto("/purchasing/goods-receipts");
-  await expect(page.getByRole("heading", { name: "GOODS RECEIPTS" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Goods receipts" })).toBeVisible();
   await expect(page.getByText("GRN-20261206-001")).toBeVisible();
   await expect(page.locator(".status-pill", { hasText: "Posted" }).first()).toBeVisible();
   await expect(page.getByText("NW-001 · Northwind Components")).toBeVisible();
   await expect(page.getByText("£80.00")).toBeVisible();
 
   await page.locator("#grn-list-search").fill("GRN-20261206-001");
-  await page.getByRole("button", { name: "[ APPLY ]" }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.locator(".data-table tbody tr")).toHaveCount(1);
 });
 
@@ -1090,10 +1091,10 @@ test("discrepancy list filters by purchase order and resets", async ({ page }) =
 
   // Restrict to PO_A (no discrepancies recorded against it).
   await page.locator("#discrepancy-po").selectOption(PO_A_ID);
-  await page.getByRole("button", { name: "[ APPLY ]" }).click();
-  await expect(page.getByText("NO MATCHING DISCREPANCIES")).toBeVisible();
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page.getByText("No matching discrepancies")).toBeVisible();
 
-  await page.getByRole("button", { name: "[ RESET ]" }).click();
+  await page.getByRole("button", { name: "Reset" }).click();
   await expect(page.getByText("Recorded receipt cost 19.0000 differs").first()).toBeVisible();
   await expect(page.getByText("outside the configured over-receipt tolerance").first()).toBeVisible();
 });
@@ -1101,7 +1102,7 @@ test("discrepancy list filters by purchase order and resets", async ({ page }) =
 test("EA precision blocks a fractional received quantity inline but allows a trailing-zero quantity", async ({ page }) => {
   const state = await setup(page);
   await page.goto(`/purchasing/goods-receipts/new?purchaseOrderId=${PO_A_ID}`);
-  await expect(page.getByRole("heading", { name: "NEW GOODS RECEIPT" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New goods receipt" })).toBeVisible();
   // Lot/expiry first so the quantity precision is the only blocker.
   await page.locator("#grn-line-0-lot-number").fill("LOT-PRECISION");
   await page.locator("#grn-line-0-expiry-date").fill("2027-01-31");
@@ -1109,10 +1110,10 @@ test("EA precision blocks a fractional received quantity inline but allows a tra
   const quantity = page.locator("#grn-line-0-quantity");
   await quantity.fill(".5");
   await expect(page.getByTestId("grn-quantity-precision-error-0")).toContainText(
-    "QUANTITY FOR EA ALLOWS 0 DECIMAL PLACES",
+    "Quantity for EA allows 0 decimal places",
   );
   await expect(quantity).toHaveAttribute("aria-invalid", "true");
-  await expect(page.getByRole("button", { name: "[ POST RECEIPT ]" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Post receipt" })).toBeDisabled();
   expect(state.createBodies).toHaveLength(0);
 
   // Trailing zeros beyond the precision are value-equal and pass, like
@@ -1124,9 +1125,9 @@ test("EA precision blocks a fractional received quantity inline but allows a tra
   await quantity.fill("2.0");
   await expect(page.getByTestId("grn-quantity-precision-error-0")).toHaveCount(0);
   await expect(quantity).not.toHaveAttribute("aria-invalid", "true");
-  await expect(page.getByRole("button", { name: "[ POST RECEIPT ]" })).toBeEnabled();
-  await page.getByRole("button", { name: "[ POST RECEIPT ]" }).click();
-  await expect(page.getByRole("heading", { name: /GRN-20261213-/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Post receipt" })).toBeEnabled();
+  await page.getByRole("button", { name: "Post receipt" }).click();
+  await expect(page.getByRole("heading", { name: /GRN-20261213-/i })).toBeVisible();
   const body = state.createBodies[0];
   const lines = body?.lines as Array<Record<string, unknown>>;
   expect(lines).toHaveLength(1);
@@ -1143,9 +1144,9 @@ test("manual discrepancy blocks posting until notes are entered", async ({ page 
   await page.locator("#grn-line-0-lot-number").fill("LOT-1");
   await page.locator("#grn-line-0-expiry-date").fill("2027-01-31");
   await page.locator("#grn-line-0-discrepancy-type").selectOption("CONDITION");
-  await expect(page.getByRole("button", { name: "[ POST RECEIPT ]" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Post receipt" })).toBeDisabled();
   await page.locator("#grn-line-0-discrepancy-notes").fill("Carton crushed on arrival");
-  await expect(page.getByRole("button", { name: "[ POST RECEIPT ]" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Post receipt" })).toBeEnabled();
 });
 
 test("close short from PO detail closes the order with a reason", async ({ page }) => {
@@ -1165,5 +1166,5 @@ test("route guard sends a session without the receipt view scope to /denied", as
   await setup(page, ["dashboard:view", "purchasing:order:view"]);
   await page.goto("/purchasing/goods-receipts");
   await expect(page).toHaveURL(/\/denied\?scope=purchasing%3Areceipt%3Aview/);
-  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
 });

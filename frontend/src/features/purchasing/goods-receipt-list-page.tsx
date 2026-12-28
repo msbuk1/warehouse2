@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -110,7 +110,7 @@ export function GoodsReceiptListPage({ canCreate }: GoodsReceiptListPageProps) {
     },
     {
       key: "supplier",
-      header: "SUPPLIER",
+      header: "Supplier",
       render: (row) => {
         const supplier = row.supplier_id
           ? supplierById.get(row.supplier_id)
@@ -120,7 +120,7 @@ export function GoodsReceiptListPage({ canCreate }: GoodsReceiptListPageProps) {
     },
     {
       key: "warehouse",
-      header: "WAREHOUSE",
+      header: "Warehouse",
       render: (row) => {
         const warehouse = row.warehouse_id
           ? warehouseById.get(row.warehouse_id)
@@ -130,36 +130,36 @@ export function GoodsReceiptListPage({ canCreate }: GoodsReceiptListPageProps) {
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={grnStatusTone(row.status)}>{grnStatusLabel(row.status)}</StatusPill>
       ),
     },
     {
       key: "receiptDate",
-      header: "RECEIPT DATE",
+      header: "Receipt date",
       render: (row) => row.receipt_date,
     },
     {
       key: "reference",
-      header: "REFERENCE",
+      header: "Reference",
       render: (row) => row.reference ?? "—",
     },
     {
       key: "totalQuantity",
-      header: "TOTAL QTY",
+      header: "Total qty",
       numeric: true,
       render: (row) => formatQuantity(row.total_quantity),
     },
     {
       key: "netTotal",
-      header: "NET TOTAL",
+      header: "Net total",
       numeric: true,
       render: (row) => formatMoneyGBP(row.receipt_net_total),
     },
     {
       key: "actions",
-      header: "ACTIONS",
+      header: "Actions",
       render: (row) => (
         <Link
           className="row-action"
@@ -167,7 +167,7 @@ export function GoodsReceiptListPage({ canCreate }: GoodsReceiptListPageProps) {
           params={{ goodsReceiptId: row.id }}
           aria-label={`Open ${row.document_number}`}
         >
-          [ OPEN ]
+          Open
         </Link>
       ),
     },
@@ -183,9 +183,9 @@ export function GoodsReceiptListPage({ canCreate }: GoodsReceiptListPageProps) {
   return (
     <>
       <PageHeader
-        title="GOODS RECEIPTS"
-        subtitle="PURCHASE TO PAY · POSTED RECEIPTS AND REVERSALS"
-        breadcrumbs={[{ label: "PURCHASING" }, { label: "GOODS RECEIPTS" }]}
+        title="Goods receipts"
+        subtitle="Purchase to pay · Posted receipts and reversals"
+        breadcrumbs={[{ label: "Purchasing" }, { label: "Goods receipts" }]}
         actions={
           canCreate ? (
             <Link
@@ -193,16 +193,16 @@ export function GoodsReceiptListPage({ canCreate }: GoodsReceiptListPageProps) {
               to="/purchasing/goods-receipts/new"
               search={{ purchaseOrderId: undefined }}
             >
-              [ NEW RECEIPT ]
+              New receipt
             </Link>
           ) : null
         }
       />
       <Panel aria-labelledby="grn-list-title">
         <PanelHead
-          title="GOODS RECEIPT WORKLIST"
+          title="Goods receipt worklist"
           id="grn-list-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -230,21 +230,21 @@ export function GoodsReceiptListPage({ canCreate }: GoodsReceiptListPageProps) {
               <Input
                 id="grn-list-search"
                 type="search"
-                placeholder="SEARCH GRN NUMBER"
+                placeholder="Search GRN number"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
               />
             </span>
           </div>
           <div className="filter-field">
-            <label htmlFor="grn-list-po">PURCHASE ORDER</label>
+            <label htmlFor="grn-list-po">Purchase order</label>
             <Select
               id="grn-list-po"
               aria-label="Purchase order"
               value={poInput}
               onChange={(event) => setPoInput(event.target.value)}
             >
-              <option value="">ALL POS</option>
+              <option value="">All POs</option>
               {(purchaseOrdersQuery.data?.data ?? []).map((po) => (
                 <option key={po.id} value={po.id}>
                   {po.document_number} · {po.supplier_name ?? po.supplier_code ?? "—"}
@@ -254,7 +254,7 @@ export function GoodsReceiptListPage({ canCreate }: GoodsReceiptListPageProps) {
           </div>
           <div className="filter-field">
             <span className="mini-label" id="grn-list-status-label">
-              STATUS
+              Status
             </span>
             <SegmentedControl
               label="Goods receipt status"
@@ -264,7 +264,7 @@ export function GoodsReceiptListPage({ canCreate }: GoodsReceiptListPageProps) {
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="grn-list-date-from">FROM</label>
+            <label htmlFor="grn-list-date-from">From</label>
             <Input
               id="grn-list-date-from"
               aria-label="Receipt date from"
@@ -274,7 +274,7 @@ export function GoodsReceiptListPage({ canCreate }: GoodsReceiptListPageProps) {
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="grn-list-date-to">TO</label>
+            <label htmlFor="grn-list-date-to">To</label>
             <Input
               id="grn-list-date-to"
               aria-label="Receipt date to"
@@ -284,7 +284,7 @@ export function GoodsReceiptListPage({ canCreate }: GoodsReceiptListPageProps) {
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -296,26 +296,25 @@ export function GoodsReceiptListPage({ canCreate }: GoodsReceiptListPageProps) {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING GOODS RECEIPTS</strong>
-            READING THE RECEIPT WORKLIST.
+            <strong>Loading goods receipts</strong>
+            Reading the receipt worklist.
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(query.error, "THE GOODS RECEIPT LIST COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The goods receipt list could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -326,11 +325,11 @@ export function GoodsReceiptListPage({ canCreate }: GoodsReceiptListPageProps) {
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Goods receipts with purchase order, supplier, warehouse, status, receipt date, total quantity and net total."
-            emptyTitle={filterActive ? "NO MATCHING GOODS RECEIPTS" : "NO GOODS RECEIPTS"}
+            emptyTitle={filterActive ? "No matching goods receipts" : "No goods receipts"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO GOODS HAVE BEEN RECEIVED YET."
+                ? "No matches for the current filters."
+                : "No goods have been received yet."
             }
           />
         )}
@@ -341,7 +340,7 @@ export function GoodsReceiptListPage({ canCreate }: GoodsReceiptListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="GOODS RECEIPTS"
+              unit="Goods receipts"
             />
           </PanelFoot>
         ) : null}
