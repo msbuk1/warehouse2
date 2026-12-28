@@ -1636,7 +1636,7 @@ test("copy from the detail page opens a new draft with the same supplier and lin
     page.getByRole("heading", { name: "PO-20261205-001" }),
   ).toBeVisible();
 
-  const copyButton = page.getByRole("button", { name: "Copy" });
+  const copyButton = page.getByRole("button", { name: "Copy", exact: true });
   await expect(copyButton).toBeVisible();
   await expect(copyButton).toBeEnabled();
   await copyButton.click();
@@ -1716,7 +1716,7 @@ test("copy is absent without the create permission on the list and the detail pa
   await expect(
     page.getByRole("heading", { name: "Purchase orders", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Copy" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Copy", exact: true })).toHaveCount(0);
   // Sibling convention: [ NEW PO ] is hidden without create too.
   await expect(page.getByText("New PO")).toHaveCount(0);
   await expect(page.getByText("Open").first()).toBeVisible();
@@ -1725,7 +1725,7 @@ test("copy is absent without the create permission on the list and the detail pa
   await expect(
     page.getByRole("heading", { name: "PO-20261205-001" }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Copy" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Copy", exact: true })).toHaveCount(0);
 });
 
 test("over-received line shows OPEN qty 0, never negative", async ({ page }) => {
@@ -1811,3 +1811,134 @@ test("existing purchase orders show exactly their own lines with no trailing bla
   await expect(skuInputs).toHaveCount(0);
 });
 
+
+
+test("line copy inserts the duplicate after the original and saves it as a new line (issue 63)", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto(`/purchasing/purchase-orders/${ORDER_A_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "PO-20261205-001" }),
+  ).toBeVisible();
+  await expect(page.getByText("Unsaved")).toHaveCount(0);
+
+  // Copy a loaded line before touching anything: values carried, form dirty.
+  await page.getByTestId("po-line-0-copy").click();
+  const skuInputs = page.locator('input[id^="po-line-"][id$="-sku"]');
+  await expect(skuInputs).toHaveCount(2);
+  await expect(page.locator("#po-line-1-sku")).toHaveValue(
+    await page.locator("#po-line-0-sku").inputValue(),
+  );
+  await expect(page.locator("#po-line-1-quantity")).toHaveValue("10.0000");
+  await expect(page.locator("#po-line-1-unit-cost")).toHaveValue("10.0000");
+  await expect(page.locator("#po-line-1-expected")).toHaveValue(
+    await page.locator("#po-line-0-expected").inputValue(),
+  );
+  await expect(page.getByText("Unsaved")).toBeVisible();
+
+  // Fresh identity: editing the copy never touches the original.
+  await page.locator("#po-line-1-quantity").fill("15");
+  await expect(page.locator("#po-line-0-quantity")).toHaveValue("10.0000");
+
+  // The dimension carries to a copy made after it was set on the original.
+  await page.locator("#po-line-0-dimension-DEPT").selectOption(DIMENSION_VALUE_OPS_ID);
+  await page.getByTestId("po-line-0-copy").click();
+  await expect(skuInputs).toHaveCount(3);
+
+  // Position: the new copy sits directly after the original (line 2), which
+  // pushes the earlier copy (edited quantity) down to line 3.
+  await expect(page.locator("#po-line-1-quantity")).toHaveValue("10.0000");
+  await expect(page.locator("#po-line-1-dimension-DEPT")).toHaveValue(
+    DIMENSION_VALUE_OPS_ID,
+  );
+  await expect(page.locator("#po-line-2-quantity")).toHaveValue("15");
+  await expect(page.locator("#po-line-0-quantity")).toHaveValue("10.0000");
+
+  if (process.env.SCREENSHOT_DIR) {
+    // Reaching the dimension field scrolled the table container right;
+    // reset it so the screenshot shows the table from its left edge.
+    await page.evaluate(() => {
+      document.querySelector(".table-scroll")?.scrollTo(0, 0);
+    });
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/04-po-line-copy.png`,
+      fullPage: true,
+    });
+  }
+
+  // Saving writes the original with its id and both copies as new lines.
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => state.patchRequests.length).toBeGreaterThan(0);
+  const lastPatch = state.patchRequests[state.patchRequests.length - 1];
+  expect(lastPatch?.ifMatch).toBe('"3"');
+  const lines = lastPatch?.body.lines as Array<Record<string, unknown>>;
+  expect(lines).toHaveLength(3);
+  expect(lines[0]).toHaveProperty("id");
+  expect(lines[1]).not.toHaveProperty("id");
+  expect(lines[2]).not.toHaveProperty("id");
+  expect(lines[0]).toMatchObject({
+    product_id: PRODUCT_ID,
+    quantity: "10.0000",
+  });
+  expect(lines[0]?.dimensions).toMatchObject({
+    [DIMENSION_ID]: DIMENSION_VALUE_OPS_ID,
+  });
+  expect(lines[1]).toMatchObject({ quantity: "10.0000" });
+  expect(lines[1]?.dimensions).toMatchObject({
+    [DIMENSION_ID]: DIMENSION_VALUE_OPS_ID,
+  });
+  expect(lines[2]).toMatchObject({
+    product_id: PRODUCT_ID,
+    quantity: "15",
+  });
+  expect(lines[2]).not.toHaveProperty("dimensions");
+
+  // A closed order (status 50) offers no line copy.
+  await page.goto(`/purchasing/purchase-orders/${ORDER_D_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "PO-20261203-001" }),
+  ).toBeVisible();
+  await expect(page.getByTestId("po-line-0-copy")).toHaveCount(0);
+});
+
+test("line copy needs the edit permission, like ADD LINE (issue 63)", async ({
+  page,
+}) => {
+  const permissions = FULL_PERMISSIONS.filter(
+    (scope) => scope !== "purchasing:order:edit",
+  );
+  await setup(page, permissions);
+  await page.goto(`/purchasing/purchase-orders/${ORDER_A_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "PO-20261205-001" }),
+  ).toBeVisible();
+  await expect(page.getByTestId("po-line-0-copy")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Add line" }),
+  ).toHaveCount(0);
+  // The whole-order copy in the header still needs only create, so the
+  // permission check above is about the line-level action specifically.
+  await expect(
+    page.getByRole("button", { name: "Copy", exact: true }),
+  ).toBeVisible();
+});
+
+test("copying a blank line adds a row without marking the form unsaved (issue 63)", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto("/purchasing/purchase-orders/new");
+  await expect(
+    page.getByRole("heading", { name: "New purchase order" }),
+  ).toBeVisible();
+  const skuInputs = page.locator('input[id^="po-line-"][id$="-sku"]');
+  await expect(skuInputs).toHaveCount(1);
+  await expect(page.getByText("Unsaved")).toHaveCount(0);
+
+  await page.getByTestId("po-line-0-copy").click();
+  await expect(skuInputs).toHaveCount(2);
+  await expect(page.locator("#po-line-1-sku")).toHaveValue("");
+  // Mirrors ADD LINE: a blank duplicate is not an unsaved change.
+  await expect(page.getByText("Unsaved")).toHaveCount(0);
+});

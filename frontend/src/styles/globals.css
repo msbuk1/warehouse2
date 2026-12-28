@@ -2622,6 +2622,12 @@ html[data-document-rail="hidden"] .document-layout > .rail {
   text-align: right;
 }
 
+/* Issue 63: the LINE column on sales and purchase order rows carries Copy
+   and Remove actions, so it needs more than the 42px a lone × took. */
+.doc-table.order-lines-table .col-remove {
+  width: calc(96px * var(--col-scale));
+}
+
 .doc-edit-table tbody td {
   padding-top: var(--space-2);
   padding-bottom: var(--space-2);
