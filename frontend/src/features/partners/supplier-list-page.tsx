@@ -56,13 +56,13 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["partners", "suppliers"] });
       void queryClient.invalidateQueries({ queryKey: ["partners", "supplier"] });
-      showToast("SUPPLIER DEACTIVATED. HISTORY REMAINS.");
+      showToast("Supplier deactivated. History remains.");
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE SUPPLIER COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The supplier could not be deactivated."),
       );
     },
   });
@@ -70,12 +70,12 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
   const columns: DataTableColumn<SupplierOut>[] = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "NAME",
+      header: "Name",
       render: (row) => (
         <Link
           className="row-link"
@@ -88,33 +88,33 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
     },
     {
       key: "currency",
-      header: "CURRENCY",
+      header: "Currency",
       render: (row) => row.currency,
     },
     {
       key: "leadTime",
-      header: "LEAD TIME",
+      header: "Lead time",
       numeric: true,
       render: (row) =>
-        row.lead_time_days === null ? "—" : `${row.lead_time_days} DAYS`,
+        row.lead_time_days === null ? "—" : `${row.lead_time_days} days`,
     },
     {
       key: "bankAccount",
-      header: "BANK ACCOUNT",
+      header: "Bank account",
       render: (row) => maskedBankLabel(row),
     },
     {
       key: "active",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -122,7 +122,7 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
             to="/master-data/suppliers/$supplierId"
             params={{ supplierId: row.id }}
           >
-            {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
+            {canEdit ? "Edit" : "View"}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -133,7 +133,7 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              [ DEACTIVATE ]
+              Deactivate
             </button>
           ) : null}
         </span>
@@ -146,26 +146,26 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
   return (
     <>
       <PageHeader
-        title="SUPPLIERS"
-        subtitle="SUPPLIER MASTER · BANK DETAILS MASKED"
-        breadcrumbs={[{ label: "MASTER DATA" }, { label: "SUPPLIERS" }]}
+        title="Suppliers"
+        subtitle="Supplier master · Bank details masked"
+        breadcrumbs={[{ label: "Master data" }, { label: "Suppliers" }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/master-data/suppliers/new">
-              [ NEW SUPPLIER ]
+              New supplier
             </Link>
           ) : (
             <span className="cell-sub" data-testid="supplier-list-read-only">
-              READ ONLY · partners:supplier:edit REQUIRED
+              Read only · partners:supplier:edit required
             </span>
           )
         }
       />
       <Panel aria-labelledby="suppliers-title">
         <PanelHead
-          title="SUPPLIER MASTER"
+          title="Supplier master"
           id="suppliers-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -185,17 +185,17 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="supplier-search">SEARCH</label>
+            <label htmlFor="supplier-search">Search</label>
             <Input
               id="supplier-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="SEARCH CODE OR NAME"
+              placeholder="Search code or name"
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="supplier-status">STATUS</label>
+            <label htmlFor="supplier-status">Status</label>
             <Select
               id="supplier-status"
               value={statusInput}
@@ -205,13 +205,13 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
                 )
               }
             >
-              <option value="all">ALL</option>
-              <option value="active">ACTIVE</option>
-              <option value="inactive">INACTIVE</option>
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -220,26 +220,25 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING SUPPLIERS</strong>
-            READING THE SUPPLIER MASTER.
+            <strong>Loading suppliers</strong>
+            Reading the supplier master.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(query.error, "THE SUPPLIER LIST COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The supplier list could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -250,11 +249,11 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Suppliers with code, name, currency, lead time, masked bank account and active status."
-            emptyTitle={filterActive ? "NO MATCHING SUPPLIERS" : "NO SUPPLIERS"}
+            emptyTitle={filterActive ? "No matching suppliers" : "No suppliers"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO SUPPLIERS HAVE BEEN CREATED YET."
+                ? "No matches for the current filters."
+                : "No suppliers have been created yet."
             }
           />
         )}
@@ -265,20 +264,20 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="SUPPLIERS"
+              unit="Suppliers"
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="DEACTIVATE SUPPLIER"
+        title="Deactivate supplier"
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. HISTORY REMAINS.`
+            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. History remains.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

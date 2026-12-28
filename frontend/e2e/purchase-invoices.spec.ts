@@ -1124,8 +1124,8 @@ test("entry from a received PO posts with its GRN line, idempotency key and upda
   const state = await setup(page);
   await page.goto(`/purchasing/purchase-orders/${PO_B_ID}`);
   await expect(page.getByRole("heading", { name: "PO-20261204-003" })).toBeVisible();
-  await page.getByRole("link", { name: "[ RECORD INVOICE ]" }).click();
-  await expect(page.getByRole("heading", { name: "NEW PURCHASE INVOICE" })).toBeVisible();
+  await page.getByRole("link", { name: "Record invoice" }).click();
+  await expect(page.getByRole("heading", { name: "New purchase invoice" })).toBeVisible();
   await expect(page.locator("#invoice-po")).toHaveValue(PO_B_ID);
   await expect(page.getByTestId("invoice-tolerance-hint")).toContainText("5%");
 
@@ -1160,7 +1160,7 @@ test("entry from a received PO posts with its GRN line, idempotency key and upda
   expect(state.idempotencyKeys[0]).toBeTruthy();
 
   await page.goto(`/purchasing/purchase-orders/${PO_B_ID}`);
-  await expect(page.getByTestId("po-invoiced-progress")).toContainText("INVOICED 3");
+  await expect(page.getByTestId("po-invoiced-progress")).toContainText("invoiced 3");
   const lotRow = page.locator("tbody tr").filter({ hasText: "LOT-001" });
   await expect(lotRow).toContainText("3");
 });

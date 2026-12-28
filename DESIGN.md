@@ -115,7 +115,7 @@ Touch screens use 44px controls and sidebar rows (40px for small controls) in bo
 - Sentence case for labels, buttons, headings, statuses and messages: "New purchase order", "Partially received".
 - Keep real codes and abbreviations as they are: SKU, VAT, GRN, `PO-20261210-011`.
 - Status codes from the API arrive in capitals. Show them with `sentenceCase()` from `@/lib/wording`. `StatusPill` does this itself.
-- Feature 38, slice 4 changes screens built before the new look one area at a time. Done: the shared components, customers, customer groups, sales orders and pricing (price lists, customer prices and discounts). The rest still have capitals and brackets, so do not convert a screen as part of other work. New screens follow these rules now.
+- Feature 38, slice 4 changes screens built before the new look one area at a time. Done: the shared components, customers, customer groups, sales orders, pricing (price lists, customer prices and discounts), suppliers and purchase orders. The rest still have capitals and brackets, so do not convert a screen as part of other work. New screens follow these rules now.
 - Error messages say what is wrong and what to do. No "Oops", no exclamation marks, no emoji.
 
 ## Layout
