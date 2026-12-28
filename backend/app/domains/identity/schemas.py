@@ -73,6 +73,7 @@ class AuthUserOut(BaseModel):
     theme: Theme | None
     theme_mode: ThemeMode | None
     density: Density | None
+    inspector_enabled: bool
     break_glass: list[ActiveBreakGlassOut]
     reauthenticated_until: datetime | None
 
@@ -136,6 +137,7 @@ class DisplayPreferenceRequest(BaseModel):
     theme: Theme | None = None
     theme_mode: ThemeMode | None = None
     density: Density | None = None
+    inspector_enabled: bool | None = None
 
 
 class ChangePasswordRequest(BaseModel):

@@ -461,7 +461,7 @@ def update_preferences(
     actor: Annotated[ActorContext, Depends(require_authenticated)],
     _permission: Annotated[PermissionScope, Depends(require_permission("identity:self"))],
 ) -> AuthenticatedSessionOut:
-    """Write the theme, theme mode and density to the user record."""
+    """Write the display preferences sent to the user record."""
 
     settings = _settings(request)
     user = UserService(session, settings).get_user(actor.user_id)
@@ -471,6 +471,7 @@ def update_preferences(
         theme=payload.theme,
         theme_mode=payload.theme_mode,
         density=payload.density,
+        inspector_enabled=payload.inspector_enabled,
         request_id=_request_id(request),
     )
     row = session.get(UserSession, actor.session_id)

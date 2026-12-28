@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.domains.identity.context import ActorContext, BreakGlassGrant
 from app.domains.identity.models import AppUser, Role
+from app.domains.identity.policy import INSPECTOR_PERMISSION
 from app.domains.identity.schemas import (
     ActiveBreakGlassOut,
     AuthUserOut,
@@ -72,6 +73,8 @@ def auth_user(
         theme=user.theme,
         theme_mode=user.theme_mode,
         density=user.density,
+        # Off for anyone who has lost the Reporting role since turning it on (INS-01).
+        inspector_enabled=user.inspector_enabled and access.has_permission(INSPECTOR_PERMISSION),
         break_glass=[active_break_glass_out(grant) for grant in access.break_glass_grants],
         reauthenticated_until=reauthenticated_until,
     )

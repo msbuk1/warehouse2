@@ -344,7 +344,7 @@
           "auth"
         ],
         "summary": "Persist the current user's display preferences",
-        "description": "Write the theme, theme mode and density to the user record.",
+        "description": "Write the display preferences sent to the user record.",
         "operationId": "update_preferences_api_v1_auth_preferences_patch",
         "requestBody": {
           "content": {
@@ -33073,6 +33073,10 @@
             ],
             "title": "Density"
           },
+          "inspector_enabled": {
+            "type": "boolean",
+            "title": "Inspector Enabled"
+          },
           "break_glass": {
             "items": {
               "$ref": "#/components/schemas/ActiveBreakGlassOut"
@@ -33106,6 +33110,7 @@
           "theme",
           "theme_mode",
           "density",
+          "inspector_enabled",
           "break_glass",
           "reauthenticated_until"
         ],
@@ -39965,6 +39970,17 @@
               }
             ],
             "title": "Density"
+          },
+          "inspector_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspector Enabled"
           }
         },
         "type": "object",
