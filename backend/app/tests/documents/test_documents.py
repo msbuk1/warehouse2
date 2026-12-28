@@ -1596,7 +1596,9 @@ def test_colour_emitted_only_when_non_default(admin_client: TestClient) -> None:
         assert plain.status_code == 200, plain.text
         dump = plain.text
         assert '"colour"' not in dump, document_type
-        assert '"visible"' not in dump, document_type
+        # An invoice always hides what only a credit note prints.
+        if document_type != "sales_invoice":
+            assert '"visible"' not in dump, document_type
 
 
 def test_colour_pdf_content_stream_golden(admin_client: TestClient) -> None:

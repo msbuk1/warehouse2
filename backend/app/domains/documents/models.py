@@ -138,6 +138,14 @@ class CompanyDocumentProfile(Base, TimestampMixin):
     purchase_terms_location: Mapped[str] = mapped_column(
         String(300), nullable=False, default="", server_default=text("''")
     )
+    # Printed on sales invoices: the company's own credit terms, and any other
+    # way to pay (IBAN, payment link) below the bank details.
+    invoice_terms: Mapped[str] = mapped_column(
+        String(500), nullable=False, default="", server_default=text("''")
+    )
+    payment_note: Mapped[str] = mapped_column(
+        String(300), nullable=False, default="", server_default=text("''")
+    )
     logo_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey("document_logo.id", ondelete="RESTRICT", name="fk_cdp_logo_id_document_logo"),

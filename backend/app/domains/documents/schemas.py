@@ -236,6 +236,10 @@ class CompanyProfileUpdateRequest(_StrictModel):
     email: str | None = Field(default=None, max_length=255)
     accounts_payable_email: str | None = Field(default=None, max_length=255)
     purchase_terms_location: str | None = Field(default=None, max_length=300)
+    invoice_terms: str | None = Field(default=None, max_length=500)
+    # Needs accounting:bank:reveal, as the bank account does: both tell customers
+    # where to send money.
+    payment_note: str | None = Field(default=None, max_length=300)
     # Changing it needs accounting:bank:reveal: it publishes the full number.
     invoice_bank_account_id: uuid.UUID | None = None
 
@@ -288,6 +292,8 @@ class CompanyProfileOut(BaseModel):
     email: str
     accounts_payable_email: str
     purchase_terms_location: str
+    invoice_terms: str
+    payment_note: str
     invoice_bank_account_id: uuid.UUID | None
     logo_id: uuid.UUID | None
     has_logo: bool

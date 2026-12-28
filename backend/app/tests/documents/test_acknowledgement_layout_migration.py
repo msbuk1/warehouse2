@@ -16,6 +16,7 @@ from app.domains.documents.fields import SEED_TEMPLATES
 
 _BACKEND_DIR = Path(__file__).resolve().parents[3]
 _LABEL_ID = next(str(s.id) for s in SEED_TEMPLATES if s.document_type == "package_label")
+_INVOICE_ID = next(str(s.id) for s in SEED_TEMPLATES if s.document_type == "sales_invoice")
 _ORDER_ID = next(str(s.id) for s in SEED_TEMPLATES if s.document_type == "purchase_order")
 _SEED_LAYOUTS = {str(seed.id): seed.layout for seed in SEED_TEMPLATES}
 _ACKNOWLEDGEMENT_ID = next(
@@ -34,6 +35,7 @@ def _layouts(engine: Engine) -> dict[str, Any]:
     [
         ("20261228_0063", _ACKNOWLEDGEMENT_ID, {_ACKNOWLEDGEMENT_ID, _LABEL_ID}),
         ("20261228_0065", _ORDER_ID, {_ORDER_ID}),
+        ("20261228_0067", _INVOICE_ID, {_INVOICE_ID}),
     ],
 )
 def test_DOC_32_layout_migration_keeps_an_edited_template(

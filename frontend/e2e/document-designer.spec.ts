@@ -830,6 +830,8 @@ function newState(): MockState {
     email: "docs@example.co.uk",
     accounts_payable_email: "",
     purchase_terms_location: "",
+    invoice_terms: "",
+    payment_note: "",
     invoice_bank_account_id: null,
     logo_id: "00000000-0000-0000-0000-000000007001",
     has_logo: true,
@@ -1816,12 +1818,16 @@ test("company profile saves and shows the logo preview", async ({ page }) => {
   await page.locator("#company-profile-name").fill("Acme Widgets Ltd");
   await page.getByLabel("COMPANY REGISTRATION NUMBER").fill("01234567");
   await page.getByLabel("EMAIL FOR SUPPLIER INVOICES").fill("accounts@example.co.uk");
+  await page.locator("#company-profile-invoice-terms").fill("Payment within 30 days.");
+  // Where customers pay needs the same permission as the bank account.
+  await expect(page.locator("#company-profile-payment-note")).toHaveCount(0);
   await page.getByRole("button", { name: "[ SAVE ]", exact: true }).click();
   await expect.poll(() => state.profilePatchBodies.length).toBeGreaterThan(0);
   expect(state.profilePatchBodies[0]).toMatchObject({
     company_name: "Acme Widgets Ltd",
     company_registration_number: "01234567",
     accounts_payable_email: "accounts@example.co.uk",
+    invoice_terms: "Payment within 30 days.",
     country_code: "GB",
   });
   const logo = page.getByTestId("company-logo-preview");
@@ -1852,9 +1858,13 @@ test("company profile chooses the bank account printed on invoices", async ({ pa
     "Main current account",
   ]);
   await picker.selectOption(BANK_ID);
+  await page.locator("#company-profile-payment-note").fill("Pay at example.com/pay");
   await page.getByRole("button", { name: "[ SAVE ]", exact: true }).click();
   await expect.poll(() => state.profilePatchBodies.length).toBe(1);
-  expect(state.profilePatchBodies[0]).toMatchObject({ invoice_bank_account_id: BANK_ID });
+  expect(state.profilePatchBodies[0]).toMatchObject({
+    invoice_bank_account_id: BANK_ID,
+    payment_note: "Pay at example.com/pay",
+  });
 });
 
 test("PO print page renders the designed document without form controls", async ({

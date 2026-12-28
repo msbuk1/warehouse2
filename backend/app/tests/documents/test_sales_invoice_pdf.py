@@ -38,6 +38,7 @@ from app.tests.documents.test_documents import (
     create_template_ok,
     default_template,
     find_blocks,
+    seeded_layout,
 )
 from app.tests.finance.test_banking import _make_gl_account
 from app.tests.identity.conftest import create_user, sign_in
@@ -519,6 +520,161 @@ def test_sales_credit_note_pdf_uses_credit_note_label(
     assert credit["document_number"] in pdf.headers["content-disposition"]
 
 
+# What asks the customer for payment, so only an invoice that is owed prints it.
+_PAYMENT_FIELDS = {
+    "due_date",
+    "payment_term_code",
+    "payment_request",
+    "invoice_terms",
+    "payment_note",
+    "bank_details",
+}
+
+
+def _printed(client: TestClient, invoice_id: str) -> dict[str, str]:
+    """Each field that prints on the default layout, inside columns or not."""
+    response = client.get(f"/api/v1/documents/sales-invoices/{invoice_id}/document-data")
+    assert response.status_code == 200, response.text
+    blocks = [block for section in response.json()["sections"].values() for block in section]
+    blocks += [inner for block in blocks for inner in block.get("blocks", [])]
+    return {
+        block["field"]: block["value"]
+        for block in blocks
+        if block["kind"] == "field" and block.get("visible", True)
+    }
+
+
+def test_DOC_39_invoice_uses_the_shared_layout_and_says_when_to_pay(
+    admin_client: TestClient, doc_session: Session
+) -> None:
+    _w, order, invoice, _charge = _single_invoice(admin_client, doc_session)
+    assert _patch_profile(admin_client, phone="01632 960000").status_code == 200
+    printed = _printed(admin_client, invoice["id"])
+    assert printed["invoice_type_label"] == "Invoice"
+    assert printed["sales_order_number"] == order["document_number"]
+    assert printed["payment_request"] == (
+        f"Please pay by {printed['due_date']}, quoting invoice number {invoice['document_number']}."
+    )
+    assert printed["contact_line"].endswith("quoting the invoice number.")
+    # A live invoice does not state that it is issued.
+    assert "status_label" not in printed and "original_invoice_number" not in printed
+
+    shared = seeded_layout(admin_client, "sales_order_acknowledgement")["sections"]
+    layout = seeded_layout(admin_client, "sales_invoice")["sections"]
+    for section in ("page_header", "grid", "page_footer"):
+        assert layout[section] == shared[section]
+
+
+def test_DOC_39_credit_note_names_its_invoice_and_asks_for_no_payment(
+    admin_client: TestClient, doc_session: Session
+) -> None:
+    _w, _order, invoice, _charge = _single_invoice(admin_client, doc_session)
+    profile = {
+        "phone": "01632 960000",
+        "invoice_terms": "Payment within 30 days.",
+        "payment_note": "Pay at example.com/pay",
+    }
+    assert _patch_profile(admin_client, **profile).status_code == 200
+    note = issue_credit_note(admin_client, invoice["id"], [credit_line(invoice, "2")])
+    assert note.status_code == 201, note.text
+    printed = _printed(admin_client, note.json()["id"])
+    assert printed["invoice_type_label"] == "Credit note"
+    assert printed["original_invoice_number"] == invoice["document_number"]
+    assert printed["contact_line"].endswith("quoting the credit note number.")
+    assert not _PAYMENT_FIELDS & printed.keys()
+
+
+@pytest.mark.parametrize(
+    ("status", "is_owed"),
+    [("PARTIALLY_PAID", True), ("PAID", False), ("WRITTEN_OFF", False), ("VOID", False)],
+)
+def test_DOC_39_only_an_owed_invoice_prints_payment_details(
+    admin_client: TestClient,
+    doc_session: Session,
+    app: Any,
+    platform_engine: Engine,
+    status: str,
+    is_owed: bool,
+) -> None:
+    _w, _order, invoice, _charge = _single_invoice(admin_client, doc_session)
+    account = _bank_account(doc_session, app, "Main", "1100", "12345678")
+    saved = _patch_profile(
+        admin_client,
+        invoice_bank_account_id=str(account.id),
+        invoice_terms="Payment within 30 days.",
+        payment_note="Pay at example.com/pay",
+    )
+    assert saved.status_code == 200, saved.text
+    assert _printed(admin_client, invoice["id"]).keys() >= _PAYMENT_FIELDS
+
+    stored = doc_session.get_one(SalesInvoice, uuid.UUID(invoice["id"]))
+    with doc_session.no_autoflush:
+        # Only the printed text is under test, so the status is never saved.
+        stored.status = status
+        service = _service(app, doc_session)
+        data, _loaded = service.invoice_data(stored.id)
+        template = service.resolve_template("sales_invoice", customer_id=stored.customer_id)
+        resolved = service.resolve(template, data, sample=False)
+    printed = {
+        block["field"]: block["value"]
+        for section in resolved["sections"].values()
+        for outer in section
+        for block in [outer, *outer.get("blocks", [])]
+        if block["kind"] == "field" and block.get("visible", True)
+    }
+    assert printed.keys() & _PAYMENT_FIELDS == (_PAYMENT_FIELDS if is_owed else set())
+    # A customised template cannot ask for it either.
+    assert is_owed or not any(data["fields"].get(name) for name in _PAYMENT_FIELDS)
+    assert printed["status_label"] == stored.status_label
+    doc_session.rollback()
+
+
+def test_DOC_44_terms_and_other_ways_to_pay_print_above_the_bank_details(
+    admin_client: TestClient,
+) -> None:
+    footer = seeded_layout(admin_client, "sales_invoice")["sections"]["document_footer"]
+    order = [block["field"] for block in footer if block["type"] == "field"]
+    assert order == [
+        "payment_request",
+        "invoice_terms",
+        "payment_note",
+        "bank_details",
+        "contact_line",
+    ]
+
+
+def test_DOC_44_invoice_prints_its_terms_customer_vat_number_and_other_ways_to_pay(
+    admin_client: TestClient, doc_session: Session, platform_engine: Engine
+) -> None:
+    _w, _order, invoice, _charge = _single_invoice(admin_client, doc_session)
+    # Nothing is promised or claimed until the company has written it.
+    names = {"customer_vat_number", "payment_note", "invoice_terms"}
+    assert not names & _printed(admin_client, invoice["id"]).keys()
+    with platform_engine.begin() as connection:
+        connection.execute(text("UPDATE customer SET vat_registration_number = 'GB 000 0000 00'"))
+    note = {"payment_note": "Pay at example.com/pay"}
+    saved = _patch_profile(admin_client, invoice_terms="Payment within 30 days.", **note)
+    assert saved.status_code == 200, saved.text
+    printed = _printed(admin_client, invoice["id"])
+    assert printed["customer_vat_number"] == "GB 000 0000 00"
+    assert printed["payment_note"] == "Pay at example.com/pay"
+    assert printed["invoice_terms"] == "Payment within 30 days."
+
+    # Changing where customers pay needs the same permission as the bank account.
+    create_user(
+        doc_session,
+        login="designer44",
+        password=PASSWORD,
+        permission_codes=["documents:design:edit"],
+    )
+    sign_in(admin_client, platform_engine, "designer44", PASSWORD)
+    refused = _patch_profile(admin_client, payment_note="Pay at example.com/other")
+    assert refused.status_code == 403, refused.text
+    # The rest still saves when the note is sent unchanged.
+    saved = _patch_profile(admin_client, invoice_terms="Payment within 14 days.", **note)
+    assert saved.status_code == 200, saved.text
+
+
 def test_sales_invoice_pdf_requires_sales_invoice_view(
     admin_client: TestClient, doc_session: Session, platform_engine: Engine
 ) -> None:
@@ -583,12 +739,9 @@ def test_sales_invoice_sample_data_resolves_through_seed_template(
     assert resolved["document_type"] == "sales_invoice"
     grid_tables = find_blocks(resolved, "grid", "table")
     assert grid_tables and len(grid_tables[0]["rows"]) == 2
-    post_fields = {
-        block["field"]: block["value"]
-        for block in resolved["sections"]["post_grid"]
-        if block.get("kind") == "field"
-    }
-    assert "\n" in post_fields["vat_by_rate_summary"]
+    tables = find_blocks(resolved, "post_grid", "table")
+    summary = next(table for table in tables if table["source"] == "vat_summary")
+    assert [row[0] for row in summary["rows"]] == ["20%", "5%"]
     footer_fields = {
         block["field"]: block["value"]
         for block in resolved["sections"]["document_footer"]

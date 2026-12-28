@@ -35952,6 +35952,14 @@
             "type": "string",
             "title": "Purchase Terms Location"
           },
+          "invoice_terms": {
+            "type": "string",
+            "title": "Invoice Terms"
+          },
+          "payment_note": {
+            "type": "string",
+            "title": "Payment Note"
+          },
           "invoice_bank_account_id": {
             "anyOf": [
               {
@@ -36031,6 +36039,8 @@
           "email",
           "accounts_payable_email",
           "purchase_terms_location",
+          "invoice_terms",
+          "payment_note",
           "invoice_bank_account_id",
           "logo_id",
           "has_logo",
@@ -36224,6 +36234,30 @@
               }
             ],
             "title": "Purchase Terms Location"
+          },
+          "invoice_terms": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Terms"
+          },
+          "payment_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Note"
           },
           "invoice_bank_account_id": {
             "anyOf": [
