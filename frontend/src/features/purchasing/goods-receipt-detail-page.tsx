@@ -76,10 +76,10 @@ export function GoodsReceiptDetailPage({
     try {
       await reverseGoodsReceiptAndInvalidate(queryClient, goodsReceiptId);
       setReverseOpen(false);
-      showToast("GOODS RECEIPT REVERSED.");
+      showToast("Goods receipt reversed.");
     } catch (error) {
       setReverseError(
-        apiErrorMessage(error, "THE GOODS RECEIPT COULD NOT BE REVERSED."),
+        apiErrorMessage(error, "The goods receipt could not be reversed."),
       );
     } finally {
       setReverseBusy(false);
@@ -90,17 +90,17 @@ export function GoodsReceiptDetailPage({
     return (
       <>
         <PageHeader
-          title="GOODS RECEIPT"
-          subtitle="LOADING GOODS RECEIPT"
+          title="Goods receipt"
+          subtitle="Loading goods receipt"
           breadcrumbs={[
-            { label: "PURCHASING" },
-            { label: "GOODS RECEIPTS", to: "/purchasing/goods-receipts" },
-            { label: "DOCUMENT" },
+            { label: "Purchasing" },
+            { label: "Goods receipts", to: "/purchasing/goods-receipts" },
+            { label: "Document" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING GOODS RECEIPT</strong>
-          READING THE RECEIPT.
+          <strong>Loading goods receipt</strong>
+          Reading the receipt.
         </div>
       </>
     );
@@ -110,33 +110,32 @@ export function GoodsReceiptDetailPage({
     return (
       <>
         <PageHeader
-          title="GOODS RECEIPT"
-          subtitle="THE GOODS RECEIPT COULD NOT BE LOADED"
+          title="Goods receipt"
+          subtitle="The goods receipt could not be loaded"
           breadcrumbs={[
-            { label: "PURCHASING" },
-            { label: "GOODS RECEIPTS", to: "/purchasing/goods-receipts" },
-            { label: "DOCUMENT" },
+            { label: "Purchasing" },
+            { label: "Goods receipts", to: "/purchasing/goods-receipts" },
+            { label: "Document" },
           ]}
         />
         <Panel aria-labelledby="grn-load-error-title">
-          <PanelHead title="GOODS RECEIPT" id="grn-load-error-title" meta="[!]" />
+          <PanelHead title="Goods receipt" id="grn-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 detailQuery.error,
-                "THE GOODS RECEIPT COULD NOT BE LOADED.",
+                "The goods receipt could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void detailQuery.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void detailQuery.refetch()}>Retry</Button>
               {isUnauthenticated(detailQuery.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
               <Link className="btn" to="/purchasing/goods-receipts">
-                [ BACK TO GOODS RECEIPTS ]
+                Back to goods receipts
               </Link>
             </div>
           </PanelBody>
@@ -170,52 +169,52 @@ export function GoodsReceiptDetailPage({
     },
     {
       key: "description",
-      header: "DESCRIPTION",
+      header: "Description",
       render: (row) => row.product_description,
     },
     {
       key: "type",
-      header: "TYPE",
+      header: "Type",
       render: (row) =>
-        row.is_stock_line ? row.product_type_code : `${row.product_type_code} · NO STOCK`,
+        row.is_stock_line ? row.product_type_code : `${row.product_type_code} · No stock`,
     },
     {
       key: "quantity",
-      header: "RECEIVED QTY",
+      header: "Received qty",
       numeric: true,
       render: (row) => `${formatQuantity(row.quantity)} ${row.uom_code}`,
     },
     {
       key: "unitCost",
-      header: "UNIT COST",
+      header: "Unit cost",
       numeric: true,
       render: (row) => formatMoneyGBP(row.unit_cost),
     },
     {
       key: "lineNet",
-      header: "LINE NET",
+      header: "Line net",
       numeric: true,
       render: (row) => formatMoneyGBP(row.line_net_amount),
     },
     {
       key: "ordered",
-      header: "ORDERED",
+      header: "Ordered",
       numeric: true,
       render: (row) => formatQuantity(row.ordered_quantity),
     },
     {
       key: "beforeAfter",
-      header: "RECEIVED BEFORE → AFTER",
+      header: "Received before → after",
       numeric: true,
       render: (row) =>
         `${formatQuantity(row.quantity_received_before)} → ${formatQuantity(row.quantity_received_after)}`,
     },
     {
       key: "location",
-      header: "LOCATION",
+      header: "Location",
       render: (row) => {
         if (!row.is_stock_line) {
-          return "— NO STOCK";
+          return "— no stock";
         }
         const location = row.location_id ? locationById.get(row.location_id) : undefined;
         return location
@@ -225,13 +224,13 @@ export function GoodsReceiptDetailPage({
     },
     {
       key: "lot",
-      header: "LOT / SERIAL",
+      header: "Lot / serial",
       render: (row) =>
         row.serial_number ?? row.lot_number ?? "—",
     },
     {
       key: "expiry",
-      header: "EXPIRY",
+      header: "Expiry",
       render: (row) => row.expiry_date ?? "—",
     },
   ];
@@ -239,30 +238,30 @@ export function GoodsReceiptDetailPage({
   const chargeColumns: DataTableColumn<GoodsReceiptChargeOut>[] = [
     {
       key: "definition",
-      header: "CHARGE",
+      header: "Charge",
       render: (row) =>
         `${row.definition_code}${row.definition_name ? ` · ${row.definition_name}` : ""}`,
     },
     {
       key: "basis",
-      header: "BASIS",
+      header: "Basis",
       render: (row) => `${row.basis} · ${row.applies_per}`,
     },
     {
       key: "rate",
-      header: "RATE",
+      header: "Rate",
       numeric: true,
       render: (row) => formatQuantity(row.rate),
     },
     {
       key: "basisQuantity",
-      header: "BASIS QTY",
+      header: "Basis qty",
       numeric: true,
       render: (row) => formatQuantity(row.basis_quantity),
     },
     {
       key: "amount",
-      header: "AMOUNT",
+      header: "Amount",
       numeric: true,
       render: (row) => formatMoneyGBP(row.effective_amount),
     },
@@ -274,7 +273,7 @@ export function GoodsReceiptDetailPage({
     },
     {
       key: "gross",
-      header: "GROSS",
+      header: "Gross",
       numeric: true,
       render: (row) => formatMoneyGBP(row.gross_amount),
     },
@@ -283,7 +282,7 @@ export function GoodsReceiptDetailPage({
   const discrepancyColumns: DataTableColumn<ReceivingDiscrepancyOut>[] = [
     {
       key: "type",
-      header: "TYPE",
+      header: "Type",
       render: (row) => (
         <StatusPill tone={discrepancyTypeTone(row.discrepancy_type)}>
           {discrepancyTypeLabel(row.discrepancy_type)}
@@ -292,12 +291,12 @@ export function GoodsReceiptDetailPage({
     },
     {
       key: "notes",
-      header: "NOTES",
+      header: "Notes",
       render: (row) => row.notes,
     },
     {
       key: "quantities",
-      header: "EXPECTED → RECEIVED",
+      header: "Expected → received",
       numeric: true,
       render: (row) =>
         row.ordered_quantity !== null && row.received_quantity !== null
@@ -306,7 +305,7 @@ export function GoodsReceiptDetailPage({
     },
     {
       key: "costs",
-      header: "EXPECTED COST → RECORDED",
+      header: "Expected cost → recorded",
       numeric: true,
       render: (row) =>
         row.expected_unit_cost !== null || row.recorded_unit_cost !== null
@@ -315,12 +314,12 @@ export function GoodsReceiptDetailPage({
     },
     {
       key: "user",
-      header: "RECORDED BY",
+      header: "Recorded by",
       render: (row) => row.recorded_by,
     },
     {
       key: "date",
-      header: "DATE",
+      header: "Date",
       render: (row) => formatTimestamp(row.created_at),
     },
   ];
@@ -331,14 +330,14 @@ export function GoodsReceiptDetailPage({
         documentRail
         title={receipt.document_number}
         subtitle={[
-          "GOODS RECEIPT",
+          "Goods receipt",
           grnStatusLabel(receipt.status),
           receipt.purchase_order_number ?? "—",
           receipt.receipt_date,
         ].join(" · ")}
         breadcrumbs={[
-          { label: "PURCHASING" },
-          { label: "GOODS RECEIPTS", to: "/purchasing/goods-receipts" },
+          { label: "Purchasing" },
+          { label: "Goods receipts", to: "/purchasing/goods-receipts" },
           { label: receipt.document_number },
         ]}
         actions={
@@ -349,7 +348,7 @@ export function GoodsReceiptDetailPage({
               </StatusPill>
             </span>
             <Link className="btn" to="/purchasing/goods-receipts">
-              [ BACK ]
+              Back
             </Link>
             {!reversed && canReverse ? (
               <Button
@@ -360,7 +359,7 @@ export function GoodsReceiptDetailPage({
                   setReverseOpen(true);
                 }}
               >
-                [ REVERSE ]
+                Reverse
               </Button>
             ) : null}
           </>
@@ -368,18 +367,18 @@ export function GoodsReceiptDetailPage({
       />
       {reversed ? (
         <div className="error-state" role="alert" data-testid="grn-reversed-notice">
-          [!] THIS GOODS RECEIPT HAS BEEN REVERSED
-          {receipt.reversed_by ? ` BY ${receipt.reversed_by}` : ""}
-          {receipt.reversed_at ? ` ON ${formatTimestamp(receipt.reversed_at)}` : "."}
-          {" "}STOCK AND GRNI MOVEMENTS WERE REVERSED WITH IT.
+          This goods receipt has been reversed
+          {receipt.reversed_by ? ` by ${receipt.reversed_by}` : ""}
+          {receipt.reversed_at ? ` on ${formatTimestamp(receipt.reversed_at)}.` : "."}
+          {" "}Stock and GRNI movements were reversed with it.
         </div>
       ) : null}
       {receipt.discrepancies.length > 0 ? (
         <div className="error-state" role="alert" data-testid="grn-discrepancies-notice">
-          [!] {receipt.discrepancies.length} RECEIVING DISCREPANCIES RAISED ON
-          THIS RECEIPT — POSTING WAS NOT BLOCKED.{" "}
+          {receipt.discrepancies.length} receiving discrepancies raised on
+          this receipt — posting was not blocked.{" "}
           <Link className="row-link" to="/purchasing/receiving-discrepancies">
-            [ VIEW DISCREPANCIES ]
+            View discrepancies
           </Link>
         </div>
       ) : null}
@@ -388,34 +387,34 @@ export function GoodsReceiptDetailPage({
         <div className="stack">
           <Panel aria-labelledby="grn-detail-lines-title">
             <PanelHead
-              title="RECEIPT LINES"
+              title="Receipt lines"
               id="grn-detail-lines-title"
-              meta={`${String(receipt.lines.length).padStart(2, "0")} LINES`}
+              meta={`${String(receipt.lines.length).padStart(2, "0")} lines`}
             />
             <DataTable
               columns={lineColumns}
               rows={receipt.lines}
               getRowKey={(row) => row.id}
               caption="Received lines with quantities, costs, locations and lot or serial numbers."
-              emptyTitle="NO RECEIPT LINES"
-              emptyMessage="THIS RECEIPT HAS NO LINES."
+              emptyTitle="No receipt lines"
+              emptyMessage="This receipt has no lines."
             />
             <div className="doc-summary">
               <div className="doc-summary-left">
                 <p className="doc-summary-note">
                   {receipt.lines.filter((line) => discrepancyByLineId.has(line.id)).length > 0
-                    ? `${receipt.lines.filter((line) => discrepancyByLineId.has(line.id)).length} LINES WITH DISCREPANCIES`
-                    : "NO LINE DISCREPANCIES"}
+                    ? `${receipt.lines.filter((line) => discrepancyByLineId.has(line.id)).length} lines with discrepancies`
+                    : "No line discrepancies"}
                 </p>
               </div>
               <div className="doc-totals">
                 <dl className="totals-list">
                   <div className="totals-row">
-                    <dt>TOTAL QTY</dt>
+                    <dt>Total qty</dt>
                     <dd>{formatQuantity(receipt.total_quantity)}</dd>
                   </div>
                   <div className="totals-row is-total">
-                    <dt>RECEIPT NET</dt>
+                    <dt>Receipt net</dt>
                     <dd data-testid="grn-net-total">
                       {formatMoneyGBP(receipt.receipt_net_total)}
                     </dd>
@@ -428,29 +427,29 @@ export function GoodsReceiptDetailPage({
           {receipt.charges.length > 0 ? (
             <Panel aria-labelledby="grn-detail-charges-title">
               <PanelHead
-                title="RECEIPT CHARGES"
+                title="Receipt charges"
                 id="grn-detail-charges-title"
-                meta="STORED · POSTED BY THE PURCHASE INVOICE"
+                meta="Stored · Posted by the purchase invoice"
               />
               <DataTable
                 columns={chargeColumns}
                 rows={receipt.charges}
                 getRowKey={(row) => row.id}
                 caption="Receipt-level charges recalculated on the received stock lines."
-                emptyTitle="NO RECEIPT CHARGES"
-                emptyMessage="NO RECEIPT CHARGES WERE RECALCULATED."
+                emptyTitle="No receipt charges"
+                emptyMessage="No receipt charges were recalculated."
               />
             </Panel>
           ) : null}
 
           <Panel aria-labelledby="grn-detail-discrepancies-title">
             <PanelHead
-              title="RECEIVING DISCREPANCIES"
+              title="Receiving discrepancies"
               id="grn-detail-discrepancies-title"
               meta={
                 receipt.discrepancies.length > 0
-                  ? `${receipt.discrepancies.length} RAISED`
-                  : "NONE RAISED"
+                  ? `${receipt.discrepancies.length} raised`
+                  : "None raised"
               }
             />
             <DataTable
@@ -458,19 +457,19 @@ export function GoodsReceiptDetailPage({
               rows={receipt.discrepancies}
               getRowKey={(row) => row.id}
               caption="Discrepancies raised by this receipt, with notes, quantities, costs, user and date."
-              emptyTitle="NO DISCREPANCIES"
-              emptyMessage="THIS RECEIPT RAISED NO DISCREPANCIES."
+              emptyTitle="No discrepancies"
+              emptyMessage="This receipt raised no discrepancies."
             />
           </Panel>
         </div>
 
         <aside className="rail" aria-label="Goods receipt rail">
           <Panel aria-labelledby="grn-detail-meta-title">
-            <PanelHead title="RECEIPT" id="grn-detail-meta-title" meta="P2P" />
+            <PanelHead title="Receipt" id="grn-detail-meta-title" meta="P2P" />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>PURCHASE ORDER</dt>
+                  <dt>Purchase order</dt>
                   <dd>
                     <Link
                       className="row-link"
@@ -482,7 +481,7 @@ export function GoodsReceiptDetailPage({
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>SUPPLIER</dt>
+                  <dt>Supplier</dt>
                   <dd>
                     {supplier
                       ? `${supplier.code} · ${supplier.name}`
@@ -490,7 +489,7 @@ export function GoodsReceiptDetailPage({
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>WAREHOUSE</dt>
+                  <dt>Warehouse</dt>
                   <dd>
                     {warehouse
                       ? `${warehouse.code}${warehouse.name ? ` · ${warehouse.name}` : ""}`
@@ -498,37 +497,37 @@ export function GoodsReceiptDetailPage({
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>RECEIPT DATE</dt>
+                  <dt>Receipt date</dt>
                   <dd>{receipt.receipt_date}</dd>
                 </div>
                 <div className="kv">
-                  <dt>REFERENCE</dt>
+                  <dt>Reference</dt>
                   <dd>{receipt.reference ?? "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>CURRENCY</dt>
+                  <dt>Currency</dt>
                   <dd>{receipt.currency_code}</dd>
                 </div>
                 <div className="kv">
-                  <dt>STATUS</dt>
+                  <dt>Status</dt>
                   <dd>{grnStatusLabel(receipt.status)}</dd>
                 </div>
               </dl>
             </PanelBody>
           </Panel>
           <Panel aria-labelledby="grn-detail-audit-title">
-            <PanelHead title="AUDIT TRAIL" id="grn-detail-audit-title" meta="EVENTS" />
+            <PanelHead title="Audit trail" id="grn-detail-audit-title" meta="Events" />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>CREATED</dt>
+                  <dt>Created</dt>
                   <dd>
                     {formatTimestamp(receipt.created_at)} · {receipt.created_by}
                   </dd>
                 </div>
                 {reversed ? (
                   <div className="kv">
-                    <dt>REVERSED</dt>
+                    <dt>Reversed</dt>
                     <dd>
                       {formatTimestamp(receipt.reversed_at)} ·{" "}
                       {receipt.reversed_by ?? "—"}
@@ -536,7 +535,7 @@ export function GoodsReceiptDetailPage({
                   </div>
                 ) : null}
                 <div className="kv">
-                  <dt>UPDATED</dt>
+                  <dt>Updated</dt>
                   <dd>{formatTimestamp(receipt.updated_at)}</dd>
                 </div>
               </dl>
@@ -547,10 +546,10 @@ export function GoodsReceiptDetailPage({
 
       <ConfirmDialog
         open={reverseOpen}
-        title="REVERSE GOODS RECEIPT"
-        description={`REVERSE ${receipt.document_number}? THE STOCK RECEIPT AND GRNI JOURNAL POSTED WITH IT WILL BE REVERSED AND THE PURCHASE ORDER RECEIVED QUANTITIES RESTORED. THIS CANNOT BE UNDONE HERE.`}
-        confirmLabel="[ REVERSE RECEIPT ]"
-        busyLabel="[ REVERSING ... ]"
+        title="Reverse goods receipt"
+        description={`Reverse ${receipt.document_number}? The stock receipt and GRNI journal posted with it will be reversed and the purchase order received quantities restored. This cannot be undone here.`}
+        confirmLabel="Reverse receipt"
+        busyLabel="Reversing…"
         busy={reverseBusy}
         error={reverseError}
         onConfirm={() => void handleReverseConfirm()}

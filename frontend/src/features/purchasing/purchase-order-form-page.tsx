@@ -100,7 +100,7 @@ import {
 
 export interface PurchaseOrderFormPageProps {
   purchaseOrderId?: string;
-  /** `purchasing:order:create` — shows [ COPY ] on an existing order. */
+  /** `purchasing:order:create` — shows Copy on an existing order. */
   canCreate?: boolean;
   canEdit: boolean;
   canConfirm: boolean;
@@ -1142,7 +1142,7 @@ export function PurchaseOrderFormPage({
       })),
     );
     // Copying carried values marks the form unsaved exactly as typing them
-    // would; copying a blank line mirrors [ ADD LINE ] and leaves it clean.
+    // would; copying a blank line mirrors Add line and leaves it clean.
     if (
       source &&
       (source.productId ||
@@ -1932,7 +1932,7 @@ export function PurchaseOrderFormPage({
                                 aria-label={`Copy line ${index + 1}`}
                                 onClick={() => copyLine(index)}
                               >
-                                [ COPY ]
+                                Copy
                               </Button>
                               <Button
                                 type="button"

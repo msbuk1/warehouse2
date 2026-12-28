@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -87,12 +87,12 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
   const columns: DataTableColumn<PaymentListOut>[] = [
     {
       key: "documentNumber",
-      header: "PAYMENT #",
+      header: "Payment #",
       render: (row) => <span className="sku">{row.document_number}</span>,
     },
     {
       key: "supplier",
-      header: "SUPPLIER",
+      header: "Supplier",
       render: (row) => {
         const supplier = row.supplier_id ? supplierById.get(row.supplier_id) : undefined;
         return supplier ? `${supplier.code} · ${supplier.name}` : "—";
@@ -100,7 +100,7 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
     },
     {
       key: "method",
-      header: "METHOD",
+      header: "Method",
       render: (row) => {
         const method = methodById.get(row.payment_method_id);
         return method ? `${method.code} · ${method.name}` : "—";
@@ -108,7 +108,7 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={paymentStatusTone(row.status)}>
           {paymentStatusLabel(row.status)}
@@ -117,18 +117,18 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
     },
     {
       key: "documentDate",
-      header: "BANK DATE",
+      header: "Bank date",
       render: (row) => row.document_date,
     },
     {
       key: "accountingDate",
-      header: "ACCOUNTING DATE",
+      header: "Accounting date",
       render: (row) => (
         <>
           {row.accounting_date}
           {row.is_late ? (
             <span className="cell-sub" data-testid={`payment-late-${row.id}`}>
-              [!] LATE
+              Late
             </span>
           ) : null}
         </>
@@ -136,25 +136,25 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
     },
     {
       key: "amount",
-      header: "AMOUNT",
+      header: "Amount",
       numeric: true,
       render: (row) => formatMoneyGBP(row.amount),
     },
     {
       key: "allocated",
-      header: "ALLOCATED",
+      header: "Allocated",
       numeric: true,
       render: (row) => formatMoneyGBP(row.allocated_amount),
     },
     {
       key: "unallocated",
-      header: "TO CREDIT",
+      header: "To credit",
       numeric: true,
       render: (row) => formatMoneyGBP(row.unallocated_amount),
     },
     {
       key: "actions",
-      header: "ACTIONS",
+      header: "Actions",
       render: (row) => (
         <Link
           className="row-action"
@@ -162,7 +162,7 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
           params={{ paymentId: row.id }}
           aria-label={`Open ${row.document_number}`}
         >
-          [ OPEN ]
+          Open
         </Link>
       ),
     },
@@ -173,22 +173,22 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
   return (
     <>
       <PageHeader
-        title="SUPPLIER PAYMENTS"
-        subtitle="PURCHASE TO PAY · MONEY OUT TO SUPPLIERS WITH ALLOCATIONS"
-        breadcrumbs={[{ label: "BANKING" }, { label: "SUPPLIER PAYMENTS" }]}
+        title="Supplier payments"
+        subtitle="Purchase to pay · Money out to suppliers with allocations"
+        breadcrumbs={[{ label: "Banking" }, { label: "Supplier payments" }]}
         actions={
           canCreate ? (
             <Link className="btn btn-primary" to="/purchasing/supplier-payments/new">
-              [ NEW PAYMENT ]
+              New payment
             </Link>
           ) : null
         }
       />
       <Panel aria-labelledby="payment-list-title">
         <PanelHead
-          title="SUPPLIER PAYMENT WORKLIST"
+          title="Supplier payment worklist"
           id="payment-list-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -217,21 +217,21 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
               <Input
                 id="payment-list-search"
                 type="search"
-                placeholder="SEARCH PAYMENT NUMBER"
+                placeholder="Search payment number"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
               />
             </span>
           </div>
           <div className="filter-field">
-            <label htmlFor="payment-list-supplier">SUPPLIER</label>
+            <label htmlFor="payment-list-supplier">Supplier</label>
             <Select
               id="payment-list-supplier"
               aria-label="Supplier"
               value={supplierInput}
               onChange={(event) => setSupplierInput(event.target.value)}
             >
-              <option value="">ALL SUPPLIERS</option>
+              <option value="">All suppliers</option>
               {(suppliersQuery.data?.data ?? []).map((supplier) => (
                 <option key={supplier.id} value={supplier.id}>
                   {supplier.code} · {supplier.name}
@@ -240,7 +240,7 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="payment-list-status">STATUS</label>
+            <label htmlFor="payment-list-status">Status</label>
             <Select
               id="payment-list-status"
               aria-label="Payment status"
@@ -255,20 +255,20 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="payment-list-prepayment">PREPAYMENT</label>
+            <label htmlFor="payment-list-prepayment">Prepayment</label>
             <Select
               id="payment-list-prepayment"
               aria-label="Prepayment flag"
               value={prepaymentInput}
               onChange={(event) => setPrepaymentInput(event.target.value)}
             >
-              <option value="">ALL</option>
-              <option value="false">NOT PREPAYMENT</option>
-              <option value="true">PREPAYMENT</option>
+              <option value="">All</option>
+              <option value="false">Not prepayment</option>
+              <option value="true">Prepayment</option>
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="payment-list-date-from">FROM</label>
+            <label htmlFor="payment-list-date-from">From</label>
             <Input
               id="payment-list-date-from"
               aria-label="Bank date from"
@@ -278,7 +278,7 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="payment-list-date-to">TO</label>
+            <label htmlFor="payment-list-date-to">To</label>
             <Input
               id="payment-list-date-to"
               aria-label="Bank date to"
@@ -288,7 +288,7 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -301,26 +301,25 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING SUPPLIER PAYMENTS</strong>
-            READING THE PAYMENT WORKLIST.
+            <strong>Loading supplier payments</strong>
+            Reading the payment worklist.
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(query.error, "THE SUPPLIER PAYMENT LIST COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The supplier payment list could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -331,11 +330,11 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Supplier payments with supplier, payment method, status, bank and accounting dates and allocated and credit amounts."
-            emptyTitle={filterActive ? "NO MATCHING PAYMENTS" : "NO SUPPLIER PAYMENTS"}
+            emptyTitle={filterActive ? "No matching payments" : "No supplier payments"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO SUPPLIER PAYMENTS HAVE BEEN POSTED YET."
+                ? "No matches for the current filters."
+                : "No supplier payments have been posted yet."
             }
           />
         )}
@@ -346,7 +345,7 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="SUPPLIER PAYMENTS"
+              unit="Supplier payments"
             />
           </PanelFoot>
         ) : null}

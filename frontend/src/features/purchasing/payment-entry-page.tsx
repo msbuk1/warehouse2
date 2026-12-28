@@ -269,39 +269,39 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
   });
 
   const checks: PaymentCheck[] = [
-    { label: "PERMISSION", value: canCreate ? "CREATE" : "DENIED", ok: canCreate },
+    { label: "Permission", value: canCreate ? "Create" : "Denied", ok: canCreate },
     {
-      label: "SUPPLIER",
-      value: supplierId ? "SET" : "NOT SET",
+      label: "Supplier",
+      value: supplierId ? "Set" : "Not set",
       ok: Boolean(supplierId),
     },
     {
-      label: "PAYMENT METHOD",
-      value: paymentMethodId ? "SET" : "NOT SET",
+      label: "Payment method",
+      value: paymentMethodId ? "Set" : "Not set",
       ok: Boolean(paymentMethodId),
     },
     {
-      label: "AMOUNT",
-      value: amountValid ? formatMoneyGBP(amount.trim()) : "INVALID",
+      label: "Amount",
+      value: amountValid ? formatMoneyGBP(amount.trim()) : "Invalid",
       ok: amountValid,
     },
     {
-      label: "DOCUMENT DATE",
-      value: documentDate || "NOT SET",
+      label: "Document date",
+      value: documentDate || "Not set",
       ok: /^\d{4}-\d{2}-\d{2}$/.test(documentDate),
     },
     {
-      label: "ALLOCATIONS",
-      value: allocationsValid && !cashOverAmount ? "VALID" : "INVALID",
+      label: "Allocations",
+      value: allocationsValid && !cashOverAmount ? "Valid" : "Invalid",
       ok: allocationsValid && !cashOverAmount,
     },
     {
-      label: "PREPAYMENT BOUND",
+      label: "Prepayment bound",
       value: isPrepayment
-        ? "PREPAYMENT FLAGGED"
+        ? "Prepayment flagged"
         : overBound
-          ? `ABOVE ${formatMoneyGBP(bound)}`
-          : "WITHIN BOUND",
+          ? `Above ${formatMoneyGBP(bound)}`
+          : "Within bound",
       ok: !overBound,
     },
   ];
@@ -341,13 +341,13 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
     setPosting(true);
     try {
       const created = await createPaymentAndInvalidate(queryClient, buildPayload());
-      showToast("SUPPLIER PAYMENT POSTED.");
+      showToast("Supplier payment posted.");
       void navigate({
         to: "/purchasing/supplier-payments/$paymentId",
         params: { paymentId: created.data.id },
       });
     } catch (error) {
-      setFormError(apiErrorMessage(error, "THE SUPPLIER PAYMENT COULD NOT BE POSTED."));
+      setFormError(apiErrorMessage(error, "The supplier payment could not be posted."));
     } finally {
       setPosting(false);
     }
@@ -359,8 +359,8 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
     const origin = credit.source_payment_id
       ? (paymentNumberById.get(credit.source_payment_id) ?? null)
       : null;
-    return `${formatMoneyGBP(credit.remaining_amount)} LEFT${
-      origin ? ` · FROM ${origin}` : ""
+    return `${formatMoneyGBP(credit.remaining_amount)} left${
+      origin ? ` · From ${origin}` : ""
     } · ${credit.created_at.slice(0, 10)}`;
   };
 
@@ -368,36 +368,36 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
     <>
       <PageHeader
         documentRail
-        title="NEW SUPPLIER PAYMENT"
-        subtitle="POSTS ON ENTRY · DR AP / CR BANK, ALLOCATIONS SETTLE INVOICES"
+        title="New supplier payment"
+        subtitle="Posts on entry · Dr AP / Cr bank, allocations settle invoices"
         breadcrumbs={[
-          { label: "BANKING" },
-          { label: "SUPPLIER PAYMENTS", to: "/purchasing/supplier-payments" },
-          { label: "NEW PAYMENT" },
+          { label: "Banking" },
+          { label: "Supplier payments", to: "/purchasing/supplier-payments" },
+          { label: "New payment" },
         ]}
         actions={
           <Link className="btn" to="/purchasing/supplier-payments">
-            [ CANCEL ]
+            Cancel
           </Link>
         }
       />
       {formError ? (
         <div className="error-state" role="alert" data-testid="payment-form-error">
-          [!] {formError}
+          {formError}
         </div>
       ) : null}
       {!canCreate ? (
         <div className="error-state" role="alert">
-          [!] purchasing:payment:create IS REQUIRED TO POST A SUPPLIER PAYMENT.
+          purchasing:payment:create is required to post a supplier payment.
         </div>
       ) : null}
 
       <Panel aria-labelledby="payment-entry-meta-title">
-        <PanelHead title="SUPPLIER PAYMENT" id="payment-entry-meta-title" meta="ENTRY" />
+        <PanelHead title="Supplier payment" id="payment-entry-meta-title" meta="Entry" />
         <div className="doc-meta-grid">
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="payment-supplier">
-              SUPPLIER *
+              Supplier *
             </label>
             <Select
               id="payment-supplier"
@@ -418,7 +418,7 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
               }}
             >
               <option value="">
-                {suppliersQuery.isPending ? "LOADING SUPPLIERS" : "SELECT SUPPLIER"}
+                {suppliersQuery.isPending ? "Loading suppliers" : "Select supplier"}
               </option>
               {(suppliersQuery.data?.data ?? []).map((supplier) => (
                 <option key={supplier.id} value={supplier.id}>
@@ -429,7 +429,7 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="payment-method">
-              PAYMENT METHOD *
+              Payment method *
             </label>
             <Select
               id="payment-method"
@@ -439,7 +439,7 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
               onChange={(event) => setPaymentMethodId(event.target.value)}
             >
               <option value="">
-                {methodsQuery.isPending ? "LOADING METHODS" : "SELECT METHOD"}
+                {methodsQuery.isPending ? "Loading methods" : "Select method"}
               </option>
               {activeMethods.map((method) => (
                 <option key={method.id} value={method.id}>
@@ -450,7 +450,7 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="payment-bank-account">
-              BANK ACCOUNT
+              Bank account
             </label>
             <Select
               id="payment-bank-account"
@@ -462,8 +462,8 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
             >
               <option value="">
                 {bankAccountsQuery.isPending
-                  ? "LOADING BANK ACCOUNTS"
-                  : "FALLBACK (SUPPLIER DEFAULT / DETERMINATION)"}
+                  ? "Loading bank accounts"
+                  : "Fallback (supplier default / determination)"}
               </option>
               {(bankAccountsQuery.data?.data ?? []).map((account) => (
                 <option key={account.id} value={account.id}>
@@ -472,12 +472,12 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
               ))}
             </Select>
             <p className="field-hint">
-              PRE-FILLED FROM THE SUPPLIER DEFAULT; BLANK USES THE SERVER FALLBACK
+              Pre-filled from the supplier default; blank uses the server fallback
             </p>
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="payment-amount">
-              AMOUNT (CASH PAID) *
+              Amount (cash paid) *
             </label>
             <Input
               id="payment-amount"
@@ -492,23 +492,23 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
               onChange={(event) => setAmount(event.target.value)}
             />
             {amount.trim() !== "" && !amountValid ? (
-              <p className="field-error">[!] AMOUNT MUST BE &gt; 0 WITH AT MOST 2 DECIMALS</p>
+              <p className="field-error">Amount must be &gt; 0 with at most 2 decimals</p>
             ) : overBound ? (
               <p className="field-error" data-testid="payment-over-bound">
-                [!] ABOVE OPEN AP {formatMoneyGBP(totalOpenAp)} PLUS HELD CREDIT{" "}
-                {formatMoneyGBP(heldCreditTotal)} — TICK PREPAYMENT BELOW TO POST IT
-                AS SUPPLIER CREDIT
+                Above open AP {formatMoneyGBP(totalOpenAp)} plus held credit{" "}
+                {formatMoneyGBP(heldCreditTotal)} — tick prepayment below to post it
+                as supplier credit
               </p>
             ) : (
               <p className="field-hint">
-                OPEN AP {formatMoneyGBP(totalOpenAp)} · HELD CREDIT{" "}
+                Open AP {formatMoneyGBP(totalOpenAp)} · Held credit{" "}
                 {formatMoneyGBP(heldCreditTotal)}
               </p>
             )}
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="payment-document-date">
-              BANK / DOCUMENT DATE *
+              Bank / document date *
             </label>
             <Input
               id="payment-document-date"
@@ -519,13 +519,13 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
               onChange={(event) => setDocumentDate(event.target.value)}
             />
             <p className="field-hint">
-              ACCOUNTING DATE FOLLOWS THE CASH CUTOFF ON POSTING; THE BANK DATE
-              IS PRESERVED
+              Accounting date follows the cash cutoff on posting; the bank date
+              is preserved
             </p>
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="payment-reference">
-              REFERENCE
+              Reference
             </label>
             <Input
               id="payment-reference"
@@ -533,13 +533,13 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
               autoComplete="off"
               maxLength={100}
               value={reference}
-              placeholder="E.G. BACS RUN 12"
+              placeholder="e.g. BACS run 12"
               disabled={!canCreate}
               onChange={(event) => setReference(event.target.value)}
             />
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">PREPAYMENT</span>
+            <span className="doc-meta-label">Prepayment</span>
             <label className="check-control" htmlFor="payment-prepayment">
               <input
                 id="payment-prepayment"
@@ -548,11 +548,11 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
                 disabled={!canCreate}
                 onChange={(event) => setIsPrepayment(event.target.checked)}
               />
-              <span>{isPrepayment ? "ON" : "OFF"}</span>
+              <span>{isPrepayment ? "On" : "Off"}</span>
             </label>
             <p className="field-hint">
-              ON = THIS PAYMENT MAY EXCEED OPEN AP PLUS HELD CREDIT AND IS HELD
-              AS SUPPLIER CREDIT ON THE ACCOUNT
+              On = this payment may exceed open AP plus held credit and is held
+              as supplier credit on the account
             </p>
           </div>
         </div>
@@ -560,21 +560,21 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
           <p className="doc-summary-note" data-testid="payment-remainder-credit">
             {amountValid
               ? isPositiveDecimal(remainder) && compareDecimalStrings(remainder, "0") > 0
-                ? `CASH ALLOCATED ${formatMoneyGBP(cashAllocated)} OF ${formatMoneyGBP(amount.trim())}. THE UNALLOCATED REMAINDER ${formatMoneyGBP(remainder)} WILL BE HELD AS SUPPLIER CREDIT ON THE ACCOUNT — IT IS NOT EXPENSE UNTIL APPLIED TO AN INVOICE.`
-                : `CASH ALLOCATED ${formatMoneyGBP(cashAllocated)} OF ${formatMoneyGBP(amount.trim())}. NOTHING REMAINS UNALLOCATED.`
-              : "ENTER A PAYMENT AMOUNT, THEN ALLOCATE IT BELOW. ANY UNALLOCATED CASH REMAINDER IS HELD AS SUPPLIER CREDIT ON THE ACCOUNT."}
+                ? `Cash allocated ${formatMoneyGBP(cashAllocated)} of ${formatMoneyGBP(amount.trim())}. The unallocated remainder ${formatMoneyGBP(remainder)} will be held as supplier credit on the account — it is not expense until applied to an invoice.`
+                : `Cash allocated ${formatMoneyGBP(cashAllocated)} of ${formatMoneyGBP(amount.trim())}. Nothing remains unallocated.`
+              : "Enter a payment amount, then allocate it below. Any unallocated cash remainder is held as supplier credit on the account."}
           </p>
           {cashOverAmount ? (
             <p className="doc-summary-note" data-testid="payment-cash-over">
-              [!] CASH ALLOCATIONS {formatMoneyGBP(cashAllocated)} EXCEED THE
-              PAYMENT AMOUNT {formatMoneyGBP(amount.trim())}.
+              Cash allocations {formatMoneyGBP(cashAllocated)} exceed the
+              payment amount {formatMoneyGBP(amount.trim())}.
             </p>
           ) : null}
           {overBound ? (
             <p className="doc-summary-note" data-testid="payment-prepayment-warning">
-              [!] THIS AMOUNT EXCEEDS OPEN AP PLUS HELD CREDIT (
-              {formatMoneyGBP(bound)}). WITHOUT THE PREPAYMENT FLAG THE SERVER
-              REJECTS IT.
+              This amount exceeds open AP plus held credit (
+              {formatMoneyGBP(bound)}). Without the prepayment flag the server
+              rejects it.
             </p>
           ) : null}
         </PanelBody>
@@ -584,43 +584,42 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
         <div className="stack">
           <Panel aria-labelledby="payment-entry-allocations-title">
             <PanelHead
-              title="ALLOCATE TO OPEN INVOICES"
+              title="Allocate to open invoices"
               id="payment-entry-allocations-title"
               meta={
                 supplierId
-                  ? `${String(openInvoices.length).padStart(2, "0")} OPEN INVOICES`
-                  : "NO SUPPLIER SELECTED"
+                  ? `${String(openInvoices.length).padStart(2, "0")} open invoices`
+                  : "No supplier selected"
               }
             />
             {!supplierId ? (
               <div className="empty-state">
-                <strong>NO SUPPLIER SELECTED</strong>
-                SELECT A SUPPLIER TO SEE THEIR OPEN INVOICES AND HELD CREDIT.
+                <strong>No supplier selected</strong>
+                Select a supplier to see their open invoices and held credit.
               </div>
             ) : invoicesQuery.isPending || priorPaymentsQuery.isPending ? (
               <div className="empty-state">
-                <strong>LOADING OPEN INVOICES</strong>
-                READING RECORDED AND PARTLY PAID INVOICES WITH LIVE BALANCES.
+                <strong>Loading open invoices</strong>
+                Reading recorded and partly paid invoices with live balances.
               </div>
             ) : invoicesQuery.isError ? (
               <PanelBody>
                 <div className="error-state" role="alert">
-                  [!]{" "}
                   {apiErrorMessage(
                     invoicesQuery.error,
-                    "THE SUPPLIER INVOICES COULD NOT BE LOADED.",
+                    "The supplier invoices could not be loaded.",
                   )}
                 </div>
                 <div className="form-actions">
-                  <Button onClick={() => void invoicesQuery.refetch()}>[ RETRY ]</Button>
+                  <Button onClick={() => void invoicesQuery.refetch()}>Retry</Button>
                 </div>
               </PanelBody>
             ) : openInvoices.length === 0 ? (
               <div className="empty-state">
-                <strong>NO OPEN INVOICES</strong>
-                THIS SUPPLIER HAS NO RECORDED OR PARTLY PAID INVOICES. A PAYMENT
-                NOW POSTS ENTIRELY AS SUPPLIER CREDIT (TICK PREPAYMENT IF IT
-                EXCEEDS ANY HELD CREDIT ROW).
+                <strong>No open invoices</strong>
+                This supplier has no recorded or partly paid invoices. A payment
+                now posts entirely as supplier credit (tick prepayment if it
+                exceeds any held credit row).
               </div>
             ) : (
               <div className="table-scroll">
@@ -632,16 +631,16 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">INVOICE #</th>
-                      <th scope="col">SUPPLIER REF</th>
-                      <th scope="col">STATUS</th>
-                      <th scope="col">DOCUMENT DATE</th>
-                      <th scope="col" className="num">TOTAL</th>
-                      <th scope="col" className="num">PAID SO FAR</th>
-                      <th scope="col" className="num">OPEN BALANCE</th>
-                      <th scope="col">SOURCE</th>
-                      <th scope="col">HELD CREDIT</th>
-                      <th scope="col" className="num">ALLOCATE</th>
+                      <th scope="col">Invoice #</th>
+                      <th scope="col">Supplier ref</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Document date</th>
+                      <th scope="col" className="num">Total</th>
+                      <th scope="col" className="num">Paid so far</th>
+                      <th scope="col" className="num">Open balance</th>
+                      <th scope="col">Source</th>
+                      <th scope="col">Held credit</th>
+                      <th scope="col" className="num">Allocate</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -702,9 +701,9 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
                                 })
                               }
                             >
-                              <option value="CASH">CASH</option>
+                              <option value="CASH">Cash</option>
                               <option value="PARTY_CREDIT" disabled={openCredits.length === 0}>
-                                SUPPLIER CREDIT
+                                Supplier credit
                               </option>
                             </Select>
                           </td>
@@ -724,8 +723,8 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
                               >
                                 <option value="">
                                   {openCredits.length === 0
-                                    ? "NO HELD CREDIT"
-                                    : "SELECT CREDIT ROW"}
+                                    ? "No held credit"
+                                    : "Select credit row"}
                                 </option>
                                 {openCredits.map((credit) => (
                                   <option key={credit.id} value={credit.id}>
@@ -734,7 +733,7 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
                                 ))}
                               </Select>
                             ) : (
-                              <span className="field-hint">FROM THIS PAYMENT</span>
+                              <span className="field-hint">From this payment</span>
                             )}
                           </td>
                           <td className="num">
@@ -754,17 +753,17 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
                             />
                             {entered && amountInvalid ? (
                               <p className="field-error">
-                                [!] ABOVE OPEN BALANCE {formatMoneyGBP(balance)}
+                                Above open balance {formatMoneyGBP(balance)}
                               </p>
                             ) : creditMissing ? (
-                              <p className="field-error">[ ! ] PICK A HELD CREDIT ROW</p>
+                              <p className="field-error">Pick a held credit row</p>
                             ) : creditOver ? (
                               <p className="field-error">
-                                [!] ABOVE THAT CREDIT ROW&apos;S REMAINING BALANCE
+                                Above that credit row&apos;s remaining balance
                               </p>
                             ) : (
                               <p className="field-hint">
-                                OPEN {formatMoneyGBP(balance)}
+                                Open {formatMoneyGBP(balance)}
                               </p>
                             )}
                           </td>
@@ -778,7 +777,7 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
             {supplierId && openCredits.length > 0 ? (
               <PanelBody>
                 <p className="doc-summary-note" data-testid="payment-held-credits">
-                  HELD SUPPLIER CREDIT:{" "}
+                  Held supplier credit:{" "}
                   {openCredits.map((credit) => creditOptionLabel(credit.id)).join(" · ")}
                 </p>
               </PanelBody>
@@ -788,7 +787,7 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
 
         <aside className="rail" aria-label="Payment checks">
           <Panel aria-labelledby="payment-entry-checks-title">
-            <PanelHead title="CHECKS" id="payment-entry-checks-title" meta="BEFORE POSTING" />
+            <PanelHead title="Checks" id="payment-entry-checks-title" meta="Before posting" />
             <PanelBody>
               <ul className="checks-list">
                 {checks.map((check) => (
@@ -800,10 +799,10 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
                 ))}
               </ul>
               <p className="checks-note">
-                POSTING DEBITS AP AND CREDITS BANK IN ONE JOURNAL. ALLOCATED
-                INVOICES MOVE TO PARTLY PAID OR PAID; ANY CASH REMAINDER IS
-                HELD AS SUPPLIER CREDIT. A POSTED PAYMENT CANNOT BE EDITED —
-                USE REVERSE TO CORRECT IT.
+                Posting debits AP and credits bank in one journal. Allocated
+                invoices move to partly paid or paid; any cash remainder is
+                held as supplier credit. A posted payment cannot be edited —
+                use reverse to correct it.
               </p>
             </PanelBody>
             <PanelFoot>
@@ -813,7 +812,7 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
                 disabled={!canPost}
                 onClick={() => void handlePost()}
               >
-                {posting ? "[ POSTING ... ]" : "[ POST PAYMENT ]"}
+                {posting ? "Posting…" : "Post payment"}
               </Button>
             </PanelFoot>
           </Panel>

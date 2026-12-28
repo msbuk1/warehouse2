@@ -300,63 +300,63 @@ export function GoodsReceiptEntryPage({
   const enteredDrafts = drafts.filter(isEntered);
   const checks: ReceiptCheck[] = [
     {
-      label: "PERMISSION",
-      value: canCreate ? "CREATE" : "DENIED",
+      label: "Permission",
+      value: canCreate ? "Create" : "Denied",
       ok: canCreate,
     },
     {
-      label: "PURCHASE ORDER",
+      label: "Purchase order",
       value: poDetail
         ? RECEIVABLE_PO_STATUSES.includes(poDetail.status)
           ? statusLabel(poDetail.status)
-          : "NOT RECEIVABLE"
+          : "Not receivable"
         : purchaseOrderId
-          ? "LOADING"
-          : "NOT SET",
+          ? "Loading"
+          : "Not set",
       ok: Boolean(poDetail) && RECEIVABLE_PO_STATUSES.includes(poDetail?.status ?? 0),
     },
     {
-      label: "LINES TO RECEIVE",
-      value: enteredDrafts.length > 0 ? `${enteredDrafts.length} SET` : "NONE SET",
+      label: "Lines to receive",
+      value: enteredDrafts.length > 0 ? `${enteredDrafts.length} set` : "None set",
       ok: enteredDrafts.length > 0,
     },
     {
-      label: "QUANTITIES",
+      label: "Quantities",
       value:
         enteredDrafts.length > 0 &&
         enteredDrafts.every((draft) => lineChecks(draft).quantityOk)
-          ? "VALID"
-          : "INVALID",
+          ? "Valid"
+          : "Invalid",
       ok:
         enteredDrafts.length > 0 &&
         enteredDrafts.every((draft) => lineChecks(draft).quantityOk),
     },
     {
-      label: "LOCATIONS",
+      label: "Locations",
       value: enteredDrafts.every((draft) => lineChecks(draft).locationOk)
-        ? "SET"
-        : "MISSING",
+        ? "Set"
+        : "Missing",
       ok: enteredDrafts.every((draft) => lineChecks(draft).locationOk),
     },
     {
-      label: "LOT DATA",
+      label: "Lot data",
       value: enteredDrafts.every((draft) => lineChecks(draft).lotOk)
-        ? "SET"
-        : "MISSING",
+        ? "Set"
+        : "Missing",
       ok: enteredDrafts.every((draft) => lineChecks(draft).lotOk),
     },
     {
-      label: "DISCREPANCY NOTES",
+      label: "Discrepancy notes",
       value: enteredDrafts.every((draft) => lineChecks(draft).discrepancyOk)
-        ? "SET"
-        : "REQUIRED",
+        ? "Set"
+        : "Required",
       ok: enteredDrafts.every((draft) => lineChecks(draft).discrepancyOk),
     },
     {
-      label: "UNIT COSTS",
+      label: "Unit costs",
       value: enteredDrafts.every((draft) => lineChecks(draft).costOk)
-        ? "VALID"
-        : "INVALID",
+        ? "Valid"
+        : "Invalid",
       ok: enteredDrafts.every((draft) => lineChecks(draft).costOk),
     },
   ];
@@ -425,8 +425,8 @@ export function GoodsReceiptEntryPage({
       const raised = created.data.discrepancies.length;
       showToast(
         raised > 0
-          ? `GOODS RECEIPT POSTED. ${raised} DISCREPANCIES RAISED.`
-          : "GOODS RECEIPT POSTED.",
+          ? `Goods receipt posted. ${raised} discrepancies raised.`
+          : "Goods receipt posted.",
       );
       void navigate({
         to: "/purchasing/goods-receipts/$goodsReceiptId",
@@ -434,7 +434,7 @@ export function GoodsReceiptEntryPage({
       });
     } catch (error) {
       setFormError(
-        apiErrorMessage(error, "THE GOODS RECEIPT COULD NOT BE POSTED."),
+        apiErrorMessage(error, "The goods receipt could not be posted."),
       );
     } finally {
       setPosting(false);
@@ -448,43 +448,43 @@ export function GoodsReceiptEntryPage({
     <>
       <PageHeader
         documentRail
-        title="NEW GOODS RECEIPT"
-        subtitle="POSTS ON ENTRY · STOCK AND GRNI COMMIT TOGETHER"
+        title="New goods receipt"
+        subtitle="Posts on entry · Stock and GRNI commit together"
         breadcrumbs={[
-          { label: "PURCHASING" },
-          { label: "GOODS RECEIPTS", to: "/purchasing/goods-receipts" },
-          { label: "NEW RECEIPT" },
+          { label: "Purchasing" },
+          { label: "Goods receipts", to: "/purchasing/goods-receipts" },
+          { label: "New receipt" },
         ]}
         actions={
           <Link className="btn" to="/purchasing/goods-receipts">
-            [ CANCEL ]
+            Cancel
           </Link>
         }
       />
       {formError ? (
         <div className="error-state" role="alert">
-          [!] {formError}
+          {formError}
         </div>
       ) : null}
       {!canCreate ? (
         <div className="error-state" role="alert">
-          [!] purchasing:receipt:create IS REQUIRED TO POST A GOODS RECEIPT.
+          purchasing:receipt:create is required to post a goods receipt.
         </div>
       ) : null}
       {poNotReceivable ? (
         <div className="error-state" role="alert">
-          [!] GOODS CAN ONLY BE RECEIVED AGAINST A CONFIRMED OR PARTIALLY
-          RECEIVED PURCHASE ORDER. THIS ORDER IS{" "}
+          Goods can only be received against a confirmed or partly
+          received purchase order. This order is{" "}
           {poDetail ? statusLabel(poDetail.status) : ""}.
         </div>
       ) : null}
 
       <Panel aria-labelledby="grn-entry-meta-title">
-        <PanelHead title="RECEIPT" id="grn-entry-meta-title" meta="ENTRY" />
+        <PanelHead title="Receipt" id="grn-entry-meta-title" meta="Entry" />
         <div className="doc-meta-grid">
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="grn-po">
-              PURCHASE ORDER *
+              Purchase order *
             </label>
             <Select
               id="grn-po"
@@ -499,8 +499,8 @@ export function GoodsReceiptEntryPage({
             >
               <option value="">
                 {confirmedQuery.isPending || partialQuery.isPending
-                  ? "LOADING PURCHASE ORDERS"
-                  : "SELECT PURCHASE ORDER"}
+                  ? "Loading purchase orders"
+                  : "Select purchase order"}
               </option>
               {purchaseOrderId &&
               !receivablePos.some((row) => row.id === purchaseOrderId) &&
@@ -520,7 +520,7 @@ export function GoodsReceiptEntryPage({
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="grn-receipt-date">
-              RECEIPT DATE
+              Receipt date
             </label>
             <Input
               id="grn-receipt-date"
@@ -532,7 +532,7 @@ export function GoodsReceiptEntryPage({
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="grn-reference">
-              REFERENCE
+              Reference
             </label>
             <Input
               id="grn-reference"
@@ -540,12 +540,12 @@ export function GoodsReceiptEntryPage({
               autoComplete="off"
               maxLength={100}
               value={reference}
-              placeholder="E.G. DELIVERY NOTE 8841"
+              placeholder="e.g. Delivery note 8841"
               onChange={(event) => setReference(event.target.value)}
             />
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">SUPPLIER / WAREHOUSE</span>
+            <span className="doc-meta-label">Supplier / warehouse</span>
             <span className="doc-meta-value">
               {poDetail
                 ? `${poDetail.supplier_name ?? poDetail.supplier_code ?? "—"} · ${poDetail.warehouse_code ?? "—"}`
@@ -556,14 +556,14 @@ export function GoodsReceiptEntryPage({
         <PanelBody>
           <p className="doc-summary-note" data-testid="grn-tolerance-hint">
             {settingsQuery.isPending
-              ? "OVER-RECEIPT TOLERANCE: LOADING COMPANY SETTINGS ..."
+              ? "Over-receipt tolerance: loading company settings…"
               : settingsQuery.isError
-                ? "OVER-RECEIPT TOLERANCE UNAVAILABLE WITHOUT SETTINGS ACCESS — RECEIPTS STILL POST; DISCREPANCIES RAISE OUTSIDE THE CONFIGURED TOLERANCE."
-                : `OVER-RECEIPT TOLERANCE: ${formatQuantity(tolerance.percent)}% OR ${formatQuantity(tolerance.quantity)} ABSOLUTE, WHICHEVER IS GREATER (COMPANY SETTINGS). INSIDE TOLERANCE RECEIVES NORMALLY; OUTSIDE POSTS AND RAISES A QUANTITY DISCREPANCY.`}
+                ? "Over-receipt tolerance unavailable without settings access — receipts still post; discrepancies raise outside the configured tolerance."
+                : `Over-receipt tolerance: ${formatQuantity(tolerance.percent)}% or ${formatQuantity(tolerance.quantity)} absolute, whichever is greater (company settings). Inside tolerance receives normally; outside posts and raises a quantity discrepancy.`}
           </p>
           {poDetail ? (
             <p className="doc-summary-note">
-              ORDER STATUS:{" "}
+              Order status:{" "}
               <StatusPill tone={statusTone(poDetail.status)} done={poDetail.status === 50}>
                 {statusLabel(poDetail.status)}
               </StatusPill>
@@ -576,42 +576,41 @@ export function GoodsReceiptEntryPage({
         <div className="stack">
           <Panel aria-labelledby="grn-entry-lines-title">
             <PanelHead
-              title="OPEN LINES"
+              title="Open lines"
               id="grn-entry-lines-title"
               meta={
                 poDetail
-                  ? `${String(drafts.length).padStart(2, "0")} OPEN LINES`
-                  : "NO ORDER SELECTED"
+                  ? `${String(drafts.length).padStart(2, "0")} open lines`
+                  : "No order selected"
               }
             />
             {poQuery.isPending && purchaseOrderId ? (
               <div className="empty-state">
-                <strong>LOADING PURCHASE ORDER</strong>
-                READING THE OPEN LINES.
+                <strong>Loading purchase order</strong>
+                Reading the open lines.
               </div>
             ) : poQuery.isError ? (
               <PanelBody>
                 <div className="error-state" role="alert">
-                  [!]{" "}
                   {apiErrorMessage(
                     poQuery.error,
-                    "THE PURCHASE ORDER COULD NOT BE LOADED.",
+                    "The purchase order could not be loaded.",
                   )}
                 </div>
                 <div className="form-actions">
-                  <Button onClick={() => void poQuery.refetch()}>[ RETRY ]</Button>
+                  <Button onClick={() => void poQuery.refetch()}>Retry</Button>
                 </div>
               </PanelBody>
             ) : !poDetail ? (
               <div className="empty-state">
-                <strong>NO PURCHASE ORDER SELECTED</strong>
-                SELECT A CONFIRMED OR PARTIALLY RECEIVED ORDER TO RECEIVE
-                AGAINST ITS OPEN LINES.
+                <strong>No purchase order selected</strong>
+                Select a confirmed or partly received order to receive
+                against its open lines.
               </div>
             ) : drafts.length === 0 ? (
               <div className="empty-state">
-                <strong>NO OPEN LINES</strong>
-                EVERY LINE ON THIS ORDER IS RECEIVED OR CLOSED SHORT.
+                <strong>No open lines</strong>
+                Every line on this order is received or closed short.
               </div>
             ) : (
               <div className="table-scroll">
@@ -623,18 +622,18 @@ export function GoodsReceiptEntryPage({
                   <thead>
                     <tr>
                       <th scope="col">SKU</th>
-                      <th scope="col">DESCRIPTION</th>
-                      <th scope="col" className="num">ORDERED</th>
-                      <th scope="col" className="num">RECEIVED</th>
-                      <th scope="col" className="num">CLOSED</th>
-                      <th scope="col" className="num">OPEN</th>
-                      <th scope="col" className="num">RECEIVED QTY</th>
-                      <th scope="col">LOCATION</th>
-                      {showLotColumn ? <th scope="col">LOT</th> : null}
-                      {showSerialColumn ? <th scope="col">SERIAL</th> : null}
-                      {showExpiryColumn ? <th scope="col">EXPIRY</th> : null}
-                      <th scope="col" className="num">UNIT COST</th>
-                      <th scope="col">DISCREPANCY</th>
+                      <th scope="col">Description</th>
+                      <th scope="col" className="num">Ordered</th>
+                      <th scope="col" className="num">Received</th>
+                      <th scope="col" className="num">Closed</th>
+                      <th scope="col" className="num">Open</th>
+                      <th scope="col" className="num">Received qty</th>
+                      <th scope="col">Location</th>
+                      {showLotColumn ? <th scope="col">Lot</th> : null}
+                      {showSerialColumn ? <th scope="col">Serial</th> : null}
+                      {showExpiryColumn ? <th scope="col">Expiry</th> : null}
+                      <th scope="col" className="num">Unit cost</th>
+                      <th scope="col">Discrepancy</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -680,7 +679,7 @@ export function GoodsReceiptEntryPage({
                             {draft.description}
                             <span className="cell-sub">
                               {draft.uomCode}
-                              {stock ? "" : " · NO STOCK MOVEMENT"}
+                              {stock ? "" : " · No stock movement"}
                             </span>
                           </td>
                           <td className="num">{formatQuantity(draft.ordered)}</td>
@@ -706,25 +705,25 @@ export function GoodsReceiptEntryPage({
                                 className="field-error"
                                 data-testid={`grn-quantity-precision-error-${index}`}
                               >
-                                [!] QUANTITY FOR {draft.uomCode} ALLOWS{" "}
-                                {uomPrecision} DECIMAL PLACES
+                                Quantity for {draft.uomCode} allows{" "}
+                                {uomPrecision} decimal places
                               </p>
                             ) : qtyInvalid ? (
-                              <p className="field-error">[!] QTY MUST BE &gt; 0</p>
+                              <p className="field-error">Qty must be &gt; 0</p>
                             ) : isEntered(draft) ? (
                               <p className="field-hint">
                                 {overTolerance
-                                  ? "[!] OVER TOLERANCE — A QUANTITY DISCREPANCY WILL BE RAISED"
-                                  : `HEADROOM ${formatQuantity(headroom)} ${draft.uomCode} BEFORE A DISCREPANCY`}
+                                  ? "Over tolerance — a quantity discrepancy will be raised"
+                                  : `Headroom ${formatQuantity(headroom)} ${draft.uomCode} before a discrepancy`}
                               </p>
                             ) : settingsQuery.isSuccess ? (
                               <p className="field-hint">
-                                HEADROOM {formatQuantity(headroom)} {draft.uomCode}
+                                Headroom {formatQuantity(headroom)} {draft.uomCode}
                               </p>
                             ) : null}
                             {product?.serial_tracked ? (
                               <p className="field-hint">
-                                SERIAL-TRACKED: RECEIVE 1 PER LINE
+                                Serial-tracked: receive 1 per line
                               </p>
                             ) : null}
                           </td>
@@ -751,8 +750,8 @@ export function GoodsReceiptEntryPage({
                               >
                                 <option value="">
                                   {locations.length === 0
-                                    ? "NO LOCATIONS IN WAREHOUSE"
-                                    : "SELECT LOCATION"}
+                                    ? "No locations in warehouse"
+                                    : "Select location"}
                                 </option>
                                 {effectiveLocation &&
                                 !locations.some(
@@ -782,7 +781,7 @@ export function GoodsReceiptEntryPage({
                                   value={draft.lotNumber}
                                   autoComplete="off"
                                   maxLength={100}
-                                  placeholder="LOT NUMBER"
+                                  placeholder="Lot number"
                                   aria-invalid={
                                     isEntered(draft) &&
                                     draft.lotNumber.trim() === ""
@@ -809,7 +808,7 @@ export function GoodsReceiptEntryPage({
                                   value={draft.serialNumber}
                                   autoComplete="off"
                                   maxLength={100}
-                                  placeholder="SERIAL NUMBER"
+                                  placeholder="Serial number"
                                   aria-invalid={
                                     isEntered(draft) &&
                                     draft.serialNumber.trim() === ""
@@ -869,12 +868,12 @@ export function GoodsReceiptEntryPage({
                             />
                             {priceVariance ? (
                               <p className="field-hint">
-                                [!] DIFFERS FROM PO COST — A PRICE DISCREPANCY WILL
-                                BE RAISED
+                                Differs from PO cost — a price discrepancy will
+                                be raised
                               </p>
                             ) : expectedCost ? (
                               <p className="field-hint">
-                                PO COST {formatMoneyGBP(expectedCost)}
+                                PO cost {formatMoneyGBP(expectedCost)}
                               </p>
                             ) : null}
                           </td>
@@ -910,7 +909,7 @@ export function GoodsReceiptEntryPage({
                                     value={draft.discrepancyNotes}
                                     autoComplete="off"
                                     maxLength={1000}
-                                    placeholder="NOTES *"
+                                    placeholder="Notes *"
                                     aria-invalid={
                                       draft.discrepancyNotes.trim() === ""
                                         ? true
@@ -928,7 +927,7 @@ export function GoodsReceiptEntryPage({
                                     value={draft.evidenceReference}
                                     autoComplete="off"
                                     maxLength={255}
-                                    placeholder="EVIDENCE REF"
+                                    placeholder="Evidence ref"
                                     onChange={(event) =>
                                       updateDraft(index, {
                                         evidenceReference: event.target.value,
@@ -952,9 +951,9 @@ export function GoodsReceiptEntryPage({
         <aside className="rail" aria-label="Goods receipt checks">
           <Panel aria-labelledby="grn-entry-checks-title">
             <PanelHead
-              title="CHECKS"
+              title="Checks"
               id="grn-entry-checks-title"
-              meta="BEFORE POSTING"
+              meta="Before posting"
             />
             <PanelBody>
               <ul className="checks-list">
@@ -970,10 +969,10 @@ export function GoodsReceiptEntryPage({
                 ))}
               </ul>
               <p className="checks-note">
-                POSTING CREATES THE GRN, STOCK IN AND GRNI JOURNAL TOGETHER.
-                OVER-TOLERANCE AND PRICE DIFFERENCES RAISE DISCREPANCIES
-                WITHOUT BLOCKING. A POSTED RECEIPT CANNOT BE EDITED — USE
-                REVERSE TO CORRECT IT.
+                Posting creates the GRN, stock in and GRNI journal together.
+                over-tolerance and price differences raise discrepancies
+                without blocking. A posted receipt cannot be edited — use
+                reverse to correct it.
               </p>
             </PanelBody>
             <PanelFoot>
@@ -983,7 +982,7 @@ export function GoodsReceiptEntryPage({
                 disabled={!canPost}
                 onClick={() => void handlePost()}
               >
-                {posting ? "[ POSTING ... ]" : "[ POST RECEIPT ]"}
+                {posting ? "Posting…" : "Post receipt"}
               </Button>
             </PanelFoot>
           </Panel>
