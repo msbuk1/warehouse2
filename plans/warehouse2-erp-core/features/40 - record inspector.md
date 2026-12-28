@@ -1,12 +1,11 @@
 # Feature 40 — Record Inspector and Field Catalogue
 
-**Status:** IN PROGRESS. Spec merged 2026-12-26 (PR 16). Slices 1 to 5, and the
-record types of slice 6, are built: the field catalogue, the three generated
-views, the saved setting, the inspector endpoints, the panel with a record's
-fields and related records, the Query popup with export, and the first three
-documents. Customers, suppliers, products, sales orders, purchase orders and
-sales invoices are covered. The invoice link columns come next, then the
-remaining record types, a few at a time.
+**Status:** IN PROGRESS. Spec merged 2026-12-26 (PR 16). Slices 1 to 6 are
+built: the field catalogue, the three generated views, the saved setting, the
+inspector endpoints, the panel with a record's fields and related records, the
+Query popup with export, and the first three documents. Customers, suppliers,
+products, sales orders, purchase orders and sales invoices are covered. The
+remaining record types follow, a few at a time.
 
 **Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
 
@@ -189,8 +188,10 @@ approved reporting views only, through the read-only database role.
 
 ### Link from invoices to orders
 
-Add `sales_order_id`, `sales_order_number` and `shipment_id` to the hand-written
-`reporting_sales_invoice_lines`, so an invoice can be linked to its order.
+Add `sales_order_id`, `sales_order_number`, `shipment_id` and `shipment_number` to
+the hand-written `reporting_sales_invoice_lines`, so an invoice can be linked to
+its order. The order is the invoice's. The shipment is the one each line or charge
+was invoiced from, because one invoice can cover several shipments.
 
 ## Technical Implementation Steps
 

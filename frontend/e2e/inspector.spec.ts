@@ -119,7 +119,7 @@ const DOCUMENTS = [
     number: "SO-1001",
     status: { stored: 30, shown: "Acknowledged" },
     party: field("customer_name", "Customer name on the order", "text", "Northwind Traders"),
-    views: ["Sales order lines"],
+    views: ["Sales order lines", "Sales invoice lines"],
     sql: "SELECT * FROM reporting_sales_order_lines WHERE sales_order_id = :record_id",
   },
   {
@@ -190,7 +190,7 @@ const VIEWS = [
   view("reporting_customers", "customer_id", "customer_code", "credit_limit"),
   view("reporting_purchase_order_lines", "purchase_order_id", "supplier_id", "product_id"),
   view("reporting_purchase_invoice_lines", "invoice_id", "purchase_order_id", "supplier_id"),
-  view("reporting_sales_invoice_lines", "invoice_id", "customer_id"),
+  view("reporting_sales_invoice_lines", "invoice_id", "sales_order_id", "customer_id"),
 ];
 
 async function setUp(page: Pick<Page, "route">, options: Partial<Mock> = {}): Promise<Mock> {

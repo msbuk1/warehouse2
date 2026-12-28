@@ -277,7 +277,8 @@ def test_reporting_views_expose_posted_sales_invoice(
     with platform_engine.connect() as connection:
         rows = connection.execute(
             text(
-                "SELECT row_kind, status, is_opening, net_amount "
+                "SELECT row_kind, status, is_opening, net_amount, "
+                "sales_order_id, sales_order_number, shipment_id, shipment_number "
                 "FROM reporting_sales_invoice_lines WHERE invoice_id = :invoice_id"
             ),
             {"invoice_id": body["id"]},
@@ -295,6 +296,15 @@ def test_reporting_views_expose_posted_sales_invoice(
     assert rows[0].row_kind == "LINE"
     assert rows[0].status == "ISSUED"
     assert rows[0].is_opening is False
+    # Each line links to its order and to the shipment it was billed from.
+    assert (str(rows[0].sales_order_id), rows[0].sales_order_number) == (
+        order["id"],
+        order["document_number"],
+    )
+    assert (str(rows[0].shipment_id), rows[0].shipment_number) == (
+        shipment["id"],
+        shipment["document_number"],
+    )
     assert balance_rows > 0
     assert stock_balance_count > 0
     assert movement_count > 0
@@ -965,6 +975,8 @@ def test_QRY_09_all_reporting_views_expose_expected_business_columns(
         "reporting_sales_invoice_lines": {
             "customer_code",
             "customer_name",
+            "sales_order_number",
+            "shipment_number",
             "original_document_number",
             "product_code",
             "product_name",
@@ -1104,6 +1116,8 @@ def test_QRY_09_all_reporting_views_expose_expected_business_columns(
         },
         "reporting_sales_invoice_lines": {
             "customer_id": {"customer_code", "customer_name"},
+            "sales_order_id": {"sales_order_number"},
+            "shipment_id": {"shipment_number"},
             "original_invoice_id": {"original_document_number"},
             "product_id": {"product_code", "product_name"},
             "vat_code_id": {"vat_code", "vat_code_name"},
