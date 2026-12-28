@@ -150,7 +150,7 @@ def list_related_records(
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> RelatedPageOut:
-    """Return one page of a record's related records, newest first."""
+    """Return one page of a record's related records: lines in order, others newest first."""
 
     found = inspector.related(
         inspector.record_type(record_type), record_id, relation, page=page, page_size=page_size

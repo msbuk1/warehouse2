@@ -13,10 +13,15 @@ const QueryPopup = lazy(() => import("./query-popup"));
 
 /** The record on the page, read from the address so record screens need no changes. */
 function useCurrentRecord(): RecordRef | null {
-  const { customerId, supplierId, productId } = useParams({ strict: false });
+  const params = useParams({ strict: false });
+  const { customerId, supplierId, productId } = params;
+  const { salesOrderId, purchaseOrderId, salesInvoiceId } = params;
   if (customerId) return { type: "customer", id: customerId };
   if (supplierId) return { type: "supplier", id: supplierId };
   if (productId) return { type: "product", id: productId };
+  if (salesOrderId) return { type: "sales_order", id: salesOrderId };
+  if (purchaseOrderId) return { type: "purchase_order", id: purchaseOrderId };
+  if (salesInvoiceId) return { type: "sales_invoice", id: salesInvoiceId };
   return null;
 }
 

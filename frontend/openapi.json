@@ -41163,6 +41163,7 @@
           "money",
           "quantity",
           "measurement",
+          "rate",
           "boolean",
           "date",
           "timestamp",

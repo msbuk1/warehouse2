@@ -17,6 +17,7 @@ const KIND_LABELS: Record<InspectorField["kind"], string> = {
   money: "Amount",
   quantity: "Quantity",
   measurement: "Measurement",
+  rate: "Exchange rate",
   boolean: "Yes or no",
   date: "Date",
   timestamp: "Date and time",
@@ -31,28 +32,37 @@ function withheldText(field: InspectorField): string | null {
 }
 
 /** Everything the filter searches: the names, and the value as shown and as stored. */
-function searchText(field: InspectorField): string {
+function searchText(field: InspectorField, table: string): string {
   const { content } = field;
   return [
     field.label,
     field.key,
     withheldText(field),
-    content ? shownText(field, content) : null,
+    content ? shownText(field, content, table) : null,
     content?.value,
   ]
     .join(" ")
     .toLowerCase();
 }
 
-export function FieldList({ fields, newTab }: { fields: InspectorField[]; newTab: boolean }) {
+export function FieldList({
+  fields,
+  table,
+  newTab,
+}: {
+  fields: InspectorField[];
+  /** The record's table, which says what its status numbers mean. */
+  table: string;
+  newTab: boolean;
+}) {
   const { showToast } = useToast();
   const [find, setFind] = useState("");
   const [hideEmpty, setHideEmpty] = useState(false);
   const wanted = find.trim().toLowerCase();
   const shown = fields.filter(
     (field) =>
-      (!hideEmpty || !field.content || shownText(field, field.content) !== null) &&
-      searchText(field).includes(wanted),
+      (!hideEmpty || !field.content || shownText(field, field.content, table) !== null) &&
+      searchText(field, table).includes(wanted),
   );
 
   const copy = async (field: InspectorField, text: string) => {
@@ -96,7 +106,7 @@ export function FieldList({ fields, newTab }: { fields: InspectorField[]; newTab
         ) : (
           <ul className="inspector-fields">
             {shown.map((field) => {
-              const text = field.content ? shownText(field, field.content) : null;
+              const text = field.content ? shownText(field, field.content, table) : null;
               return (
                 <li key={field.key} data-field={field.key}>
                   <div>
@@ -112,7 +122,12 @@ export function FieldList({ fields, newTab }: { fields: InspectorField[]; newTab
                       </span>
                     ) : (
                       <>
-                        <LinkedValue column={field} value={field.content} newTab={newTab} />
+                        <LinkedValue
+                          column={field}
+                          value={field.content}
+                          table={table}
+                          newTab={newTab}
+                        />
                         {field.content.link ? <code>{field.content.value}</code> : null}
                       </>
                     )}

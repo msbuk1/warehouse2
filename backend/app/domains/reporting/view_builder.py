@@ -43,6 +43,14 @@ class ExistingView:
     comment: str
 
 
+def view_name(record: RecordTypeSpec) -> str:
+    """Return the name of the generated view; documents have none."""
+
+    if record.view_name is None:
+        raise ViewBuildError(f"{record.label} has no generated view")
+    return record.view_name
+
+
 def view_columns(record: RecordTypeSpec) -> dict[str, str]:
     """Map each view column to its SQL, for the Open fields only."""
 
@@ -66,7 +74,7 @@ def select_sql(record: RecordTypeSpec, existing: Sequence[str] = ()) -> str:
     removed = [name for name in existing if name not in columns]
     if removed:
         raise ViewBuildError(
-            f"{record.view_name} would lose {', '.join(removed)}: write that migration by hand"
+            f"{view_name(record)} would lose {', '.join(removed)}: write that migration by hand"
         )
     ordered = [*existing, *(name for name in columns if name not in existing)]
     selected = ",\n".join(f"    {columns[name]} AS {name}" for name in ordered)
@@ -146,7 +154,7 @@ def migration_source(
     upgrades: list[str] = []
     downgrades: list[str] = []
     for record in records:
-        name = record.view_name
+        name = view_name(record)
         current = existing.get(name)
         verb = "CREATE OR REPLACE" if current else "CREATE"
         select = select_sql(record, current.columns if current else ())
@@ -154,7 +162,7 @@ def migration_source(
         downgrades.append(f'op.execute("DROP VIEW IF EXISTS {name}")')
         if current:
             downgrades.append(_create("CREATE", name, current.definition, current.comment))
-    names = ", ".join(record.view_name for record in records)
+    names = ", ".join(view_name(record) for record in records)
     header = dedent(
         f'''\
         """Generate reporting views from the field catalogue (feature 40, INS-07).
@@ -191,15 +199,16 @@ def migration_source(
 def main(argv: Sequence[str] | None = None) -> int:
     """Write the migration file and print its path."""
 
+    choices = sorted(key for key, record in RECORD_TYPES.items() if record.view_name)
     parser = argparse.ArgumentParser(description="Generate reporting views as a migration.")
-    parser.add_argument("record_types", nargs="+", choices=sorted(RECORD_TYPES))
+    parser.add_argument("record_types", nargs="+", choices=choices)
     parser.add_argument("--revision", required=True, help="for example 20270105_0061")
     parser.add_argument("--down-revision", required=True, help="the current head")
     args = parser.parse_args(argv)
 
     records = [RECORD_TYPES[key] for key in args.record_types]
     with get_engine().connect() as connection:
-        views = {record.view_name: read_view(connection, record.view_name) for record in records}
+        views = {name: read_view(connection, name) for name in map(view_name, records)}
     source = migration_source(
         records,
         {name: view for name, view in views.items() if view},
