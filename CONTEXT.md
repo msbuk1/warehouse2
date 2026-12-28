@@ -7,7 +7,7 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (features
+Features 01–22, 24–25, 27, 28, 30 and 40 are implemented. The rest of the plan (features
 23 and 26, plus 00 go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
@@ -328,7 +328,7 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
     loaded only while it is on. `inspector.tsx` reads the record from the route's
     parameters. Its Query popup shares `use-query-run.ts` and the results with
     Query Writer, so both run and export the same way (INS-06). Views are offered
-    by the name of their ID column (`query-views.ts`). More record types follow.
+    by the name of their ID column (`query-views.ts`).
   - **30 Bulk sales-chain actions** — multi-select bulk actions on the sales order
     list, allocation worklist and shipment list: acknowledge, allocate and create
     shipments for sales orders; dispatch with shared carrier/tracking/date and
