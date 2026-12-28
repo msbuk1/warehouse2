@@ -646,7 +646,7 @@ test("allocation worklist bulk allocate and create shipments call the bulk endpo
   await page.goto("/sales/allocations");
 
   await expect(
-    page.getByRole("heading", { name: "ALLOCATIONS", exact: true }),
+    page.getByRole("heading", { name: "Allocations", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("row").filter({ hasText: "SO-20261205-003" }),
@@ -711,7 +711,7 @@ test("shipment list bulk dispatch defaults date and sends shared dispatch values
   await page.goto("/sales/shipments");
 
   await expect(
-    page.getByRole("heading", { name: "SHIPMENTS", exact: true }),
+    page.getByRole("heading", { name: "Shipments", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("row").filter({ hasText: "SHP-20261214-001" }),

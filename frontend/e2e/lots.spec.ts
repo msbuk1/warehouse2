@@ -677,8 +677,8 @@ function freshState(): LotsMockState {
 async function selectLineProduct(page: Page, sku: string, description: string) {
   await page.getByRole("button", { name: "Browse product for line 1" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "SELECT PRODUCT" })).toBeVisible();
-  await dialog.getByPlaceholder("SEARCH SKU OR DESCRIPTION").fill(sku);
+  await expect(dialog.getByRole("heading", { name: "Select product" })).toBeVisible();
+  await dialog.getByPlaceholder("Search SKU or description").fill(sku);
   await dialog.getByRole("row").filter({ hasText: description }).click();
   await expect(page.locator("#stock-line-0-product")).toHaveValue(
     `${sku} · ${description}`,
@@ -694,9 +694,9 @@ test("lot list shows products, totals, expiry warnings and the reconciliation mi
 
   await page.goto("/inventory/lots");
 
-  await expect(page.getByRole("heading", { name: "LOTS", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lots", exact: true })).toBeVisible();
 
-  const lotsPanel = page.getByRole("region", { name: "LOTS AND SERIALS" });
+  const lotsPanel = page.getByRole("region", { name: "Lots and serials" });
   const lotRow = lotsPanel.locator("tbody tr").filter({ hasText: "LOT-2026-A" });
   await expect(lotRow.getByText("FG-001-01 · Industrial Bearing 6204")).toBeVisible();
   await expect(lotRow.getByText("Sellable")).toBeVisible();
@@ -706,9 +706,9 @@ test("lot list shows products, totals, expiry warnings and the reconciliation mi
   await expect(expiryPanel.getByText("LOT-2026-OLD")).toBeVisible();
   await expect(expiryPanel.getByText("LOT-2026-A")).toBeVisible();
 
-  await expect(page.getByText(/4 CHECKED · 1 MISMATCHES/)).toBeVisible();
+  await expect(page.getByText(/4 checked · 1 mismatches/)).toBeVisible();
   const reconciliationPanel = page.getByRole("region", {
-    name: "LOT RECONCILIATION",
+    name: "Lot reconciliation",
   });
   const mismatchRow = reconciliationPanel
     .locator("tbody tr")
@@ -734,7 +734,7 @@ test("lot detail shows facts, balances by location and the trace", async ({ page
   // Traceability: origin document, forward OUT movement with its source.
   await expect(page.getByRole("link", { name: "STM-2026-001" })).toBeVisible();
   await expect(page.getByRole("link", { name: "STM-2026-005" })).toBeVisible();
-  await expect(page.getByText("SHIPMENT", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Shipment", { exact: true }).first()).toBeVisible();
   const bodyText = await page.locator("body").innerText();
   expect(bodyText).not.toContain("00000000-0000-0000-0000-000000007777");
   expect(bodyText).not.toContain("SHP-9");
@@ -751,10 +751,10 @@ test("lot status change sends PATCH with If-Match when permitted", async ({ page
   await expect(page.getByRole("heading", { name: "LOT-2026-A" })).toBeVisible();
 
   await page.locator("#lot-new-status").selectOption("QC_HOLD");
-  await page.getByRole("button", { name: "[ CHANGE STATUS ]" }).click();
+  await page.getByRole("button", { name: "Change status" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "CHANGE LOT STATUS" })).toBeVisible();
-  await dialog.getByRole("button", { name: "[ CHANGE STATUS ]" }).click();
+  await expect(dialog.getByRole("heading", { name: "Change lot status" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Change status" }).click();
 
   await expect.poll(() => state.patchBody).not.toBeNull();
   expect(state.patchBody).toMatchObject({ status: "QC_HOLD" });
@@ -772,7 +772,7 @@ test("lot status change is read-only without inventory:lot:edit", async ({ page 
   await expect(page.getByRole("heading", { name: "LOT-2026-A" })).toBeVisible();
   await expect(page.getByTestId("lot-status-read-only")).toBeVisible();
   await expect(page.locator("#lot-new-status")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "[ CHANGE STATUS ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Change status" })).toHaveCount(0);
 });
 
 test("serial lookup shows the unit, then reports not found", async ({ page }) => {
@@ -781,10 +781,10 @@ test("serial lookup shows the unit, then reports not found", async ({ page }) =>
   await mockLots(page, freshState());
 
   await page.goto("/inventory/serials");
-  await expect(page.getByRole("heading", { name: "SERIAL LOOKUP" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Serial lookup" })).toBeVisible();
 
   await page.locator("#serial-number").fill("SER-001");
-  await page.getByRole("button", { name: "[ LOOKUP ]" }).click();
+  await page.getByRole("button", { name: "Lookup" }).click();
 
   const result = page.getByTestId("serial-result");
   await expect(result).toBeVisible();
@@ -792,13 +792,13 @@ test("serial lookup shows the unit, then reports not found", async ({ page }) =>
   await expect(result.getByText("SER-001")).toBeVisible();
   await expect(result.getByText("1", { exact: true }).last()).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "[ VIEW LOT AND TRACE ]" }),
+    page.getByRole("link", { name: "View lot and trace" }),
   ).toBeVisible();
 
   await page.locator("#serial-number").fill("SER-404");
-  await page.getByRole("button", { name: "[ LOOKUP ]" }).click();
+  await page.getByRole("button", { name: "Lookup" }).click();
   await expect(page.getByTestId("serial-lookup-error")).toContainText(
-    "SERIAL NUMBER NOT FOUND",
+    "Serial number not found",
   );
 });
 
@@ -809,10 +809,10 @@ test("ambiguous serial offers a product picker and resolves on choice", async ({
 
   await page.goto("/inventory/serials");
   await page.locator("#serial-number").fill("SER-AMBIG");
-  await page.getByRole("button", { name: "[ LOOKUP ]" }).click();
+  await page.getByRole("button", { name: "Lookup" }).click();
 
   await expect(page.getByTestId("serial-lookup-error")).toContainText(
-    "MORE THAN ONE PRODUCT",
+    "more than one product",
   );
   await page.getByTestId("serial-ambiguous-product-1").click();
 
@@ -827,7 +827,7 @@ test("receipt of a tracked product sends lot number and expiry", async ({ page }
   await mockLots(page, state);
 
   await page.goto("/inventory/movements/new");
-  await expect(page.getByRole("heading", { name: "NEW MOVEMENT" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New movement" })).toBeVisible();
 
   await page.locator("#stock-warehouse").selectOption(WAREHOUSE_MAIN_ID);
   await selectLineProduct(page, "FG-001-01", "Industrial Bearing 6204");
@@ -836,11 +836,11 @@ test("receipt of a tracked product sends lot number and expiry", async ({ page }
   await page.locator("#stock-line-0-unit-cost").fill("4.82");
 
   // Lot data is required for this tracked product: posting stays blocked.
-  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Post" })).toBeDisabled();
   await page.locator("#stock-line-0-lot-number").fill("LOT-2026-B");
   await page.locator("#stock-line-0-expiry-date").fill(isoInDays(60));
-  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeEnabled();
-  await page.getByRole("button", { name: "[ POST ]" }).click();
+  await expect(page.getByRole("button", { name: "Post" })).toBeEnabled();
+  await page.getByRole("button", { name: "Post" }).click();
 
   await expect.poll(() => state.movementBody).not.toBeNull();
   const body = state.movementBody as {

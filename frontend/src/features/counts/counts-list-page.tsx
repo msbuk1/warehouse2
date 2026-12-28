@@ -66,7 +66,7 @@ export function CountsListPage({ canCreate }: CountsListPageProps) {
   const columns: DataTableColumn<StockCountRecord>[] = [
     {
       key: "number",
-      header: "NUMBER",
+      header: "Number",
       render: (row) => (
         <Link
           className="row-link"
@@ -79,7 +79,7 @@ export function CountsListPage({ canCreate }: CountsListPageProps) {
     },
     {
       key: "warehouse",
-      header: "WAREHOUSE",
+      header: "Warehouse",
       render: (row) =>
         warehouseById.get(row.warehouse_id) ??
         row.warehouse_code ??
@@ -87,7 +87,7 @@ export function CountsListPage({ canCreate }: CountsListPageProps) {
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill
           tone={stockCountStatusTone(row.status)}
@@ -99,36 +99,36 @@ export function CountsListPage({ canCreate }: CountsListPageProps) {
     },
     {
       key: "scope",
-      header: "SCOPE",
+      header: "Scope",
       render: (row) => scopeSummary(row),
     },
     {
       key: "snapshot",
-      header: "SNAPSHOT",
+      header: "Snapshot",
       render: (row) => formatTimestamp(row.snapshot_at),
     },
     {
       key: "submitted",
-      header: "SUBMITTED",
+      header: "Submitted",
       render: (row) => formatTimestamp(row.submitted_at),
     },
     {
       key: "updated",
-      header: "UPDATED",
+      header: "Updated",
       render: (row) => formatTimestamp(row.updated_at),
     },
     {
       key: "lines",
-      header: "LINES",
+      header: "Lines",
       render: (row) => (
         <span className="cell-sub">
-          {row.counted_line_count} COUNTED · {row.blank_line_count} BLANK
+          {row.counted_line_count} counted · {row.blank_line_count} blank
         </span>
       ),
     },
     {
       key: "variance",
-      header: "VARIANCE VALUE",
+      header: "Variance value",
       numeric: true,
       // Server-gated (blind while counting for non-approvers): null shows —.
       render: (row) => formatMoneyGBP(row.variance_value_at_submit),
@@ -138,26 +138,26 @@ export function CountsListPage({ canCreate }: CountsListPageProps) {
   return (
     <>
       <PageHeader
-        title="STOCK COUNTS"
-        subtitle="COUNT · SUBMIT · APPROVE · POST THE VARIANCE"
-        breadcrumbs={[{ label: "INVENTORY" }, { label: "COUNTS" }]}
+        title="Stock counts"
+        subtitle="Count · Submit · Approve · Post the variance"
+        breadcrumbs={[{ label: "Inventory" }, { label: "Counts" }]}
         actions={
           canCreate ? (
             <Link className="btn btn-primary" to="/inventory/counts/new">
-              [ NEW COUNT ]
+              New count
             </Link>
           ) : (
             <span className="cell-sub" data-testid="counts-read-only">
-              READ ONLY · inventory:count:create REQUIRED
+              Read only · inventory:count:create required
             </span>
           )
         }
       />
       <Panel aria-labelledby="stock-counts-title">
         <PanelHead
-          title="STOCK COUNTS"
+          title="Stock counts"
           id="stock-counts-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -169,14 +169,14 @@ export function CountsListPage({ canCreate }: CountsListPageProps) {
           }}
         >
           <div className="filter-field">
-            <label htmlFor="counts-filter-warehouse">WAREHOUSE</label>
+            <label htmlFor="counts-filter-warehouse">Warehouse</label>
             <Select
               id="counts-filter-warehouse"
               aria-label="Warehouse"
               value={warehouseInput}
               onChange={(event) => setWarehouseInput(event.target.value)}
             >
-              <option value="">ALL</option>
+              <option value="">All</option>
               {(warehousesQuery.data?.data ?? []).map((warehouse) => (
                 <option key={warehouse.id} value={warehouse.id}>
                   {warehouse.code} · {warehouse.name}
@@ -185,7 +185,7 @@ export function CountsListPage({ canCreate }: CountsListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="counts-filter-status">STATUS</label>
+            <label htmlFor="counts-filter-status">Status</label>
             <Select
               id="counts-filter-status"
               aria-label="Status"
@@ -194,7 +194,7 @@ export function CountsListPage({ canCreate }: CountsListPageProps) {
                 setStatusInput(event.target.value as StockCountStatus | "")
               }
             >
-              <option value="">ALL</option>
+              <option value="">All</option>
               {STOCK_COUNT_STATUSES.map((entry) => (
                 <option key={entry.value} value={entry.value}>
                   {entry.label}
@@ -203,7 +203,7 @@ export function CountsListPage({ canCreate }: CountsListPageProps) {
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setWarehouseInput("");
@@ -212,26 +212,25 @@ export function CountsListPage({ canCreate }: CountsListPageProps) {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING STOCK COUNTS</strong>
-            READING COUNT SESSIONS.
+            <strong>Loading stock counts</strong>
+            Reading count sessions.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(query.error, "THE STOCK COUNTS COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The stock counts could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -242,11 +241,11 @@ export function CountsListPage({ canCreate }: CountsListPageProps) {
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Stock count sessions with number, warehouse, status, scope, snapshot and submitted times and variance value."
-            emptyTitle={filterActive ? "NO MATCHING COUNTS" : "NO STOCK COUNTS"}
+            emptyTitle={filterActive ? "No matching counts" : "No stock counts"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO STOCK COUNT HAS BEEN OPENED YET."
+                ? "No matches for the current filters."
+                : "No stock count has been opened yet."
             }
           />
         )}
@@ -257,7 +256,7 @@ export function CountsListPage({ canCreate }: CountsListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="COUNT SESSIONS"
+              unit="count sessions"
             />
           </PanelFoot>
         ) : null}
