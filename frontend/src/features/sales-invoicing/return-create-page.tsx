@@ -178,13 +178,13 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
     const draft = draftFor(row.line.id, !row.isNonStockType);
     const qty = draft.quantity.trim();
     if (qty === "" || compareDecimalStrings(qty, "0") === 0) return null;
-    if (!isValidQuantityText(qty)) return "QUANTITY MUST BE A NUMBER";
+    if (!isValidQuantityText(qty)) return "Quantity must be a number";
     if (!isPositiveQuantity(qty)) return null;
     if (compareDecimalStrings(qty, row.remaining) > 0) {
-      return `ABOVE INVOICED REMAINING ${formatQuantity(row.remaining)}`;
+      return `Above invoiced remaining ${formatQuantity(row.remaining)}`;
     }
     if (draft.isStocked && !row.isNonStockType) {
-      if (!draft.disposition) return "DISPOSITION IS REQUIRED FOR A STOCKED LINE";
+      if (!draft.disposition) return "Disposition is required for a stocked line";
       if (draft.disposition === "RESTOCK" || draft.disposition === "QUARANTINE") {
         const product = productById.get(row.line.product_id);
         const tracked = Boolean(product?.lot_tracked || product?.serial_tracked);
@@ -195,7 +195,7 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
           !draft.shipmentLineId &&
           !draft.untraceableReason.trim()
         ) {
-          return "TRACKED ITEM: RECORD LOT/SERIAL OR AN UNTRACEABLE REASON";
+          return "Tracked item: record lot/serial or an untraceable reason";
         }
       }
     }
@@ -265,28 +265,28 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
         params: { salesReturnId: created.data.id },
       });
     } catch (error) {
-      setFormError(apiErrorMessage(error, "THE RMA COULD NOT BE OPENED."));
+      setFormError(apiErrorMessage(error, "The RMA could not be opened."));
     } finally {
       setBusy(false);
     }
   };
 
   const checks = [
-    { label: "PERMISSION", value: canProcess ? "PROCESS" : "DENIED", ok: canProcess },
-    { label: "SALES ORDER", value: so ? so.document_number : "NOT SET", ok: Boolean(so) },
+    { label: "Permission", value: canProcess ? "Process" : "Denied", ok: canProcess },
+    { label: "Sales order", value: so ? so.document_number : "Not set", ok: Boolean(so) },
     {
-      label: "RMA REFERENCE",
-      value: rmaReference.trim() ? "SET" : "NOT SET",
+      label: "RMA reference",
+      value: rmaReference.trim() ? "Set" : "Not set",
       ok: rmaReference.trim() !== "",
     },
     {
-      label: "REASON CODE",
-      value: reasonCode.trim() ? "SET" : "NOT SET",
+      label: "Reason code",
+      value: reasonCode.trim() ? "Set" : "Not set",
       ok: reasonCode.trim() !== "",
     },
     {
-      label: "LINES",
-      value: included.length > 0 && !anyError ? `${included.length} LINES` : "INVALID",
+      label: "Lines",
+      value: included.length > 0 && !anyError ? `${included.length} lines` : "Invalid",
       ok: included.length > 0 && !anyError,
     },
   ];
@@ -295,35 +295,35 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
     <>
       <PageHeader
         documentRail
-        title="NEW SALES RETURN (RMA)"
-        subtitle="STOCK AND CREDIT ARE RECORDED SEPARATELY AFTER CREATION"
+        title="New sales return, RMA"
+        subtitle="Stock and credit are recorded separately after creation"
         breadcrumbs={[
-          { label: "SALES" },
-          { label: "SALES RETURNS", to: "/sales/sales-returns" },
-          { label: "NEW RMA" },
+          { label: "Sales" },
+          { label: "Sales returns", to: "/sales/sales-returns" },
+          { label: "New RMA" },
         ]}
         actions={
           <Link className="btn" to="/sales/sales-returns">
-            [ CANCEL ]
+            Cancel
           </Link>
         }
       />
       {formError ? (
         <div className="error-state" role="alert" data-testid="return-form-error">
-          [!] {formError}
+          {formError}
         </div>
       ) : null}
       {!canProcess ? (
         <div className="error-state" role="alert">
-          [!] sales:return:process IS REQUIRED TO OPEN AN RMA.
+          sales:return:process is required to open an RMA.
         </div>
       ) : null}
 
       <Panel aria-labelledby="return-create-meta-title">
-        <PanelHead title="RMA" id="return-create-meta-title" meta="OPEN" />
+        <PanelHead title="RMA" id="return-create-meta-title" meta="Open" />
         <div className="doc-meta-grid">
           <div className="doc-meta-cell">
-            <label className="doc-meta-label" htmlFor="return-so">SALES ORDER *</label>
+            <label className="doc-meta-label" htmlFor="return-so">Sales order *</label>
             <Select
               id="return-so"
               aria-label="Sales order"
@@ -338,7 +338,7 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
               }}
             >
               <option value="">
-                {ordersQuery.isPending ? "LOADING ORDERS" : "SELECT SALES ORDER"}
+                {ordersQuery.isPending ? "Loading orders" : "Select sales order"}
               </option>
               {(ordersQuery.data?.data ?? []).map((order) => (
                 <option key={order.id} value={order.id}>
@@ -353,7 +353,7 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
             ) : null}
           </div>
           <div className="doc-meta-cell">
-            <label className="doc-meta-label" htmlFor="return-invoice">ORIGINAL INVOICE</label>
+            <label className="doc-meta-label" htmlFor="return-invoice">Original invoice</label>
             <Select
               id="return-invoice"
               aria-label="Original sales invoice"
@@ -361,17 +361,17 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
               disabled={!canProcess || !salesOrderId}
               onChange={(event) => setSalesInvoiceId(event.target.value)}
             >
-              <option value="">NONE — ORDER ONLY</option>
+              <option value="">None — order only</option>
               {invoices.map((invoice) => (
                 <option key={invoice.id} value={invoice.id}>
                   {invoice.document_number} · {invoice.document_date}
                 </option>
               ))}
             </Select>
-            <p className="field-hint">ONE ORIGINAL INVOICE PER RETURN</p>
+            <p className="field-hint">One original invoice per return</p>
           </div>
           <div className="doc-meta-cell">
-            <label className="doc-meta-label" htmlFor="return-rma-ref">RMA REFERENCE *</label>
+            <label className="doc-meta-label" htmlFor="return-rma-ref">RMA reference *</label>
             <Input
               id="return-rma-ref"
               aria-label="RMA reference"
@@ -379,12 +379,12 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
               maxLength={100}
               value={rmaReference}
               disabled={!canProcess}
-              placeholder="E.G. CUSTOMER RMA 44"
+              placeholder="e.g. Customer RMA 44"
               onChange={(event) => setRmaReference(event.target.value)}
             />
           </div>
           <div className="doc-meta-cell">
-            <label className="doc-meta-label" htmlFor="return-reason-code">REASON CODE *</label>
+            <label className="doc-meta-label" htmlFor="return-reason-code">Reason code *</label>
             <Input
               id="return-reason-code"
               aria-label="Return reason code"
@@ -392,13 +392,13 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
               maxLength={50}
               value={reasonCode}
               disabled={!canProcess}
-              placeholder="E.G. DAMAGED"
+              placeholder="e.g. Damaged"
               aria-invalid={reasonCode.trim() === "" ? true : undefined}
               onChange={(event) => setReasonCode(event.target.value)}
             />
           </div>
           <div className="doc-meta-cell">
-            <label className="doc-meta-label" htmlFor="return-reason-text">REASON TEXT</label>
+            <label className="doc-meta-label" htmlFor="return-reason-text">Reason text</label>
             <Input
               id="return-reason-text"
               aria-label="Return reason text"
@@ -415,20 +415,20 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="return-create-lines-title">
-            <PanelHead title="RETURN LINES" id="return-create-lines-title" meta="QTY 0 = LEAVE OUT" />
+            <PanelHead title="Return lines" id="return-create-lines-title" meta="Qty 0 = leave out" />
             {!salesOrderId ? (
               <div className="empty-state">
-                <strong>NO SALES ORDER SELECTED</strong>
-                SELECT AN ORDER TO SEE ITS INVOICED LINES.
+                <strong>No sales order selected</strong>
+                Select an order to see its invoiced lines.
               </div>
             ) : soQuery.isPending ? (
               <div className="empty-state">
-                <strong>LOADING ORDER LINES</strong>
+                <strong>Loading order lines</strong>
               </div>
             ) : rows.length === 0 ? (
               <div className="empty-state">
-                <strong>NO LINES</strong>
-                THIS ORDER HAS NO LINES.
+                <strong>No lines</strong>
+                This order has no lines.
               </div>
             ) : (
               <div className="stack">
@@ -443,12 +443,12 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
                       <PanelHead
                         title={`${row.line.product_sku} — ${row.line.product_description}`}
                         id={`return-line-${index}-title`}
-                        meta={`INVOICED REMAINING ${formatQuantity(row.remaining)}`}
+                        meta={`Invoiced remaining ${formatQuantity(row.remaining)}`}
                       />
                       <div className="doc-meta-grid">
                         <div className="doc-meta-cell">
                           <label className="doc-meta-label" htmlFor={`return-line-${index}-qty`}>
-                            RETURN QTY *
+                            Return qty *
                           </label>
                           <Input
                             id={`return-line-${index}-qty`}
@@ -465,19 +465,19 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
                           />
                           {error ? (
                             <p className="field-error" data-testid={`return-line-error-${index}`}>
-                              [!] {error}
+                              {error}
                             </p>
                           ) : (
                             <p className="field-hint">
-                              INVOICED {formatQuantity(row.line.quantity_invoiced)}{" "}
+                              Invoiced {formatQuantity(row.line.quantity_invoiced)}{" "}
                               {row.line.uom_code} · {row.line.product_type_code}
-                              {row.isNonStockType ? " · RMA CREDIT ONLY" : ""}
+                              {row.isNonStockType ? " · RMA credit only" : ""}
                             </p>
                           )}
                         </div>
                         <div className="doc-meta-cell">
                           <label className="doc-meta-label" htmlFor={`return-line-${index}-stocked`}>
-                            LINE TYPE
+                            Line type
                           </label>
                           <Select
                             id={`return-line-${index}-stocked`}
@@ -492,13 +492,13 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
                               )
                             }
                           >
-                            <option value="STOCKED">STOCKED</option>
-                            <option value="NON_STOCKED">NON-STOCKED (CREDIT ONLY)</option>
+                            <option value="STOCKED">Stocked</option>
+                            <option value="NON_STOCKED">Non-stocked, credit only</option>
                           </Select>
                         </div>
                         <div className="doc-meta-cell">
                           <label className="doc-meta-label" htmlFor={`return-line-${index}-disposition`}>
-                            DISPOSITION
+                            Disposition
                           </label>
                           <Select
                             id={`return-line-${index}-disposition`}
@@ -509,7 +509,7 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
                               updateDraft(row.line.id, { disposition: event.target.value }, !row.isNonStockType)
                             }
                           >
-                            {stocked ? null : <option value="">— CREDIT ONLY</option>}
+                            {stocked ? null : <option value="">— credit only</option>}
                             {DISPOSITION_OPTIONS.map((option) => (
                               <option key={option.value} value={option.value}>
                                 {option.label}
@@ -519,7 +519,7 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
                         </div>
                         <div className="doc-meta-cell">
                           <label className="doc-meta-label" htmlFor={`return-line-${index}-lot`}>
-                            LOT NUMBER
+                            Lot number
                           </label>
                           <Input
                             id={`return-line-${index}-lot`}
@@ -528,7 +528,7 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
                             maxLength={100}
                             value={draft.lotNumber}
                             disabled={!canProcess || !stocked}
-                            placeholder={tracked ? "REQUIRED IF TRACKED" : "OPTIONAL"}
+                            placeholder={tracked ? "Required if tracked" : "Optional"}
                             onChange={(event) =>
                               updateDraft(row.line.id, { lotNumber: event.target.value }, !row.isNonStockType)
                             }
@@ -536,7 +536,7 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
                         </div>
                         <div className="doc-meta-cell">
                           <label className="doc-meta-label" htmlFor={`return-line-${index}-serial`}>
-                            SERIAL NUMBER
+                            Serial number
                           </label>
                           <Input
                             id={`return-line-${index}-serial`}
@@ -552,7 +552,7 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
                         </div>
                         <div className="doc-meta-cell">
                           <label className="doc-meta-label" htmlFor={`return-line-${index}-untraceable`}>
-                            UNTRACEABLE REASON
+                            Untraceable reason
                           </label>
                           <Input
                             id={`return-line-${index}-untraceable`}
@@ -561,7 +561,7 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
                             maxLength={255}
                             value={draft.untraceableReason}
                             disabled={!canProcess || !stocked}
-                            placeholder="REQUIRED WHEN LOT/SERIAL UNKNOWN"
+                            placeholder="Required when lot/serial unknown"
                             onChange={(event) =>
                               updateDraft(
                                 row.line.id,
@@ -582,7 +582,7 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
 
         <aside className="rail" aria-label="RMA checks">
           <Panel aria-labelledby="return-create-checks-title">
-            <PanelHead title="CHECKS" id="return-create-checks-title" meta="BEFORE OPENING" />
+            <PanelHead title="Checks" id="return-create-checks-title" meta="Before opening" />
             <PanelBody>
               <ul className="checks-list">
                 {checks.map((check) => (
@@ -594,9 +594,9 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
                 ))}
               </ul>
               <p className="checks-note">
-                OPENING THE RMA DOES NOT MOVE STOCK OR POST A JOURNAL. RECORD
-                THE STOCK RECEIPT AND ISSUE THE CREDIT NOTE SEPARATELY — BOTH
-                ARE REQUIRED TO COMPLETE THE RETURN.
+                Opening the RMA does not move stock or post a journal. Record
+                the stock receipt and issue the credit note separately — both
+                are required to complete the return.
               </p>
             </PanelBody>
             <PanelFoot>
@@ -607,7 +607,7 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
                 data-testid="return-create-submit"
                 onClick={() => void handleSubmit()}
               >
-                {busy ? "[ OPENING ... ]" : "[ OPEN RMA ]"}
+                {busy ? "Opening…" : "Open RMA"}
               </Button>
             </PanelFoot>
           </Panel>

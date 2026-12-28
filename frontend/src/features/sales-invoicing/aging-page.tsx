@@ -29,27 +29,27 @@ export function AgingPage() {
   return (
     <>
       <PageHeader
-        title="AR AGING"
-        subtitle="ACCOUNTS RECEIVABLE · OPEN BALANCES BY CONTROL ACCOUNT"
-        breadcrumbs={[{ label: "SALES" }, { label: "AR AGING" }]}
+        title="AR aging"
+        subtitle="Accounts receivable · Open balances by control account"
+        breadcrumbs={[{ label: "Sales" }, { label: "AR aging" }]}
       />
       {query.isPending ? (
         <div className="empty-state">
-          <strong>LOADING AR AGING</strong>
-          READING OPEN INVOICE BALANCES BY CONTROL ACCOUNT.
+          <strong>Loading AR aging</strong>
+          Reading open invoice balances by control account.
         </div>
       ) : query.isError ? (
         <Panel aria-labelledby="aging-load-error-title">
-          <PanelHead title="AR AGING" id="aging-load-error-title" meta="[!]" />
+          <PanelHead title="AR aging" id="aging-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!] {apiErrorMessage(query.error, "THE AR AGING REPORT COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The AR aging report could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -57,13 +57,13 @@ export function AgingPage() {
         </Panel>
       ) : !query.data || query.data.groups.length === 0 ? (
         <div className="empty-state" data-testid="aging-empty">
-          <strong>NO OPEN BALANCES</strong>
-          THERE ARE NO OPEN SALES INVOICE BALANCES TO AGE.
+          <strong>No open balances</strong>
+          There are no open sales invoice balances to age.
         </div>
       ) : (
         <>
           <p className="doc-summary-note" data-testid="aging-grand-total">
-            GRAND TOTAL OPEN {formatMoneyGBP(query.data.grand_total_open)}
+            Grand total open {formatMoneyGBP(query.data.grand_total_open)}
           </p>
           {query.data.groups.map((group) => {
             const account = accountById.get(group.ar_control_account_id);
@@ -78,9 +78,9 @@ export function AgingPage() {
                 aria-labelledby={`aging-${group.ar_control_account_id}`}
               >
                 <PanelHead
-                  title={`AR CONTROL ${controlLabel}`}
+                  title={`AR control ${controlLabel}`}
                   id={`aging-${group.ar_control_account_id}`}
-                  meta={`OPEN ${formatMoneyGBP(group.total_open)}`}
+                  meta={`Open ${formatMoneyGBP(group.total_open)}`}
                 />
                 <PanelBody>
                   {group.customers.map((customer) => (
@@ -91,7 +91,7 @@ export function AgingPage() {
                             .filter(Boolean)
                             .join(" · ") || "—"}
                         </strong>{" "}
-                        · OPEN {formatMoneyGBP(customer.total_open)}
+                        · Open {formatMoneyGBP(customer.total_open)}
                       </p>
                       <div className="table-scroll">
                         <table className="data-table">
@@ -100,11 +100,11 @@ export function AgingPage() {
                           </caption>
                           <thead>
                             <tr>
-                              <th scope="col">INVOICE #</th>
-                              <th scope="col">STATUS</th>
-                              <th scope="col">DUE DATE</th>
-                              <th scope="col" className="num">OPEN BALANCE</th>
-                              <th scope="col">AGING</th>
+                              <th scope="col">Invoice #</th>
+                              <th scope="col">Status</th>
+                              <th scope="col">Due date</th>
+                              <th scope="col" className="num">Open balance</th>
+                              <th scope="col">Aging</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -130,9 +130,9 @@ export function AgingPage() {
                                 </td>
                                 <td>
                                   {invoice.is_overdue ? (
-                                    <StatusPill tone="warning">OVERDUE</StatusPill>
+                                    <StatusPill tone="warning">Overdue</StatusPill>
                                   ) : (
-                                    <span className="field-hint">CURRENT</span>
+                                    <span className="field-hint">Current</span>
                                   )}
                                 </td>
                               </tr>

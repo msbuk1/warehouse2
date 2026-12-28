@@ -122,9 +122,9 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
   const lineError = (lineId: string, remaining: string): string | null => {
     const qty = (drafts[lineId] ?? remaining).trim();
     if (qty === "") return null;
-    if (!isValidQuantityText(qty)) return "QUANTITY MUST BE A NUMBER";
+    if (!isValidQuantityText(qty)) return "Quantity must be a number";
     if (compareDecimalStrings(qty, remaining) > 0) {
-      return `ABOVE REMAINING CREDITABLE ${formatQuantity(remaining)}`;
+      return `Above remaining creditable ${formatQuantity(remaining)}`;
     }
     return null;
   };
@@ -157,37 +157,37 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
         params: { salesInvoiceId: created.data.id },
       });
     } catch (error) {
-      setFormError(apiErrorMessage(error, "THE CREDIT NOTE COULD NOT BE ISSUED."));
+      setFormError(apiErrorMessage(error, "The credit note could not be issued."));
     } finally {
       setBusy(false);
     }
   };
 
   const checks = [
-    { label: "PERMISSION", value: canIssue ? "ISSUE" : "DENIED", ok: canIssue },
+    { label: "Permission", value: canIssue ? "Issue" : "Denied", ok: canIssue },
     {
-      label: "ORIGINAL INVOICE",
-      value: original ? original.document_number : "NOT SET",
+      label: "Original invoice",
+      value: original ? original.document_number : "Not set",
       ok: Boolean(original),
     },
     {
-      label: "LINES",
-      value: included.length > 0 && !anyError ? `${included.length} LINES` : "INVALID",
+      label: "Lines",
+      value: included.length > 0 && !anyError ? `${included.length} lines` : "Invalid",
       ok: included.length > 0 && !anyError,
     },
-    { label: "DOCUMENT DATE", value: dateValid ? documentDate : "NOT SET", ok: dateValid },
+    { label: "Document date", value: dateValid ? documentDate : "Not set", ok: dateValid },
   ];
 
   return (
     <>
       <PageHeader
         documentRail
-        title="NEW CREDIT NOTE"
-        subtitle={original ? `AGAINST ${original.document_number}` : "AGAINST AN ISSUED SALES INVOICE"}
+        title="New credit note"
+        subtitle={original ? `Against ${original.document_number}` : "Against an issued sales invoice"}
         breadcrumbs={[
-          { label: "SALES" },
-          { label: "CREDIT NOTES", to: "/sales/credit-notes" },
-          { label: "NEW CREDIT NOTE" },
+          { label: "Sales" },
+          { label: "Credit notes", to: "/sales/credit-notes" },
+          { label: "New credit note" },
         ]}
         actions={
           original ? (
@@ -196,32 +196,32 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
               to="/sales/sales-invoices/$salesInvoiceId"
               params={{ salesInvoiceId: original.id }}
             >
-              [ BACK TO INVOICE ]
+              Back to invoice
             </Link>
           ) : (
             <Link className="btn" to="/sales/credit-notes">
-              [ CANCEL ]
+              Cancel
             </Link>
           )
         }
       />
       {formError ? (
         <div className="error-state" role="alert" data-testid="credit-note-form-error">
-          [!] {formError}
+          {formError}
         </div>
       ) : null}
       {!canIssue ? (
         <div className="error-state" role="alert">
-          [!] sales:creditnote:issue IS REQUIRED TO ISSUE A CREDIT NOTE.
+          sales:creditnote:issue is required to issue a credit note.
         </div>
       ) : null}
 
       <Panel aria-labelledby="credit-note-meta-title">
-        <PanelHead title="CREDIT NOTE" id="credit-note-meta-title" meta="ISSUES ON ENTRY" />
+        <PanelHead title="Credit note" id="credit-note-meta-title" meta="Issues on entry" />
         <div className="doc-meta-grid">
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="credit-note-original">
-              ORIGINAL INVOICE *
+              Original invoice *
             </label>
             <Select
               id="credit-note-original"
@@ -236,7 +236,7 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
               }}
             >
               <option value="">
-                {invoicesQuery.isPending ? "LOADING INVOICES" : "SELECT INVOICE"}
+                {invoicesQuery.isPending ? "Loading invoices" : "Select invoice"}
               </option>
               {originals.map((row) => (
                 <option key={row.id} value={row.id}>
@@ -247,14 +247,14 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
             </Select>
             {original ? (
               <p className="field-hint" data-testid="credit-note-original-context">
-                OPEN BALANCE {formatMoneyGBP(original.open_balance)} · DUE{" "}
+                Open balance {formatMoneyGBP(original.open_balance)} · Due{" "}
                 {original.due_date}
               </p>
             ) : null}
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="credit-note-date">
-              DOCUMENT DATE *
+              Document date *
             </label>
             <Input
               id="credit-note-date"
@@ -265,8 +265,8 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
               onChange={(event) => setDocumentDate(event.target.value)}
             />
             <p className="field-hint">
-              DOCUMENT DATE = ACCOUNTING DATE. AR CUTOFF: PRIOR-PERIOD DATES
-              ARE REJECTED AFTER MONTH END. VAT FALLS IN THE ISSUE PERIOD.
+              Document date = accounting date. AR cutoff: prior-period dates
+              are rejected after month end. VAT falls in the issue period.
             </p>
           </div>
         </div>
@@ -275,21 +275,21 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="credit-note-lines-title">
-            <PanelHead title="CREDIT LINES" id="credit-note-lines-title" meta="REMAINING CREDITABLE" />
+            <PanelHead title="Credit lines" id="credit-note-lines-title" meta="Remaining creditable" />
             {!originalInvoiceId ? (
               <div className="empty-state">
-                <strong>NO INVOICE SELECTED</strong>
-                SELECT THE ORIGINAL INVOICE TO SEE ITS REMAINING CREDITABLE
-                QUANTITIES.
+                <strong>No invoice selected</strong>
+                Select the original invoice to see its remaining creditable
+                quantities.
               </div>
             ) : originalQuery.isPending ? (
               <div className="empty-state">
-                <strong>LOADING ORIGINAL INVOICE</strong>
+                <strong>Loading original invoice</strong>
               </div>
             ) : lines.length === 0 ? (
               <div className="empty-state">
-                <strong>NO LINES</strong>
-                THIS INVOICE HAS NO CREDITABLE LINES LEFT.
+                <strong>No lines</strong>
+                This invoice has no creditable lines left.
               </div>
             ) : (
               <div className="table-scroll">
@@ -302,10 +302,10 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
                   <thead>
                     <tr>
                       <th scope="col">SKU</th>
-                      <th scope="col" className="num">INVOICED</th>
-                      <th scope="col" className="num">ALREADY CREDITED</th>
-                      <th scope="col" className="num">REMAINING CREDITABLE</th>
-                      <th scope="col" className="num">CREDIT QTY</th>
+                      <th scope="col" className="num">Invoiced</th>
+                      <th scope="col" className="num">Already credited</th>
+                      <th scope="col" className="num">Remaining creditable</th>
+                      <th scope="col" className="num">Credit qty</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -349,7 +349,7 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
                             />
                             {error ? (
                               <p className="field-error" data-testid={`credit-line-error-${index}`}>
-                                [!] {error}
+                                {error}
                               </p>
                             ) : null}
                           </td>
@@ -365,7 +365,7 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
 
         <aside className="rail" aria-label="Credit note checks">
           <Panel aria-labelledby="credit-note-checks-title">
-            <PanelHead title="CHECKS" id="credit-note-checks-title" meta="BEFORE ISSUE" />
+            <PanelHead title="Checks" id="credit-note-checks-title" meta="Before issue" />
             <PanelBody>
               <ul className="checks-list">
                 {checks.map((check) => (
@@ -377,8 +377,8 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
                 ))}
               </ul>
               <p className="checks-note" data-testid="credit-note-split-note">
-                ON ISSUE THE CREDIT APPLIES TO THE ORIGINAL INVOICE BALANCE
-                FIRST. ANY EXCESS BECOMES UNAPPLIED CUSTOMER CREDIT.
+                On issue the credit applies to the original invoice balance
+                first. Any excess becomes unapplied customer credit.
               </p>
             </PanelBody>
             <PanelFoot>
@@ -389,7 +389,7 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
                 data-testid="credit-note-submit"
                 onClick={() => void handleSubmit()}
               >
-                {busy ? "[ ISSUING ... ]" : "[ ISSUE CREDIT NOTE ]"}
+                {busy ? "Issuing…" : "Issue credit note"}
               </Button>
             </PanelFoot>
           </Panel>

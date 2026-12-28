@@ -151,9 +151,9 @@ export function ReceiptDetailPage({
       });
       setReverseOpen(false);
       setReverseReason("");
-      showToast("CUSTOMER RECEIPT REVERSED.");
+      showToast("Customer receipt reversed.");
     } catch (error) {
-      setReverseError(apiErrorMessage(error, "THE CUSTOMER RECEIPT COULD NOT BE REVERSED."));
+      setReverseError(apiErrorMessage(error, "The customer receipt could not be reversed."));
     } finally {
       setReverseBusy(false);
     }
@@ -163,13 +163,13 @@ export function ReceiptDetailPage({
     return (
       <>
         <PageHeader
-          title="CUSTOMER RECEIPT"
-          subtitle="LOADING CUSTOMER RECEIPT"
-          breadcrumbs={[{ label: "BANKING" }, { label: "CUSTOMER RECEIPTS", to: "/sales/customer-receipts" }, { label: "DOCUMENT" }]}
+          title="Customer receipt"
+          subtitle="Loading customer receipt"
+          breadcrumbs={[{ label: "Banking" }, { label: "Customer receipts", to: "/sales/customer-receipts" }, { label: "Document" }]}
         />
         <div className="empty-state">
-          <strong>LOADING CUSTOMER RECEIPT</strong>
-          READING THE RECEIPT.
+          <strong>Loading customer receipt</strong>
+          Reading the receipt.
         </div>
       </>
     );
@@ -179,25 +179,25 @@ export function ReceiptDetailPage({
     return (
       <>
         <PageHeader
-          title="CUSTOMER RECEIPT"
-          subtitle="THE CUSTOMER RECEIPT COULD NOT BE LOADED"
-          breadcrumbs={[{ label: "BANKING" }, { label: "CUSTOMER RECEIPTS", to: "/sales/customer-receipts" }, { label: "DOCUMENT" }]}
+          title="Customer receipt"
+          subtitle="The customer receipt could not be loaded"
+          breadcrumbs={[{ label: "Banking" }, { label: "Customer receipts", to: "/sales/customer-receipts" }, { label: "Document" }]}
         />
         <Panel aria-labelledby="receipt-load-error-title">
-          <PanelHead title="CUSTOMER RECEIPT" id="receipt-load-error-title" meta="[!]" />
+          <PanelHead title="Customer receipt" id="receipt-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!] {apiErrorMessage(detailQuery.error, "THE CUSTOMER RECEIPT COULD NOT BE LOADED.")}
+              {apiErrorMessage(detailQuery.error, "The customer receipt could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void detailQuery.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void detailQuery.refetch()}>Retry</Button>
               {isUnauthenticated(detailQuery.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
               <Link className="btn" to="/sales/customer-receipts">
-                [ BACK TO CUSTOMER RECEIPTS ]
+                Back to customer receipts
               </Link>
             </div>
           </PanelBody>
@@ -213,7 +213,7 @@ export function ReceiptDetailPage({
   const allocationColumns: DataTableColumn<PaymentAllocationOut>[] = [
     {
       key: "invoice",
-      header: "INVOICE #",
+      header: "Invoice #",
       render: (row) => {
         if (!row.sales_invoice_id) return "—";
         const invoice = invoiceById.get(row.sales_invoice_id);
@@ -232,18 +232,18 @@ export function ReceiptDetailPage({
     },
     {
       key: "source",
-      header: "SOURCE",
-      render: (row) => (row.source_type === "PARTY_CREDIT" ? "CUSTOMER CREDIT" : "CASH"),
+      header: "Source",
+      render: (row) => (row.source_type === "PARTY_CREDIT" ? "Customer credit" : "Cash"),
     },
     {
       key: "amount",
-      header: "AMOUNT",
+      header: "Amount",
       numeric: true,
       render: (row) => formatMoneyGBP(row.amount),
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.status === "ACTIVE" ? "default" : "danger"}>{row.status}</StatusPill>
       ),
@@ -256,14 +256,14 @@ export function ReceiptDetailPage({
         documentRail
         title={payment.document_number}
         subtitle={[
-          "CUSTOMER RECEIPT",
+          "Customer receipt",
           paymentStatusLabel(payment.status),
           customer ? `${customer.code} · ${customer.name}` : "—",
           method ? `${method.code} · ${method.name}` : "—",
         ].join(" · ")}
         breadcrumbs={[
-          { label: "BANKING" },
-          { label: "CUSTOMER RECEIPTS", to: "/sales/customer-receipts" },
+          { label: "Banking" },
+          { label: "Customer receipts", to: "/sales/customer-receipts" },
           { label: payment.document_number },
         ]}
         actions={
@@ -274,7 +274,7 @@ export function ReceiptDetailPage({
               </StatusPill>
             </span>
             <Link className="btn" to="/sales/customer-receipts">
-              [ BACK ]
+              Back
             </Link>
             {!isReversed && canReverse ? (
               <Button
@@ -285,7 +285,7 @@ export function ReceiptDetailPage({
                   setReverseOpen(true);
                 }}
               >
-                [ REVERSE ]
+                Reverse
               </Button>
             ) : null}
           </>
@@ -293,18 +293,18 @@ export function ReceiptDetailPage({
       />
       {isReversed ? (
         <div className="error-state" role="alert" data-testid="receipt-reversed-notice">
-          [!] THIS CUSTOMER RECEIPT HAS BEEN REVERSED
-          {payment.reversed_by ? ` BY ${payment.reversed_by}` : ""}
-          {payment.reversed_at ? ` ON ${formatTimestamp(payment.reversed_at)}` : "."}{" "}
-          ALLOCATED INVOICES ARE REOPENED AND ANY CUSTOMER CREDIT IT CREATED
-          IS REVERSED.
-          {payment.reversal_reason ? ` REASON: ${payment.reversal_reason}` : ""}
+          This customer receipt has been reversed
+          {payment.reversed_by ? ` by ${payment.reversed_by}` : ""}
+          {payment.reversed_at ? ` on ${formatTimestamp(payment.reversed_at)}.` : "."}{" "}
+          Allocated invoices are reopened and any customer credit it created
+          is reversed.
+          {payment.reversal_reason ? ` Reason: ${payment.reversal_reason}` : ""}
         </div>
       ) : null}
       {payment.is_late ? (
         <div className="error-state" role="alert" data-testid="receipt-late-notice">
-          [!] LATE RECEIPT — BANK DATE {payment.document_date} IS PRESERVED;
-          POSTED IN ACCOUNTING PERIOD {payment.accounting_date}.
+          Late receipt — bank date {payment.document_date} is preserved;
+          posted in accounting period {payment.accounting_date}.
         </div>
       ) : null}
 
@@ -312,40 +312,40 @@ export function ReceiptDetailPage({
         <div className="stack">
           <Panel aria-labelledby="receipt-detail-allocations-title">
             <PanelHead
-              title="ALLOCATIONS"
+              title="Allocations"
               id="receipt-detail-allocations-title"
-              meta={`${String(payment.allocations.length).padStart(2, "0")} LINES`}
+              meta={`${String(payment.allocations.length).padStart(2, "0")} lines`}
             />
             <DataTable
               columns={allocationColumns}
               rows={payment.allocations}
               getRowKey={(row) => row.id}
               caption="Allocations of this receipt to sales invoices, with cash or held customer-credit sourcing and live or reversed state."
-              emptyTitle="NO ALLOCATIONS"
-              emptyMessage="THIS RECEIPT SETTLED NO INVOICE DIRECTLY."
+              emptyTitle="No allocations"
+              emptyMessage="This receipt settled no invoice directly."
             />
             <div className="doc-summary">
               <div className="doc-summary-left">
                 <p className="doc-summary-note">
                   {payment.allocations.length === 0
-                    ? "NO INVOICE WAS SETTLED BY THIS RECEIPT."
-                    : "CASH LINES DRAW ON THIS RECEIPT; CREDIT LINES DRAW ON HELD CUSTOMER CREDIT."}
+                    ? "No invoice was settled by this receipt."
+                    : "Cash lines draw on this receipt; credit lines draw on held customer credit."}
                 </p>
               </div>
               <div className="doc-totals">
                 <dl className="totals-list">
                   <div className="totals-row">
-                    <dt>CASH ALLOCATED</dt>
+                    <dt>Cash allocated</dt>
                     <dd>{formatMoneyGBP(payment.allocated_amount)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>UNALLOCATED TO CREDIT</dt>
+                    <dt>Unallocated to credit</dt>
                     <dd data-testid="receipt-unallocated-credit">
                       {formatMoneyGBP(payment.unallocated_amount)}
                     </dd>
                   </div>
                   <div className="totals-row is-total">
-                    <dt>RECEIPT</dt>
+                    <dt>Receipt</dt>
                     <dd data-testid="receipt-amount-total">{formatMoneyGBP(payment.amount)}</dd>
                   </div>
                 </dl>
@@ -356,19 +356,19 @@ export function ReceiptDetailPage({
           {payment.party_credit_id ? (
             <Panel aria-labelledby="receipt-detail-credit-title">
               <PanelHead
-                title="CUSTOMER CREDIT CREATED"
+                title="Customer credit created"
                 id="receipt-detail-credit-title"
-                meta={creditRow ? "HELD" : "CREDIT"}
+                meta={creditRow ? "Held" : "Credit"}
               />
               <PanelBody>
                 <p className="doc-summary-note" data-testid="receipt-credit-created">
-                  THE UNALLOCATED REMAINDER OF{" "}
-                  {formatMoneyGBP(payment.unallocated_amount)} IS HELD AS
-                  CUSTOMER CREDIT ON THIS ACCOUNT.
+                  The unallocated remainder of{" "}
+                  {formatMoneyGBP(payment.unallocated_amount)} is held as
+                  customer credit on this account.
                   {creditRow ? (
                     <>
                       {" "}
-                      REMAINING CREDIT{" "}
+                      Remaining credit{" "}
                       <strong data-testid="receipt-credit-remaining">
                         {formatMoneyGBP(creditRow.remaining_amount)}
                       </strong>
@@ -376,7 +376,7 @@ export function ReceiptDetailPage({
                     </>
                   ) : null}{" "}
                   <Link className="row-link" to="/sales/customer-credits">
-                    [ VIEW CUSTOMER CASH ALLOCATION ]
+                    View customer cash allocation
                   </Link>
                 </p>
                 {creditRow &&
@@ -389,13 +389,13 @@ export function ReceiptDetailPage({
                         data-testid="receipt-apply-credit-open"
                         onClick={() => setApplyCreditTarget(creditRow)}
                       >
-                        [ APPLY CREDIT TO OPEN INVOICES ]
+                        Apply credit to open invoices
                       </Button>
                     </div>
                   ) : (
                     <p className="field-hint">
-                      REMAINING CREDIT CAN BE APPLIED TO OPEN INVOICES BY A USER
-                      WITH finance:receipt:post.
+                      Remaining credit can be applied to open invoices by a user
+                      with finance:receipt:post.
                     </p>
                   )
                 ) : null}
@@ -406,50 +406,50 @@ export function ReceiptDetailPage({
 
         <aside className="rail" aria-label="Customer receipt rail">
           <Panel aria-labelledby="receipt-detail-meta-title">
-            <PanelHead title="RECEIPT" id="receipt-detail-meta-title" meta="O2C" />
+            <PanelHead title="Receipt" id="receipt-detail-meta-title" meta="O2C" />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>CUSTOMER</dt>
+                  <dt>Customer</dt>
                   <dd>{customer ? `${customer.code} · ${customer.name}` : "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>PAYMENT METHOD</dt>
+                  <dt>Payment method</dt>
                   <dd>{method ? `${method.code} · ${method.name}` : "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>REFERENCE</dt>
+                  <dt>Reference</dt>
                   <dd>{payment.reference ?? "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>BANK / DOCUMENT DATE</dt>
+                  <dt>Bank / document date</dt>
                   <dd>{payment.document_date}</dd>
                 </div>
                 <div className="kv">
-                  <dt>ACCOUNTING DATE</dt>
+                  <dt>Accounting date</dt>
                   <dd>
                     {payment.accounting_date}
-                    {payment.is_late ? <span className="cell-sub"> [!] LATE</span> : null}
+                    {payment.is_late ? <span className="cell-sub"> Late</span> : null}
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>PREPAYMENT</dt>
-                  <dd>{payment.is_prepayment ? "[ PREPAYMENT ]" : "—"}</dd>
+                  <dt>Prepayment</dt>
+                  <dd>{payment.is_prepayment ? "Prepayment" : "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>CURRENCY</dt>
+                  <dt>Currency</dt>
                   <dd>{payment.currency_code}</dd>
                 </div>
                 <div className="kv">
-                  <dt>STATUS</dt>
+                  <dt>Status</dt>
                   <dd>{paymentStatusLabel(payment.status)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>AR ACCOUNT</dt>
+                  <dt>AR account</dt>
                   <dd>{accountLabel(payment.ar_gl_account_id, accountById)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>BANK ACCOUNT</dt>
+                  <dt>Bank account</dt>
                   <dd data-testid="receipt-bank-account-name">
                     {payment.bank_account_id
                       ? (bankAccountById.get(payment.bank_account_id)?.name ??
@@ -458,46 +458,46 @@ export function ReceiptDetailPage({
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>BANK GL ACCOUNT</dt>
+                  <dt>Bank GL account</dt>
                   <dd>{accountLabel(payment.bank_gl_account_id, accountById)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>JOURNAL</dt>
+                  <dt>Journal</dt>
                   <dd>
                     {payment.journal_entry_id
-                      ? (journalQuery.data?.journal_number ?? "POSTED")
+                      ? (journalQuery.data?.journal_number ?? "Posted")
                       : "—"}
                   </dd>
                 </div>
                 {payment.reversal_journal_entry_id ? (
                   <div className="kv">
-                    <dt>REVERSAL JOURNAL</dt>
-                    <dd>{reversalJournalQuery.data?.journal_number ?? "POSTED"}</dd>
+                    <dt>Reversal journal</dt>
+                    <dd>{reversalJournalQuery.data?.journal_number ?? "Posted"}</dd>
                   </div>
                 ) : null}
               </dl>
             </PanelBody>
           </Panel>
           <Panel aria-labelledby="receipt-detail-audit-title">
-            <PanelHead title="AUDIT TRAIL" id="receipt-detail-audit-title" meta="EVENTS" />
+            <PanelHead title="Audit trail" id="receipt-detail-audit-title" meta="Events" />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>CREATED</dt>
+                  <dt>Created</dt>
                   <dd>
                     {formatTimestamp(payment.created_at)} · {payment.created_by}
                   </dd>
                 </div>
                 {isReversed ? (
                   <div className="kv">
-                    <dt>REVERSED</dt>
+                    <dt>Reversed</dt>
                     <dd>
                       {formatTimestamp(payment.reversed_at)} · {payment.reversed_by ?? "—"}
                     </dd>
                   </div>
                 ) : null}
                 <div className="kv">
-                  <dt>UPDATED</dt>
+                  <dt>Updated</dt>
                   <dd>{formatTimestamp(payment.updated_at)}</dd>
                 </div>
               </dl>
@@ -526,17 +526,17 @@ export function ReceiptDetailPage({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">CONFIRM</span>
+            <span className="dialog-eyebrow">Confirm</span>
             <h2 id={titleId} className="dialog-title">
-              REVERSE CUSTOMER RECEIPT
+              Reverse customer receipt
             </h2>
             <p className="dialog-sub">
               {payment.document_number} · {formatMoneyGBP(payment.amount)}
             </p>
             <p className="dialog-sub">
-              THE JOURNAL WILL BE REVERSED, ALLOCATIONS REMOVED AND INVOICES
-              REOPENED, AND ANY CUSTOMER CREDIT THIS RECEIPT CREATED WILL BE
-              REVERSED. THIS CANNOT BE UNDONE HERE.
+              The journal will be reversed, allocations removed and invoices
+              reopened, and any customer credit this receipt created will be
+              reversed. This cannot be undone here.
             </p>
           </div>
           <IconButton
@@ -552,18 +552,18 @@ export function ReceiptDetailPage({
         <div className="dialog-body">
           {reverseError ? (
             <div className="error-state" role="alert">
-              [!] {reverseError}
+              {reverseError}
             </div>
           ) : null}
           <div className="field">
-            <label htmlFor={reasonId}>REASON (OPTIONAL)</label>
+            <label htmlFor={reasonId}>Reason, optional</label>
             <Input
               id={reasonId}
               value={reverseReason}
               autoComplete="off"
               maxLength={500}
               disabled={reverseBusy}
-              placeholder="E.G. BANK ERROR"
+              placeholder="e.g. Bank error"
               onChange={(event) => setReverseReason(event.target.value)}
             />
           </div>
@@ -576,14 +576,14 @@ export function ReceiptDetailPage({
             }}
             disabled={reverseBusy}
           >
-            [ CANCEL ]
+            Cancel
           </Button>
           <Button
             variant="danger"
             disabled={reverseBusy}
             onClick={() => void handleReverseConfirm()}
           >
-            {reverseBusy ? "[ REVERSING ... ]" : "[ REVERSE RECEIPT ]"}
+            {reverseBusy ? "Reversing…" : "Reverse receipt"}
           </Button>
         </div>
       </Dialog>

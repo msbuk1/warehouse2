@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 import type { AuthUser } from "../src/features/auth/auth-adapter";
+import { overlappingCells } from "./column-overlap";
 
 const SUPPLIER_NORTH_ID = "00000000-0000-0000-0000-000000000101";
 const SUPPLIER_HYDRA_ID = "00000000-0000-0000-0000-000000000102";
@@ -351,6 +352,12 @@ const VAT_CODE = {
       valid_to: null,
     },
   ],
+};
+
+const LONG_VAT_CODE = {
+  ...VAT_CODE,
+  id: "00000000-0000-0000-0000-000000000599",
+  code: "STANDARD",
 };
 
 const CHARGE_DEF = {
@@ -1785,6 +1792,41 @@ test("picking a product adds no row, ADD LINE adds exactly one, and a long SKU f
   await expect(page.locator("#po-line-1-sku")).toHaveValue("FG-001-01");
   await expect(skuInputs).toHaveCount(2);
 });
+
+for (const density of ["comfy", "compact"]) {
+  test(`order line columns never overlap in ${density} density (issue 78)`, async ({
+    page,
+  }) => {
+    const state = await setup(page);
+    const received = state.orders.find((row) => row.id === ORDER_B_ID);
+    const line = (received?.lines as MockRecord[] | undefined)?.[0];
+    expect(line).toBeTruthy();
+    if (line) {
+      // A longer VAT code than the mock default, as on a real company.
+      line.vat_code_id = LONG_VAT_CODE.id;
+      line.product_sku = LONG_SKU;
+      line.product_id = LONG_PRODUCT_ID;
+    }
+    await page.route("**/api/v1/vat-codes**", (route) =>
+      json(route, JSON.parse(pagePayload([VAT_CODE, LONG_VAT_CODE]))),
+    );
+
+    // Read-only with progress and dimensions, then editable.
+    for (const id of [ORDER_B_ID, ORDER_E_ID]) {
+      await page.goto(`/purchasing/purchase-orders/${id}`);
+      const table = page.locator(".order-lines-table");
+      await expect(table.locator("tbody tr")).toHaveCount(1);
+      await expect(table.locator(".col-dimensions").first()).toBeVisible();
+      if (id === ORDER_B_ID) {
+        await expect(table).toContainText("STANDARD · 20%");
+      }
+      await page
+        .locator("html")
+        .evaluate((root, value) => root.setAttribute("data-density", value), density);
+      expect(await overlappingCells(table)).toEqual([]);
+    }
+  });
+}
 
 test("existing purchase orders show exactly their own lines with no trailing blank", async ({
   page,

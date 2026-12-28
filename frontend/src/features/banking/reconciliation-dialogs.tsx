@@ -20,7 +20,7 @@ import type {
   BankChargeKind,
   BankTransactionLineOut,
 } from "./api";
-import { sentenceCase } from "@/lib/wording";
+import { plainCase, sentenceCase } from "@/lib/wording";
 
 export interface PostChargeInput {
   kind: BankChargeKind;
@@ -126,8 +126,8 @@ function PostChargeBody({
   if (!line) return null;
 
   const signHint = needsNegative
-    ? `Line ${formatMoneyGBP(line.amount)} · ${sentenceCase(kind)} needs a negative (out) line`
-    : `Line ${formatMoneyGBP(line.amount)} · Interest received needs a positive (in) line`;
+    ? `Line ${formatMoneyGBP(line.amount)} · ${plainCase(kind.replaceAll("_", " "), false)} needs a negative (out) line`
+    : `Line ${formatMoneyGBP(line.amount)} · interest received needs a positive (in) line`;
 
   return (
     <>

@@ -56,8 +56,8 @@ const definitionPickerColumns: EntityPickerColumn<ChargeDefinitionOut>[] = [
     header: "Description",
     render: (row) => row.description ?? "—",
   },
-  { key: "basis", header: "Basis", render: (row) => row.basis },
-  { key: "appliesPer", header: "Applies per", render: (row) => row.applies_per },
+  { key: "basis", header: "Basis", render: (row) => sentenceCase(row.basis) },
+  { key: "appliesPer", header: "Applies per", render: (row) => sentenceCase(row.applies_per) },
   {
     key: "rate",
     header: "Rate",

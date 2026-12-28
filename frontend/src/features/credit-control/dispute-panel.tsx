@@ -52,27 +52,27 @@ export function DisputePanel({
   const openDispute = useMutation({
     mutationFn: (reason: string) => createDispute(salesInvoiceId, reason),
     onSuccess: () => {
-      showToast("INVOICE MARKED DISPUTED. IT IS EXCLUDED FROM REMINDERS.");
+      showToast("Invoice marked disputed. It is excluded from reminders.");
       setOpenDialogOpen(false);
       invalidate();
     },
     onError: (error) =>
-      setOpenError(apiErrorMessage(error, "THE DISPUTE COULD NOT BE OPENED.")),
+      setOpenError(apiErrorMessage(error, "The dispute could not be opened.")),
   });
 
   const closeDisputeMutation = useMutation({
     mutationFn: (outcome: string) => {
-      if (!active) throw new Error("NO ACTIVE DISPUTE.");
+      if (!active) throw new Error("No active dispute.");
       return closeDispute(active.id, outcome);
     },
     onSuccess: () => {
-      showToast("DISPUTE CLOSED.");
+      showToast("Dispute closed.");
       setCloseDialogOpen(false);
       invalidate();
     },
     onError: (error) =>
       setCloseError(
-        apiErrorMessage(error, "THE DISPUTE COULD NOT BE CLOSED."),
+        apiErrorMessage(error, "The dispute could not be closed."),
       ),
   });
 
@@ -84,38 +84,37 @@ export function DisputePanel({
     <>
       <Panel aria-labelledby="invoice-dispute-title">
         <PanelHead
-          title="DISPUTES"
+          title="Disputes"
           id="invoice-dispute-title"
-          meta="EXCLUDED FROM REMINDERS WHILE ACTIVE"
+          meta="Excluded from reminders while active"
         />
         <PanelBody>
           {query.isPending ? (
             <div className="empty-state">
-              <strong>LOADING DISPUTES</strong>
+              <strong>Loading disputes</strong>
             </div>
           ) : query.isError ? (
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 query.error,
-                "THE DISPUTES COULD NOT BE LOADED.",
+                "The disputes could not be loaded.",
               )}
             </div>
           ) : active ? (
             <div data-testid="invoice-active-dispute">
               <dl>
                 <div className="kv">
-                  <dt>STATUS</dt>
+                  <dt>Status</dt>
                   <dd>
                     <StatusPill tone="warning">{active.status}</StatusPill>
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>REASON</dt>
+                  <dt>Reason</dt>
                   <dd>{active.reason}</dd>
                 </div>
                 <div className="kv">
-                  <dt>OPENED</dt>
+                  <dt>Opened</dt>
                   <dd>
                     {formatTimestamp(active.opened_at)} · {active.opened_by}
                   </dd>
@@ -130,14 +129,14 @@ export function DisputePanel({
                       setCloseDialogOpen(true);
                     }}
                   >
-                    [ CLOSE DISPUTE ]
+                    Close dispute
                   </Button>
                 </div>
               ) : null}
             </div>
           ) : (
             <div data-testid="invoice-no-dispute">
-              <p className="cell-sub">NO ACTIVE DISPUTE ON THIS INVOICE.</p>
+              <p className="cell-sub">No active dispute on this invoice.</p>
               {canManage ? (
                 <div className="form-actions">
                   <Button
@@ -147,7 +146,7 @@ export function DisputePanel({
                       setOpenDialogOpen(true);
                     }}
                   >
-                    [ MARK DISPUTED ]
+                    Mark disputed
                   </Button>
                 </div>
               ) : null}
@@ -158,10 +157,10 @@ export function DisputePanel({
             <dl data-testid="invoice-closed-disputes">
               {closed.map((d) => (
                 <div className="kv" key={d.id}>
-                  <dt>CLOSED</dt>
+                  <dt>Closed</dt>
                   <dd>
                     {d.reason}
-                    {d.outcome ? ` · OUTCOME: ${d.outcome}` : ""} ·{" "}
+                    {d.outcome ? ` · Outcome: ${d.outcome}` : ""} ·{" "}
                     {formatTimestamp(d.closed_at)} · {d.closed_by ?? "—"}
                   </dd>
                 </div>
@@ -173,10 +172,10 @@ export function DisputePanel({
 
       <ReasonDialog
         open={openDialogOpen}
-        title="MARK DISPUTED"
-        note="A REASON IS REQUIRED. THE INVOICE STAYS ON STATEMENTS BUT LEAVES REMINDERS."
-        confirmLabel="[ MARK DISPUTED ]"
-        busyLabel="[ WORKING ... ]"
+        title="Mark disputed"
+        note="A reason is required. The invoice stays on statements but leaves reminders."
+        confirmLabel="Mark disputed"
+        busyLabel="Working…"
         busy={openDispute.isPending}
         error={openError}
         onConfirm={(reason) => openDispute.mutate(reason)}
@@ -190,16 +189,16 @@ export function DisputePanel({
 
       <ReasonDialog
         open={closeDialogOpen}
-        title="CLOSE DISPUTE"
+        title="Close dispute"
         subject={active ? active.reason : undefined}
-        note="ENTER THE OUTCOME. AT LEAST 3 CHARACTERS ARE REQUIRED."
-        confirmLabel="[ CLOSE DISPUTE ]"
-        busyLabel="[ WORKING ... ]"
+        note="Enter the outcome. At least 3 characters are required."
+        confirmLabel="Close dispute"
+        busyLabel="Working…"
         busy={closeDisputeMutation.isPending}
         error={closeError}
         onConfirm={(outcome) => {
           if (outcome.trim().length < 3) {
-            setCloseError("AN OUTCOME OF AT LEAST 3 CHARACTERS IS REQUIRED.");
+            setCloseError("An outcome of at least 3 characters is required.");
             return;
           }
           closeDisputeMutation.mutate(outcome.trim());

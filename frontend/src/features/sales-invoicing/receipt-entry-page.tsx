@@ -239,35 +239,35 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
   });
 
   const checks = [
-    { label: "PERMISSION", value: canPost ? "POST" : "DENIED", ok: canPost },
-    { label: "CUSTOMER", value: customerId ? "SET" : "NOT SET", ok: Boolean(customerId) },
+    { label: "Permission", value: canPost ? "Post" : "Denied", ok: canPost },
+    { label: "Customer", value: customerId ? "Set" : "Not set", ok: Boolean(customerId) },
     {
-      label: "PAYMENT METHOD",
-      value: paymentMethodId ? "SET" : "NOT SET",
+      label: "Payment method",
+      value: paymentMethodId ? "Set" : "Not set",
       ok: Boolean(paymentMethodId),
     },
     {
-      label: "AMOUNT",
-      value: amountValid ? formatMoneyGBP(amount.trim()) : "INVALID",
+      label: "Amount",
+      value: amountValid ? formatMoneyGBP(amount.trim()) : "Invalid",
       ok: amountValid,
     },
     {
-      label: "BANK DATE",
-      value: documentDate || "NOT SET",
+      label: "Bank date",
+      value: documentDate || "Not set",
       ok: /^\d{4}-\d{2}-\d{2}$/.test(documentDate),
     },
     {
-      label: "ALLOCATIONS",
-      value: allocationsValid && !cashOverAmount ? "VALID" : "INVALID",
+      label: "Allocations",
+      value: allocationsValid && !cashOverAmount ? "Valid" : "Invalid",
       ok: allocationsValid && !cashOverAmount,
     },
     {
-      label: "PREPAYMENT BOUND",
+      label: "Prepayment bound",
       value: isPrepayment
-        ? "PREPAYMENT FLAGGED"
+        ? "Prepayment flagged"
         : overBound
-          ? `ABOVE ${formatMoneyGBP(bound)}`
-          : "WITHIN BOUND",
+          ? `Above ${formatMoneyGBP(bound)}`
+          : "Within bound",
       ok: !overBound,
     },
   ];
@@ -281,19 +281,19 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
         receiptNumberByListId.get(credit.source_payment_id) ??
         null)
       : null;
-    return `${formatMoneyGBP(credit.remaining_amount)} LEFT${
-      origin ? ` · FROM ${origin}` : ""
+    return `${formatMoneyGBP(credit.remaining_amount)} left${
+      origin ? ` · From ${origin}` : ""
     } · ${credit.created_at.slice(0, 10)}`;
   };
 
   const balanceToAllocate = amountValid
     ? formatMoneyGBP(remainder)
-    : "ENTER RECEIPT AMOUNT";
+    : "Enter receipt amount";
   const openArDisplay = customerId
     ? invoicesQuery.isPending
-      ? "LOADING..."
+      ? "Loading…"
       : formatMoneyGBP(totalOpenAr)
-    : "SELECT CUSTOMER";
+    : "Select customer";
 
   const autoAllocateOldestFirst = () => {
     if (!canPost || !amountValid || openInvoices.length === 0) {
@@ -365,7 +365,7 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
         params: { paymentId: created.data.id },
       });
     } catch (error) {
-      setFormError(apiErrorMessage(error, "THE CUSTOMER RECEIPT COULD NOT BE POSTED."));
+      setFormError(apiErrorMessage(error, "The customer receipt could not be posted."));
     } finally {
       setPosting(false);
     }
@@ -375,35 +375,35 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
     <>
       <PageHeader
         documentRail
-        title="NEW CUSTOMER RECEIPT"
-        subtitle="POSTS ON ENTRY · DR BANK / CR AR, ALLOCATIONS SETTLE INVOICES"
+        title="New customer receipt"
+        subtitle="Posts on entry · Dr bank / Cr AR, allocations settle invoices"
         breadcrumbs={[
-          { label: "BANKING" },
-          { label: "CUSTOMER RECEIPTS", to: "/sales/customer-receipts" },
-          { label: "NEW RECEIPT" },
+          { label: "Banking" },
+          { label: "Customer receipts", to: "/sales/customer-receipts" },
+          { label: "New receipt" },
         ]}
         actions={
           <Link className="btn" to="/sales/customer-receipts">
-            [ CANCEL ]
+            Cancel
           </Link>
         }
       />
       {formError ? (
         <div className="error-state" role="alert" data-testid="receipt-form-error">
-          [!] {formError}
+          {formError}
         </div>
       ) : null}
       {!canPost ? (
         <div className="error-state" role="alert">
-          [!] finance:receipt:post IS REQUIRED TO POST A CUSTOMER RECEIPT.
+          finance:receipt:post is required to post a customer receipt.
         </div>
       ) : null}
 
       <Panel aria-labelledby="receipt-entry-meta-title">
-        <PanelHead title="CUSTOMER RECEIPT" id="receipt-entry-meta-title" meta="ENTRY" />
+        <PanelHead title="Customer receipt" id="receipt-entry-meta-title" meta="Entry" />
         <div className="doc-meta-grid">
           <div className="doc-meta-cell">
-            <label className="doc-meta-label" htmlFor="receipt-customer">CUSTOMER *</label>
+            <label className="doc-meta-label" htmlFor="receipt-customer">Customer *</label>
             <Select
               id="receipt-customer"
               aria-label="Customer"
@@ -423,7 +423,7 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
               }}
             >
               <option value="">
-                {customersQuery.isPending ? "LOADING CUSTOMERS" : "SELECT CUSTOMER"}
+                {customersQuery.isPending ? "Loading customers" : "Select customer"}
               </option>
               {(customersQuery.data?.data ?? []).map((customer) => (
                 <option key={customer.id} value={customer.id}>
@@ -433,7 +433,7 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
             </Select>
           </div>
           <div className="doc-meta-cell">
-            <label className="doc-meta-label" htmlFor="receipt-method">PAYMENT METHOD *</label>
+            <label className="doc-meta-label" htmlFor="receipt-method">Payment method *</label>
             <Select
               id="receipt-method"
               aria-label="Payment method"
@@ -442,7 +442,7 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
               onChange={(event) => setPaymentMethodId(event.target.value)}
             >
               <option value="">
-                {methodsQuery.isPending ? "LOADING METHODS" : "SELECT METHOD"}
+                {methodsQuery.isPending ? "Loading methods" : "Select method"}
               </option>
               {activeMethods.map((method) => (
                 <option key={method.id} value={method.id}>
@@ -452,7 +452,7 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
             </Select>
           </div>
           <div className="doc-meta-cell">
-            <label className="doc-meta-label" htmlFor="receipt-bank-account">BANK ACCOUNT</label>
+            <label className="doc-meta-label" htmlFor="receipt-bank-account">Bank account</label>
             <Select
               id="receipt-bank-account"
               aria-label="Bank account"
@@ -462,7 +462,7 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
               onChange={(event) => setBankAccountId(event.target.value)}
             >
               <option value="">
-                {bankAccountsQuery.isPending ? "LOADING BANK ACCOUNTS" : "FALLBACK (CUSTOMER DEFAULT / DETERMINATION)"}
+                {bankAccountsQuery.isPending ? "Loading bank accounts" : "Fallback (customer default / determination)"}
               </option>
               {(bankAccountsQuery.data?.data ?? []).map((account) => (
                 <option key={account.id} value={account.id}>
@@ -471,11 +471,11 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
               ))}
             </Select>
             <p className="field-hint">
-              PRE-FILLED FROM THE CUSTOMER DEFAULT; BLANK USES THE SERVER FALLBACK
+              Pre-filled from the customer default; blank uses the server fallback
             </p>
           </div>
           <div className="doc-meta-cell">
-            <label className="doc-meta-label" htmlFor="receipt-amount">AMOUNT (CASH RECEIVED) *</label>
+            <label className="doc-meta-label" htmlFor="receipt-amount">Amount, cash received *</label>
             <Input
               id="receipt-amount"
               aria-label="Receipt amount"
@@ -489,22 +489,22 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
               onChange={(event) => setAmount(event.target.value)}
             />
             {amount.trim() !== "" && !amountValid ? (
-              <p className="field-error">[!] AMOUNT MUST BE &gt; 0 WITH AT MOST 2 DECIMALS</p>
+              <p className="field-error">Amount must be &gt; 0 with at most 2 decimals</p>
             ) : overBound ? (
               <p className="field-error" data-testid="receipt-over-bound">
-                [!] ABOVE OPEN AR {formatMoneyGBP(totalOpenAr)} PLUS HELD CREDIT{" "}
-                {formatMoneyGBP(heldCreditTotal)} — TICK PREPAYMENT BELOW TO POST IT AS
-                CUSTOMER CREDIT
+                Above open AR {formatMoneyGBP(totalOpenAr)} plus held credit{" "}
+                {formatMoneyGBP(heldCreditTotal)} — tick prepayment below to post it as
+                customer credit
               </p>
             ) : (
               <p className="field-hint">
-                OPEN AR {formatMoneyGBP(totalOpenAr)} · HELD CREDIT{" "}
+                Open AR {formatMoneyGBP(totalOpenAr)} · Held credit{" "}
                 {formatMoneyGBP(heldCreditTotal)}
               </p>
             )}
           </div>
           <div className="doc-meta-cell">
-            <label className="doc-meta-label" htmlFor="receipt-bank-date">BANK DATE *</label>
+            <label className="doc-meta-label" htmlFor="receipt-bank-date">Bank date *</label>
             <Input
               id="receipt-bank-date"
               aria-label="Bank date"
@@ -514,25 +514,25 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
               onChange={(event) => setDocumentDate(event.target.value)}
             />
             <p className="field-hint">
-              ACCOUNTING DATE FOLLOWS THE CASH CUTOFF ON POSTING; THE BANK
-              DATE IS PRESERVED
+              Accounting date follows the cash cutoff on posting; the bank
+              date is preserved
             </p>
           </div>
           <div className="doc-meta-cell">
-            <label className="doc-meta-label" htmlFor="receipt-reference">REFERENCE</label>
+            <label className="doc-meta-label" htmlFor="receipt-reference">Reference</label>
             <Input
               id="receipt-reference"
               aria-label="Receipt reference"
               autoComplete="off"
               maxLength={100}
               value={reference}
-              placeholder="E.G. CUSTOMER REMITTANCE 12"
+              placeholder="e.g. Customer remittance 12"
               disabled={!canPost}
               onChange={(event) => setReference(event.target.value)}
             />
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">PREPAYMENT</span>
+            <span className="doc-meta-label">Prepayment</span>
             <label className="check-control" htmlFor="receipt-prepayment">
               <input
                 id="receipt-prepayment"
@@ -541,11 +541,11 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
                 disabled={!canPost}
                 onChange={(event) => setIsPrepayment(event.target.checked)}
               />
-              <span>{isPrepayment ? "ON" : "OFF"}</span>
+              <span>{isPrepayment ? "On" : "Off"}</span>
             </label>
             <p className="field-hint">
-              ON = THIS RECEIPT MAY EXCEED OPEN AR PLUS HELD CREDIT AND IS HELD
-              AS CUSTOMER CREDIT ON THE ACCOUNT
+              On = this receipt may exceed open AR plus held credit and is held
+              as customer credit on the account
             </p>
           </div>
         </div>
@@ -553,21 +553,21 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
           <p className="doc-summary-note" data-testid="receipt-remainder-credit">
             {amountValid
               ? isPositiveDecimal(remainder) && compareDecimalStrings(remainder, "0") > 0
-                ? `CASH ALLOCATED ${formatMoneyGBP(cashAllocated)} OF ${formatMoneyGBP(amount.trim())}. THE UNALLOCATED REMAINDER ${formatMoneyGBP(remainder)} WILL BE HELD AS CUSTOMER CREDIT ON THE ACCOUNT — IT IS NOT APPLIED UNTIL ALLOCATED TO AN INVOICE.`
-                : `CASH ALLOCATED ${formatMoneyGBP(cashAllocated)} OF ${formatMoneyGBP(amount.trim())}. NOTHING REMAINS UNALLOCATED.`
-              : "ENTER A RECEIPT AMOUNT, THEN ALLOCATE IT BELOW. ANY UNALLOCATED CASH REMAINDER IS HELD AS CUSTOMER CREDIT ON THE ACCOUNT."}
+                ? `Cash allocated ${formatMoneyGBP(cashAllocated)} of ${formatMoneyGBP(amount.trim())}. The unallocated remainder ${formatMoneyGBP(remainder)} will be held as customer credit on the account — it is not applied until allocated to an invoice.`
+                : `Cash allocated ${formatMoneyGBP(cashAllocated)} of ${formatMoneyGBP(amount.trim())}. Nothing remains unallocated.`
+              : "Enter a receipt amount, then allocate it below. Any unallocated cash remainder is held as customer credit on the account."}
           </p>
           {cashOverAmount ? (
             <p className="doc-summary-note" data-testid="receipt-cash-over">
-              [!] CASH ALLOCATIONS {formatMoneyGBP(cashAllocated)} EXCEED THE
-              RECEIPT AMOUNT {formatMoneyGBP(amount.trim())}.
+              Cash allocations {formatMoneyGBP(cashAllocated)} exceed the
+              receipt amount {formatMoneyGBP(amount.trim())}.
             </p>
           ) : null}
           {overBound ? (
             <p className="doc-summary-note" data-testid="receipt-prepayment-warning">
-              [!] THIS AMOUNT EXCEEDS OPEN AR PLUS HELD CREDIT (
-              {formatMoneyGBP(bound)}). WITHOUT THE PREPAYMENT FLAG THE SERVER
-              REJECTS IT.
+              This amount exceeds open AR plus held credit (
+              {formatMoneyGBP(bound)}). Without the prepayment flag the server
+              rejects it.
             </p>
           ) : null}
         </PanelBody>
@@ -577,50 +577,50 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
         <div className="stack">
           <Panel aria-labelledby="receipt-entry-allocations-title">
             <PanelHead
-              title="ALLOCATE TO OPEN INVOICES"
+              title="Allocate to open invoices"
               id="receipt-entry-allocations-title"
-              meta={customerId ? `${String(openInvoices.length).padStart(2, "0")} OPEN INVOICES` : "NO CUSTOMER SELECTED"}
+              meta={customerId ? `${String(openInvoices.length).padStart(2, "0")} open invoices` : "No customer selected"}
             />
             <div
               className="receipt-allocation-summary"
               data-testid="receipt-allocation-summary"
             >
               <div className="receipt-allocation-metric">
-                <span className="doc-meta-label">BALANCE TO ALLOCATE</span>
+                <span className="doc-meta-label">Balance to allocate</span>
                 <strong data-testid="receipt-balance-to-allocate">
                   {balanceToAllocate}
                 </strong>
               </div>
               <div className="receipt-allocation-metric">
-                <span className="doc-meta-label">OPEN AR</span>
+                <span className="doc-meta-label">Open AR</span>
                 <strong data-testid="receipt-open-ar">{openArDisplay}</strong>
               </div>
             </div>
             {!customerId ? (
               <div className="empty-state">
-                <strong>NO CUSTOMER SELECTED</strong>
-                SELECT A CUSTOMER TO SEE THEIR OPEN INVOICES AND HELD CREDIT.
+                <strong>No customer selected</strong>
+                Select a customer to see their open invoices and held credit.
               </div>
             ) : invoicesQuery.isPending ? (
               <div className="empty-state">
-                <strong>LOADING OPEN INVOICES</strong>
-                READING ISSUED AND PARTLY PAID INVOICES WITH OPEN BALANCES.
+                <strong>Loading open invoices</strong>
+                Reading issued and partly paid invoices with open balances.
               </div>
             ) : invoicesQuery.isError ? (
               <PanelBody>
                 <div className="error-state" role="alert">
-                  [!] {apiErrorMessage(invoicesQuery.error, "THE CUSTOMER INVOICES COULD NOT BE LOADED.")}
+                  {apiErrorMessage(invoicesQuery.error, "The customer invoices could not be loaded.")}
                 </div>
                 <div className="form-actions">
-                  <Button onClick={() => void invoicesQuery.refetch()}>[ RETRY ]</Button>
+                  <Button onClick={() => void invoicesQuery.refetch()}>Retry</Button>
                 </div>
               </PanelBody>
             ) : openInvoices.length === 0 ? (
               <div className="empty-state">
-                <strong>NO OPEN INVOICES</strong>
-                THIS CUSTOMER HAS NO ISSUED OR PARTLY PAID INVOICES. A RECEIPT
-                NOW POSTS ENTIRELY AS CUSTOMER CREDIT (TICK PREPAYMENT IF IT
-                EXCEEDS ANY HELD CREDIT ROW).
+                <strong>No open invoices</strong>
+                This customer has no issued or partly paid invoices. A receipt
+                now posts entirely as customer credit (tick prepayment if it
+                exceeds any held credit row).
               </div>
             ) : (
               <>
@@ -629,9 +629,9 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
                   data-testid="receipt-allocation-help"
                 >
                   <p className="doc-summary-note">
-                    TYPE THE AMOUNT TO SETTLE AGAINST EACH INVOICE IN THE
-                    ALLOCATE COLUMN, OR USE THE BUTTON. ANY UNALLOCATED
-                    REMAINDER IS HELD AS CUSTOMER CREDIT.
+                    Type the amount to settle against each invoice in the
+                    allocate column, or use the button. Any unallocated
+                    remainder is held as customer credit.
                   </p>
                   <Button
                     size="sm"
@@ -644,7 +644,7 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
                     }
                     onClick={autoAllocateOldestFirst}
                   >
-                    [ AUTO-ALLOCATE OLDEST FIRST ]
+                    Auto-allocate oldest first
                   </Button>
                 </div>
                 <div className="table-scroll">
@@ -658,13 +658,13 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">INVOICE #</th>
-                      <th scope="col">STATUS</th>
-                      <th scope="col">DUE DATE</th>
-                      <th scope="col" className="num">OPEN BALANCE</th>
-                      <th scope="col">SOURCE</th>
-                      <th scope="col">HELD CREDIT</th>
-                      <th scope="col" className="num">ALLOCATE</th>
+                      <th scope="col">Invoice #</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Due date</th>
+                      <th scope="col" className="num">Open balance</th>
+                      <th scope="col">Source</th>
+                      <th scope="col">Held credit</th>
+                      <th scope="col" className="num">Allocate</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -720,9 +720,9 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
                                 })
                               }
                             >
-                              <option value="CASH">CASH</option>
+                              <option value="CASH">Cash</option>
                               <option value="PARTY_CREDIT" disabled={openCredits.length === 0}>
-                                CUSTOMER CREDIT
+                                Customer credit
                               </option>
                             </Select>
                           </td>
@@ -741,7 +741,7 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
                                 }
                               >
                                 <option value="">
-                                  {openCredits.length === 0 ? "NO HELD CREDIT" : "SELECT CREDIT ROW"}
+                                  {openCredits.length === 0 ? "No held credit" : "Select credit row"}
                                 </option>
                                 {openCredits.map((credit) => (
                                   <option key={credit.id} value={credit.id}>
@@ -750,7 +750,7 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
                                 ))}
                               </Select>
                             ) : (
-                              <span className="field-hint">FROM THIS RECEIPT</span>
+                              <span className="field-hint">From this receipt</span>
                             )}
                           </td>
                           <td className="num">
@@ -770,16 +770,16 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
                             />
                             {entered && amountInvalid ? (
                               <p className="field-error">
-                                [!] ABOVE OPEN BALANCE {formatMoneyGBP(invoice.open_balance)}
+                                Above open balance {formatMoneyGBP(invoice.open_balance)}
                               </p>
                             ) : creditMissing ? (
-                              <p className="field-error">[ ! ] PICK A HELD CREDIT ROW</p>
+                              <p className="field-error">Pick a held credit row</p>
                             ) : creditOver ? (
                               <p className="field-error">
-                                [!] ABOVE THAT CREDIT ROW&apos;S REMAINING BALANCE
+                                Above that credit row&apos;s remaining balance
                               </p>
                             ) : (
-                              <p className="field-hint">OPEN {formatMoneyGBP(invoice.open_balance)}</p>
+                              <p className="field-hint">Open {formatMoneyGBP(invoice.open_balance)}</p>
                             )}
                           </td>
                         </tr>
@@ -793,7 +793,7 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
             {customerId && openCredits.length > 0 ? (
               <PanelBody>
                 <p className="doc-summary-note" data-testid="receipt-held-credits">
-                  HELD CUSTOMER CREDIT:{" "}
+                  Held customer credit:{" "}
                   {openCredits.map((credit) => creditOptionLabel(credit.id)).join(" · ")}
                 </p>
               </PanelBody>
@@ -803,7 +803,7 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
 
         <aside className="rail" aria-label="Receipt checks">
           <Panel aria-labelledby="receipt-entry-checks-title">
-            <PanelHead title="CHECKS" id="receipt-entry-checks-title" meta="BEFORE POSTING" />
+            <PanelHead title="Checks" id="receipt-entry-checks-title" meta="Before posting" />
             <PanelBody>
               <ul className="checks-list">
                 {checks.map((check) => (
@@ -815,10 +815,10 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
                 ))}
               </ul>
               <p className="checks-note">
-                POSTING DEBITS BANK AND CREDITS AR IN ONE JOURNAL. ALLOCATED
-                INVOICES MOVE TO PARTLY PAID OR PAID; ANY CASH REMAINDER IS
-                HELD AS CUSTOMER CREDIT. A POSTED RECEIPT CANNOT BE EDITED —
-                USE REVERSE TO CORRECT IT.
+                Posting debits bank and credits AR in one journal. Allocated
+                invoices move to partly paid or paid; any cash remainder is
+                held as customer credit. A posted receipt cannot be edited —
+                use reverse to correct it.
               </p>
             </PanelBody>
             <PanelFoot>
@@ -829,7 +829,7 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
                 data-testid="receipt-post-submit"
                 onClick={() => void handlePost()}
               >
-                {posting ? "[ POSTING ... ]" : "[ POST RECEIPT ]"}
+                {posting ? "Posting…" : "Post receipt"}
               </Button>
             </PanelFoot>
           </Panel>

@@ -22,6 +22,7 @@ import { apiErrorMessage } from "@/features/ledger/errors";
 import { allAccountsQueryOptions, createDeterminationRuleAndInvalidate } from "@/features/ledger/queries";
 import { chargeSourceLabel, TRANSACTION_TYPE_BY_SIDE, type ChargeSide } from "./constants";
 import { chargeEffectiveAccountQueryOptions } from "./queries";
+import { plainCase, sentenceCase } from "@/lib/wording";
 
 export interface ChargeEffectivePanelProps {
   /** The saved charge definition this panel resolves an account for. */
@@ -39,15 +40,15 @@ export interface ChargeEffectivePanelProps {
 const accountPickerColumns: EntityPickerColumn<AccountOut>[] = [
   {
     key: "code",
-    header: "CODE",
+    header: "Code",
     render: (row) => <span className="sku">{row.code}</span>,
   },
-  { key: "name", header: "NAME", render: (row) => row.name },
-  { key: "type", header: "TYPE", render: (row) => row.account_type },
+  { key: "name", header: "Name", render: (row) => row.name },
+  { key: "type", header: "Type", render: (row) => sentenceCase(row.account_type) },
   {
     key: "control",
-    header: "CONTROL",
-    render: (row) => (row.is_control ? "YES" : "NO"),
+    header: "Control",
+    render: (row) => (row.is_control ? "Yes" : "No"),
   },
 ];
 
@@ -98,7 +99,7 @@ export function ChargeEffectivePanel({
   const changeAccount = useMutation({
     mutationFn: (account: AccountOut) => {
       if (!definitionId) {
-        throw new Error("NO CHARGE DEFINITION SELECTED.");
+        throw new Error("No charge definition selected.");
       }
       const input: DeterminationRuleCreateInput = {
         transaction_type: (TRANSACTION_TYPE_BY_SIDE[side as ChargeSide] ??
@@ -113,13 +114,13 @@ export function ChargeEffectivePanel({
       void queryClient.invalidateQueries({
         queryKey: ["charges", "effective-account"],
       });
-      showToast("POSTING ACCOUNT UPDATED.");
+      showToast("Posting account updated.");
       setPanelError(null);
       setSaved(true);
     },
     onError: (error) => {
       setPanelError(
-        apiErrorMessage(error, "THE POSTING ACCOUNT COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The posting account could not be saved."),
       );
       setSaved(false);
     },
@@ -138,30 +139,30 @@ export function ChargeEffectivePanel({
   const columns: DataTableColumn<EffectiveRow>[] = [
     {
       key: "role",
-      header: "ROLE",
-      render: (row) => <span className="sku">{row.role}</span>,
+      header: "Role",
+      render: (row) => <span className="sku">{sentenceCase(row.role)}</span>,
     },
     {
       key: "account",
-      header: "EFFECTIVE ACCOUNT",
+      header: "Effective account",
       render: (row) => {
         if (row.pending) {
-          return "LOADING ...";
+          return "Loading…";
         }
         if (row.error) {
           return apiErrorMessage(
             row.error,
-            "THE EFFECTIVE ACCOUNT COULD NOT BE LOADED.",
+            "The effective account could not be loaded.",
           );
         }
         return row.result?.code
           ? `${row.result.code} — ${row.result.name ?? ""}`
-          : "NOT SET";
+          : "Not set";
       },
     },
     {
       key: "source",
-      header: "SOURCE",
+      header: "Source",
       render: (row) => {
         if (row.pending || row.error) {
           return "—";
@@ -171,7 +172,7 @@ export function ChargeEffectivePanel({
     },
     {
       key: "action",
-      header: "ACTION",
+      header: "Action",
       render: () =>
         canChange ? (
           <button
@@ -184,7 +185,7 @@ export function ChargeEffectivePanel({
               setPickerOpen(true);
             }}
           >
-            [ CHANGE ]
+            Change
           </button>
         ) : (
           "—"
@@ -200,15 +201,15 @@ export function ChargeEffectivePanel({
     >
       <div className="form-section-head">
         {ordinal ? <span className="ordinal">{ordinal}</span> : null}
-        <h2 id="charge-effective-title">POSTING ACCOUNT</h2>
-        <span className="panel-meta">CHARGE DEFINITION</span>
+        <h2 id="charge-effective-title">Posting account</h2>
+        <span className="panel-meta">Charge definition</span>
       </div>
       {!definitionId ? (
         <div className="panel-body">
           <div className="empty-state">
-            <strong>SAVE FIRST</strong>
-            THE POSTING ACCOUNT BECOMES AVAILABLE ONCE THIS CHARGE DEFINITION
-            EXISTS.
+            <strong>Save first</strong>
+            The posting account becomes available once this charge definition
+            exists.
           </div>
         </div>
       ) : (
@@ -216,13 +217,13 @@ export function ChargeEffectivePanel({
           {panelError ? (
             <div className="panel-body">
               <div className="error-state" role="alert" data-testid="charge-effective-error">
-                [!] {panelError}
+                {panelError}
               </div>
             </div>
           ) : null}
           {changeAccount.isPending ? (
             <div className="panel-body">
-              <p className="cell-sub">[ SAVING ... ]</p>
+              <p className="cell-sub">Saving…</p>
             </div>
           ) : null}
           <DataTable
@@ -230,20 +231,20 @@ export function ChargeEffectivePanel({
             rows={rows}
             getRowKey={(row) => row.role}
             caption="Effective posting account and source for this charge definition's account role."
-            emptyTitle="NO POSTING ACCOUNT"
-            emptyMessage="NO ROLE APPLIES TO THIS CHARGE DEFINITION."
+            emptyTitle="No posting account"
+            emptyMessage="No role applies to this charge definition."
           />
           {!canEdit ? (
             <div className="panel-body">
               <p className="cell-sub">
-                READ ONLY · accounting:determination:edit REQUIRED TO CHANGE
-                THIS ACCOUNT.
+                Read only · accounting:determination:edit required to change
+                this account.
               </p>
             </div>
           ) : saved ? (
             <div className="panel-body">
               <p className="cell-sub" data-testid="charge-effective-saved">
-                {accountRole} UPDATED FOR THIS CHARGE DEFINITION.
+                {sentenceCase(accountRole)} updated for this charge definition.
               </p>
             </div>
           ) : null}
@@ -252,13 +253,13 @@ export function ChargeEffectivePanel({
 
       <EntityPicker
         open={pickerOpen}
-        title={`SELECT ${accountRole} ACCOUNT`}
+        title={`Select ${plainCase(accountRole.replaceAll("_", " "), false)} account`}
         searchLabel="Search accounts"
-        searchPlaceholder="SEARCH CODE OR NAME"
-        caption={`Accounts eligible for role ${accountRole}${
+        searchPlaceholder="Search code or name"
+        caption={`Accounts eligible for the ${plainCase(accountRole.replaceAll("_", " "), false)} role${
           pickerMetadata
-            ? ` (${pickerMetadata.accountTypes.join(" OR ")}, ${
-                pickerMetadata.requiresControl ? "CONTROL" : "NON-CONTROL"
+            ? ` (${pickerMetadata.accountTypes.map((type) => plainCase(type, false)).join(" or ")}, ${
+                pickerMetadata.requiresControl ? "control" : "non-control"
               })`
             : ""
         }, active and not header accounts.`}
@@ -269,7 +270,7 @@ export function ChargeEffectivePanel({
         loading={accountsQuery.isPending}
         error={
           accountsQuery.isError
-            ? "THE CHART OF ACCOUNTS COULD NOT BE LOADED."
+            ? "The chart of accounts could not be loaded."
             : undefined
         }
         addedKeys={
@@ -277,7 +278,7 @@ export function ChargeEffectivePanel({
             ? [effectiveQuery.data.account_id]
             : []
         }
-        emptyMessage="NO ELIGIBLE ACCOUNTS"
+        emptyMessage="No eligible accounts"
         onSelect={(row) => {
           setPanelError(null);
           changeAccount.mutate(row);
