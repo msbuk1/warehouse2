@@ -687,7 +687,7 @@ async function openReconSession(page: Page) {
   await page.getByTestId("recon-bank-select").selectOption(BANK_ID);
   await page.getByTestId("recon-create-session").click();
   await expect(page.getByText("PAY-001")).toBeVisible();
-  await expect(page.getByText("Bank-fee")).toBeVisible();
+  await expect(page.getByText("BANK-FEE")).toBeVisible();
 }
 
 // ---------------------------------------------------------------------------

@@ -47,7 +47,7 @@ import {
   type PostChargeInput,
 } from "./reconciliation-dialogs";
 import { StatementImportDialog } from "./statement-import-dialog";
-import { sentenceCase } from "@/lib/wording";
+import { plainCase } from "@/lib/wording";
 
 export interface ReconciliationPageProps {
   canRun: boolean;
@@ -357,7 +357,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
     : [
         {
           index: "01",
-          label: "Unmatched (bank)",
+          label: "Unmatched bank lines",
           value: bankAccountId
             ? String(unmatchedQuery.data?.pagination.total ?? 0)
             : "0",
@@ -408,7 +408,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
     },
     {
       key: "closing",
-      header: "Closing (current)",
+      header: "Current closing",
       numeric: true,
       render: (row) => formatMoneyGBP(row.closing_current),
     },
@@ -871,7 +871,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                             selectedLine.journal_number
                           )}
                           {selectedLine.match_type
-                            ? ` · ${sentenceCase(selectedLine.match_type)}`
+                            ? ` · ${plainCase(selectedLine.match_type.replaceAll("_", " "), false)}`
                             : ""}
                         </dd>
                       </div>
@@ -1082,7 +1082,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                     <dd>{formatMoneyGBP(session.opening_balance)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Closing (current)</dt>
+                    <dt>Current closing</dt>
                     <dd data-testid="recon-closing-current">
                       {formatMoneyGBP(session.closing_current)}
                     </dd>
@@ -1096,7 +1096,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                     </dd>
                   </div>
                   <div className="kv">
-                    <dt>Difference (current)</dt>
+                    <dt>Current difference</dt>
                     <dd data-testid="recon-difference-current">
                       {session.difference_current !== null &&
                       session.difference_current !== undefined
