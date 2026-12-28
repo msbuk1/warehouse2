@@ -127,6 +127,7 @@ export function AllocationDetailPage({
             salesOrderId={detail.id}
             status={detail.status}
             lines={detail.lines}
+            requiredDate={detail.required_date}
             canViewAllocations
             canAllocate={canAllocate}
             canRelease={canRelease}
