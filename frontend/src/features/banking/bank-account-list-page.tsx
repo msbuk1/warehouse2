@@ -32,8 +32,8 @@ const PAGE_SIZE = 20;
  * Company bank accounts (feature 13, R2R-30 quad list). Account numbers
  * arrive masked unless the caller holds accounting:bank:reveal. The name
  * links to the edit form; the action column carries at most two buttons
- * ([ REVEAL ] with the reveal scope, [ IMPORT ] with the run scope —
- * [ EDIT ]/[ VIEW ] only when neither applies), keeping the DESIGN.md
+ * (Reveal with the reveal scope, Import with the run scope —
+ * Edit/View only when neither applies), keeping the DESIGN.md
  * maximum-two inline row actions.
  */
 export function BankAccountListPage({

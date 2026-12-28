@@ -605,7 +605,8 @@ export function PaymentRunDetailPage({
 
       {!isProposed ? (
         <p className="cell-sub" role="status" data-testid="payment-run-read-only">
-          Read only · Run {paymentRunStatusLabel(run.status, run.status_label)} —
+          Read only · Run{" "}
+          {paymentRunStatusLabel(run.status, run.status_label).toLowerCase()} —
           corrections use payment reversal
         </p>
       ) : !canRun ? (
@@ -1091,7 +1092,7 @@ export function PaymentRunDetailPage({
                 <p className="doc-summary-note">
                   This stand-alone {allocationSourceLabel(
                     reasonAction.allocation.source_type,
-                  )}{" "}
+                  ).toLowerCase()}{" "}
                   allocation settled the invoice without a payment. Reversing
                   reopens it.
                 </p>
