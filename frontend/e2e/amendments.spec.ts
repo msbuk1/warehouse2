@@ -630,32 +630,32 @@ test("product sales UoM and conversion are required together and greater than ze
   await pickFromDialog(
     page,
     "Browse product categories",
-    "SELECT PRODUCT CATEGORY",
-    "SEARCH CODE, NAME OR DESCRIPTION",
+    "Select product category",
+    "Search code, name or description",
     "BEA",
     "Bearings",
   );
   await pickFromDialog(
     page,
     "Browse product types",
-    "SELECT PRODUCT TYPE",
-    "SEARCH CODE OR NAME",
+    "Select product type",
+    "Search code or name",
     "FIN",
     "Finished",
   );
   await pickFromDialog(
     page,
     "Browse units of measure",
-    "SELECT UNIT OF MEASURE",
-    "SEARCH CODE OR DESCRIPTION",
+    "Select unit of measure",
+    "Search code or description",
     "EA",
     "Each",
   );
   await pickFromDialog(
     page,
     "Browse sales units of measure",
-    "SELECT SALES UNIT OF MEASURE",
-    "SEARCH CODE OR DESCRIPTION",
+    "Select sales unit of measure",
+    "Search code or description",
     "KG",
     "Kilogram",
   );
@@ -663,21 +663,21 @@ test("product sales UoM and conversion are required together and greater than ze
     "KG · Kilogram",
   );
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(
-    page.getByText(/SALES UOM CONVERSION IS REQUIRED/),
+    page.getByText(/sales UOM conversion is required/),
   ).toBeVisible();
   expect(capture.productPostBody).toBeNull();
 
   await page.locator("#product-sales-uom-conversion").fill("0");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(
-    page.getByText(/SALES UOM CONVERSION MUST BE GREATER THAN ZERO/),
+    page.getByText(/Sales UOM conversion must be greater than zero/),
   ).toBeVisible();
   expect(capture.productPostBody).toBeNull();
 
   await page.locator("#product-sales-uom-conversion").fill("12.500");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => capture.productPostBody).not.toBeNull();
   expect(capture.productPostBody).toMatchObject({
@@ -710,7 +710,7 @@ test("product barcode add posts the barcode and shows the primary row", async ({
 
   await page.locator("#product-barcode-value").fill("5012345678900");
   await page.locator("#product-barcode-primary").check();
-  await page.getByRole("button", { name: "[ ADD BARCODE ]" }).click();
+  await page.getByRole("button", { name: "Add barcode" }).click();
 
   await expect.poll(() => capture.barcodePostBody).not.toBeNull();
   expect(capture.barcodePostBody).toMatchObject({
@@ -741,8 +741,8 @@ test("item supplier default toggle posts is_default with a decimal-string cost",
   await pickFromDialog(
     page,
     "Browse suppliers",
-    "SELECT SUPPLIER",
-    "SEARCH CODE OR NAME",
+    "Select supplier",
+    "Search code or name",
     "SUP-001",
     "Acme Bearings Ltd",
   );
@@ -751,7 +751,7 @@ test("item supplier default toggle posts is_default with a decimal-string cost",
   );
   await page.locator("#item-supplier-cost").fill("4.5000");
   await page.locator("#item-supplier-default").check();
-  await page.getByRole("button", { name: "[ ADD SUPPLIER ]" }).click();
+  await page.getByRole("button", { name: "Add supplier" }).click();
 
   await expect.poll(() => capture.itemSupplierPostBody).not.toBeNull();
   expect(capture.itemSupplierPostBody).toMatchObject({
@@ -805,15 +805,15 @@ test("location type select is saved on create", async ({ page }) => {
   await pickFromDialog(
     page,
     "Browse warehouses",
-    "SELECT WAREHOUSE",
-    "SEARCH CODE OR NAME",
+    "Select warehouse",
+    "Search code or name",
     "MAIN",
     "Main Warehouse",
   );
   await page.locator("#location-code").fill("QA-01");
   await page.locator("#location-type").selectOption("QC_HOLD");
   await expect(page.locator("#location-type")).toHaveValue("QC_HOLD");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => postBody).not.toBeNull();
   expect(postBody).toMatchObject({
@@ -1037,17 +1037,17 @@ test("payment methods list renders the seeded BACS row and create posts", async 
 
   await page.goto("/master-data/payment-methods");
   await expect(
-    page.getByRole("heading", { name: "PAYMENT METHODS", exact: true }),
+    page.getByRole("heading", { name: "Payment methods", exact: true }),
   ).toBeVisible();
   const table = page.locator(".data-table");
   await expect(table.getByText("BACS", { exact: true })).toBeVisible();
   await expect(table.getByText("Bank transfer (BACS)")).toBeVisible();
   await expect(table.getByText("CHEQUE", { exact: true })).toBeVisible();
 
-  await page.getByRole("link", { name: "[ NEW METHOD ]" }).click();
+  await page.getByRole("link", { name: "New method" }).click();
   await page.locator("#payment-method-code").fill("CARD");
   await page.locator("#payment-method-name").fill("Card");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => capture.postBody).not.toBeNull();
   expect(capture.postBody).toMatchObject({
     code: "CARD",

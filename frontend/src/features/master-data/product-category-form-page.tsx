@@ -122,7 +122,7 @@ export function ProductCategoryFormPage({
         const currentEtag = categoryQuery.data?.etag;
         if (!currentEtag) {
           throw new Error(
-            "THE RECORD ETAG IS NOT AVAILABLE. RELOAD THE RECORD AND TRY AGAIN.",
+            "The record ETag is not available. Reload the record and try again.",
           );
         }
         return updateProductCategory(categoryId, payload, currentEtag);
@@ -138,8 +138,8 @@ export function ProductCategoryFormPage({
       });
       showToast(
         editing
-          ? "PRODUCT CATEGORY UPDATED."
-          : "PRODUCT CATEGORY CREATED.",
+          ? "Product category updated."
+          : "Product category created.",
       );
       void navigate({ to: "/master-data/product-categories" });
     },
@@ -154,8 +154,8 @@ export function ProductCategoryFormPage({
           const message = apiErrorMessage(
             error,
             field === "code"
-              ? "THE CODE CANNOT BE USED."
-              : "THE NAME ALREADY EXISTS.",
+              ? "The code cannot be used."
+              : "The name already exists.",
           );
           setError(field, { type: "server", message });
           setFormError(message);
@@ -164,13 +164,13 @@ export function ProductCategoryFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "THE PRODUCT CATEGORY CHANGED SINCE THIS FORM WAS LOADED.",
+            "The product category changed since this form was loaded.",
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "THE PRODUCT CATEGORY COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The product category could not be saved."),
       );
     },
   });
@@ -178,7 +178,7 @@ export function ProductCategoryFormPage({
   const deactivate = useMutation({
     mutationFn: () => {
       if (!categoryId) {
-        throw new Error("NO PRODUCT CATEGORY SELECTED.");
+        throw new Error("No product category selected.");
       }
       return deactivateProductCategory(categoryId);
     },
@@ -189,13 +189,13 @@ export function ProductCategoryFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "product-category"],
       });
-      showToast("PRODUCT CATEGORY DEACTIVATED. PRODUCTS KEEP THEIR LINK.");
+      showToast("Product category deactivated. Products keep their link.");
       setDeactivateOpen(false);
       void navigate({ to: "/master-data/product-categories" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE PRODUCT CATEGORY COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The product category could not be deactivated."),
       );
     },
   });
@@ -219,30 +219,30 @@ export function ProductCategoryFormPage({
   };
 
   const title = editing
-    ? (category?.code ?? "EDIT PRODUCT CATEGORY")
-    : "NEW PRODUCT CATEGORY";
+    ? (category?.code ?? "Edit product category")
+    : "New product category";
   const subtitle = editing
-    ? `${category?.name ?? "CATEGORY MASTER"} · CODE ${category?.code ?? "—"}`
-    : "CREATE A PRODUCT CATEGORY FOR DISCOUNT RESOLUTION";
+    ? `${category?.name ?? "Category master"} · Code ${category?.code ?? "—"}`
+    : "Create a product category for discount resolution";
 
   if (editing && categoryQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="EDIT PRODUCT CATEGORY"
-          subtitle="LOADING CATEGORY MASTER RECORD"
+          title="Edit product category"
+          subtitle="Loading category master record"
           breadcrumbs={[
-            { label: "MASTER DATA" },
+            { label: "Master data" },
             {
-              label: "PRODUCT CATEGORIES",
+              label: "Product categories",
               to: "/master-data/product-categories",
             },
-            { label: "EDIT" },
+            { label: "Edit" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING PRODUCT CATEGORY</strong>
-          READING THE CATEGORY MASTER.
+          <strong>Loading product category</strong>
+          Reading the category master.
         </div>
       </>
     );
@@ -252,37 +252,35 @@ export function ProductCategoryFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT PRODUCT CATEGORY"
-          subtitle="THE PRODUCT CATEGORY COULD NOT BE LOADED"
+          title="Edit product category"
+          subtitle="The product category could not be loaded"
           breadcrumbs={[
-            { label: "MASTER DATA" },
+            { label: "Master data" },
             {
-              label: "PRODUCT CATEGORIES",
+              label: "Product categories",
               to: "/master-data/product-categories",
             },
-            { label: "EDIT" },
+            { label: "Edit" },
           ]}
         />
         <Panel aria-labelledby="product-category-load-error">
           <PanelHead
-            title="PRODUCT CATEGORY"
+            title="Product category"
             id="product-category-load-error"
-            meta="[!]"
           />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 categoryQuery.error,
-                "THE PRODUCT CATEGORY COULD NOT BE LOADED.",
+                "The product category could not be loaded.",
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void categoryQuery.refetch()}>
-                [ RETRY ]
+                Retry
               </Button>
               <Link className="btn" to="/master-data/product-categories">
-                [ BACK TO CATEGORIES ]
+                Back to categories
               </Link>
             </div>
           </PanelBody>
@@ -297,9 +295,9 @@ export function ProductCategoryFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "MASTER DATA" },
+          { label: "Master data" },
           {
-            label: "PRODUCT CATEGORIES",
+            label: "Product categories",
             to: "/master-data/product-categories",
           },
           { label: title },
@@ -308,7 +306,7 @@ export function ProductCategoryFormPage({
         actions={
           <>
             <Link className="btn" to="/master-data/product-categories">
-              [ CANCEL ]
+              Cancel
             </Link>
             {canEdit ? (
               <Button
@@ -317,14 +315,14 @@ export function ProductCategoryFormPage({
                 form="product-category-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span
                 className="cell-sub"
                 data-testid="product-category-read-only"
               >
-                READ ONLY · catalog:product:edit REQUIRED
+                Read only · catalog:product:edit required
               </span>
             )}
           </>
@@ -339,7 +337,7 @@ export function ProductCategoryFormPage({
                 role="alert"
                 data-testid="product-category-form-error"
               >
-                [!] {formError}
+                {formError}
               </div>
             ) : null}
             {conflictError ? (
@@ -348,10 +346,10 @@ export function ProductCategoryFormPage({
                 role="alert"
                 data-testid="product-category-conflict"
               >
-                [!] {conflictError}
+                {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    [ RELOAD RECORD ]
+                    Reload record
                   </Button>
                 </div>
               </div>
@@ -363,15 +361,15 @@ export function ProductCategoryFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="product-category-identity">IDENTITY</h2>
-                <span className="panel-meta">IMMUTABLE ONCE USED</span>
+                <h2 id="product-category-identity">Identity</h2>
+                <span className="panel-meta">Immutable once used</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="CODE"
+                  label="Code"
                   htmlFor="product-category-code"
                   required
-                  hint="IMMUTABLE ONCE A PRODUCT USES IT · STORED UPPERCASE"
+                  hint="Immutable once a product uses it · Stored uppercase"
                   error={errors.code?.message}
                 >
                   <Input
@@ -383,7 +381,7 @@ export function ProductCategoryFormPage({
                   />
                 </Field>
                 <Field
-                  label="NAME"
+                  label="Name"
                   htmlFor="product-category-name"
                   required
                   error={errors.name?.message}
@@ -397,10 +395,10 @@ export function ProductCategoryFormPage({
                   />
                 </Field>
                 <Field
-                  label="DESCRIPTION"
+                  label="Description"
                   htmlFor="product-category-description"
                   className="field--full"
-                  hint="OPTIONAL · UP TO 200 CHARACTERS"
+                  hint="Optional · Up to 200 characters"
                   error={errors.description?.message}
                 >
                   <Textarea
@@ -412,9 +410,9 @@ export function ProductCategoryFormPage({
                   />
                 </Field>
                 <Field
-                  label="ACTIVE"
+                  label="Active"
                   htmlFor="product-category-active"
-                  hint="INACTIVE CATEGORIES CANNOT BE PICKED FOR NEW RECORDS"
+                  hint="Inactive categories cannot be picked for new records"
                 >
                   <label
                     className="check-control"
@@ -426,7 +424,7 @@ export function ProductCategoryFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "ON" : "OFF"}</span>
+                    <span>{isActive ? "On" : "Off"}</span>
                   </label>
                 </Field>
               </div>
@@ -451,27 +449,27 @@ export function ProductCategoryFormPage({
           <aside className="rail" aria-label="Product category record rail">
             <Panel aria-labelledby="product-category-status-title">
               <PanelHead
-                title="STATUS"
+                title="Status"
                 id="product-category-status-title"
-                meta="MASTER DATA"
+                meta="Master data"
               />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "ACTIVE" : "INACTIVE"}
+                    {isActive ? "Active" : "Inactive"}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>CODE</dt>
-                    <dd>{category?.code ?? "NEW"}</dd>
+                    <dt>Code</dt>
+                    <dd>{category?.code ?? "New"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>CREATED</dt>
+                    <dt>Created</dt>
                     <dd>{formatStamp(category?.created_at)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>UPDATED</dt>
+                    <dt>Updated</dt>
                     <dd>{formatStamp(category?.updated_at)}</dd>
                   </div>
                 </dl>
@@ -481,14 +479,14 @@ export function ProductCategoryFormPage({
             {editing && canEdit && category?.is_active ? (
               <Panel aria-labelledby="product-category-danger-title">
                 <PanelHead
-                  title="DANGER ZONE"
+                  title="Danger zone"
                   id="product-category-danger-title"
-                  meta="AUDITED"
+                  meta="Audited"
                 />
                 <div className="danger-zone">
                   <p>
-                    DEACTIVATION BLOCKS NEW PICKS. PRODUCTS KEEP THEIR
-                    CATEGORY AND HISTORY REMAINS.
+                    Deactivation blocks new picks. Products keep their
+                    category and history remains.
                   </p>
                   <Button
                     variant="danger"
@@ -498,7 +496,7 @@ export function ProductCategoryFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    [ DEACTIVATE ]
+                    Deactivate
                   </Button>
                 </div>
               </Panel>
@@ -509,11 +507,11 @@ export function ProductCategoryFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="DEACTIVATE PRODUCT CATEGORY"
+        title="Deactivate product category"
         description={
           category ? `${category.code} · ${category.name}.` : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

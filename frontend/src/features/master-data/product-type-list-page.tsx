@@ -61,13 +61,13 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "product-type"],
       });
-      showToast("PRODUCT TYPE DEACTIVATED. PRODUCTS KEEP THEIR LINK.");
+      showToast("Product type deactivated. Products keep their link.");
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE PRODUCT TYPE COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The product type could not be deactivated."),
       );
     },
   });
@@ -75,12 +75,12 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
   const columns: DataTableColumn<ProductTypeRecord>[] = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "NAME",
+      header: "Name",
       render: (row) => (
         <Link
           className="row-link"
@@ -93,22 +93,22 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
     },
     {
       key: "refrigeration",
-      header: "REFRIGERATION",
+      header: "Refrigeration",
       render: (row) =>
-        row.requires_refrigeration ? "[ YES ]" : "[ NO ]",
+        row.requires_refrigeration ? "Yes" : "No",
     },
     {
       key: "active",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -116,7 +116,7 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
             to="/master-data/product-types/$typeId"
             params={{ typeId: row.id }}
           >
-            {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
+            {canEdit ? "Edit" : "View"}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -127,7 +127,7 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              [ DEACTIVATE ]
+              Deactivate
             </button>
           ) : null}
         </span>
@@ -140,29 +140,29 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
   return (
     <>
       <PageHeader
-        title="PRODUCT TYPES"
-        subtitle="CODES · NAMES · REFRIGERATION REQUIREMENT"
-        breadcrumbs={[{ label: "MASTER DATA" }, { label: "PRODUCT TYPES" }]}
+        title="Product types"
+        subtitle="Codes · Names · Refrigeration requirement"
+        breadcrumbs={[{ label: "Master data" }, { label: "Product types" }]}
         actions={
           canEdit ? (
             <Link
               className="btn btn-primary"
               to="/master-data/product-types/new"
             >
-              [ NEW TYPE ]
+              New type
             </Link>
           ) : (
             <span className="cell-sub" data-testid="product-type-list-read-only">
-              READ ONLY · catalog:product:edit REQUIRED
+              Read only · catalog:product:edit required
             </span>
           )
         }
       />
       <Panel aria-labelledby="product-types-title">
         <PanelHead
-          title="TYPE MASTER"
+          title="Type master"
           id="product-types-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -182,17 +182,17 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="product-type-search">SEARCH</label>
+            <label htmlFor="product-type-search">Search</label>
             <Input
               id="product-type-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="SEARCH CODE OR NAME"
+              placeholder="Search code or name"
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="product-type-status">STATUS</label>
+            <label htmlFor="product-type-status">Status</label>
             <Select
               id="product-type-status"
               value={statusInput}
@@ -202,13 +202,13 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
                 )
               }
             >
-              <option value="all">ALL</option>
-              <option value="active">ACTIVE</option>
-              <option value="inactive">INACTIVE</option>
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -217,29 +217,28 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING PRODUCT TYPES</strong>
-            READING THE TYPE MASTER.
+            <strong>Loading product types</strong>
+            Reading the type master.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 query.error,
-                "THE PRODUCT TYPE LIST COULD NOT BE LOADED.",
+                "The product type list could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -251,12 +250,12 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
             getRowKey={(row) => row.id}
             caption="Product types with code, name, refrigeration requirement and active status."
             emptyTitle={
-              filterActive ? "NO MATCHING PRODUCT TYPES" : "NO PRODUCT TYPES"
+              filterActive ? "No matching product types" : "No product types"
             }
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO PRODUCT TYPES HAVE BEEN CREATED YET."
+                ? "No matches for the current filters."
+                : "No product types have been created yet."
             }
           />
         )}
@@ -267,20 +266,20 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="TYPES"
+              unit="types"
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="DEACTIVATE PRODUCT TYPE"
+        title="Deactivate product type"
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. PRODUCTS KEEP THEIR LINK; NEW RECORDS CANNOT PICK IT.`
+            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. Products keep their link; new records cannot pick it.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

@@ -620,7 +620,7 @@ test("payment terms and customer groups lists render", async ({ page }) => {
 
   await page.goto("/master-data/payment-terms");
   await expect(
-    page.getByRole("heading", { name: "PAYMENT TERMS", exact: true }),
+    page.getByRole("heading", { name: "Payment terms", exact: true }),
   ).toBeVisible();
   const termsTable = page.locator(".data-table");
   await expect(termsTable.getByText("30D", { exact: true })).toBeVisible();
