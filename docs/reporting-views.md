@@ -70,12 +70,12 @@ stated here.
 
 ## Generated views (feature 40, INS-07)
 
-The last three views are built from the field catalogue (ADR-0051), not written
-by hand. Inactive records stay visible with `is_active`. Contact details, street
+The last three views, for customers, suppliers and products, are built from the
+field catalogue (ADR-0051), not written by hand. Inactive records stay visible with `is_active`. Contact details, street
 address lines, login names and the default company bank account are Restricted,
 so they are never in these views.
 
-After adding an Open field to a declared record type, with the database at the
+After adding an Open field to a customer, supplier or product, with the database at the
 current head, run this from `backend/`:
 
 ```
@@ -85,6 +85,13 @@ python -m app.domains.reporting.view_builder customer --revision <new> --down-re
 It writes a migration for review. Existing columns keep their order and new ones
 go last. Renaming or removing a column needs a migration written by hand. The
 tests fail when a view and its declaration differ.
+
+Sales orders, purchase orders and sales invoices declare their fields for the
+record inspector only, and the command refuses them (ADR-0052). Their line views
+are written by hand and hold part of the document's header. An Open field that
+the line view leaves out, such as `payment_term_id`, `price_list_id` or
+`exchange_rate`, shows in the inspector but cannot be queried or exported. To add
+one, write a migration that puts the column at the end of the line view.
 
 ## Read-only reporting role (feature 22)
 

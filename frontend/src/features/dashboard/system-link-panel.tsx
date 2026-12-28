@@ -6,7 +6,7 @@ import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { ApiError } from "@/lib/api/client";
 import { healthQueryOptions } from "@/lib/api/queries";
-import { sentenceCase } from "@/lib/wording";
+import { codeLabel } from "@/lib/wording";
 
 export function SystemLinkPanel() {
   const [enabled, setEnabled] = useState(false);
@@ -66,7 +66,7 @@ export function SystemLinkPanel() {
             <dl className="system-facts">
               <div className="system-fact">
                 <dt>Status</dt>
-                <dd>{sentenceCase(query.data.status.toUpperCase())}</dd>
+                <dd>{codeLabel(query.data.status)}</dd>
               </div>
               <div className="system-fact">
                 <dt>Service</dt>
@@ -78,7 +78,7 @@ export function SystemLinkPanel() {
               </div>
               <div className="system-fact">
                 <dt>Environment</dt>
-                <dd>{sentenceCase(query.data.environment.toUpperCase())}</dd>
+                <dd>{codeLabel(query.data.environment)}</dd>
               </div>
             </dl>
             <Button onClick={() => void query.refetch()}>Check again</Button>

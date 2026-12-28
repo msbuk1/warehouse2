@@ -737,7 +737,7 @@ export function CustomerFormPage({
                   testId="customer-fulfilment-method-display"
                 />
                 <Field
-                  label="Credit limit (GBP)"
+                  label="Credit limit, GBP"
                   htmlFor="customer-credit-limit"
                   required
                   hint={

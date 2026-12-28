@@ -10675,6 +10675,412 @@
         }
       }
     },
+    "/api/v1/fulfilment-methods": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "List fulfilment methods",
+        "operationId": "list_fulfilment_methods_api_v1_fulfilment_methods_get",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "is_active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Active"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_FulfilmentMethodOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Create a fulfilment method",
+        "operationId": "create_fulfilment_method_api_v1_fulfilment_methods_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FulfilmentMethodCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfilmentMethodOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fulfilment-methods/company-default": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Get the company default fulfilment method",
+        "operationId": "get_company_default_fulfilment_method_api_v1_fulfilment_methods_company_default_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfilmentMethodOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Set the company default fulfilment method",
+        "operationId": "update_company_default_fulfilment_method_api_v1_fulfilment_methods_company_default_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyDefaultFulfilmentMethodUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfilmentMethodOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fulfilment-methods/{method_id}": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Get one fulfilment method",
+        "operationId": "get_fulfilment_method_api_v1_fulfilment_methods__method_id__get",
+        "parameters": [
+          {
+            "name": "method_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Method Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfilmentMethodOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Fulfilment method not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Update a fulfilment method",
+        "operationId": "update_fulfilment_method_api_v1_fulfilment_methods__method_id__patch",
+        "parameters": [
+          {
+            "name": "method_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Method Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FulfilmentMethodUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfilmentMethodOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Fulfilment method not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Delete an unused fulfilment method",
+        "operationId": "delete_fulfilment_method_api_v1_fulfilment_methods__method_id__delete",
+        "parameters": [
+          {
+            "name": "method_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Method Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Fulfilment method not found."
+          },
+          "409": {
+            "description": "Fulfilment method is in use."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fulfilment-methods/{method_id}/deactivate": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Deactivate a fulfilment method",
+        "operationId": "deactivate_fulfilment_method_api_v1_fulfilment_methods__method_id__deactivate_post",
+        "parameters": [
+          {
+            "name": "method_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Method Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FulfilmentMethodOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Fulfilment method not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounts": {
       "get": {
         "tags": [
@@ -28720,7 +29126,7 @@
           "inspector"
         ],
         "summary": "List one kind of related record",
-        "description": "Return one page of a record's related records, newest first.",
+        "description": "Return one page of a record's related records: lines in order, others newest first.",
         "operationId": "list_related_records_api_v1_inspector__record_type___record_id__related__relation__get",
         "parameters": [
           {
@@ -36180,6 +36586,21 @@
         "title": "ColumnBlock",
         "description": "A column stack: takes ``width_pct`` of its section row like any other\nblock, and stacks its inner blocks vertically inside it. Inner\n``width_pct`` values are relative to the column width. A column carries\nno font/align of its own."
       },
+      "CompanyDefaultFulfilmentMethodUpdateRequest": {
+        "properties": {
+          "fulfilment_method_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Fulfilment Method Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fulfilment_method_id"
+        ],
+        "title": "CompanyDefaultFulfilmentMethodUpdateRequest",
+        "description": "Pick the company's default fulfilment method for customers with none."
+      },
       "CompanyProfileOut": {
         "properties": {
           "id": {
@@ -37024,6 +37445,18 @@
             "title": "Credit Warn Only",
             "default": false
           },
+          "fulfilment_method_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilment Method Id"
+          },
           "email": {
             "anyOf": [
               {
@@ -37815,6 +38248,18 @@
             "title": "Credit Warn Only",
             "default": false
           },
+          "fulfilment_method_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilment Method Id"
+          },
           "email": {
             "anyOf": [
               {
@@ -38101,6 +38546,18 @@
               }
             ],
             "title": "Customer Group Id"
+          },
+          "fulfilment_method_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilment Method Id"
           },
           "credit_hold": {
             "anyOf": [
@@ -41989,6 +42446,304 @@
         ],
         "title": "ForecastUpsertRequest",
         "description": "Create or update the live forecast for its unique key (P2I-01)."
+      },
+      "FulfilmentMethodCreateRequest": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "allocation_mode": {
+            "type": "string",
+            "enum": [
+              "AUTOMATIC",
+              "MANUAL"
+            ],
+            "title": "Allocation Mode",
+            "default": "AUTOMATIC"
+          },
+          "ship_complete": {
+            "type": "boolean",
+            "title": "Ship Complete",
+            "default": false
+          },
+          "non_stock_invoicing": {
+            "type": "string",
+            "enum": [
+              "STRAIGHT_TO_INVOICE",
+              "WITH_GOODS"
+            ],
+            "title": "Non Stock Invoicing",
+            "default": "WITH_GOODS"
+          },
+          "invoice_timing": {
+            "type": "string",
+            "enum": [
+              "ON_DESPATCH",
+              "ON_ACKNOWLEDGEMENT"
+            ],
+            "title": "Invoice Timing",
+            "default": "ON_DESPATCH"
+          },
+          "despatch_method_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Despatch Method Id"
+          },
+          "default_warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Warehouse Id"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "FulfilmentMethodCreateRequest",
+        "description": "Create a fulfilment method; omitted settings default to Standard's."
+      },
+      "FulfilmentMethodOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "allocation_mode": {
+            "type": "string",
+            "title": "Allocation Mode"
+          },
+          "ship_complete": {
+            "type": "boolean",
+            "title": "Ship Complete"
+          },
+          "non_stock_invoicing": {
+            "type": "string",
+            "title": "Non Stock Invoicing"
+          },
+          "invoice_timing": {
+            "type": "string",
+            "title": "Invoice Timing"
+          },
+          "despatch_method_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Despatch Method Id"
+          },
+          "default_warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Warehouse Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "is_active",
+          "allocation_mode",
+          "ship_complete",
+          "non_stock_invoicing",
+          "invoice_timing",
+          "despatch_method_id",
+          "default_warehouse_id",
+          "version",
+          "created_by",
+          "updated_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "FulfilmentMethodOut",
+        "description": "A fulfilment method as returned by the API."
+      },
+      "FulfilmentMethodUpdateRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "allocation_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "AUTOMATIC",
+                  "MANUAL"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allocation Mode"
+          },
+          "ship_complete": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship Complete"
+          },
+          "non_stock_invoicing": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "STRAIGHT_TO_INVOICE",
+                  "WITH_GOODS"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Non Stock Invoicing"
+          },
+          "invoice_timing": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ON_DESPATCH",
+                  "ON_ACKNOWLEDGEMENT"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Timing"
+          },
+          "despatch_method_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Despatch Method Id"
+          },
+          "default_warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Warehouse Id"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "title": "FulfilmentMethodUpdateRequest",
+        "description": "Change an editable fulfilment-method setting; omitted fields are unchanged."
       },
       "GeneratePdfRequest": {
         "properties": {
@@ -47120,6 +47875,26 @@
           "pagination"
         ],
         "title": "Page[ForecastOut]"
+      },
+      "Page_FulfilmentMethodOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/FulfilmentMethodOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[FulfilmentMethodOut]"
       },
       "Page_ImportBatchResponse_": {
         "properties": {
@@ -63324,6 +64099,59 @@
             ],
             "title": "Warehouse Name"
           },
+          "fulfilment_method_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Fulfilment Method Id"
+          },
+          "fulfilment_method_code": {
+            "type": "string",
+            "title": "Fulfilment Method Code"
+          },
+          "fulfilment_method_name": {
+            "type": "string",
+            "title": "Fulfilment Method Name"
+          },
+          "fulfilment_allocation_mode": {
+            "type": "string",
+            "title": "Fulfilment Allocation Mode"
+          },
+          "fulfilment_ship_complete": {
+            "type": "boolean",
+            "title": "Fulfilment Ship Complete"
+          },
+          "fulfilment_non_stock_invoicing": {
+            "type": "string",
+            "title": "Fulfilment Non Stock Invoicing"
+          },
+          "fulfilment_invoice_timing": {
+            "type": "string",
+            "title": "Fulfilment Invoice Timing"
+          },
+          "fulfilment_despatch_method_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilment Despatch Method Id"
+          },
+          "fulfilment_default_warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilment Default Warehouse Id"
+          },
           "order_date": {
             "type": "string",
             "format": "date",
@@ -63731,6 +64559,13 @@
           "warehouse_id",
           "warehouse_code",
           "warehouse_name",
+          "fulfilment_method_id",
+          "fulfilment_method_code",
+          "fulfilment_method_name",
+          "fulfilment_allocation_mode",
+          "fulfilment_ship_complete",
+          "fulfilment_non_stock_invoicing",
+          "fulfilment_invoice_timing",
           "order_date",
           "required_date",
           "due_date",
@@ -64247,6 +65082,18 @@
               }
             ],
             "title": "Price List Id"
+          },
+          "fulfilment_method_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilment Method Id"
           },
           "reference": {
             "anyOf": [
@@ -65426,6 +66273,59 @@
             ],
             "title": "Warehouse Name"
           },
+          "fulfilment_method_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Fulfilment Method Id"
+          },
+          "fulfilment_method_code": {
+            "type": "string",
+            "title": "Fulfilment Method Code"
+          },
+          "fulfilment_method_name": {
+            "type": "string",
+            "title": "Fulfilment Method Name"
+          },
+          "fulfilment_allocation_mode": {
+            "type": "string",
+            "title": "Fulfilment Allocation Mode"
+          },
+          "fulfilment_ship_complete": {
+            "type": "boolean",
+            "title": "Fulfilment Ship Complete"
+          },
+          "fulfilment_non_stock_invoicing": {
+            "type": "string",
+            "title": "Fulfilment Non Stock Invoicing"
+          },
+          "fulfilment_invoice_timing": {
+            "type": "string",
+            "title": "Fulfilment Invoice Timing"
+          },
+          "fulfilment_despatch_method_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilment Despatch Method Id"
+          },
+          "fulfilment_default_warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilment Default Warehouse Id"
+          },
           "order_date": {
             "type": "string",
             "format": "date",
@@ -65798,6 +66698,13 @@
           "warehouse_id",
           "warehouse_code",
           "warehouse_name",
+          "fulfilment_method_id",
+          "fulfilment_method_code",
+          "fulfilment_method_name",
+          "fulfilment_allocation_mode",
+          "fulfilment_ship_complete",
+          "fulfilment_non_stock_invoicing",
+          "fulfilment_invoice_timing",
           "order_date",
           "required_date",
           "due_date",
@@ -66061,6 +66968,18 @@
               }
             ],
             "title": "Price List Id"
+          },
+          "fulfilment_method_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilment Method Id"
           },
           "reference": {
             "anyOf": [

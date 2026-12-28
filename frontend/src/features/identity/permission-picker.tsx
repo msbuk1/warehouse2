@@ -3,7 +3,7 @@ import { useId, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import type { PermissionRecord } from "@/lib/api/identity";
-import { sentenceCase } from "@/lib/wording";
+import { codeLabel } from "@/lib/wording";
 
 export interface PermissionPickerProps {
   permissions: PermissionRecord[];
@@ -144,7 +144,7 @@ export function PermissionPicker({
             <option value="ALL">All sections · {permissions.length}</option>
             {domains.map((entry) => (
               <option key={entry.domain} value={entry.domain}>
-                {sentenceCase(entry.domain.toUpperCase())} · {entry.count}
+                {codeLabel(entry.domain)} · {entry.count}
               </option>
             ))}
           </Select>
@@ -209,7 +209,7 @@ export function PermissionPicker({
               >
                 <div className="permission-domain-head">
                   <div className="permission-domain-title">
-                    <h3 id={headingId}>{group.domain}</h3>
+                    <h3 id={headingId}>{codeLabel(group.domain)}</h3>
                     <span
                       className="permission-domain-count"
                       data-testid={`permission-domain-count-${group.domain}`}
@@ -223,8 +223,8 @@ export function PermissionPicker({
                     data-testid={`permission-domain-toggle-${group.domain}`}
                     aria-label={
                       allSelected
-                        ? `Clear ${group.domain} permissions`
-                        : `Select all ${group.domain} permissions`
+                        ? `Clear ${codeLabel(group.domain)} permissions`
+                        : `Select all ${codeLabel(group.domain)} permissions`
                     }
                     disabled={disabled}
                     onClick={() =>

@@ -39,9 +39,6 @@ may see them. Keeping that list twice would let the two drift apart.
   other.
 - **The 11 existing views stay hand-written.** They join several tables and hold
   line-level calculations.
-- **A document has a declaration but no generated view.** The hand-written line
-  views already repeat its header on each row, so a second view would only offer
-  the same facts twice.
 
 ## Consequences
 
@@ -62,3 +59,9 @@ may see them. Keeping that list twice would let the two drift apart.
   result.
 - **Put sensitivity on the model columns.** Fewer files, but labels, links and
   permissions would crowd the models, and every domain would change at once.
+
+## Amendments
+
+- **2026-12-28 — documents have no generated view.** ADR-0052 limits generated
+  views to customers, suppliers and products. For a document, an Open field is in
+  a view only if a hand-written view holds it.
