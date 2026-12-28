@@ -318,6 +318,7 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
     migration written by `python -m app.domains.reporting.view_builder` (INS-07).
     Documents have no generated view (ADR-0052); their hand-written line views carry
     part of the header.
+    `reporting_sales_invoice_lines` also links each row to its order and shipment.
     `GET /api/v1/inspector/{record_type}/{record_id}` returns a record's fields
     and the counts of its related records, which `/related/{relation}` lists in
     pages; both come from the same declaration (INS-01, INS-03 to INS-05).

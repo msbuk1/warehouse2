@@ -1,7 +1,7 @@
 """Delivery terms and goods-in instructions (feature 41, slices 2 and 3, SIT-06).
 
 Revision ID: 20261228_0070
-Revises: 20261228_0068
+Revises: 20261228_0069
 Create Date: 2026-12-28
 
 Adds the ``incoterm`` table with the 11 rules of Incoterms 2020, and the three
@@ -24,7 +24,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "20261228_0070"
-down_revision: str | None = "20261228_0068"
+down_revision: str | None = "20261228_0069"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

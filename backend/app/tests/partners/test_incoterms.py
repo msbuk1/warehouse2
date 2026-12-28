@@ -216,7 +216,7 @@ def test_SIT_06_migration_keeps_suppliers_in_both_directions(
     try:
         assert [report()[field] for field in FIELDS] == ["DAP", "2020", "Crewe"]
         platform_engine.dispose()
-        command.downgrade(config, "20261228_0068")
+        command.downgrade(config, "20261228_0069")
         assert report()["supplier_code"] == "SUP-ONE"
         assert set(FIELDS).isdisjoint(report())
         platform_engine.dispose()
