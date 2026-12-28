@@ -49,6 +49,7 @@ import {
   reviewSuggestionAndInvalidate,
   suggestionsQueryOptions,
 } from "./queries";
+import { sentenceCase } from "@/lib/wording";
 
 export interface SuggestionsPageProps {
   canReview: boolean;
@@ -59,12 +60,12 @@ export interface SuggestionsPageProps {
 function convertErrorMessage(error: unknown): string {
   const base = apiErrorMessage(
     error,
-    "THE SUGGESTIONS COULD NOT BE CONVERTED.",
+    "The suggestions could not be converted.",
   );
   if (error instanceof ApiError) {
     const ids = error.details?.ineligible_suggestion_ids;
     if (Array.isArray(ids) && ids.length > 0) {
-      return `${base} INELIGIBLE: ${ids.map((id) => String(id)).join(", ")}`;
+      return `${base} Ineligible: ${ids.map((id) => String(id)).join(", ")}`;
     }
   }
   return base;
@@ -193,14 +194,14 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
     const warehouse = warehouseById.get(applied.warehouseId);
     const supplier = supplierById.get(applied.supplierId);
     if (warehouse) {
-      parts.push(`WAREHOUSE ${warehouse.code}`);
+      parts.push(`Warehouse ${warehouse.code}`);
     }
     if (supplier) {
-      parts.push(`SUPPLIER ${supplier.code}`);
+      parts.push(`Supplier ${supplier.code}`);
     }
     return parts.length > 0
-      ? `SCOPE: ${parts.join(" · ")}`
-      : "SCOPE: ALL WAREHOUSES AND SUPPLIERS";
+      ? `Scope: ${parts.join(" · ")}`
+      : "Scope: all warehouses and suppliers";
   })();
 
   const generate = useMutation({
@@ -213,12 +214,12 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
       setGenerateOpen(false);
       setGenerateError(null);
       showToast(
-        `GENERATED: ${result.data.open} OPEN · ${result.data.suppressed} SUPPRESSED · ${result.data.deleted_stale} STALE DELETED · ${result.data.skipped_no_rop} SKIPPED (NO ROP).`,
+        `Generated: ${result.data.open} open · ${result.data.suppressed} suppressed · ${result.data.deleted_stale} stale deleted · ${result.data.skipped_no_rop} skipped (no ROP).`,
       );
     },
     onError: (error) => {
       setGenerateError(
-        apiErrorMessage(error, "THE SUGGESTIONS COULD NOT BE GENERATED."),
+        apiErrorMessage(error, "The suggestions could not be generated."),
       );
     },
   });
@@ -229,11 +230,11 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
     onSuccess: () => {
       setPendingReview(null);
       setReviewError(null);
-      showToast("SUGGESTION REVIEWED.");
+      showToast("Suggestion reviewed.");
     },
     onError: (error) => {
       setReviewError(
-        apiErrorMessage(error, "THE SUGGESTION COULD NOT BE REVIEWED."),
+        apiErrorMessage(error, "The suggestion could not be reviewed."),
       );
     },
   });
@@ -281,7 +282,7 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
       setConvertError(null);
       setSelectedIds([]);
       showToast(
-        `CONVERTED: CREATED ${created.length} PLANNED PO${created.length === 1 ? "" : "S"} (${numbers}).`,
+        `Converted: created ${created.length} planned PO${created.length === 1 ? "" : "s"} (${numbers}).`,
       );
     },
     onError: (error) => {
@@ -292,7 +293,7 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
   const columns: DataTableColumn<SuggestionOut>[] = [
     {
       key: "supplier",
-      header: "SUPPLIER",
+      header: "Supplier",
       render: (row) => {
         const supplier = row.supplier_id
           ? supplierById.get(row.supplier_id)
@@ -301,7 +302,7 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
           return (
             <StatusPill tone="warning">
               <span data-testid={`suggestion-no-supplier-${row.id}`}>
-                NO SUPPLIER
+                No supplier
               </span>
             </StatusPill>
           );
@@ -317,7 +318,7 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
     },
     {
       key: "warehouse",
-      header: "WAREHOUSE",
+      header: "Warehouse",
       render: (row) => {
         const warehouse = warehouseById.get(row.warehouse_id);
         return warehouse ? (
@@ -331,7 +332,7 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
     },
     {
       key: "product",
-      header: "PRODUCT",
+      header: "Product",
       render: (row) => {
         const product = productById.get(row.product_id);
         return product ? (
@@ -345,29 +346,29 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
     },
     {
       key: "position",
-      header: "POSITION",
+      header: "Position",
       numeric: true,
       render: (row) => formatQuantity(row.inventory_position),
     },
     {
       key: "ropUsed",
-      header: "ROP USED",
+      header: "ROP used",
       numeric: true,
       render: (row) => formatQuantity(row.rop_used),
     },
     {
       key: "recommended",
-      header: "RECOMMENDED",
+      header: "Recommended",
       numeric: true,
       render: (row) => formatQuantity(row.recommended_qty),
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <span>
           <StatusPill tone={suggestionStatusTone(row.status)}>
-            <span data-testid={`suggestion-status-${row.id}`}>{row.status}</span>
+            <span data-testid={`suggestion-status-${row.id}`}>{sentenceCase(row.status)}</span>
           </StatusPill>
           {row.suppression_reason ? (
             <span className="cell-sub" data-testid={`suggestion-reason-${row.id}`}>
@@ -382,12 +383,12 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
     },
     {
       key: "horizon",
-      header: "HORIZON",
+      header: "Horizon",
       render: (row) => row.horizon_as_at,
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           {canReview && (row.status === "OPEN" || row.status === "SUPPRESSED") ? (
@@ -399,7 +400,7 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
                 setPendingReview(row);
               }}
             >
-              [ REVIEW ]
+              Review
             </button>
           ) : null}
           <button
@@ -407,7 +408,7 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
             className="row-action"
             onClick={() => setDetailRow(row)}
           >
-            [ DETAILS ]
+            Details
           </button>
         </span>
       ),
@@ -419,9 +420,9 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
   return (
     <>
       <PageHeader
-        title="REORDER SUGGESTIONS"
-        subtitle="GENERATED REPLENISHMENT PROPOSALS FROM THE CURRENT SNAPSHOT"
-        breadcrumbs={[{ label: "PLANNING" }, { label: "SUGGESTIONS" }]}
+        title="Reorder suggestions"
+        subtitle="Generated replenishment proposals from the current snapshot"
+        breadcrumbs={[{ label: "Planning" }, { label: "Suggestions" }]}
         actions={
           canReview ? (
             <Button
@@ -431,12 +432,12 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
                 setGenerateOpen(true);
               }}
             >
-              [ GENERATE ]
+              Generate
             </Button>
           ) : (
             <span className="cell-sub" data-testid="suggestion-list-read-only">
-              READ ONLY · {SUGGESTION_REVIEW_PERMISSION} REQUIRED TO GENERATE OR
-              REVIEW
+              Read only · {SUGGESTION_REVIEW_PERMISSION} required to generate or
+              review
             </span>
           )
         }
@@ -447,38 +448,38 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
         items={[
           {
             index: "01",
-            label: "OPEN",
+            label: "Open",
             value: openCountQuery.data
               ? `${openCountQuery.data.pagination.total}`
               : "—",
-            meta: "AWAITING REVIEW",
+            meta: "Awaiting review",
             tone: "warn",
           },
           {
             index: "02",
-            label: "SUPPRESSED",
+            label: "Suppressed",
             value: suppressedCountQuery.data
               ? `${suppressedCountQuery.data.pagination.total}`
               : "—",
-            meta: "COVERED BY OPEN OR PLANNED PO",
+            meta: "Covered by open or planned PO",
             tone: "primary",
           },
           {
             index: "03",
-            label: "NO SUPPLIER",
+            label: "No supplier",
             value: noSupplierCountQuery.data
               ? `${noSupplierCountQuery.data.pagination.total}`
               : "—",
-            meta: "NEEDS A SUPPLIER LINK FIRST",
+            meta: "Needs a supplier link first",
             tone: "info",
           },
         ]}
       />
       <Panel aria-labelledby="suggestions-title">
         <PanelHead
-          title="SUGGESTION WORKLIST"
+          title="Suggestion worklist"
           id="suggestions-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -496,7 +497,7 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
           }}
         >
           <div className="filter-field">
-            <label htmlFor="suggestion-filter-status">STATUS</label>
+            <label htmlFor="suggestion-filter-status">Status</label>
             <Select
               id="suggestion-filter-status"
               aria-label="Suggestion status filter"
@@ -514,9 +515,9 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
           </div>
           <LookupField
             id="suggestion-filter-warehouse"
-            label="WAREHOUSE"
+            label="Warehouse"
             value={selectedWarehouse ? warehouseLabel(selectedWarehouse) : ""}
-            placeholder="ALL WAREHOUSES"
+            placeholder="All warehouses"
             onBrowse={() => setWarehousePickerOpen(true)}
             onClear={warehouseInput ? () => setWarehouseInput("") : undefined}
             browseLabel="Browse suggestion filter warehouses"
@@ -524,29 +525,29 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
           />
           <LookupField
             id="suggestion-filter-supplier"
-            label="SUPPLIER"
+            label="Supplier"
             value={selectedSupplier ? supplierLabel(selectedSupplier) : ""}
-            placeholder="ALL SUPPLIERS"
+            placeholder="All suppliers"
             onBrowse={() => setSupplierPickerOpen(true)}
             onClear={supplierInput ? () => setSupplierInput("") : undefined}
             browseLabel="Browse suggestion filter suppliers"
             testId="suggestion-filter-supplier-display"
           />
           <div className="filter-field">
-            <label htmlFor="suggestion-filter-no-supplier">SUPPLIER COVER</label>
+            <label htmlFor="suggestion-filter-no-supplier">Supplier cover</label>
             <Select
               id="suggestion-filter-no-supplier"
               aria-label="Suggestion supplier cover filter"
               value={noSupplierInput}
               onChange={(event) => setNoSupplierInput(event.target.value)}
             >
-              <option value="">ALL</option>
-              <option value="true">NO SUPPLIER ONLY</option>
-              <option value="false">WITH SUPPLIER ONLY</option>
+              <option value="">All</option>
+              <option value="true">No supplier only</option>
+              <option value="false">With supplier only</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setStatusInput("");
@@ -558,14 +559,14 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
                 setSelectedIds([]);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {canConvert && selectedIds.length > 0 ? (
           <div className="bulk-bar" data-testid="suggestion-convert-bar">
             <span className="bulk-count" aria-live="polite" aria-atomic="true">
-              SELECTED [ {selectedIds.length} ]
+              Selected {selectedIds.length}
             </span>
             <div className="bulk-actions" role="group" aria-label="Bulk actions">
               <Button
@@ -576,33 +577,32 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
                   setConvertOpen(true);
                 }}
               >
-                [ CONVERT ]
+                Convert
               </Button>
               <Button size="sm" onClick={() => setSelectedIds([])}>
-                [ CLEAR ]
+                Clear
               </Button>
             </div>
           </div>
         ) : null}
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING SUGGESTIONS</strong>
-            READING THE SUGGESTION WORKLIST.
+            <strong>Loading suggestions</strong>
+            Reading the suggestion worklist.
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 query.error,
-                "THE SUGGESTION LIST COULD NOT BE LOADED.",
+                "The suggestion list could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -613,11 +613,11 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
             rows={rows}
             getRowKey={(row) => row.id}
             caption="Reorder suggestions with supplier, warehouse, product, inventory position, reorder point used, recommended quantity, status and horizon date."
-            emptyTitle={filterActive ? "NO MATCHING SUGGESTIONS" : "NO SUGGESTIONS"}
+            emptyTitle={filterActive ? "No matching suggestions" : "No suggestions"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "GENERATE SUGGESTIONS TO FILL THIS WORKLIST."
+                ? "No matches for the current filters."
+                : "Generate suggestions to fill this worklist."
             }
             selectable={canConvert}
             selectedKeys={selectedIds}
@@ -636,16 +636,16 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
                 setPage(next);
                 setSelectedIds([]);
               }}
-              unit="SUGGESTIONS"
+              unit="suggestions"
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={generateOpen}
-        title="GENERATE REORDER SUGGESTIONS"
-        description={`${generateScopeLabel}. EXISTING OPEN AND SUPPRESSED ROWS IN SCOPE ARE REPLACED BY THE CURRENT SNAPSHOT.`}
-        confirmLabel="[ GENERATE ]"
+        title="Generate reorder suggestions"
+        description={`${generateScopeLabel}. Existing open and suppressed rows in scope are replaced by the current snapshot.`}
+        confirmLabel="Generate"
         busy={generate.isPending}
         error={generateError}
         onConfirm={() => generate.mutate()}
@@ -658,13 +658,13 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
       />
       <ConfirmDialog
         open={pendingReview !== null}
-        title="REVIEW SUGGESTION"
+        title="Review suggestion"
         description={
           pendingReview
-            ? `MARK THE ${productById.get(pendingReview.product_id)?.sku ?? "PRODUCT"} SUGGESTION AS REVIEWED. THIS DOES NOT CREATE A PURCHASE ORDER.`
+            ? `Mark the ${productById.get(pendingReview.product_id)?.sku ?? "product"} suggestion as reviewed. This does not create a purchase order.`
             : undefined
         }
-        confirmLabel="[ REVIEW ]"
+        confirmLabel="Review"
         busy={review.isPending}
         error={reviewError}
         onConfirm={() => {
@@ -681,28 +681,28 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
       />
       <ConfirmDialog
         open={convertOpen}
-        title="CONVERT SUGGESTIONS"
+        title="Convert suggestions"
         description={
           <>
-            CREATE {convertGroups.length} DRAFT PLANNED PO
-            {convertGroups.length === 1 ? "" : "S"} FROM {selectedIds.length}{" "}
-            SELECTED SUGGESTION{selectedIds.length === 1 ? "" : "S"} — ONE
-            DRAFT PLANNED PO PER SUPPLIER AND WAREHOUSE.
+            Create {convertGroups.length} draft planned PO
+            {convertGroups.length === 1 ? "" : "s"} from {selectedIds.length}{" "}
+            selected suggestion{selectedIds.length === 1 ? "" : "s"} — one
+            draft planned PO per supplier and warehouse.
             {convertGroups.length > 0 ? (
               <>
                 {" "}
                 {convertGroups.map((group) => (
                   <span key={`${group.supplier}|${group.warehouse}`}>
-                    {group.supplier} · {group.warehouse} ({group.count} LINE
-                    {group.count === 1 ? "" : "S"});{" "}
+                    {group.supplier} · {group.warehouse} ({group.count} line
+                    {group.count === 1 ? "" : "s"});{" "}
                   </span>
                 ))}
               </>
             ) : null}
           </>
         }
-        confirmLabel="[ CONVERT ]"
-        busyLabel="[ CONVERTING ... ]"
+        confirmLabel="Convert"
+        busyLabel="Converting…"
         busy={convert.isPending}
         error={convertError}
         onConfirm={() => convert.mutate()}
@@ -742,7 +742,7 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
                     const supplier = supplierById.get(detailRow.supplier_id);
                     return supplier ? supplierLabel(supplier) : "—";
                   })()
-                : "NO SUPPLIER"
+                : "No supplier"
             }
             onClose={() => setDetailRow(null)}
           />
@@ -750,9 +750,9 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
       </Dialog>
       <EntityPicker
         open={warehousePickerOpen}
-        title="SELECT WAREHOUSE"
+        title="Select warehouse"
         searchLabel="Search warehouses"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Warehouses for the suggestion filter."
         records={warehousesQuery.data?.data ?? []}
         getKey={(row) => row.id}
@@ -761,7 +761,7 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
         loading={warehousesQuery.isPending}
         error={
           warehousesQuery.isError
-            ? apiErrorMessage(warehousesQuery.error, "THE WAREHOUSE LIST COULD NOT BE LOADED.")
+            ? apiErrorMessage(warehousesQuery.error, "The warehouse list could not be loaded.")
             : undefined
         }
         onSelect={(row) => setWarehouseInput(row.id)}
@@ -769,9 +769,9 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
       />
       <EntityPicker
         open={supplierPickerOpen}
-        title="SELECT SUPPLIER"
+        title="Select supplier"
         searchLabel="Search suppliers"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Suppliers for the suggestion filter."
         records={suppliersQuery.data?.data ?? []}
         getKey={(row) => row.id}
@@ -780,7 +780,7 @@ export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPa
         loading={suppliersQuery.isPending}
         error={
           suppliersQuery.isError
-            ? apiErrorMessage(suppliersQuery.error, "THE SUPPLIER LIST COULD NOT BE LOADED.")
+            ? apiErrorMessage(suppliersQuery.error, "The supplier list could not be loaded.")
             : undefined
         }
         onSelect={(row) => setSupplierInput(row.id)}
@@ -806,47 +806,47 @@ function SuggestionDetailsBody({
   onClose: () => void;
 }) {
   const entries: Array<[string, string]> = [
-    ["PRODUCT", productLabelText],
-    ["WAREHOUSE", warehouseLabelText],
-    ["SUPPLIER", supplierLabelText],
-    ["STATUS", row.status],
-    ["SUPPRESSION REASON", suppressionReasonLabel(row.suppression_reason) || "—"],
-    ["SELLABLE ON HAND", formatQuantity(row.sellable_on_hand)],
-    ["ALLOCATED", formatQuantity(row.allocated)],
-    ["AVAILABLE", formatQuantity(row.available)],
-    ["BACKORDERED", formatQuantity(row.backordered)],
-    ["COMMITTED", formatQuantity(row.committed)],
-    ["ON ORDER", formatQuantity(row.on_order)],
-    ["INVENTORY POSITION", formatQuantity(row.inventory_position)],
-    ["ROP USED", formatQuantity(row.rop_used)],
-    ["SAFETY STOCK", formatQuantity(row.safety_stock)],
+    ["Product", productLabelText],
+    ["Warehouse", warehouseLabelText],
+    ["Supplier", supplierLabelText],
+    ["Status", sentenceCase(row.status)],
+    ["Suppression reason", suppressionReasonLabel(row.suppression_reason) || "—"],
+    ["Sellable on hand", formatQuantity(row.sellable_on_hand)],
+    ["Allocated", formatQuantity(row.allocated)],
+    ["Available", formatQuantity(row.available)],
+    ["Backordered", formatQuantity(row.backordered)],
+    ["Committed", formatQuantity(row.committed)],
+    ["On order", formatQuantity(row.on_order)],
+    ["Inventory position", formatQuantity(row.inventory_position)],
+    ["ROP used", formatQuantity(row.rop_used)],
+    ["Safety stock", formatQuantity(row.safety_stock)],
     ["MOQ", formatQuantity(row.moq)],
-    ["ORDER MULTIPLE", formatQuantity(row.order_multiple)],
+    ["Order multiple", formatQuantity(row.order_multiple)],
     [
-      "LEAD TIME (DAYS)",
+      "Lead time, days",
       row.lead_time_days === null ? "—" : `${row.lead_time_days}`,
     ],
     [
-      "FORECAST USED",
+      "Forecast used",
       row.forecast_period_type || row.forecast_period_start
-        ? `${row.forecast_period_type ?? "—"} · ${row.forecast_period_start ?? "—"} · ${formatQuantity(row.forecast_quantity)}`
+        ? `${row.forecast_period_type ? sentenceCase(row.forecast_period_type) : "—"} · ${row.forecast_period_start ?? "—"} · ${formatQuantity(row.forecast_quantity)}`
         : "—",
     ],
-    ["RECOMMENDED QTY", formatQuantity(row.recommended_qty)],
-    ["HORIZON AS AT", row.horizon_as_at],
-    ["GENERATED AT", formatTimestamp(row.generated_at)],
-    ["GENERATED BY", row.generated_by],
+    ["Recommended qty", formatQuantity(row.recommended_qty)],
+    ["Horizon as at", row.horizon_as_at],
+    ["Generated at", formatTimestamp(row.generated_at)],
+    ["Generated by", row.generated_by],
   ];
   return (
     <>
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">SNAPSHOT</span>
+          <span className="dialog-eyebrow">Snapshot</span>
           <h2 id={titleId} className="dialog-title">
-            SUGGESTION DETAILS
+            Suggestion details
           </h2>
           <p className="dialog-sub">
-            INPUTS CAPTURED WHEN THIS SUGGESTION WAS GENERATED.
+            Inputs captured when this suggestion was generated.
           </p>
         </div>
         <IconButton label="Close suggestion details" size="sm" onClick={onClose}>
@@ -864,7 +864,7 @@ function SuggestionDetailsBody({
         </div>
       </div>
       <div className="dialog-foot">
-        <Button onClick={onClose}>[ CLOSE ]</Button>
+        <Button onClick={onClose}>Close</Button>
       </div>
     </>
   );
