@@ -202,7 +202,7 @@ def _fx_sales_invoice(
     w: dict[str, Any],
     *,
     unit_price: str = "83.33",
-    quantity: str = "5",
+    quantity: str = "1",
 ) -> dict[str, Any]:
     """Issue a EUR sales invoice from a dispatched EUR sales order."""
     stock_in(client, w)
