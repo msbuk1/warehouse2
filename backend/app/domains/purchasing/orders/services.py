@@ -72,6 +72,11 @@ from app.domains.purchasing.orders.models import (
     PurchaseOrderCharge,
     PurchaseOrderLine,
 )
+from app.domains.purchasing.pricing import (
+    PurchasePrice,
+    PurchasePricingService,
+    settle_price,
+)
 from app.domains.warehouse.models import ProductWarehouse, Warehouse
 
 register_document_prefix("PURCHASE_ORDER", "PO")
@@ -126,11 +131,15 @@ class LineInput:
     release): all three together or none, with a non-empty document type.
     On PATCH, a line echoing an existing ``line_id`` must carry that line's
     stamps unchanged (omitted stamps preserve them; different ones reject).
+
+    Without a ``unit_cost`` an existing line keeps its price, and a new one gets
+    the price found for it (SIT-03). ``find_price`` looks it up again.
+    ``price_source`` is for prices found earlier, on a planned purchase order.
     """
 
     product_id: uuid.UUID
     quantity: Decimal
-    unit_cost: Decimal
+    unit_cost: Decimal | None = None
     discount_percent: Decimal = ZERO
     expected_date: date | None = None
     vat_code_id: uuid.UUID | None = None
@@ -139,6 +148,8 @@ class LineInput:
     source_document_type: str | None = None
     source_document_id: str | None = None
     source_line_id: str | None = None
+    find_price: bool = False
+    price_source: str | None = None
 
 
 def _source_stamp(line: LineInput, index: int) -> tuple[str, str, str] | None:
@@ -197,6 +208,7 @@ class _PreparedLine:
     uom: Uom | None
     quantity: Decimal
     unit_cost: Decimal
+    price_source: str | None
     discount_percent: Decimal
     vat_code: VatCode
     vat_rate_pct: Decimal
@@ -479,6 +491,11 @@ class PurchaseOrderService:
         # elevation rather than walking around it.
         explicit_currency = currency_code is not None and requested_currency != "GBP"
         minor_units = currency_service.minor_units_for(requested_currency)
+        prices = self._line_prices(
+            lines or [],
+            supplier_id=supplier.id if supplier is not None else None,
+            currency_code=requested_currency,
+        )
         prepared = [
             self._prepare_line(
                 line,
@@ -491,6 +508,7 @@ class PurchaseOrderService:
                 hint=False,
                 permissions=permissions,
                 minor_units=minor_units,
+                price=prices[index - 1],
             )
             for index, line in enumerate(lines or [], start=1)
         ]
@@ -680,6 +698,7 @@ class PurchaseOrderService:
             unit_volume_m3=source_line.unit_volume_m3,
             quantity=source_line.quantity,
             unit_cost=source_line.unit_cost,
+            price_source=source_line.price_source,
             discount_percent=source_line.discount_percent,
             expected_date=source_line.expected_date,
             vat_code_id=source_line.vat_code_id,
@@ -769,6 +788,7 @@ class PurchaseOrderService:
         before = self._snapshot(order, old_lines)
 
         old_supplier_id = order.supplier_id
+        old_currency = order.currency_code
         old_warehouse_id = order.warehouse_id
         effective_supplier_id = old_supplier_id if isinstance(supplier_id, _Unset) else supplier_id
         effective_warehouse_id = (
@@ -828,6 +848,9 @@ class PurchaseOrderService:
         )
         prepared: builtins.list[_PreparedLine] = []
         preserved_ids: builtins.list[uuid.UUID] = []
+        same_terms = (
+            effective_supplier_id == old_supplier_id and order.currency_code == old_currency
+        )
         if replacing_lines:
             # Source stamps (X-27) survive wholesale replacement: a line
             # matched by line_id must keep its existing stamps. Omitting
@@ -871,6 +894,14 @@ class PurchaseOrderService:
                     )
                 stamped_lines.append(raw_line)
             input_lines = stamped_lines
+            prices = self._line_prices(
+                input_lines,
+                supplier_id=effective_supplier_id,
+                currency_code=order.currency_code,
+                order_id=order.id,
+                held=old_by_id,
+                same_terms=same_terms,
+            )
             prepared = [
                 self._prepare_line(
                     line,
@@ -883,10 +914,16 @@ class PurchaseOrderService:
                     hint=hint,
                     permissions=permissions,
                     minor_units=minor_units,
+                    price=prices[index - 1],
                 )
                 for index, line in enumerate(input_lines, start=1)
             ]
             preserved_ids = self._check_closed_lines_frozen(order, old_lines, input_lines, prepared)
+
+        elif not same_terms:
+            self._reprice_stored_lines(
+                order, old_lines, supplier_id=effective_supplier_id, minor_units=minor_units
+            )
 
         if strict:
             self._require_strict_header(
@@ -1814,6 +1851,94 @@ class PurchaseOrderService:
                 )
         _ = order
 
+    # -- internal: line prices (SIT-03, SIT-04) ------------------------------------------------
+
+    def _line_prices(
+        self,
+        lines: builtins.list[LineInput],
+        *,
+        supplier_id: uuid.UUID | None,
+        currency_code: str,
+        order_id: uuid.UUID | None = None,
+        held: dict[uuid.UUID, PurchaseOrderLine] | None = None,
+        same_terms: bool = True,
+    ) -> builtins.list[PurchasePrice | None]:
+        """Return each line's price in order; None where nothing has one."""
+
+        settled: builtins.list[PurchasePrice | None] = []
+        for line in lines:
+            old = (held or {}).get(line.line_id) if line.line_id is not None else None
+            if line.unit_cost is not None and line.price_source is not None:
+                settled.append(PurchasePrice(line.unit_cost, line.price_source))
+                continue
+            # A closed or part-received line is frozen, so its price is too.
+            frozen = old is not None and (old.quantity_closed > 0 or old.quantity_received > 0)
+            settled.append(
+                settle_price(
+                    sent=line.unit_cost,
+                    find_again=line.find_price and not frozen,
+                    held=PurchasePrice(old.unit_cost, old.price_source) if old else None,
+                    same_basis=frozen
+                    or (same_terms and old is not None and old.product_id == line.product_id),
+                )
+            )
+        found = PurchasePricingService(self._session).resolve(
+            supplier_id=supplier_id,
+            product_ids=[
+                line.product_id for line, price in zip(lines, settled, strict=True) if price is None
+            ],
+            currency_code=currency_code,
+            exclude_order_id=order_id,
+        )
+        return [
+            price or found.get(line.product_id) for line, price in zip(lines, settled, strict=True)
+        ]
+
+    def _reprice_stored_lines(
+        self,
+        order: PurchaseOrder,
+        lines: builtins.list[PurchaseOrderLine],
+        *,
+        supplier_id: uuid.UUID | None,
+        minor_units: int,
+    ) -> None:
+        """Find prices again when only the supplier or currency of an order changes."""
+
+        prices = self._line_prices(
+            [
+                LineInput(product_id=line.product_id, quantity=line.quantity, line_id=line.id)
+                for line in lines
+            ],
+            supplier_id=supplier_id,
+            currency_code=order.currency_code,
+            order_id=order.id,
+            held={line.id: line for line in lines},
+            same_terms=False,
+        )
+        for line, price in zip(lines, prices, strict=True):
+            if price is None:
+                raise UnprocessableError(
+                    f"Line {line.line_number}: no price was found for {line.product_sku!r}. "
+                    "Enter a unit cost.",
+                    details={
+                        "field": "unit_cost",
+                        "line": line.line_number,
+                        "reason": "no_price",
+                    },
+                )
+            if price.unit_cost == line.unit_cost:
+                line.price_source = price.source
+                continue
+            net = line_net(
+                line.quantity, price.unit_cost, line.discount_percent, minor_units=minor_units
+            )
+            vat = line_vat(net, line.vat_rate_pct or ZERO, minor_units=minor_units)
+            line.unit_cost = price.unit_cost
+            line.price_source = price.source
+            line.net_amount = net
+            line.vat_amount = vat
+            line.gross_amount = line_gross(net, vat, minor_units=minor_units)
+
     # -- internal: line preparation ---------------------------------------------------------
 
     def _prepare_line(
@@ -1828,6 +1953,7 @@ class PurchaseOrderService:
         strict: bool,
         hint: bool,
         permissions: frozenset[str],
+        price: PurchasePrice | None,
         minor_units: int = 2,
     ) -> _PreparedLine:
         label = f"Line {index}"
@@ -1856,8 +1982,15 @@ class PurchaseOrderService:
                 self._with_hint(f"{label}: {exc}", hint),
                 details={"field": "quantity", "line": index},
             ) from exc
+        if price is None:
+            raise UnprocessableError(
+                self._with_hint(
+                    f"{label}: no price was found for {product.sku!r}. Enter a unit cost.", hint
+                ),
+                details={"field": "unit_cost", "line": index, "reason": "no_price"},
+            )
         try:
-            unit_cost = to_money(line.unit_cost)
+            unit_cost = to_money(price.unit_cost)
             discount = to_money(line.discount_percent)
         except MoneyError as exc:
             raise UnprocessableError(
@@ -1907,6 +2040,7 @@ class PurchaseOrderService:
             uom=uom,
             quantity=quantity,
             unit_cost=unit_cost,
+            price_source=price.source,
             discount_percent=discount,
             vat_code=vat_code,
             vat_rate_pct=vat_rate,
@@ -2063,6 +2197,7 @@ class PurchaseOrderService:
             unit_volume_m3=item.product.unit_volume_m3,
             quantity=item.quantity,
             unit_cost=item.unit_cost,
+            price_source=item.price_source,
             discount_percent=item.discount_percent,
             expected_date=item.source.expected_date,
             vat_code_id=item.vat_code.id,
@@ -2505,6 +2640,7 @@ class PurchaseOrderService:
                     "product_id": str(line.product_id),
                     "quantity": str(line.quantity),
                     "unit_cost": str(line.unit_cost),
+                    "price_source": line.price_source,
                     "discount_percent": str(line.discount_percent),
                     "expected_date": line.expected_date.isoformat() if line.expected_date else None,
                     "vat_code_id": str(line.vat_code_id) if line.vat_code_id else None,

@@ -6,7 +6,7 @@ import {
   type ApiResult,
 } from "@/lib/api/client";
 import type { ApprovalRecord } from "@/lib/api/identity";
-import type { PurchaseOrderOut } from "@/features/purchasing/api";
+import type { PurchaseOrderOut, PurchasePriceSource } from "@/features/purchasing/api";
 
 /**
  * Hand-written client for feature 18 (planning: policies, forecasts,
@@ -494,6 +494,7 @@ export interface PlannedPoLineOut {
   quantity: string;
   required_date: string | null;
   estimated_unit_cost: string | null;
+  price_source: PurchasePriceSource | null;
   notes: string | null;
   source_suggestion_id: string | null;
 }
@@ -523,6 +524,8 @@ export interface PlannedPoOut {
 }
 
 export interface PlannedPoLineInput {
+  /** The saved line this one replaces, so that it keeps its price. */
+  id?: string;
   product_id: string;
   quantity: string;
   required_date?: string | null;

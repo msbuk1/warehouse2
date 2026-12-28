@@ -19338,6 +19338,52 @@
         }
       }
     },
+    "/api/v1/purchase-pricing/preview": {
+      "post": {
+        "tags": [
+          "purchasing"
+        ],
+        "summary": "Preview the prices a purchase order would use",
+        "description": "Return one row per product, in the order asked for. Read-only.",
+        "operationId": "preview_purchase_prices_api_v1_purchase_pricing_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchasePricePreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PurchasePricePreviewOut"
+                  },
+                  "type": "array",
+                  "title": "Response Preview Purchase Prices Api V1 Purchase Pricing Preview Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/goods-receipts": {
       "post": {
         "tags": [
@@ -52311,6 +52357,22 @@
             ],
             "title": "Estimated Unit Cost"
           },
+          "price_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "TYPED",
+                  "SUPPLIER_ITEM",
+                  "LAST_PURCHASE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Source"
+          },
           "notes": {
             "anyOf": [
               {
@@ -52343,6 +52405,7 @@
           "quantity",
           "required_date",
           "estimated_unit_cost",
+          "price_source",
           "notes",
           "source_suggestion_id"
         ],
@@ -52351,6 +52414,19 @@
       },
       "PlannedPurchaseOrderLineRequest": {
         "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "The saved line this one replaces, so that it keeps its price"
+          },
           "product_id": {
             "type": "string",
             "format": "uuid",
@@ -52393,7 +52469,8 @@
                 "type": "null"
               }
             ],
-            "title": "Estimated Unit Cost"
+            "title": "Estimated Unit Cost",
+            "description": "Send a price only when the planner typed it. Leave it out to find the price, or to keep the price the line has. Null finds the price again."
           },
           "notes": {
             "anyOf": [
@@ -57802,6 +57879,22 @@
             "type": "string",
             "title": "Unit Cost"
           },
+          "price_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "TYPED",
+                  "SUPPLIER_ITEM",
+                  "LAST_PURCHASE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Source"
+          },
           "discount_percent": {
             "type": "string",
             "title": "Discount Percent"
@@ -57966,6 +58059,7 @@
           "unit_volume_m3",
           "quantity",
           "unit_cost",
+          "price_source",
           "discount_percent",
           "expected_date",
           "vat_code_id",
@@ -58026,9 +58120,13 @@
               },
               {
                 "type": "string"
+              },
+              {
+                "type": "null"
               }
             ],
-            "title": "Unit Cost"
+            "title": "Unit Cost",
+            "description": "Send a price only when the buyer typed it. Leave it out to find the price, or to keep the price of an existing line. Null finds the price again."
           },
           "discount_percent": {
             "anyOf": [
@@ -58125,8 +58223,7 @@
         "type": "object",
         "required": [
           "product_id",
-          "quantity",
-          "unit_cost"
+          "quantity"
         ],
         "title": "PurchaseOrderLineRequest",
         "description": "One order line; `id` echoes an existing line on PATCH (closed-line matching)."
@@ -59294,6 +59391,121 @@
         "type": "object",
         "title": "PurchaseOrderUpdateRequest",
         "description": "PATCH a purchase order; omitted fields are unchanged, lines/charges replace wholesale."
+      },
+      "PurchasePricePreviewOut": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Cost"
+          },
+          "price_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "TYPED",
+                  "SUPPLIER_ITEM",
+                  "LAST_PURCHASE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Source"
+          },
+          "source_order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Order Number"
+          },
+          "source_order_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Order Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "unit_cost",
+          "price_source",
+          "source_order_number",
+          "source_order_date"
+        ],
+        "title": "PurchasePricePreviewOut",
+        "description": "One product's price, or nulls when it has none."
+      },
+      "PurchasePricePreviewRequest": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Supplier Id"
+          },
+          "product_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Product Ids"
+          },
+          "currency_code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency Code",
+            "default": "GBP"
+          },
+          "purchase_order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Order Id",
+            "description": "The order being edited, which is not its own last purchase"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "product_ids"
+        ],
+        "title": "PurchasePricePreviewRequest",
+        "description": "Ask what a supplier's products would cost on an order."
       },
       "PurchaseReturnCreateRequest": {
         "properties": {

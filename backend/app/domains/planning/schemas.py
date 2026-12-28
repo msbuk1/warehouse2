@@ -215,6 +215,7 @@ class PlannedPurchaseOrderLineOut(BaseModel):
     quantity: Decimal
     required_date: date | None
     estimated_unit_cost: Decimal | None
+    price_source: Literal["TYPED", "SUPPLIER_ITEM", "LAST_PURCHASE"] | None
     notes: str | None
     source_suggestion_id: uuid.UUID | None
 
@@ -250,10 +251,20 @@ class PlannedPurchaseOrderOut(BaseModel):
 class PlannedPurchaseOrderLineRequest(BaseModel):
     """One requested planned PO line."""
 
+    id: uuid.UUID | None = Field(
+        default=None, description="The saved line this one replaces, so that it keeps its price"
+    )
     product_id: uuid.UUID
     quantity: Decimal = Field(gt=0)
     required_date: date | None = None
-    estimated_unit_cost: Decimal | None = Field(default=None, ge=0)
+    estimated_unit_cost: Decimal | None = Field(
+        default=None,
+        ge=0,
+        description=(
+            "Send a price only when the planner typed it. Leave it out to find the price, "
+            "or to keep the price the line has. Null finds the price again."
+        ),
+    )
     notes: str | None = Field(default=None, max_length=500)
     source_suggestion_id: uuid.UUID | None = None
 
