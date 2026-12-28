@@ -248,6 +248,17 @@ sales-order data with the acknowledgement PDF follow-up.
       company document profile says so (DOC-43).
 - [x] Migration `20261228_0065` updates the purchase order default only where
       nobody has edited it (DOC-32).
+- [x] The default sales invoice and credit note use the same layout: bill-to and
+      delivery addresses, the customer's reference and VAT number, VAT by rate
+      and the seller footer. A credit note names the invoice it credits and asks
+      for no payment, and neither does an invoice that is paid, written off or
+      void, which prints its status (DOC-39).
+- [x] An invoice prints when and how to pay it, and the terms and other ways to
+      pay that the company document profile holds. Changing the other ways to
+      pay needs `accounting:bank:reveal`, as choosing the bank account does
+      (DOC-44).
+- [x] Migration `20261228_0066` updates the sales invoice default only where
+      nobody has edited it (DOC-32).
 - [x] Amounts print in the document's own currency: a pound sign for GBP and the
       currency code for any other, and the grand total names it (DOC-50).
 - [x] Design actions require `documents:design:edit`; a purchase-order
