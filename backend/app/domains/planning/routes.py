@@ -41,6 +41,8 @@ from app.domains.planning.schemas import (
     ForecastImportOut,
     ForecastImportRejectedOut,
     ForecastOut,
+    ForecastRangeOut,
+    ForecastRangeRequest,
     ForecastUpdateRequest,
     ForecastUpsertRequest,
     PlannedPoCancelRequest,
@@ -356,6 +358,45 @@ def upsert_forecast(
     return JSONResponse(
         status_code=status_code, content=result.model_dump(mode="json"), headers=headers
     )
+
+
+@forecasts_router.post(
+    "/range",
+    response_model=ForecastRangeOut,
+    status_code=200,
+    summary="Create or update one demand forecast per period across a range",
+)
+def upsert_forecast_range(
+    payload: ForecastRangeRequest,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("planning:forecast:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> Response:
+    rows, created, updated, unchanged = ForecastService(session).upsert_range(
+        actor=actor.login,
+        product_id=payload.product_id,
+        warehouse_id=payload.warehouse_id,
+        period_type=payload.period_type,
+        period_start=payload.period_start,
+        period_stop=payload.period_stop,
+        quantity=payload.quantity,
+        confidence=payload.confidence,
+        source=payload.source,
+        request_id=request_id(request),
+    )
+    result = ForecastRangeOut(
+        periods=len(rows),
+        created=created,
+        updated=updated,
+        unchanged=unchanged,
+        forecasts=[_forecast_out(row) for row in rows],
+    )
+    body = result.model_dump(mode="json")
+    idempotency.complete(status_code=200, body=body)
+    session.commit()
+    return JSONResponse(status_code=200, content=body)
 
 
 @forecasts_router.get(

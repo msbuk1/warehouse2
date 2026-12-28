@@ -204,6 +204,41 @@ export function periodStartError(
   return weekday === 1 ? null : "WEEK PERIODS START ON A MONDAY";
 }
 
+/**
+ * Client-side mirror of the server period-stop rules: the stop is a date,
+ * aligned like a period start (MONTH day 1, WEEK Monday), and never before
+ * the start date. Returns an inline error or null.
+ */
+export function periodStopError(
+  periodType: ForecastPeriodType,
+  value: string,
+  startDate: string,
+): string | null {
+  const trimmed = value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return "PERIOD STOP MUST BE A DATE (YYYY-MM-DD)";
+  }
+  const [yearText = "0", monthText = "1", dayText = "1"] = trimmed.split("-");
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  if (periodType === "MONTH") {
+    if (day !== 1) {
+      return "MONTH STOP MUST BE THE FIRST DAY OF THE MONTH";
+    }
+  } else {
+    const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+    if (weekday !== 1) {
+      return "WEEK STOP MUST BE A MONDAY";
+    }
+  }
+  const start = startDate.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(start) && trimmed < start) {
+    return "STOP DATE MUST NOT BE BEFORE START DATE";
+  }
+  return null;
+}
+
 /** Parse a decimal string to scaled hundredths of a percent (BigInt). */
 function accuracyPercentTenths(value: string): bigint | null {
   const trimmed = normalizeDecimalText(value);

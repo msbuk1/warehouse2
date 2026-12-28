@@ -7327,6 +7327,47 @@
         }
       }
     },
+    "/api/v1/planning/forecasts/range": {
+      "post": {
+        "tags": [
+          "planning"
+        ],
+        "summary": "Create or update one demand forecast per period across a range",
+        "operationId": "upsert_forecast_range_api_v1_planning_forecasts_range_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForecastRangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastRangeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/planning/forecasts/{forecast_id}": {
       "get": {
         "tags": [
@@ -40856,6 +40897,118 @@
         ],
         "title": "ForecastOut",
         "description": "One demand forecast row."
+      },
+      "ForecastRangeOut": {
+        "properties": {
+          "periods": {
+            "type": "integer",
+            "title": "Periods"
+          },
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          },
+          "unchanged": {
+            "type": "integer",
+            "title": "Unchanged"
+          },
+          "forecasts": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastOut"
+            },
+            "type": "array",
+            "title": "Forecasts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "periods",
+          "created",
+          "updated",
+          "unchanged",
+          "forecasts"
+        ],
+        "title": "ForecastRangeOut",
+        "description": "Outcome of a range forecast upsert (P2I-01)."
+      },
+      "ForecastRangeRequest": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id"
+          },
+          "period_type": {
+            "type": "string",
+            "enum": [
+              "MONTH",
+              "WEEK"
+            ],
+            "title": "Period Type"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Start"
+          },
+          "period_stop": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Stop"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "MANUAL",
+              "STATISTICAL",
+              "PROMOTIONAL"
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "warehouse_id",
+          "period_type",
+          "period_start",
+          "period_stop",
+          "quantity",
+          "source"
+        ],
+        "title": "ForecastRangeRequest",
+        "description": "Create or update one forecast per period across a date range (P2I-01)."
       },
       "ForecastUpdateRequest": {
         "properties": {
