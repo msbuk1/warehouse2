@@ -24,6 +24,7 @@ import {
 } from "./constants";
 import { DeterminationDimensionFields } from "./determination-pickers";
 import { apiErrorMessage } from "./errors";
+import { sentenceCase } from "@/lib/wording";
 
 /**
  * "Simulate posting" (GLD-10): resolves one role against the rule table and
@@ -61,27 +62,27 @@ export function SimulatePage() {
   const traceColumns: DataTableColumn<DeterminationTraceEntry>[] = [
     {
       key: "rule",
-      header: "RULE",
+      header: "Rule",
       render: (row) => row.rule_id ?? "—",
     },
     {
       key: "outcome",
-      header: "OUTCOME",
-      render: (row) => row.outcome,
+      header: "Outcome",
+      render: (row) => sentenceCase(row.outcome),
     },
     {
       key: "source",
-      header: "SOURCE",
+      header: "Source",
       render: (row) => sourceLabel(row.source),
     },
     {
       key: "account",
-      header: "ACCOUNT ID",
+      header: "Account ID",
       render: (row) => row.account_id ?? "—",
     },
     {
       key: "specificity",
-      header: "SPECIFICITY",
+      header: "Specificity",
       numeric: true,
       render: (row) =>
         row.specificity === null || row.specificity === undefined
@@ -90,7 +91,7 @@ export function SimulatePage() {
     },
     {
       key: "priority",
-      header: "PRIORITY",
+      header: "Priority",
       numeric: true,
       render: (row) =>
         row.priority === null || row.priority === undefined
@@ -102,31 +103,31 @@ export function SimulatePage() {
   return (
     <>
       <PageHeader
-        title="SIMULATE POSTING"
-        subtitle="RESOLVE ONE ACCOUNT WITHOUT WRITING · EVERY SIMULATION IS AUDITED"
+        title="Simulate posting"
+        subtitle="Resolve one account without writing · Every simulation is audited"
         breadcrumbs={[
-          { label: "FINANCE" },
-          { label: "ACCOUNT DETERMINATION", to: "/finance/determination" },
-          { label: "SIMULATE POSTING" },
+          { label: "Finance" },
+          { label: "Account determination", to: "/finance/determination" },
+          { label: "Simulate posting" },
         ]}
         actions={
           <>
             <Link className="btn" to="/finance/determination">
-              [ CANCEL ]
+              Cancel
             </Link>
           </>
         }
       />
 
       <Panel aria-labelledby="simulate-title">
-        <PanelHead title="SIMULATION" id="simulate-title" meta="NO POSTING" />
+        <PanelHead title="Simulation" id="simulate-title" meta="No posting" />
         <PanelBody>
           <div className="form-grid">
             <Field
-              label="ROLE"
+              label="Role"
               htmlFor="simulate-role"
               required
-              hint="THE POSTING ROLE TO RESOLVE"
+              hint="The posting role to resolve"
             >
               <Select
                 id="simulate-role"
@@ -138,16 +139,16 @@ export function SimulatePage() {
               >
                 {ACCOUNT_ROLES.map((entry) => (
                   <option key={entry} value={entry}>
-                    {entry}
+                    {sentenceCase(entry)}
                   </option>
                 ))}
               </Select>
             </Field>
             <Field
-              label="TRANSACTION TYPE"
+              label="Transaction type"
               htmlFor="simulate-transaction-type"
               required
-              hint="GENERIC FALLS BACK TO COMPANY DEFAULTS"
+              hint="Generic falls back to company defaults"
             >
               <Select
                 id="simulate-transaction-type"
@@ -161,7 +162,7 @@ export function SimulatePage() {
               >
                 {DETERMINATION_TRANSACTION_TYPES.map((entry) => (
                   <option key={entry} value={entry}>
-                    {entry}
+                    {sentenceCase(entry)}
                   </option>
                 ))}
               </Select>
@@ -182,19 +183,19 @@ export function SimulatePage() {
               disabled={simulate.isPending}
               onClick={onSimulate}
             >
-              {simulate.isPending ? "[ SIMULATING ... ]" : "[ SIMULATE ]"}
+              {simulate.isPending ? "Simulating…" : "Simulate"}
             </Button>
           </div>
         </PanelBody>
       </Panel>
 
       <Panel aria-labelledby="simulate-result-title">
-        <PanelHead title="RESULT" id="simulate-result-title" meta="TRACE" />
+        <PanelHead title="Result" id="simulate-result-title" meta="Trace" />
         <div data-testid="simulate-result">
           {simulate.isPending ? (
             <div className="empty-state">
-              <strong>SIMULATING</strong>
-              RESOLVING THE ACCOUNT THROUGH THE RULE TABLE.
+              <strong>Simulating</strong>
+              Resolving the account through the rule table.
             </div>
           ) : simulate.isError ? (
             <PanelBody>
@@ -203,10 +204,9 @@ export function SimulatePage() {
                 role="alert"
                 data-testid="simulate-error"
               >
-                [!]{" "}
                 {apiErrorMessage(
                   simulate.error,
-                  "THE SIMULATION COULD NOT BE COMPLETED.",
+                  "The simulation could not be completed.",
                 )}
               </div>
             </PanelBody>
@@ -219,16 +219,16 @@ export function SimulatePage() {
                   </p>
                 ) : (
                   <div className="error-state" role="alert">
-                    [!] NOT SET · NO ACCOUNT RESOLVES THIS ROLE.
+                    Not set · No account resolves this role.
                   </div>
                 )}
                 <p className="cell-sub">
-                  SOURCE · {sourceLabel(result.source)} · ROLE · {result.role}{" "}
-                  · TRANSACTION TYPE · {result.transaction_type}
+                  Source · {sourceLabel(result.source)} · Role · {sentenceCase(result.role)}{" "}
+                  · Transaction type · {sentenceCase(result.transaction_type)}
                 </p>
                 <p className="cell-sub">
-                  THE DETERMINATION SERVICE RETURNS THE RESOLVED ACCOUNT AND
-                  TRACE ONLY; NO PROPOSED DEBIT/CREDIT LINES ARE RETURNED.
+                  The determination service returns the resolved account and
+                  trace only; no proposed debit/credit lines are returned.
                 </p>
               </PanelBody>
               <DataTable
@@ -238,14 +238,14 @@ export function SimulatePage() {
                   `${row.rule_id ?? "none"}-${row.outcome}-${row.account_id ?? "none"}`
                 }
                 caption="Rules considered by the determination service, in rank order, with outcome, source, account, specificity and priority."
-                emptyTitle="NO TRACE"
-                emptyMessage="THE SERVICE RETURNED NO TRACE ENTRIES."
+                emptyTitle="No trace"
+                emptyMessage="The service returned no trace entries."
               />
             </>
           ) : (
             <div className="empty-state">
-              <strong>NOT SIMULATED YET</strong>
-              CHOOSE A ROLE AND DIMENSIONS, THEN RUN THE SIMULATION.
+              <strong>Not simulated yet</strong>
+              Choose a role and dimensions, then run the simulation.
             </div>
           )}
         </div>

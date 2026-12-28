@@ -280,7 +280,7 @@ export function PriceListListPage({ canEdit }: PriceListListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="Lists"
+              unit="lists"
             />
           </PanelFoot>
         ) : null}

@@ -98,12 +98,12 @@ export function TemplateFormPage({
       return createJournalTemplateAndInvalidate(queryClient, input);
     },
     onSuccess: () => {
-      showToast(editing ? "TEMPLATE SAVED." : "TEMPLATE CREATED.");
+      showToast(editing ? "Template saved." : "Template created.");
       void navigate({ to: "/finance/templates" });
     },
     onError: (error) => {
       setFormError(
-        apiErrorMessage(error, "THE TEMPLATE COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The template could not be saved."),
       );
     },
   });
@@ -112,13 +112,13 @@ export function TemplateFormPage({
     mutationFn: () =>
       deactivateJournalTemplateAndInvalidate(queryClient, templateId ?? ""),
     onSuccess: () => {
-      showToast("TEMPLATE DEACTIVATED.");
+      showToast("Template deactivated.");
       setPendingDeactivate(false);
       void navigate({ to: "/finance/templates" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE TEMPLATE COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The template could not be deactivated."),
       );
     },
   });
@@ -138,17 +138,17 @@ export function TemplateFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT TEMPLATE"
-          subtitle="LOADING TEMPLATE"
+          title="Edit template"
+          subtitle="Loading template"
           breadcrumbs={[
-            { label: "FINANCE" },
-            { label: "TEMPLATES", to: "/finance/templates" },
-            { label: "EDIT" },
+            { label: "Finance" },
+            { label: "Templates", to: "/finance/templates" },
+            { label: "Edit" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING TEMPLATE</strong>
-          READING THE JOURNAL TEMPLATE.
+          <strong>Loading template</strong>
+          Reading the journal template.
         </div>
       </>
     );
@@ -158,35 +158,34 @@ export function TemplateFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT TEMPLATE"
-          subtitle="THE TEMPLATE COULD NOT BE LOADED"
+          title="Edit template"
+          subtitle="The template could not be loaded"
           breadcrumbs={[
-            { label: "FINANCE" },
-            { label: "TEMPLATES", to: "/finance/templates" },
-            { label: "EDIT" },
+            { label: "Finance" },
+            { label: "Templates", to: "/finance/templates" },
+            { label: "Edit" },
           ]}
         />
         <Panel aria-labelledby="template-load-error">
-          <PanelHead title="TEMPLATE" id="template-load-error" meta="[!]" />
+          <PanelHead title="Template" id="template-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 templateQuery.error,
-                "THE TEMPLATE COULD NOT BE LOADED.",
+                "The template could not be loaded.",
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void templateQuery.refetch()}>
-                [ RETRY ]
+                Retry
               </Button>
               {isUnauthenticated(templateQuery.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
               <Link className="btn" to="/finance/templates">
-                [ BACK TO TEMPLATES ]
+                Back to templates
               </Link>
             </div>
           </PanelBody>
@@ -195,24 +194,24 @@ export function TemplateFormPage({
     );
   }
 
-  const title = editing ? (template?.name ?? "EDIT TEMPLATE") : "NEW TEMPLATE";
+  const title = editing ? (template?.name ?? "Edit template") : "New template";
 
   return (
     <>
       <PageHeader
         documentRail
         title={title}
-        subtitle="NO ACCOUNTING EFFECT · LINES MUST BALANCE · DEACTIVATED, NEVER DELETED"
+        subtitle="No accounting effect · Lines must balance · Deactivated, never deleted"
         breadcrumbs={[
-          { label: "FINANCE" },
-          { label: "TEMPLATES", to: "/finance/templates" },
+          { label: "Finance" },
+          { label: "Templates", to: "/finance/templates" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/finance/templates">
-              [ CANCEL ]
+              Cancel
             </Link>
             {canEdit ? (
               <Button
@@ -223,11 +222,11 @@ export function TemplateFormPage({
                   save.mutate();
                 }}
               >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="template-read-only">
-                READ ONLY · accounting:template:edit REQUIRED
+                Read only · accounting:template:edit required
               </span>
             )}
           </>
@@ -235,43 +234,43 @@ export function TemplateFormPage({
       />
       {formError ? (
         <div className="error-state" role="alert">
-          [!] {formError}
+          {formError}
         </div>
       ) : null}
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="template-meta-title">
-            <PanelHead title="TEMPLATE" id="template-meta-title" meta="LINES ONLY" />
+            <PanelHead title="Template" id="template-meta-title" meta="Lines only" />
             <div className="doc-meta-grid">
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">NAME *</span>
+                <span className="doc-meta-label">Name *</span>
                 <Input
                   id="template-name"
                   aria-label="Template name"
                   value={name}
                   autoComplete="off"
                   disabled={!canEdit}
-                  placeholder="E.G. MONTHLY RENT ACCRUAL"
+                  placeholder="e.g. Monthly rent accrual"
                   aria-invalid={nameValid ? undefined : true}
                   onChange={(event) => setName(event.target.value)}
                 />
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">DESCRIPTION</span>
+                <span className="doc-meta-label">Description</span>
                 <Input
                   id="template-description"
                   aria-label="Template description"
                   value={description}
                   autoComplete="off"
                   disabled={!canEdit}
-                  placeholder="OPTIONAL"
+                  placeholder="Optional"
                   onChange={(event) => setDescription(event.target.value)}
                 />
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">EFFECT</span>
+                <span className="doc-meta-label">Effect</span>
                 <span className="doc-meta-value is-dim">
-                  NONE UNTIL A JOURNAL POSTS IT
+                  None until a journal posts it
                 </span>
               </div>
             </div>
@@ -279,9 +278,9 @@ export function TemplateFormPage({
 
           <Panel aria-labelledby="template-lines-title">
             <PanelHead
-              title="LINES"
+              title="Lines"
               id="template-lines-title"
-              meta={`${String(lines.length).padStart(2, "0")} LINES`}
+              meta={`${String(lines.length).padStart(2, "0")} lines`}
             />
             <JournalLineEditor
               lines={lines}
@@ -298,9 +297,9 @@ export function TemplateFormPage({
         <aside className="rail" aria-label="Template checks">
           <Panel aria-labelledby="template-checks-title">
             <PanelHead
-              title="CHECKS"
+              title="Checks"
               id="template-checks-title"
-              meta="BEFORE SAVING"
+              meta="Before saving"
             />
             <PanelBody>
               <ul className="checks-list">
@@ -316,20 +315,20 @@ export function TemplateFormPage({
                 ))}
                 <li className={nameValid ? "check-ok" : "check-warn"}>
                   <StatusDot tone={nameValid ? "bright" : "faint"} />
-                  <span className="check-label">NAME</span>
+                  <span className="check-label">Name</span>
                   <span className="check-value">
-                    {nameValid ? "YES" : "NO"}
+                    {nameValid ? "Yes" : "No"}
                   </span>
                 </li>
               </ul>
               <p className="checks-note">
-                A TEMPLATE HAS NO ACCOUNTING EFFECT AND NO SCHEDULE. SYSTEM,
-                HEADER AND CONTROL ACCOUNTS ARE REJECTED BY THE SERVER.
+                A template has no accounting effect and no schedule. System,
+                header and control accounts are rejected by the server.
               </p>
               {template ? (
                 <p className="rail-status">
                   <StatusPill tone={template.is_active ? "default" : "muted"}>
-                    {template.is_active ? "ACTIVE" : "INACTIVE"}
+                    {template.is_active ? "Active" : "Inactive"}
                   </StatusPill>
                 </p>
               ) : null}
@@ -344,7 +343,7 @@ export function TemplateFormPage({
                     setPendingDeactivate(true);
                   }}
                 >
-                  [ DEACTIVATE ]
+                  Deactivate
                 </Button>
               ) : null}
             </PanelFoot>
@@ -354,13 +353,13 @@ export function TemplateFormPage({
 
       <ConfirmDialog
         open={pendingDeactivate}
-        title="DEACTIVATE TEMPLATE"
+        title="Deactivate template"
         description={
           template
-            ? `${template.name}. THE TEMPLATE IS DEACTIVATED, NOT DELETED.`
+            ? `${template.name}. The template is deactivated, not deleted.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

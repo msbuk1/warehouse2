@@ -18,6 +18,7 @@ import {
   customersQueryOptions,
   suppliersQueryOptions,
 } from "@/features/partners/queries";
+import { sentenceCase } from "@/lib/wording";
 import type { AccountOut } from "./api";
 import {
   eligibleAccounts,
@@ -29,15 +30,15 @@ import { allAccountsQueryOptions } from "./queries";
 const accountPickerColumns: EntityPickerColumn<AccountOut>[] = [
   {
     key: "code",
-    header: "CODE",
+    header: "Code",
     render: (row) => <span className="sku">{row.code}</span>,
   },
-  { key: "name", header: "NAME", render: (row) => row.name },
-  { key: "type", header: "TYPE", render: (row) => row.account_type },
+  { key: "name", header: "Name", render: (row) => row.name },
+  { key: "type", header: "Type", render: (row) => sentenceCase(row.account_type) },
   {
     key: "control",
-    header: "CONTROL",
-    render: (row) => (row.is_control ? "YES" : "NO"),
+    header: "Control",
+    render: (row) => (row.is_control ? "Yes" : "No"),
   },
 ];
 
@@ -69,9 +70,9 @@ export function AccountLookupField({
   required = false,
   hint,
   error,
-  placeholder = "NO ACCOUNT",
+  placeholder = "No account",
   browseLabel,
-  pickerTitle = "SELECT ACCOUNT",
+  pickerTitle = "Select account",
   testId,
 }: AccountLookupFieldProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -87,8 +88,8 @@ export function AccountLookupField({
     ? `${selected.code} · ${selected.name}`
     : value
       ? accountsQuery.isPending
-        ? "LOADING ..."
-        : "UNKNOWN ACCOUNT"
+        ? "Loading…"
+        : "Unknown account"
       : "";
 
   return (
@@ -104,7 +105,7 @@ export function AccountLookupField({
         error={
           error ??
           (accountsQuery.isError
-            ? "THE CHART OF ACCOUNTS COULD NOT BE LOADED."
+            ? "The chart of accounts could not be loaded."
             : undefined)
         }
         onBrowse={() => setPickerOpen(true)}
@@ -116,7 +117,7 @@ export function AccountLookupField({
         open={pickerOpen}
         title={pickerTitle}
         searchLabel={`Search ${label.toLowerCase()} accounts`}
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption={`Active accounts that can be used as the ${label.toLowerCase()}.${
           role ? ` Only accounts eligible for role ${role} are listed.` : ""
         }`}
@@ -127,11 +128,11 @@ export function AccountLookupField({
         loading={accountsQuery.isPending}
         error={
           accountsQuery.isError
-            ? "THE CHART OF ACCOUNTS COULD NOT BE LOADED."
+            ? "The chart of accounts could not be loaded."
             : undefined
         }
         addedKeys={value ? [value] : []}
-        emptyMessage="NO ELIGIBLE ACCOUNTS"
+        emptyMessage="No eligible accounts"
         onSelect={(row) => {
           onChange(row.id);
           setPickerOpen(false);
@@ -152,11 +153,11 @@ interface PickerRow {
 const pickerRowColumns: EntityPickerColumn<PickerRow>[] = [
   {
     key: "code",
-    header: "CODE",
+    header: "Code",
     render: (row) => <span className="sku">{row.primary}</span>,
   },
-  { key: "name", header: "NAME", render: (row) => row.secondary },
-  { key: "status", header: "STATUS", render: (row) => row.status },
+  { key: "name", header: "Name", render: (row) => row.secondary },
+  { key: "status", header: "Status", render: (row) => sentenceCase(row.status) },
 ];
 
 type DimensionFieldKey =
@@ -263,52 +264,52 @@ export function DeterminationDimensionFields({
     {
       key: "warehouseId",
       id: `${idPrefix}-warehouse`,
-      label: "WAREHOUSE",
-      pickerTitle: "SELECT WAREHOUSE",
+      label: "Warehouse",
+      pickerTitle: "Select warehouse",
       browseLabel: "Browse warehouses",
-      searchPlaceholder: "SEARCH CODE OR NAME",
+      searchPlaceholder: "Search code or name",
     },
     {
       key: "productCategoryId",
       id: `${idPrefix}-product-category`,
-      label: "PRODUCT CATEGORY",
-      pickerTitle: "SELECT PRODUCT CATEGORY",
+      label: "Product category",
+      pickerTitle: "Select product category",
       browseLabel: "Browse product categories",
-      searchPlaceholder: "SEARCH CODE OR NAME",
+      searchPlaceholder: "Search code or name",
     },
     {
       key: "productId",
       id: `${idPrefix}-product`,
-      label: "PRODUCT",
-      pickerTitle: "SELECT PRODUCT",
+      label: "Product",
+      pickerTitle: "Select product",
       browseLabel: "Browse products",
-      searchPlaceholder: "SEARCH SKU OR DESCRIPTION",
+      searchPlaceholder: "Search SKU or description",
     },
     {
       key: "supplierId",
       id: `${idPrefix}-supplier`,
-      label: "SUPPLIER",
-      pickerTitle: "SELECT SUPPLIER",
+      label: "Supplier",
+      pickerTitle: "Select supplier",
       browseLabel: "Browse suppliers",
-      searchPlaceholder: "SEARCH CODE OR NAME",
+      searchPlaceholder: "Search code or name",
     },
     {
       key: "customerId",
       id: `${idPrefix}-customer`,
-      label: "CUSTOMER",
-      pickerTitle: "SELECT CUSTOMER",
+      label: "Customer",
+      pickerTitle: "Select customer",
       browseLabel: "Browse customers",
-      searchPlaceholder: "SEARCH CODE OR NAME",
+      searchPlaceholder: "Search code or name",
     },
   ];
   if (includeCustomerGroup) {
     fields.push({
       key: "customerGroupId",
       id: `${idPrefix}-customer-group`,
-      label: "CUSTOMER GROUP",
-      pickerTitle: "SELECT CUSTOMER GROUP",
+      label: "Customer group",
+      pickerTitle: "Select customer group",
       browseLabel: "Browse customer groups",
-      searchPlaceholder: "SEARCH CODE OR NAME",
+      searchPlaceholder: "Search code or name",
     });
   }
 
@@ -321,7 +322,7 @@ export function DeterminationDimensionFields({
     if (row) {
       return `${row.primary} · ${row.secondary}`;
     }
-    return pendingByField[field] ? "LOADING ..." : "UNKNOWN";
+    return pendingByField[field] ? "Loading…" : "Unknown";
   };
 
   const openConfig = fields.find((field) => field.key === openField);
@@ -334,9 +335,9 @@ export function DeterminationDimensionFields({
           id={field.id}
           label={field.label}
           value={displayFor(field.key)}
-          placeholder="NO SELECTION"
+          placeholder="No selection"
           disabled={disabled}
-          hint="OPTIONAL · LEAVE BLANK TO MATCH ANY"
+          hint="Optional · Leave blank to match any"
           onBrowse={() => setOpenField(field.key)}
           onClear={
             value[field.key]
@@ -349,9 +350,9 @@ export function DeterminationDimensionFields({
       ))}
       {includeCountry ? (
         <Field
-          label="COUNTRY"
+          label="Country"
           htmlFor={`${idPrefix}-country`}
-          hint="OPTIONAL · ISO ALPHA-2 CODE (E.G. GB)"
+          hint="Optional · ISO alpha-2 code, e.g. GB"
         >
           <Input
             id={`${idPrefix}-country`}
@@ -365,16 +366,16 @@ export function DeterminationDimensionFields({
       ) : null}
       <EntityPicker
         open={openField !== null && openConfig !== undefined}
-        title={openConfig?.pickerTitle ?? "SELECT RECORD"}
+        title={openConfig?.pickerTitle ?? "Select record"}
         searchLabel={`Search ${openConfig?.label.toLowerCase() ?? "records"}`}
-        searchPlaceholder={openConfig?.searchPlaceholder ?? "SEARCH CODE OR NAME"}
+        searchPlaceholder={openConfig?.searchPlaceholder ?? "Search code or name"}
         caption={`${openConfig?.label ?? "Records"} that a determination rule can scope on.`}
         records={openField ? rowsByField[openField] : []}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.primary} ${row.secondary}`}
         columns={pickerRowColumns}
         loading={openField ? pendingByField[openField] : false}
-        emptyMessage="NO MATCHES"
+        emptyMessage="No matches"
         addedKeys={openField && value[openField] ? [value[openField]] : []}
         onSelect={(row) => {
           if (openField) {

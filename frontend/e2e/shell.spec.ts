@@ -579,16 +579,16 @@ test("System Settings link opens the company accounting settings form", async ({
 
   await page.waitForURL(/\/system\/settings$/);
   await expect(
-    page.getByRole("heading", { name: "SETTINGS", exact: true }),
+    page.getByRole("heading", { name: "Settings", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "ACCOUNTING SETTINGS", exact: true }),
+    page.getByRole("heading", { name: "Accounting settings", exact: true }),
   ).toBeVisible();
   await expect(page.locator("#settings-start-month")).toHaveValue("4");
   await expect(page.locator("#settings-ap-days")).toHaveValue("5");
   await expect(page.locator("#settings-payment-run-sun")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ SAVE SETTINGS ]" }),
+    page.getByRole("button", { name: "Save settings" }),
   ).toBeVisible();
 
   expect(errors).toEqual([]);

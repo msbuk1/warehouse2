@@ -26,6 +26,7 @@ import {
   accountingSettingsQueryOptions,
   fiscalYearsQueryOptions,
 } from "./queries";
+import { sentenceCase } from "@/lib/wording";
 
 export interface PeriodsPageProps {
   canEditSettings: boolean;
@@ -78,12 +79,12 @@ export function PeriodsPage({
     mutationFn: () => createFiscalYear(startMonth),
     onSuccess: () => {
       invalidateCalendar();
-      showToast("FISCAL YEAR GENERATED.");
+      showToast("Fiscal year generated.");
       setActionError(null);
     },
     onError: (error) => {
       setActionError(
-        apiErrorMessage(error, "THE FISCAL YEAR COULD NOT BE GENERATED."),
+        apiErrorMessage(error, "The fiscal year could not be generated."),
       );
     },
   });
@@ -92,12 +93,12 @@ export function PeriodsPage({
     mutationFn: (period: PeriodOut) => closePeriod(period.id),
     onSuccess: () => {
       invalidateCalendar();
-      showToast("PERIOD CLOSED.");
+      showToast("Period closed.");
       setPendingClosePeriod(null);
       setActionError(null);
     },
     onError: (error) => {
-      setActionError(apiErrorMessage(error, "THE PERIOD COULD NOT BE CLOSED."));
+      setActionError(apiErrorMessage(error, "The period could not be closed."));
     },
   });
 
@@ -106,14 +107,14 @@ export function PeriodsPage({
       reopenPeriod(input.period.id, input.reason),
     onSuccess: () => {
       invalidateCalendar();
-      showToast("PERIOD REOPENED.");
+      showToast("Period reopened.");
       setPendingReopen(null);
       setReopenReason("");
       setActionError(null);
     },
     onError: (error) => {
       setActionError(
-        apiErrorMessage(error, "THE PERIOD COULD NOT BE REOPENED."),
+        apiErrorMessage(error, "The period could not be reopened."),
       );
     },
   });
@@ -122,13 +123,13 @@ export function PeriodsPage({
     mutationFn: (year: FiscalYearOut) => closeFiscalYear(year.id),
     onSuccess: () => {
       invalidateCalendar();
-      showToast("FISCAL YEAR CLOSED.");
+      showToast("Fiscal year closed.");
       setPendingCloseYear(null);
       setActionError(null);
     },
     onError: (error) => {
       setActionError(
-        apiErrorMessage(error, "THE FISCAL YEAR COULD NOT BE CLOSED."),
+        apiErrorMessage(error, "The fiscal year could not be closed."),
       );
     },
   });
@@ -138,9 +139,9 @@ export function PeriodsPage({
   return (
     <>
       <PageHeader
-        title="PERIODS"
-        subtitle="FISCAL CALENDAR · CUTOFFS · PERIOD CLOSE"
-        breadcrumbs={[{ label: "FINANCE" }, { label: "PERIODS" }]}
+        title="Periods"
+        subtitle="Fiscal calendar · Cutoffs · Period close"
+        breadcrumbs={[{ label: "Finance" }, { label: "Periods" }]}
         actions={
           canEditSettings ? (
             <Button
@@ -152,8 +153,8 @@ export function PeriodsPage({
               }}
             >
               {generateYear.isPending
-                ? "[ GENERATING ... ]"
-                : "[ GENERATE FISCAL YEAR ]"}
+                ? "Generating…"
+                : "Generate fiscal year"}
             </Button>
           ) : undefined
         }
@@ -161,45 +162,44 @@ export function PeriodsPage({
 
       {actionError ? (
         <div className="error-state" role="alert">
-          [!] {actionError}
+          {actionError}
         </div>
       ) : null}
 
       <Panel aria-label="Company accounting settings">
         <PanelBody>
           <p className="cell-sub">
-            COMPANY ACCOUNTING SETTINGS MOVED TO SYSTEM → SETTINGS.
+            Company accounting settings moved to System → Settings.
           </p>
         </PanelBody>
       </Panel>
 
       {yearsQuery.isPending ? (
         <div className="empty-state">
-          <strong>LOADING FISCAL CALENDAR</strong>
-          READING FISCAL YEARS AND PERIODS.
+          <strong>Loading fiscal calendar</strong>
+          Reading fiscal years and periods.
         </div>
       ) : yearsQuery.isError ? (
         <Panel aria-labelledby="calendar-error">
-          <PanelHead title="FISCAL YEARS" id="calendar-error" meta="[!]" />
+          <PanelHead title="Fiscal years" id="calendar-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 yearsQuery.error,
-                "THE FISCAL CALENDAR COULD NOT BE LOADED.",
+                "The fiscal calendar could not be loaded.",
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void yearsQuery.refetch()}>
-                [ RETRY ]
+                Retry
               </Button>
             </div>
           </PanelBody>
         </Panel>
       ) : years.length === 0 ? (
         <div className="empty-state">
-          <strong>NO FISCAL YEARS</strong>
-          GENERATE A FISCAL YEAR TO CREATE ITS 12 MONTHLY PERIODS.
+          <strong>No fiscal years</strong>
+          Generate a fiscal year to create its 12 monthly periods.
         </div>
       ) : (
         years.map((year) => (
@@ -228,13 +228,13 @@ export function PeriodsPage({
 
       <ConfirmDialog
         open={pendingClosePeriod !== null}
-        title="CLOSE PERIOD"
+        title="Close period"
         description={
           pendingClosePeriod
-            ? `PERIOD ${formatPeriod(pendingClosePeriod.year, pendingClosePeriod.period.period_number)} · ${formatDate(pendingClosePeriod.period.start_date)} TO ${formatDate(pendingClosePeriod.period.end_date)}. ORDINARY POSTINGS TO THIS PERIOD ARE THEN REJECTED.`
+            ? `Period ${formatPeriod(pendingClosePeriod.year, pendingClosePeriod.period.period_number)} · ${formatDate(pendingClosePeriod.period.start_date)} to ${formatDate(pendingClosePeriod.period.end_date)}. Ordinary postings to this period are then rejected.`
             : undefined
         }
-        confirmLabel="[ CLOSE PERIOD ]"
+        confirmLabel="Close period"
         busy={closePeriodMutation.isPending}
         error={actionError}
         onConfirm={() => {
@@ -262,13 +262,13 @@ export function PeriodsPage({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">CONFIRM</span>
+            <span className="dialog-eyebrow">Confirm</span>
             <h2 id={reopenTitleId} className="dialog-title">
-              REOPEN PERIOD
+              Reopen period
             </h2>
             <p className="dialog-sub">
               {pendingReopen
-                ? `PERIOD ${formatPeriod(pendingReopen.year, pendingReopen.period.period_number)} · ${formatDate(pendingReopen.period.start_date)} TO ${formatDate(pendingReopen.period.end_date)}. THE REOPEN IS AUDITED WITH YOUR REASON.`
+                ? `Period ${formatPeriod(pendingReopen.year, pendingReopen.period.period_number)} · ${formatDate(pendingReopen.period.start_date)} to ${formatDate(pendingReopen.period.end_date)}. The reopen is audited with your reason.`
                 : ""}
             </p>
           </div>
@@ -283,19 +283,19 @@ export function PeriodsPage({
         <div className="dialog-body">
           {actionError && pendingReopen ? (
             <div className="error-state" role="alert">
-              [!] {actionError}
+              {actionError}
             </div>
           ) : null}
           <div className="field">
             <label htmlFor={reopenReasonId}>
-              REASON <span className="required" aria-hidden="true"> *</span>
+              Reason <span className="required" aria-hidden="true"> *</span>
             </label>
             <Input
               id={reopenReasonId}
               value={reopenReason}
               autoComplete="off"
               disabled={reopenMutation.isPending}
-              placeholder="E.G. LATE SUPPLIER INVOICE"
+              placeholder="e.g. Late supplier invoice"
               onChange={(event) => setReopenReason(event.target.value)}
             />
           </div>
@@ -305,7 +305,7 @@ export function PeriodsPage({
             onClick={() => setPendingReopen(null)}
             disabled={reopenMutation.isPending}
           >
-            [ CANCEL ]
+            Cancel
           </Button>
           <Button
             variant="danger"
@@ -319,16 +319,16 @@ export function PeriodsPage({
               }
             }}
           >
-            {reopenMutation.isPending ? "[ WORKING ... ]" : "[ REOPEN ]"}
+            {reopenMutation.isPending ? "Working…" : "Reopen"}
           </Button>
         </div>
       </Dialog>
 
       <ConfirmDialog
         open={pendingCloseYear !== null}
-        title="CLOSE FISCAL YEAR"
-        description={`THIS POSTS ONE CLOSING JOURNAL INTO THE FINAL PERIOD OF ${pendingCloseYear?.name ?? "THE FISCAL YEAR"} THROUGH YEAR-END CLEARING TO RETAINED EARNINGS, THEN LOCKS THE YEAR AND OPENS THE NEXT. ORDINARY POSTINGS TO THE CLOSED YEAR STAY BLOCKED.`}
-        confirmLabel="[ CLOSE FISCAL YEAR ]"
+        title="Close fiscal year"
+        description={`This posts one closing journal into the final period of ${pendingCloseYear?.name ?? "the fiscal year"} through year-end clearing to retained earnings, then locks the year and opens the next. Ordinary postings to the closed year stay blocked.`}
+        confirmLabel="Close fiscal year"
         busy={closeYearMutation.isPending}
         error={actionError}
         onConfirm={() => {
@@ -375,23 +375,23 @@ function FiscalYearPanel({
   const canCloseThisYear = canCloseYear && allClosed && year.status === "OPEN";
   const yearLabel =
     year.name ??
-    `${formatDate(year.start_date)} TO ${formatDate(year.end_date)}`;
+    `${formatDate(year.start_date)} to ${formatDate(year.end_date)}`;
 
   const columns: DataTableColumn<PeriodOut>[] = [
     {
       key: "number",
-      header: "PERIOD",
+      header: "Period",
       render: (period) => formatPeriod(year, period.period_number),
     },
     {
       key: "dates",
-      header: "DATES",
+      header: "Dates",
       render: (period) =>
-        `${formatDate(period.start_date)} TO ${formatDate(period.end_date)}`,
+        `${formatDate(period.start_date)} to ${formatDate(period.end_date)}`,
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (period) => (
         <StatusPill tone={period.status === "OPEN" ? "default" : "muted"}>
           {period.status}
@@ -400,17 +400,17 @@ function FiscalYearPanel({
     },
     {
       key: "arCutoff",
-      header: "AR CUTOFF",
+      header: "AR cutoff",
       render: (period) => formatDate(period.ar_cutoff_date),
     },
     {
       key: "apCutoff",
-      header: "AP CUTOFF",
+      header: "AP cutoff",
       render: (period) => formatDate(period.ap_cutoff_date),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (period, index) => (
         <span className="row-actions">
           {period.status === "OPEN" && canClosePeriod ? (
@@ -420,12 +420,12 @@ function FiscalYearPanel({
               disabled={index !== firstOpenIndex}
               title={
                 index !== firstOpenIndex
-                  ? "PERIODS CLOSE IN ORDER"
+                  ? "Periods close in order"
                   : undefined
               }
               onClick={() => onClosePeriod(period)}
             >
-              [ CLOSE ]
+              Close
             </button>
           ) : null}
           {period.status === "CLOSED" && canReopenPeriod ? (
@@ -434,7 +434,7 @@ function FiscalYearPanel({
               className="row-action"
               onClick={() => onReopenPeriod(period)}
             >
-              [ REOPEN ]
+              Reopen
             </button>
           ) : null}
           {period.status === "OPEN" && !canClosePeriod ? "—" : null}
@@ -447,16 +447,16 @@ function FiscalYearPanel({
   return (
     <Panel aria-labelledby={`fy-${year.id}`}>
       <PanelHead
-        title={yearLabel.toUpperCase()}
+        title={yearLabel}
         id={`fy-${year.id}`}
-        meta={`${year.status} · ${periods.length} PERIODS`}
+        meta={`${sentenceCase(year.status)} · ${periods.length} periods`}
         actions={
           canCloseYear && year.status === "OPEN" ? (
             <Button
               disabled={!canCloseThisYear}
               onClick={() => onCloseYear(year)}
             >
-              [ CLOSE FISCAL YEAR ]
+              Close fiscal year
             </Button>
           ) : undefined
         }
@@ -466,14 +466,14 @@ function FiscalYearPanel({
         rows={periods}
         getRowKey={(period) => period.id}
         caption={`Fiscal year ${yearLabel} with its monthly periods, statuses and AR and AP cutoff dates.`}
-        emptyTitle="NO PERIODS"
-        emptyMessage="THIS FISCAL YEAR HAS NO PERIODS."
+        emptyTitle="No periods"
+        emptyMessage="This fiscal year has no periods."
       />
       {!allClosed && year.status === "OPEN" ? (
         <PanelBody>
           <p className="cell-sub">
-            CLOSE ALL {periods.length} PERIODS TO CLOSE THE FISCAL YEAR.
-            PERIODS CLOSE IN ORDER.
+            Close all {periods.length} periods to close the fiscal year.
+            Periods close in order.
           </p>
         </PanelBody>
       ) : null}

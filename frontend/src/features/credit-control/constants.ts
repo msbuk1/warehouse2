@@ -10,7 +10,7 @@ export const TEMPLATE_TOKENS = [
 ] as const;
 
 export const TEMPLATE_TOKEN_HINT =
-  "MERGE FIELDS: {{customer_name}} {{closing_balance}} {{overdue_amount}} {{oldest_due_date}} {{statement_period}}";
+  "Merge fields: {{customer_name}} {{closing_balance}} {{overdue_amount}} {{oldest_due_date}} {{statement_period}}";
 
 export function statementStatusTone(status: string): StatusPillTone {
   if (status === "RENDERED") return "success";

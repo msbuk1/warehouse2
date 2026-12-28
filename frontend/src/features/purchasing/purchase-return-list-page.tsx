@@ -362,7 +362,7 @@ export function PurchaseReturnListPage({ canCreate }: PurchaseReturnListPageProp
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="Purchase returns"
+              unit="purchase returns"
             />
           </PanelFoot>
         ) : null}

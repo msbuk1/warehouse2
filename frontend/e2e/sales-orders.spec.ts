@@ -29,6 +29,57 @@ const ORDER_D_ID = "00000000-0000-0000-0000-000000001004";
 const ORDER_E_ID = "00000000-0000-0000-0000-000000001005";
 const ORDER_F_ID = "00000000-0000-0000-0000-000000001006";
 const ORDER_G_ID = "00000000-0000-0000-0000-000000001007";
+const FM_STANDARD_ID = "119a358a-dbce-5b64-9c19-3a8b3805a239";
+const FM_SERVICE_ID = "204705db-a640-5a94-b676-eadea7cb45a1";
+const FM_MANUAL_ID = "ca1cba46-98f5-50c6-a2e6-22b14fcd08b7";
+
+const FULFILMENT_METHODS = [
+  {
+    id: FM_STANDARD_ID,
+    code: "STANDARD",
+    name: "Standard",
+    is_active: true,
+    allocation_mode: "AUTOMATIC",
+    ship_complete: false,
+    non_stock_invoicing: "WITH_GOODS",
+    invoice_timing: "ON_DESPATCH",
+    despatch_method_id: null,
+    default_warehouse_id: null,
+    version: 1,
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  },
+  {
+    id: FM_SERVICE_ID,
+    code: "SERVICE",
+    name: "Service",
+    is_active: true,
+    allocation_mode: "AUTOMATIC",
+    ship_complete: false,
+    non_stock_invoicing: "STRAIGHT_TO_INVOICE",
+    invoice_timing: "ON_ACKNOWLEDGEMENT",
+    despatch_method_id: null,
+    default_warehouse_id: null,
+    version: 1,
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  },
+  {
+    id: FM_MANUAL_ID,
+    code: "MANUAL",
+    name: "Manual allocation",
+    is_active: true,
+    allocation_mode: "MANUAL",
+    ship_complete: false,
+    non_stock_invoicing: "WITH_GOODS",
+    invoice_timing: "ON_DESPATCH",
+    despatch_method_id: null,
+    default_warehouse_id: null,
+    version: 1,
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  },
+];
 
 const FULL_PERMISSIONS = [
   "dashboard:view",
@@ -147,6 +198,7 @@ interface CustomerRow {
   tax_status: string | null;
   vat_code_id: string | null;
   customer_group_id: string | null;
+  fulfilment_method_id?: string | null;
   email: string | null;
   phone: string | null;
   has_bank_details: boolean;
@@ -179,6 +231,7 @@ function seedCustomers(): CustomerRow[] {
       id: CUSTOMER_ACME_ID,
       code: "ACM-001",
       name: "Acme Manufacturing",
+      fulfilment_method_id: FM_SERVICE_ID,
       is_active: true,
       payment_term_id: TERM_30_ID,
       credit_limit: "1000.00",
@@ -551,6 +604,24 @@ function productById(id: string) {
 }
 
 async function mockShared(page: Page, state: SoMockState) {
+  await page.route("**/api/v1/fulfilment-methods**", async (route) => {
+    const url = new URL(route.request().url());
+    if (
+      route.request().method() === "GET" &&
+      url.pathname === "/api/v1/fulfilment-methods"
+    ) {
+      const isActive = url.searchParams.get("is_active");
+      const rows =
+        isActive === "true"
+          ? FULFILMENT_METHODS.filter((method) => method.is_active)
+          : FULFILMENT_METHODS;
+      return json(route, JSON.parse(pagePayload(rows)));
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/v1/fulfilment-methods/company-default", (route) =>
+    json(route, FULFILMENT_METHODS[0]),
+  );
   await page.route("**/api/v1/customers**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -1051,6 +1122,15 @@ function seedOrder(state: SoMockState, opts: SeedOptions): MockRecord {
     warehouse_id: warehouse?.id ?? null,
     warehouse_code: warehouse?.code ?? null,
     warehouse_name: warehouse?.name ?? null,
+    fulfilment_method_id: FM_STANDARD_ID,
+    fulfilment_method_code: "STANDARD",
+    fulfilment_method_name: "Standard",
+    fulfilment_allocation_mode: "AUTOMATIC",
+    fulfilment_ship_complete: false,
+    fulfilment_non_stock_invoicing: "WITH_GOODS",
+    fulfilment_invoice_timing: "ON_DESPATCH",
+    fulfilment_despatch_method_id: null,
+    fulfilment_default_warehouse_id: null,
     order_date: opts.orderDate,
     required_date: opts.requiredDate,
     due_date: opts.requiredDate ? "2027-01-09" : null,
@@ -1259,6 +1339,19 @@ function applyBodyToOrder(
   if ("price_list_id" in body) {
     order.price_list_id = (body.price_list_id as string | null) ?? null;
   }
+  if ("fulfilment_method_id" in body && body.fulfilment_method_id) {
+    const method = FULFILMENT_METHODS.find(
+      (row) => row.id === body.fulfilment_method_id,
+    );
+    order.fulfilment_method_id = method?.id ?? FM_STANDARD_ID;
+    order.fulfilment_method_code = method?.code ?? "STANDARD";
+    order.fulfilment_method_name = method?.name ?? "Standard";
+    order.fulfilment_allocation_mode = method?.allocation_mode ?? "AUTOMATIC";
+    order.fulfilment_ship_complete = method?.ship_complete ?? false;
+    order.fulfilment_non_stock_invoicing =
+      method?.non_stock_invoicing ?? "WITH_GOODS";
+    order.fulfilment_invoice_timing = method?.invoice_timing ?? "ON_DESPATCH";
+  }
   if ("reference" in body) order.reference = (body.reference as string | null) ?? null;
   // Sending back the saved address the order already has changes nothing.
   if (
@@ -1402,6 +1495,19 @@ async function mockSalesOrders(page: Page, state: SoMockState) {
         warehouse_id: warehouse?.id ?? body.warehouse_id ?? null,
         warehouse_code: warehouse?.code ?? null,
         warehouse_name: warehouse?.name ?? null,
+        fulfilment_method_id: (body.fulfilment_method_id as string | null) ?? FM_STANDARD_ID,
+        fulfilment_method_code:
+          FULFILMENT_METHODS.find((m) => m.id === body.fulfilment_method_id)?.code ??
+          "STANDARD",
+        fulfilment_method_name:
+          FULFILMENT_METHODS.find((m) => m.id === body.fulfilment_method_id)?.name ??
+          "Standard",
+        fulfilment_allocation_mode: "AUTOMATIC",
+        fulfilment_ship_complete: false,
+        fulfilment_non_stock_invoicing: "WITH_GOODS",
+        fulfilment_invoice_timing: "ON_DESPATCH",
+        fulfilment_despatch_method_id: null,
+        fulfilment_default_warehouse_id: null,
         order_date: (body.order_date as string | null) ?? "2026-12-10",
         required_date:
           (body.required_date as string | null) ??
@@ -2826,4 +2932,64 @@ test("copying a blank line adds a row without marking the form unsaved (issue 63
   await expect(page.locator("#so-line-1-sku")).toHaveValue("");
   // Mirrors Add line: a blank duplicate is not an unsaved change.
   await expect(page.getByText("Unsaved")).toHaveCount(0);
+});
+
+test("order header shows the inherited fulfilment method with its one-line summary", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto(`/sales/sales-orders/${ORDER_A_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "SO-20261205-001" }),
+  ).toBeVisible();
+  await expect(page.locator("#so-fulfilment-method")).toHaveValue("Standard");
+  await expect(
+    page.getByTestId("so-fulfilment-method-summary"),
+  ).toHaveText(
+    "Automatic allocation · Part-shipments · Non-stock with goods · Invoice on despatch",
+  );
+
+  await page.getByRole("button", { name: "Browse fulfilment methods" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "Select fulfilment method" }),
+  ).toBeVisible();
+  await expect(dialog.getByRole("row").filter({ hasText: "Service" })).toBeVisible();
+  if (process.env.SCREENSHOT_DIR) {
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/02-order-header-picker.png`,
+      fullPage: true,
+    });
+  }
+  await dialog.getByRole("row").filter({ hasText: "Service" }).click();
+  await expect(page.locator("#so-fulfilment-method")).toHaveValue("Service");
+  await expect(page.getByTestId("so-fulfilment-method-summary")).toContainText(
+    "Non-stock straight to invoice",
+  );
+});
+
+test("new order inherits the customer's fulfilment method and sends it on create", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto("/sales/sales-orders/new");
+  await expect(
+    page.getByRole("heading", { name: "New sales order" }),
+  ).toBeVisible();
+  // No customer yet: the company default (Standard) arrives populated.
+  await expect(page.locator("#so-fulfilment-method")).toHaveValue("Standard");
+
+  await pickCustomer(page, "Acme Manufacturing");
+  await expect(page.locator("#so-fulfilment-method")).toHaveValue("Service");
+  await expect(page.getByTestId("so-fulfilment-method-summary")).toHaveText(
+    "Automatic allocation · Part-shipments · Non-stock straight to invoice · Invoice on acknowledgement",
+  );
+
+  await pickProduct(page, 1, "STK-001");
+  await page.locator("#so-line-0-quantity").fill("1");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => state.createBodies.length).toBe(1);
+  expect(state.createBodies[0]).toMatchObject({
+    fulfilment_method_id: FM_SERVICE_ID,
+  });
 });

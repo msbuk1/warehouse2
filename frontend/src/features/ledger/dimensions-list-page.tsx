@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Panel, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
+import { requiredForLabel } from "./constants";
 import type { DimensionOut } from "./api";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import {
@@ -44,7 +45,7 @@ export function DimensionsPage({ canEdit }: DimensionsPageProps) {
 
   const defaultLabel = (dimension: DimensionOut) => {
     if (!dimension.default_value_id) {
-      return "NOT SET";
+      return "Not set";
     }
     return valueLabelById.get(dimension.default_value_id) ?? "—";
   };
@@ -52,12 +53,12 @@ export function DimensionsPage({ canEdit }: DimensionsPageProps) {
   const columns: DataTableColumn<DimensionOut>[] = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "NAME",
+      header: "Name",
       render: (row) => (
         <Link
           className="row-link"
@@ -70,26 +71,26 @@ export function DimensionsPage({ canEdit }: DimensionsPageProps) {
     },
     {
       key: "requiredFor",
-      header: "REQUIRED FOR",
-      render: (row) => row.required_for,
+      header: "Required for",
+      render: (row) => requiredForLabel(row.required_for),
     },
     {
       key: "defaultValue",
-      header: "DEFAULT VALUE",
+      header: "Default value",
       render: (row) => defaultLabel(row),
     },
     {
       key: "active",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -97,7 +98,7 @@ export function DimensionsPage({ canEdit }: DimensionsPageProps) {
             to="/finance/dimensions/$dimensionId"
             params={{ dimensionId: row.id }}
           >
-            {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
+            {canEdit ? "Edit" : "View"}
           </Link>
         </span>
       ),
@@ -107,43 +108,42 @@ export function DimensionsPage({ canEdit }: DimensionsPageProps) {
   return (
     <>
       <PageHeader
-        title="DIMENSIONS"
-        subtitle="ANALYSIS SEGMENTS FOR EVERY POSTING LINE"
-        breadcrumbs={[{ label: "FINANCE" }, { label: "DIMENSIONS" }]}
+        title="Dimensions"
+        subtitle="Analysis segments for every posting line"
+        breadcrumbs={[{ label: "Finance" }, { label: "Dimensions" }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/finance/dimensions/new">
-              [ NEW DIMENSION ]
+              New dimension
             </Link>
           ) : (
             <span className="cell-sub" data-testid="dimensions-read-only">
-              READ ONLY · accounting:dimension:edit REQUIRED
+              Read only · accounting:dimension:edit required
             </span>
           )
         }
       />
       <Panel aria-labelledby="dimensions-title">
         <PanelHead
-          title="DIMENSION REGISTRY"
+          title="Dimension registry"
           id="dimensions-title"
-          meta={query.data ? `${query.data.data.length} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.data.length} records` : "Loading"}
         />
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING DIMENSIONS</strong>
-            READING THE DIMENSION REGISTRY.
+            <strong>Loading dimensions</strong>
+            Reading the dimension registry.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(query.error, "THE DIMENSION LIST COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The dimension list could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -154,8 +154,8 @@ export function DimensionsPage({ canEdit }: DimensionsPageProps) {
             rows={dimensions}
             getRowKey={(row) => row.id}
             caption="Accounting dimensions with required-for rule, default value and active status."
-            emptyTitle="NO DIMENSIONS"
-            emptyMessage="NO DIMENSIONS HAVE BEEN CREATED YET."
+            emptyTitle="No dimensions"
+            emptyMessage="No dimensions have been created yet."
           />
         )}
       </Panel>

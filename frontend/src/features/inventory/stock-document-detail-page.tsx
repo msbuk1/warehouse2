@@ -27,6 +27,7 @@ import {
   reverseStockDocumentAndInvalidate,
   stockDocumentQueryOptions,
 } from "./queries";
+import { sentenceCase } from "@/lib/wording";
 
 export interface StockDocumentDetailPageProps {
   documentId: string;
@@ -135,13 +136,13 @@ export function StockDocumentDetailPage({
   const reverse = useMutation({
     mutationFn: () => reverseStockDocumentAndInvalidate(queryClient, documentId),
     onSuccess: () => {
-      showToast("STOCK DOCUMENT REVERSED.");
+      showToast("Stock document reversed.");
       setReverseOpen(false);
       setReverseError(null);
     },
     onError: (error) => {
       setReverseError(
-        apiErrorMessage(error, "THE STOCK DOCUMENT COULD NOT BE REVERSED."),
+        apiErrorMessage(error, "The stock document could not be reversed."),
       );
     },
   });
@@ -171,17 +172,17 @@ export function StockDocumentDetailPage({
     return (
       <>
         <PageHeader
-          title="STOCK DOCUMENT"
-          subtitle="LOADING STOCK DOCUMENT"
+          title="Stock document"
+          subtitle="Loading stock document"
           breadcrumbs={[
-            { label: "INVENTORY" },
-            { label: "MOVEMENTS", to: "/inventory/movements" },
-            { label: "DOCUMENT" },
+            { label: "Inventory" },
+            { label: "Movements", to: "/inventory/movements" },
+            { label: "Document" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING STOCK DOCUMENT</strong>
-          READING THE POSTED STOCK DOCUMENT.
+          <strong>Loading stock document</strong>
+          Reading the posted stock document.
         </div>
       </>
     );
@@ -191,33 +192,32 @@ export function StockDocumentDetailPage({
     return (
       <>
         <PageHeader
-          title="STOCK DOCUMENT"
-          subtitle="THE STOCK DOCUMENT COULD NOT BE LOADED"
+          title="Stock document"
+          subtitle="The stock document could not be loaded"
           breadcrumbs={[
-            { label: "INVENTORY" },
-            { label: "MOVEMENTS", to: "/inventory/movements" },
-            { label: "DOCUMENT" },
+            { label: "Inventory" },
+            { label: "Movements", to: "/inventory/movements" },
+            { label: "Document" },
           ]}
         />
         <Panel aria-labelledby="stock-document-load-error">
-          <PanelHead title="STOCK DOCUMENT" id="stock-document-load-error" meta="[!]" />
+          <PanelHead title="Stock document" id="stock-document-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 query.error,
-                "THE STOCK DOCUMENT COULD NOT BE LOADED.",
+                "The stock document could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
               <Link className="btn" to="/inventory/movements">
-                [ BACK TO MOVEMENTS ]
+                Back to movements
               </Link>
             </div>
           </PanelBody>
@@ -234,26 +234,26 @@ export function StockDocumentDetailPage({
       : null;
 
   const metaCells: { label: string; value: string }[] = [
-    { label: "DOCUMENT", value: document.document_number },
-    { label: "TYPE", value: document.document_type },
-    { label: "STATUS", value: document.status },
+    { label: "Document", value: document.document_number },
+    { label: "Type", value: sentenceCase(document.document_type) },
+    { label: "Status", value: sentenceCase(document.status) },
     {
-      label: "WAREHOUSE",
+      label: "Warehouse",
       value:
         warehouseById.get(document.warehouse_id) ??
         (warehousesQuery.isPending ? "…" : "—"),
     },
     {
-      label: "SOURCE",
+      label: "Source",
       value: document.source_type
-        ? `${document.source_type}${document.source_document_number ? ` · ${document.source_document_number}` : ""}`
+        ? `${sentenceCase(document.source_type)}${document.source_document_number ? ` · ${document.source_document_number}` : ""}`
         : "—",
     },
-    { label: "CREATED", value: formatTimestamp(document.created_at) },
-    { label: "CREATED BY", value: document.created_by },
+    { label: "Created", value: formatTimestamp(document.created_at) },
+    { label: "Created by", value: document.created_by },
   ];
   if (document.reason) {
-    metaCells.push({ label: "REASON", value: document.reason });
+    metaCells.push({ label: "Reason", value: document.reason });
   }
 
   return (
@@ -261,10 +261,10 @@ export function StockDocumentDetailPage({
       <PageHeader
         documentRail
         title={document.document_number}
-        subtitle={`${document.document_type} · POSTED ON ENTRY · CORRECTIONS BY REVERSAL`}
+        subtitle={`${sentenceCase(document.document_type)} · Posted on entry · Corrections by reversal`}
         breadcrumbs={[
-          { label: "INVENTORY" },
-          { label: "MOVEMENTS", to: "/inventory/movements" },
+          { label: "Inventory" },
+          { label: "Movements", to: "/inventory/movements" },
           { label: document.document_number },
         ]}
         actions={
@@ -282,9 +282,9 @@ export function StockDocumentDetailPage({
         <div className="stack">
           <Panel aria-labelledby="stock-document-meta-title">
             <PanelHead
-              title="DOCUMENT"
+              title="Document"
               id="stock-document-meta-title"
-              meta={document.document_type}
+              meta={sentenceCase(document.document_type)}
             />
             <div className="doc-meta-grid">
               {metaCells.map((cell) => (
@@ -295,14 +295,14 @@ export function StockDocumentDetailPage({
               ))}
               {document.journal_entry_id ? (
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">JOURNAL</span>
+                  <span className="doc-meta-label">Journal</span>
                   <span className="doc-meta-value">
                     <Link
                       className="row-link"
                       to="/finance/journals/$journalId"
                       params={{ journalId: document.journal_entry_id }}
                     >
-                      VIEW JOURNAL
+                      View journal
                     </Link>
                   </span>
                 </div>
@@ -312,9 +312,9 @@ export function StockDocumentDetailPage({
 
           <Panel aria-labelledby="stock-document-lines-title">
             <PanelHead
-              title="LINES"
+              title="Lines"
               id="stock-document-lines-title"
-              meta={`${String(document.lines.length).padStart(2, "0")} LINES`}
+              meta={`${String(document.lines.length).padStart(2, "0")} lines`}
             />
             <div className="table-scroll">
               <table className="data-table doc-table">
@@ -324,16 +324,16 @@ export function StockDocumentDetailPage({
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">PRODUCT</th>
-                    <th scope="col">LOT</th>
-                    <th scope="col">LOCATION</th>
+                    <th scope="col">Product</th>
+                    <th scope="col">Lot</th>
+                    <th scope="col">Location</th>
                     <th scope="col" className="num">
-                      {isAdjust ? "COUNTED QTY" : "QUANTITY"}
+                      {isAdjust ? "Counted qty" : "Quantity"}
                     </th>
                     <th scope="col" className="num">
-                      UNIT COST
+                      Unit cost
                     </th>
-                    <th scope="col">DIMENSIONS</th>
+                    <th scope="col">Dimensions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -409,7 +409,7 @@ export function StockDocumentDetailPage({
                   <strong>
                     {String(document.lines.length).padStart(2, "0")}
                   </strong>{" "}
-                  LINES · POSTED ON ENTRY · CORRECTIONS BY REVERSAL
+                  lines · Posted on entry · Corrections by reversal
                 </p>
               </div>
             </div>
@@ -418,7 +418,7 @@ export function StockDocumentDetailPage({
 
         <aside className="rail" aria-label="Stock document status">
           <Panel aria-labelledby="stock-document-status-title">
-            <PanelHead title="STATUS" id="stock-document-status-title" meta="STOCK" />
+            <PanelHead title="Status" id="stock-document-status-title" meta="Stock" />
             <PanelBody>
               <p className="rail-status">
                 <StatusPill
@@ -430,26 +430,26 @@ export function StockDocumentDetailPage({
               </p>
               <dl>
                 <div className="kv">
-                  <dt>POSTED</dt>
+                  <dt>Posted</dt>
                   <dd>{formatDate(document.created_at)}</dd>
                 </div>
                 {document.reverses_id ? (
                   <div className="kv">
-                    <dt>REVERSES</dt>
+                    <dt>Reverses</dt>
                     <dd>
                       <Link
                         className="row-link"
                         to="/inventory/documents/$documentId"
                         params={{ documentId: document.reverses_id }}
                       >
-                        VIEW ORIGINAL DOCUMENT
+                        View original document
                       </Link>
                     </dd>
                   </div>
                 ) : null}
                 {document.status === "REVERSED" ? (
                   <div className="kv">
-                    <dt>REVERSED BY</dt>
+                    <dt>Reversed by</dt>
                     <dd>
                       {document.reversed_by_id ? (
                         <Link
@@ -457,7 +457,7 @@ export function StockDocumentDetailPage({
                           to="/inventory/documents/$documentId"
                           params={{ documentId: document.reversed_by_id }}
                         >
-                          {reversedByLabel ?? "VIEW REVERSAL DOCUMENT"}
+                          {reversedByLabel ?? "View reversal document"}
                         </Link>
                       ) : (
                         "—"
@@ -467,14 +467,14 @@ export function StockDocumentDetailPage({
                 ) : null}
                 {document.journal_entry_id ? (
                   <div className="kv">
-                    <dt>JOURNAL</dt>
+                    <dt>Journal</dt>
                     <dd>
                       <Link
                         className="row-link"
                         to="/finance/journals/$journalId"
                         params={{ journalId: document.journal_entry_id }}
                       >
-                        VIEW JOURNAL
+                        View journal
                       </Link>
                     </dd>
                   </div>
@@ -489,7 +489,7 @@ export function StockDocumentDetailPage({
                     setReverseOpen(true);
                   }}
                 >
-                  [ REVERSE ]
+                  Reverse
                 </Button>
               ) : null}
             </PanelBody>
@@ -499,9 +499,9 @@ export function StockDocumentDetailPage({
 
       <ConfirmDialog
         open={reverseOpen}
-        title="REVERSE STOCK DOCUMENT"
-        description={`${document.document_number}. A LINKED REVERSING DOCUMENT IS POSTED AND THIS DOCUMENT BECOMES REVERSED. IT CANNOT BE REVERSED AGAIN.`}
-        confirmLabel="[ REVERSE ]"
+        title="Reverse stock document"
+        description={`${document.document_number}. A linked reversing document is posted and this document becomes reversed. It cannot be reversed again.`}
+        confirmLabel="Reverse"
         busy={reverse.isPending}
         error={reverseError}
         onConfirm={() => reverse.mutate()}

@@ -348,7 +348,7 @@ export function ReceivingDiscrepancyListPage() {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="Discrepancies"
+              unit="discrepancies"
             />
           </PanelFoot>
         ) : null}

@@ -16,6 +16,7 @@ import {
   accountBalanceQueryOptions,
   accountMovementsQueryOptions,
 } from "./queries";
+import { sentenceCase } from "@/lib/wording";
 
 export interface AccountBalancePanelProps {
   accountId: string;
@@ -38,7 +39,7 @@ function movementAmount(value: string): string {
 }
 
 function humanisedSourceType(sourceType: string): string {
-  return sourceType.replaceAll("_", " ");
+  return sentenceCase(sourceType);
 }
 
 /**
@@ -169,12 +170,12 @@ export function AccountBalancePanel({
   return (
     <Panel className="account-balance-panel" aria-labelledby="account-balance-title">
       <PanelHead
-        title="BALANCE & MOVEMENTS"
+        title="Balance & movements"
         id="account-balance-title"
         meta={
           balance
-            ? `${balance.account_code} · BALANCE (${balance.normal_side})`
-            : "LEDGER"
+            ? `${balance.account_code} · Balance, ${balance.normal_side.toLowerCase()}`
+            : "Ledger"
         }
       />
       <PanelBody>
@@ -184,7 +185,7 @@ export function AccountBalancePanel({
           onSubmit={(event) => event.preventDefault()}
         >
           <div className="filter-field">
-            <label htmlFor="account-balance-as-at">BALANCE AS AT</label>
+            <label htmlFor="account-balance-as-at">Balance as at</label>
             <Input
               id="account-balance-as-at"
               type="date"
@@ -193,27 +194,26 @@ export function AccountBalancePanel({
             />
           </div>
           <span className="cell-sub">
-            BALANCE IS ON THE NORMAL SIDE. NEGATIVE MEANS AN OPPOSITE-SIDE
-            BALANCE.
+            Balance is on the normal side. Negative means an opposite-side
+            balance.
           </span>
         </form>
         {balanceQuery.isPending ? (
           <div className="empty-state">
-            <strong>LOADING BALANCE</strong>
-            READING THE ACCOUNT BALANCE.
+            <strong>Loading balance</strong>
+            Reading the account balance.
           </div>
         ) : balanceQuery.isError ? (
           <>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 balanceQuery.error,
-                "THE ACCOUNT BALANCE COULD NOT BE LOADED.",
+                "The account balance could not be loaded.",
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void balanceQuery.refetch()}>
-                [ RETRY ]
+                Retry
               </Button>
             </div>
           </>
@@ -221,35 +221,35 @@ export function AccountBalancePanel({
           <div className="kpi-strip" data-testid="account-balance-strip">
             <div className="kpi is-primary">
               <span className="kpi-label">
-                BALANCE ({balance.normal_side})
+                Balance, {balance.normal_side.toLowerCase()}
               </span>
               <div className="kpi-value" data-testid="account-balance-amount">
                 {formatMoneyGBP(balance.balance)}
               </div>
               <div className="kpi-meta">
-                AS AT {formatDate(balance.as_at)}
+                As at {formatDate(balance.as_at)}
               </div>
             </div>
             <div className="kpi">
-              <span className="kpi-label">TOTAL DEBIT</span>
+              <span className="kpi-label">Total debit</span>
               <div className="kpi-value" data-testid="account-total-debit">
                 {formatMoneyGBP(balance.total_debit)}
               </div>
-              <div className="kpi-meta">TO {formatDate(balance.as_at)}</div>
+              <div className="kpi-meta">To {formatDate(balance.as_at)}</div>
             </div>
             <div className="kpi">
-              <span className="kpi-label">TOTAL CREDIT</span>
+              <span className="kpi-label">Total credit</span>
               <div className="kpi-value" data-testid="account-total-credit">
                 {formatMoneyGBP(balance.total_credit)}
               </div>
-              <div className="kpi-meta">TO {formatDate(balance.as_at)}</div>
+              <div className="kpi-meta">To {formatDate(balance.as_at)}</div>
             </div>
             <div className="kpi">
-              <span className="kpi-label">ACCOUNT</span>
+              <span className="kpi-label">Account</span>
               <div className="kpi-value">{balance.account_code}</div>
               <div className="kpi-meta">
-                {balance.account_name} · {balance.account_type}
-                {balance.is_header ? " · HEADER ROLLUP" : ""}
+                {balance.account_name} · {sentenceCase(balance.account_type)}
+                {balance.is_header ? " · Header rollup" : ""}
               </div>
             </div>
           </div>
@@ -266,7 +266,7 @@ export function AccountBalancePanel({
         }}
       >
         <div className="filter-field">
-          <label htmlFor="account-movements-from-date">FROM DATE</label>
+          <label htmlFor="account-movements-from-date">From date</label>
           <Input
             id="account-movements-from-date"
             type="date"
@@ -275,7 +275,7 @@ export function AccountBalancePanel({
           />
         </div>
         <div className="filter-field">
-          <label htmlFor="account-movements-to-date">TO DATE</label>
+          <label htmlFor="account-movements-to-date">To date</label>
           <Input
             id="account-movements-to-date"
             type="date"
@@ -284,7 +284,7 @@ export function AccountBalancePanel({
           />
         </div>
         <div className="filter-actions">
-          <Button type="submit">[ APPLY ]</Button>
+          <Button type="submit">Apply</Button>
           <Button
             type="button"
             onClick={() => {
@@ -294,28 +294,27 @@ export function AccountBalancePanel({
               setPage(1);
             }}
           >
-            [ RESET ]
+            Reset
           </Button>
         </div>
       </form>
 
       {movementsQuery.isPending ? (
         <div className="empty-state">
-          <strong>LOADING MOVEMENTS</strong>
-          READING THE ACCOUNT HISTORY.
+          <strong>Loading movements</strong>
+          Reading the account history.
         </div>
       ) : movementsQuery.isError ? (
         <PanelBody>
           <div className="error-state" role="alert">
-            [!]{" "}
             {apiErrorMessage(
               movementsQuery.error,
-              "THE ACCOUNT MOVEMENTS COULD NOT BE LOADED.",
+              "The account movements could not be loaded.",
             )}
           </div>
           <div className="form-actions">
             <Button onClick={() => void movementsQuery.refetch()}>
-              [ RETRY ]
+              Retry
             </Button>
           </div>
         </PanelBody>
@@ -324,7 +323,7 @@ export function AccountBalancePanel({
           <PanelBody>
             <div className="doc-meta-grid" data-testid="account-movements-strip">
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">OPENING BALANCE</span>
+                <span className="doc-meta-label">Opening balance</span>
                 <span
                   className="doc-meta-value"
                   data-testid="account-opening-balance"
@@ -333,7 +332,7 @@ export function AccountBalancePanel({
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">TOTAL DEBIT IN RANGE</span>
+                <span className="doc-meta-label">Total debit in range</span>
                 <span
                   className="doc-meta-value"
                   data-testid="account-range-total-debit"
@@ -342,7 +341,7 @@ export function AccountBalancePanel({
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">TOTAL CREDIT IN RANGE</span>
+                <span className="doc-meta-label">Total credit in range</span>
                 <span
                   className="doc-meta-value"
                   data-testid="account-range-total-credit"
@@ -351,7 +350,7 @@ export function AccountBalancePanel({
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">CLOSING BALANCE</span>
+                <span className="doc-meta-label">Closing balance</span>
                 <span
                   className="doc-meta-value"
                   data-testid="account-closing-balance"
@@ -369,27 +368,27 @@ export function AccountBalancePanel({
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">DATE</th>
-                  <th scope="col">JOURNAL</th>
-                  <th scope="col">DESCRIPTION</th>
-                  <th scope="col">SOURCE</th>
+                  <th scope="col">Date</th>
+                  <th scope="col">Journal</th>
+                  <th scope="col">Description</th>
+                  <th scope="col">Source</th>
                   <th scope="col" className="num">
-                    DEBIT
+                    Debit
                   </th>
                   <th scope="col" className="num">
-                    CREDIT
+                    Credit
                   </th>
                   <th scope="col" className="num">
-                    RUNNING BALANCE
+                    Running balance
                   </th>
-                  <th scope="col">DIMENSIONS</th>
+                  <th scope="col">Dimensions</th>
                 </tr>
               </thead>
               <tbody>
                 {applied.fromDate ? (
                   <tr data-testid="account-opening-row">
                     <td colSpan={6} className="desc">
-                      <strong>OPENING BALANCE</strong>
+                      <strong>Opening balance</strong>
                     </td>
                     <td className="num">
                       {formatMoneyGBP(movements.opening_balance)}
@@ -400,8 +399,8 @@ export function AccountBalancePanel({
                 {movements.data.length === 0 ? (
                   <tr className="empty-row">
                     <td colSpan={8}>
-                      <EmptyState title="NO MOVEMENTS IN THIS RANGE">
-                        NO MOVEMENTS IN THIS RANGE FOR THE CURRENT FILTERS.
+                      <EmptyState title="No movements in this range">
+                        No movements in this range for the current filters.
                       </EmptyState>
                     </td>
                   </tr>
@@ -431,13 +430,13 @@ export function AccountBalancePanel({
                         ) : null}
                         <span className="row-flags">
                           {row.journal_status === "REVERSED" ? (
-                            <StatusPill tone="muted">REVERSED</StatusPill>
+                            <StatusPill tone="muted">Reversed</StatusPill>
                           ) : null}
                           {row.reverses_id ? (
-                            <StatusPill tone="default">REVERSAL</StatusPill>
+                            <StatusPill tone="default">Reversal</StatusPill>
                           ) : null}
                           {row.is_closing ? (
-                            <StatusPill tone="warning">CLOSING</StatusPill>
+                            <StatusPill tone="warning">Closing</StatusPill>
                           ) : null}
                         </span>
                       </td>
@@ -483,7 +482,7 @@ export function AccountBalancePanel({
             pageSize={movements.pagination.page_size}
             total={movements.pagination.total}
             onPageChange={setPage}
-            unit="MOVEMENTS"
+            unit="movements"
           />
         </PanelFoot>
       ) : null}
