@@ -15,7 +15,8 @@ sales-order data with the acknowledgement PDF follow-up.
 
 - **Company profile.** One singleton row (`company_document_profile`, id = 1,
   seeded with empty strings): company name, postal address, country code
-  (alpha-2), VAT registration number, phone, email and an optional logo. Empty
+  (alpha-2), company registration number, place of registration, registered
+  office, VAT registration number, phone, email and an optional logo. Empty
   strings mean "unset". Only `documents:design:edit` may read or change the
   profile through the designer API; the logo bytes are served to any
   authenticated user so documents and previews can render them.
@@ -230,6 +231,15 @@ sales-order data with the acknowledgement PDF follow-up.
       and a net and VAT summary by rate when the rates are mixed (DOC-37).
       Totals of charges print only when there are charges (DOC-34). The
       next-steps wording is held in `printed_text.json`, not in a template.
+- [x] The default acknowledgement uses the shared document layout
+      (`_family_layout` in `fields.py`): bill-to and delivery addresses side by
+      side, the customer's reference, totals, VAT by rate, next steps and a
+      seller footer with the company registration details, which the company
+      document profile now holds. Missing details print nothing (DOC-35).
+- [x] The default package label prints the delivery address as one block, with
+      the county, without empty lines (DOC-51).
+- [x] Migration `20261228_0063` updates these two defaults only where nobody has
+      edited them (DOC-32).
 - [x] Amounts print in the document's own currency: a pound sign for GBP and the
       currency code for any other, and the grand total names it (DOC-50).
 - [x] Design actions require `documents:design:edit`; a purchase-order

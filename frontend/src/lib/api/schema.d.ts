@@ -8146,6 +8146,12 @@ export interface components {
             postcode: string;
             /** Country Code */
             country_code: string;
+            /** Company Registration Number */
+            company_registration_number: string;
+            /** Registered In */
+            registered_in: string;
+            /** Registered Office */
+            registered_office: string;
             /** Vat Registration Number */
             vat_registration_number: string;
             /** Phone */
@@ -8195,6 +8201,12 @@ export interface components {
             postcode?: string | null;
             /** Country Code */
             country_code?: string | null;
+            /** Company Registration Number */
+            company_registration_number?: string | null;
+            /** Registered In */
+            registered_in?: string | null;
+            /** Registered Office */
+            registered_office?: string | null;
             /** Vat Registration Number */
             vat_registration_number?: string | null;
             /** Phone */

@@ -112,6 +112,8 @@ def test_DOC_36_acknowledgement_resolves_real_order_data(admin_client: TestClien
     charge_columns = [column["field"] for column in charges["columns"]]
     charge = dict(zip(charge_columns, charges["rows"][0], strict=True))
     assert charge["effective_amount"] == "£5.00"
+    # This charge has no name, so its code prints.
+    assert charge["definition_name"] == "ACK-DEL"
 
     totals = {
         row["key"]: row["value"] for row in find_blocks(resolved, "post_grid", "totals")[0]["rows"]
@@ -119,8 +121,8 @@ def test_DOC_36_acknowledgement_resolves_real_order_data(admin_client: TestClien
     assert totals == {
         "net_total": "£100.00",
         "charge_net_total": "£5.00",
-        "vat_total": "£20.00",
-        "charge_vat_total": "£1.00",
+        "total_net": "£105.00",
+        "total_vat": "£21.00",
         "grand_total": "£126.00",
     }
 
@@ -387,6 +389,54 @@ def test_DOC_37_mixed_vat_rates_print_a_summary_that_agrees_with_the_totals(
         ["20%", "£50.00", "£10.00"],
         ["0%", "£5.00", "£0.00"],
     ]
+
+
+def test_DOC_35_default_layout_prints_both_addresses_and_the_seller(
+    admin_client: TestClient,
+) -> None:
+    w = world(admin_client)
+    order = acknowledged_so(admin_client, w, reference="CUST-PO-778")
+    template = default_template(admin_client, DOCUMENT_TYPE)
+
+    def printed() -> dict[str, dict[str, Any]]:
+        response = preview(admin_client, template["id"], order["id"])
+        assert response.status_code == 200, response.text
+        blocks = [block for section in response.json()["sections"].values() for block in section]
+        blocks += [inner for block in blocks for inner in block.get("blocks", [])]
+        return {block["field"]: block for block in blocks if block["kind"] == "field"}
+
+    # Nothing is claimed about a company that has not filled in its profile.
+    empty = printed()
+    assert empty["reference"]["label"] == "Your reference"
+    assert empty["reference"]["value"] == "CUST-PO-778"
+    assert empty["customer_address"]["value"] and empty["delivery_address"]["value"]
+    assert empty["company_registration_line"]["value"] == ""
+    assert empty["company_office_line"]["value"] == ""
+
+    set_profile(
+        admin_client,
+        company_name="Example Trading Ltd",
+        address_line1="2 Trading Road",
+        postcode="EX2 2EX",
+        vat_registration_number="GB123456789",
+    )
+    partial = printed()
+    line = partial["company_registration_line"]["value"]
+    assert line == "Example Trading Ltd. VAT number GB123456789."
+    assert partial["company_office_line"]["value"] == "2 Trading Road, EX2 2EX"
+
+    set_profile(
+        admin_client,
+        company_registration_number="01234567",
+        registered_in="England and Wales",
+        registered_office="1 Example Way, EX1 1EX",
+    )
+    full = printed()
+    assert full["company_registration_line"]["value"] == (
+        "Example Trading Ltd. Registered in England and Wales, company number 01234567. "
+        "VAT number GB123456789."
+    )
+    assert full["company_office_line"]["value"] == "Registered office: 1 Example Way, EX1 1EX"
 
 
 def test_DOC_50_amounts_print_in_the_currency_of_the_order(

@@ -67,6 +67,9 @@ _PROFILE_FIELDS = (
     "county",
     "postcode",
     "country_code",
+    "company_registration_number",
+    "registered_in",
+    "registered_office",
     "vat_registration_number",
     "phone",
     "email",
@@ -211,6 +214,39 @@ def _address_text(*parts: str | None) -> str:
     """
     address = "\n".join(part.strip() for part in parts if part and part.strip())
     return _POSTCODE_SPACE.sub("\\1\u00a0\\2", address)
+
+
+def _registration_line(profile: CompanyDocumentProfile) -> str:
+    """Name, registration and VAT number as one line, from what is filled in."""
+    registered = []
+    if profile.registered_in:
+        registered.append(f"Registered in {profile.registered_in}")
+    if profile.company_registration_number:
+        registered.append(f"company number {profile.company_registration_number}")
+    sentence = ", ".join(registered)
+    parts = (
+        profile.company_name,
+        sentence[:1].upper() + sentence[1:],
+        f"VAT number {profile.vat_registration_number}" if profile.vat_registration_number else "",
+    )
+    return " ".join(f"{part}." for part in parts if part)
+
+
+def _office_line(profile: CompanyDocumentProfile) -> str:
+    """The registered office, or the postal address when none is recorded."""
+    if profile.registered_office:
+        return f"Registered office: {profile.registered_office}"
+    return ", ".join(
+        part
+        for part in (
+            profile.address_line1,
+            profile.address_line2,
+            profile.city,
+            profile.county,
+            profile.postcode,
+        )
+        if part
+    )
 
 
 class DocumentDesignService:
@@ -416,6 +452,10 @@ class DocumentDesignService:
                 profile.county,
                 profile.postcode,
             ),
+            "company_registration_number": profile.company_registration_number,
+            "company_registered_office": profile.registered_office,
+            "company_registration_line": _registration_line(profile),
+            "company_office_line": _office_line(profile),
         }
 
     @staticmethod
@@ -1426,7 +1466,8 @@ class DocumentDesignService:
             rows.append(
                 {
                     "definition_code": charge.definition_code,
-                    "definition_name": charge.definition_name,
+                    # The name is optional; a charge must still say what it is.
+                    "definition_name": charge.definition_name or charge.definition_code,
                     "basis_quantity": charge.basis_quantity,
                     "rate": charge.rate,
                     "amount": charge.amount,
@@ -1512,7 +1553,8 @@ class DocumentDesignService:
             charges.append(
                 {
                     "definition_code": charge.definition_code,
-                    "definition_name": charge.definition_name,
+                    # The name is optional; a charge must still say what it is.
+                    "definition_name": charge.definition_name or charge.definition_code,
                     "basis_quantity": charge.basis_quantity,
                     "rate": charge.rate,
                     "amount": charge.amount,
@@ -1588,6 +1630,16 @@ class DocumentDesignService:
             "tracking_number": shipment.tracking_number,
             "package_number": (f"PKG-{package.package_index:05d}-OF-{package_count:05d}"),
             "delivery_customer_name": shipment.customer_name,
+            "delivery_address": _address_text(
+                shipment.delivery_address_line1,
+                shipment.delivery_address_line2,
+                shipment.delivery_city,
+                shipment.delivery_county,
+                shipment.delivery_postcode,
+                shipment.delivery_country_code
+                if shipment.delivery_country_code != (profile.country_code or "GB")
+                else None,
+            ),
             "delivery_address_line1": shipment.delivery_address_line1,
             "delivery_address_line2": shipment.delivery_address_line2,
             "delivery_city": shipment.delivery_city,
@@ -1840,6 +1892,8 @@ class DocumentDesignService:
             "package_number": "PKG-00042-OF-00012",
             "delivery_customer_name": "Example Customer With A Particularly Long Trading Name "
             "Limited",
+            "delivery_address": "Unit 9 Example Logistics Park\nExample Avenue\n"
+            "Deliverton\nDeliveryshire\nDE2 3LI",
             "delivery_address_line1": "Unit 9 Example Logistics Park",
             "delivery_address_line2": "Example Avenue",
             "delivery_city": "Deliverton",
