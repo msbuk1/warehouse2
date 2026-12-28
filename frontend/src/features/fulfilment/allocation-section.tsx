@@ -24,8 +24,11 @@ import {
   allocationStateLabel,
   allocationStateTone,
   derivedLineAllocationState,
+  derivedLineAllocationStateTone,
+  lineAllocationPercent,
   lineOutstanding,
   lineShortfall,
+  orderAllocationVerdict,
 } from "./constants";
 import { apiErrorMessage } from "./errors";
 import {
@@ -41,12 +44,14 @@ export interface AllocationSectionProps {
   salesOrderId: string;
   status: number | null;
   lines?: SalesOrderLineOut[];
+  /** Header required date, shown in the order verdict strip. */
+  requiredDate?: string | null;
   canViewAllocations: boolean;
   canAllocate: boolean;
   canRelease: boolean;
   canCreateShipment: boolean;
   canViewShipments: boolean;
-  /** Show on-hand / allocated / available stock figures per line. */
+  /** Show on-hand / reserved / available stock figures per line. */
   showStockFigures?: boolean;
 }
 
@@ -82,6 +87,7 @@ export function AllocationSection({
   salesOrderId,
   status,
   lines,
+  requiredDate,
   canViewAllocations,
   canAllocate,
   canRelease,
@@ -157,6 +163,14 @@ export function AllocationSection({
     () => new Map((lines ?? []).map((line) => [line.id, line])),
     [lines],
   );
+
+  const verdict = useMemo(() => orderAllocationVerdict(lines ?? []), [lines]);
+  const verdictText = `Fully allocated ${verdict.fullyAllocated} · Partly ${verdict.partlyAllocated} · Short ${verdict.short}${
+    compareDecimalStrings(verdict.shortfall, "0") > 0
+      ? ` (short ${formatQuantity(verdict.shortfall)} units)`
+      : ""
+  }`;
+  const shipmentRows = shipmentsQuery.data?.data ?? [];
 
   const allocations = useMemo(() => {
     const rows = [...(allocationsQuery.data?.data ?? [])];
@@ -264,16 +278,23 @@ export function AllocationSection({
       render: (row) => (
         <span>
           <span className="sku">{row.product_sku}</span>
+          {row.product_description ? (
+            <span
+              className="line-product-name"
+              data-testid={`line-product-${row.id}`}
+            >
+              {" "}
+              {row.product_description}
+            </span>
+          ) : null}
           {showStockFigures ? (
             <span className="cell-sub" data-testid={`stock-figures-${row.id}`}>
-              {" "}
-              ·{" "}
               {(() => {
                 const key = `${row.product_id}|${row.warehouse_id ?? ""}`;
                 const figures = stockByPair.get(key);
                 return figures
-                  ? `On hand ${formatQuantity(figures.onHand)} · Allocated ${formatQuantity(figures.allocated)} · Available ${formatQuantity(figures.available)}`
-                  : "On hand — · Allocated — · Available —";
+                  ? `On hand ${formatQuantity(figures.onHand)} · Reserved (all orders) ${formatQuantity(figures.allocated)} · Available ${formatQuantity(figures.available)}`
+                  : "On hand — · Reserved (all orders) — · Available —";
               })()}
             </span>
           ) : null}
@@ -307,11 +328,34 @@ export function AllocationSection({
     {
       key: "state",
       header: "Allocation state",
-      render: (row) => (
-        <span className="cell-sub">
-          {sentenceCase(derivedLineAllocationState(row).toUpperCase())}
-        </span>
-      ),
+      render: (row) => {
+        const state = derivedLineAllocationState(row);
+        const percent = lineAllocationPercent(row);
+        return (
+          <span
+            className="allocation-state-cell"
+            data-testid={`line-state-${row.line_number}`}
+          >
+            <StatusPill tone={derivedLineAllocationStateTone(state)}>
+              {state.toUpperCase()}
+            </StatusPill>
+            <span
+              className="allocation-progress"
+              role="progressbar"
+              aria-label={`Allocated ${percent}% of line ${row.line_number}`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent}
+              data-testid={`line-progress-${row.line_number}`}
+            >
+              <span
+                className="allocation-progress-fill"
+                style={{ width: `${percent}%` }}
+              />
+            </span>
+          </span>
+        );
+      },
     },
     {
       key: "shortfall",
@@ -320,7 +364,9 @@ export function AllocationSection({
         const shortfall = lineShortfall(row);
         return compareDecimalStrings(shortfall, "0") > 0 ? (
           <span data-testid={`line-shortfall-${row.line_number}`}>
-            Short {formatQuantity(shortfall)}
+            <StatusPill tone="danger">
+              Short {formatQuantity(shortfall)}
+            </StatusPill>
           </span>
         ) : (
           "—"
@@ -476,20 +522,38 @@ export function AllocationSection({
           }
         />
         <PanelBody>
+          {lines && lines.length > 0 ? (
+            <div className="allocation-verdict" data-testid="allocation-verdict">
+              <p
+                className="allocation-verdict-counts"
+                data-testid="allocation-verdict-counts"
+              >
+                {verdictText}
+              </p>
+              <span
+                className="allocation-verdict-date"
+                data-testid="allocation-required-date"
+              >
+                Required date {requiredDate ?? "—"}
+              </span>
+            </div>
+          ) : null}
           <p className="cell-sub">
             Allocation is a reservation only — no stock movement. On hand,
-            allocated and available are different figures and are shown
-            separately.
+            reserved (all orders) and available are different figures and are
+            shown separately.
           </p>
           {lines && lines.length > 0 ? (
-            <DataTable
-              columns={lineColumns}
-              rows={lines}
-              getRowKey={(row) => row.id}
-              caption="Sales order lines with ordered, allocated, fulfilled and outstanding quantities, derived allocation state and shortfall."
-              emptyTitle="No lines"
-              emptyMessage="This order has no lines."
-            />
+            <div data-testid="allocation-line-summary">
+              <DataTable
+                columns={lineColumns}
+                rows={lines}
+                getRowKey={(row) => row.id}
+                caption="Sales order lines with ordered, allocated, fulfilled and outstanding quantities, derived allocation state and shortfall."
+                emptyTitle="No lines"
+                emptyMessage="This order has no lines."
+              />
+            </div>
           ) : null}
 
           {lastRun ? (
@@ -574,72 +638,91 @@ export function AllocationSection({
             ) : null}
           </div>
 
-          {canViewAllocations ? (
-            allocationsQuery.isPending ? (
-              <div className="empty-state">
-                <strong>Loading allocations</strong>
-                Reading reservations for this order.
-              </div>
-            ) : allocationsQuery.isError ? (
-              <div className="error-state" role="alert">
-                {" "}
-                {apiErrorMessage(
-                  allocationsQuery.error,
-                  "The allocations could not be loaded.",
-                )}
-              </div>
+          <details
+            className="allocation-section"
+            data-testid="allocations-reservations-section"
+          >
+            <summary data-testid="allocations-reservations-toggle">
+              <span>Reservations</span>
+              <span className="cell-sub">
+                {canViewAllocations
+                  ? allocationsQuery.isPending
+                    ? "Loading"
+                    : `${allocations.length} ${allocations.length === 1 ? "row" : "rows"}`
+                  : "Permission needed"}
+              </span>
+            </summary>
+            {canViewAllocations ? (
+              allocationsQuery.isPending ? (
+                <div className="empty-state">
+                  <strong>Loading allocations</strong>
+                  Reading reservations for this order.
+                </div>
+              ) : allocationsQuery.isError ? (
+                <div className="error-state" role="alert">
+                  {" "}
+                  {apiErrorMessage(
+                    allocationsQuery.error,
+                    "The allocations could not be loaded.",
+                  )}
+                </div>
+              ) : (
+                <DataTable
+                  columns={allocationColumns}
+                  rows={allocations}
+                  getRowKey={(row) => row.id}
+                  caption="Allocation reservations with line, SKU, location, lot or serial, stock quantity and state."
+                  emptyTitle="No allocations"
+                  emptyMessage="No stock has been reserved for this order yet. Run allocation to reserve outstanding lines."
+                />
+              )
             ) : (
-              <DataTable
-                columns={allocationColumns}
-                rows={allocations}
-                getRowKey={(row) => row.id}
-                caption="Allocation reservations with line, SKU, location, lot or serial, stock quantity and state."
-                emptyTitle="No allocations"
-                emptyMessage="No stock has been reserved for this order yet. Run allocation to reserve outstanding lines."
-              />
-            )
-          ) : (
-            <p className="cell-sub">
-              Allocation rows need sales:allocation:view.
-            </p>
-          )}
+              <p className="cell-sub">
+                Allocation rows need sales:allocation:view.
+              </p>
+            )}
+          </details>
+
+          {canViewShipments ? (
+            <details
+              className="allocation-section"
+              data-testid="allocations-shipments-section"
+            >
+              <summary data-testid="allocations-shipments-toggle">
+                <span>Shipments</span>
+                <span className="cell-sub">
+                  {shipmentsQuery.isPending
+                    ? "Loading"
+                    : `${shipmentRows.length} ${shipmentRows.length === 1 ? "shipment" : "shipments"}`}
+                </span>
+              </summary>
+              {shipmentsQuery.isPending ? (
+                <div className="empty-state">
+                  <strong>Loading shipments</strong>
+                  Reading shipments for this order.
+                </div>
+              ) : shipmentsQuery.isError ? (
+                <div className="error-state" role="alert">
+                  {" "}
+                  {apiErrorMessage(
+                    shipmentsQuery.error,
+                    "The shipments could not be loaded.",
+                  )}
+                </div>
+              ) : (
+                <DataTable
+                  columns={shipmentColumns}
+                  rows={shipmentRows}
+                  getRowKey={(row) => row.id}
+                  caption="Shipments raised from this sales order with warehouse, status, carrier, tracking, dispatch date and invoiceable state."
+                  emptyTitle="No shipments"
+                  emptyMessage="No shipment has been created from these allocations yet."
+                />
+              )}
+            </details>
+          ) : null}
         </PanelBody>
       </Panel>
-
-      {canViewShipments ? (
-        <Panel aria-labelledby="fulfilment-shipments-title">
-          <PanelHead
-            title="Shipments"
-            id="fulfilment-shipments-title"
-            meta="One per warehouse"
-          />
-          <PanelBody>
-            {shipmentsQuery.isPending ? (
-              <div className="empty-state">
-                <strong>Loading shipments</strong>
-                Reading shipments for this order.
-              </div>
-            ) : shipmentsQuery.isError ? (
-              <div className="error-state" role="alert">
-                {" "}
-                {apiErrorMessage(
-                  shipmentsQuery.error,
-                  "The shipments could not be loaded.",
-                )}
-              </div>
-            ) : (
-              <DataTable
-                columns={shipmentColumns}
-                rows={shipmentsQuery.data?.data ?? []}
-                getRowKey={(row) => row.id}
-                caption="Shipments raised from this sales order with warehouse, status, carrier, tracking, dispatch date and invoiceable state."
-                emptyTitle="No shipments"
-                emptyMessage="No shipment has been created from these allocations yet."
-              />
-            )}
-          </PanelBody>
-        </Panel>
-      ) : null}
 
       <ConfirmDialog
         open={releaseTarget !== null}
