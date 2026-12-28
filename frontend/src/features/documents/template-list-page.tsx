@@ -48,20 +48,20 @@ interface PartyNameMaps {
 function scopeLabel(template: TemplateOut, names: PartyNameMaps): string {
   if (template.supplier_id) {
     const name = names.supplierNames.get(template.supplier_id);
-    return `SUPPLIER: ${name ?? template.supplier_id}`;
+    return `Supplier: ${name ?? template.supplier_id}`;
   }
   if (template.customer_id) {
     const name = names.customerNames.get(template.customer_id);
-    return `CUSTOMER: ${name ?? template.customer_id}`;
+    return `Customer: ${name ?? template.customer_id}`;
   }
-  return "GLOBAL";
+  return "Global";
 }
 
 function defaultBadge(template: TemplateOut): string {
   if (!template.is_default) {
     return "—";
   }
-  return template.supplier_id || template.customer_id ? "[ PARTY DEFAULT ]" : "[ DEFAULT ]";
+  return template.supplier_id || template.customer_id ? "Party default" : "Default";
 }
 
 const isCustomerDocument = (type: DocumentType) =>
@@ -111,33 +111,33 @@ export function TemplateListPage() {
   const activate = useMutation({
     mutationFn: (templateId: string) => activateTemplate(templateId),
     onSuccess: () => {
-      showToast("TEMPLATE ACTIVATED.");
+      showToast("Template activated.");
       invalidateDocumentQueries(queryClient);
     },
     onError: (error) =>
-      showToast(apiErrorMessage(error, "THE TEMPLATE COULD NOT BE ACTIVATED.")),
+      showToast(apiErrorMessage(error, "The template could not be activated.")),
   });
 
   const deactivate = useMutation({
     mutationFn: (templateId: string) => deactivateTemplate(templateId),
     onSuccess: () => {
-      showToast("TEMPLATE DEACTIVATED.");
+      showToast("Template deactivated.");
       setDeactivateTarget(null);
       setConfirmError(null);
       invalidateDocumentQueries(queryClient);
     },
     onError: (error) =>
-      setConfirmError(apiErrorMessage(error, "THE TEMPLATE COULD NOT BE DEACTIVATED.")),
+      setConfirmError(apiErrorMessage(error, "The template could not be deactivated.")),
   });
 
   const setDefault = useMutation({
     mutationFn: (templateId: string) => setDefaultTemplate(templateId),
     onSuccess: () => {
-      showToast("TEMPLATE DEFAULT UPDATED.");
+      showToast("Template default updated.");
       invalidateDocumentQueries(queryClient);
     },
     onError: (error) =>
-      showToast(apiErrorMessage(error, "THE TEMPLATE DEFAULT COULD NOT BE SET.")),
+      showToast(apiErrorMessage(error, "The template default could not be set.")),
   });
 
   const create = useMutation({
@@ -162,20 +162,20 @@ export function TemplateListPage() {
       setCreateError(null);
       setNewName("");
       setNewPartyId("");
-      showToast("TEMPLATE CREATED.");
+      showToast("Template created.");
       void navigate({
         to: "/system/document-designer/$templateId",
         params: { templateId: result.data.id },
       });
     },
     onError: (error) =>
-      setCreateError(apiErrorMessage(error, "THE TEMPLATE COULD NOT BE CREATED.")),
+      setCreateError(apiErrorMessage(error, "The template could not be created.")),
   });
 
   const onCreate = () => {
     setCreateError(null);
     if (!newName.trim()) {
-      setCreateError("A TEMPLATE NAME IS REQUIRED.");
+      setCreateError("A template name is required.");
       return;
     }
     create.mutate();
@@ -191,30 +191,30 @@ export function TemplateListPage() {
   return (
     <>
       <PageHeader
-        title="DOCUMENT DESIGNER"
-        subtitle="PRINT TEMPLATES PER DOCUMENT TYPE"
-        breadcrumbs={[{ label: "SYSTEM" }, { label: "DOCUMENT DESIGNER" }]}
+        title="Document designer"
+        subtitle="Print templates per document type"
+        breadcrumbs={[{ label: "System" }, { label: "Document designer" }]}
         actions={
           <Button variant="primary" onClick={() => setCreateOpen(true)}>
-            [ NEW TEMPLATE ]
+            New template
           </Button>
         }
       />
 
       {templatesQuery.isPending ? (
         <div className="empty-state">
-          <strong>LOADING TEMPLATES</strong>
-          READING THE DOCUMENT TEMPLATES.
+          <strong>Loading templates</strong>
+          Reading the document templates.
         </div>
       ) : templatesQuery.isError ? (
         <Panel aria-labelledby="templates-error">
-          <PanelHead title="DOCUMENT TEMPLATES" id="templates-error" meta="[ ! ]" />
+          <PanelHead title="Document templates" id="templates-error" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!] {apiErrorMessage(templatesQuery.error, "THE TEMPLATES COULD NOT BE LOADED.")}
+              {apiErrorMessage(templatesQuery.error, "The templates could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void templatesQuery.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void templatesQuery.refetch()}>Retry</Button>
             </div>
           </PanelBody>
         </Panel>
@@ -226,11 +226,11 @@ export function TemplateListPage() {
               <PanelHead
                 title={DOCUMENT_TYPE_LABELS[documentType]}
                 id={`templates-${documentType}`}
-                meta={`[ ${String(rows.length).padStart(2, "0")} ]`}
+                meta={`${String(rows.length).padStart(2, "0")}`}
               />
               <PanelBody>
                 {rows.length === 0 ? (
-                  <p className="cell-sub">NO TEMPLATES FOR THIS TYPE.</p>
+                  <p className="cell-sub">No templates for this type.</p>
                 ) : (
                   <div className="table-scroll">
                     <table className="data-table">
@@ -239,13 +239,13 @@ export function TemplateListPage() {
                       </caption>
                       <thead>
                         <tr>
-                          <th scope="col">NAME</th>
-                          <th scope="col">SCOPE</th>
-                          <th scope="col">DEFAULT</th>
-                          <th scope="col">ACTIVE</th>
-                          <th scope="col" className="num">VERSION</th>
-                          <th scope="col">UPDATED</th>
-                          <th scope="col" className="col-actions">ACTIONS</th>
+                          <th scope="col">Name</th>
+                          <th scope="col">Scope</th>
+                          <th scope="col">Default</th>
+                          <th scope="col">Active</th>
+                          <th scope="col" className="num">Version</th>
+                          <th scope="col">Updated</th>
+                          <th scope="col" className="col-actions">Actions</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -254,7 +254,7 @@ export function TemplateListPage() {
                             <td>{template.name}</td>
                             <td>{scopeLabel(template, names)}</td>
                             <td>{defaultBadge(template)}</td>
-                            <td>{template.is_active ? "[ ACTIVE ]" : "[ INACTIVE ]"}</td>
+                            <td>{template.is_active ? "Active" : "Inactive"}</td>
                             <td className="num">{template.version}</td>
                             <td>{formatStamp(template.updated_at)}</td>
                             <td className="col-actions">
@@ -265,7 +265,7 @@ export function TemplateListPage() {
                                   params={{ templateId: template.id }}
                                   aria-label={`Design ${template.name}`}
                                 >
-                                  [ DESIGN ]
+                                  Design
                                 </Link>
                                 {template.is_active ? (
                                   <Button
@@ -276,7 +276,7 @@ export function TemplateListPage() {
                                       setDeactivateTarget(template);
                                     }}
                                   >
-                                    [ DEACTIVATE ]
+                                    Deactivate
                                   </Button>
                                 ) : (
                                   <Button
@@ -284,7 +284,7 @@ export function TemplateListPage() {
                                     disabled={activate.isPending}
                                     onClick={() => activate.mutate(template.id)}
                                   >
-                                    [ ACTIVATE ]
+                                    Activate
                                   </Button>
                                 )}
                                 <Button
@@ -292,7 +292,7 @@ export function TemplateListPage() {
                                   disabled={template.is_default || setDefault.isPending}
                                   onClick={() => setDefault.mutate(template.id)}
                                 >
-                                  [ SET DEFAULT ]
+                                  Set default
                                 </Button>
                               </span>
                             </td>
@@ -320,10 +320,10 @@ export function TemplateListPage() {
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">NEW</span>
-            <h2 id={titleId} className="dialog-title">NEW TEMPLATE</h2>
+            <span className="dialog-eyebrow">New</span>
+            <h2 id={titleId} className="dialog-title">New template</h2>
             <p className="dialog-sub">
-              PARTY ASSIGNMENT IS FIXED AT CREATION. LEAVE IT EMPTY FOR A GLOBAL TEMPLATE.
+              Party assignment is fixed at creation. Leave it empty for a global template.
             </p>
           </div>
           <Button
@@ -332,17 +332,17 @@ export function TemplateListPage() {
             onClick={() => setCreateOpen(false)}
             aria-label="Close new template dialog"
           >
-            [ X ]
+            ×
           </Button>
         </div>
         <div className="dialog-body">
           {createError ? (
             <div className="error-state" role="alert">
-              [!] {createError}
+              {createError}
             </div>
           ) : null}
           <div className="form-grid">
-            <Field label="NAME" htmlFor="new-template-name" required>
+            <Field label="Name" htmlFor="new-template-name" required>
               <Input
                 id="new-template-name"
                 aria-label="Template name"
@@ -352,7 +352,7 @@ export function TemplateListPage() {
                 onChange={(event) => setNewName(event.target.value)}
               />
             </Field>
-            <Field label="DOCUMENT TYPE" htmlFor="new-template-type" required>
+            <Field label="Document type" htmlFor="new-template-type" required>
               <Select
                 id="new-template-type"
                 aria-label="Document type"
@@ -371,9 +371,9 @@ export function TemplateListPage() {
             </Field>
             {newType === "purchase_order" ? (
               <Field
-                label="SUPPLIER ASSIGNMENT"
+                label="Supplier assignment"
                 htmlFor="new-template-party"
-                hint="EMPTY MEANS GLOBAL (ALL SUPPLIERS)"
+                hint="Empty means global, for all suppliers"
               >
                 <Select
                   id="new-template-party"
@@ -381,7 +381,7 @@ export function TemplateListPage() {
                   value={newPartyId}
                   onChange={(event) => setNewPartyId(event.target.value)}
                 >
-                  <option value="">GLOBAL — NO SUPPLIER</option>
+                  <option value="">Global — no supplier</option>
                   {partyOptions.map((row) => (
                     <option key={row.id} value={row.id}>
                       {row.code} · {row.name}
@@ -391,9 +391,9 @@ export function TemplateListPage() {
               </Field>
             ) : isCustomerDocument(newType) ? (
               <Field
-                label="CUSTOMER ASSIGNMENT"
+                label="Customer assignment"
                 htmlFor="new-template-party"
-                hint="EMPTY MEANS GLOBAL (ALL CUSTOMERS)"
+                hint="Empty means global, for all customers"
               >
                 <Select
                   id="new-template-party"
@@ -401,7 +401,7 @@ export function TemplateListPage() {
                   value={newPartyId}
                   onChange={(event) => setNewPartyId(event.target.value)}
                 >
-                  <option value="">GLOBAL — NO CUSTOMER</option>
+                  <option value="">Global — no customer</option>
                   {partyOptions.map((row) => (
                     <option key={row.id} value={row.id}>
                       {row.code} · {row.name}
@@ -410,29 +410,29 @@ export function TemplateListPage() {
                 </Select>
               </Field>
             ) : (
-              <p className="cell-sub">LABEL TEMPLATES ARE NEVER PARTY-SCOPED.</p>
+              <p className="cell-sub">Label templates are never party-scoped.</p>
             )}
           </div>
         </div>
         <div className="dialog-foot">
           <Button disabled={create.isPending} onClick={() => setCreateOpen(false)}>
-            [ CANCEL ]
+            Cancel
           </Button>
           <Button variant="primary" disabled={create.isPending} onClick={onCreate}>
-            {create.isPending ? "[ CREATING ... ]" : "[ CREATE ]"}
+            {create.isPending ? "Creating…" : "Create"}
           </Button>
         </div>
       </Dialog>
 
       <ConfirmDialog
         open={deactivateTarget !== null}
-        title="DEACTIVATE TEMPLATE"
+        title="Deactivate template"
         description={
           deactivateTarget
-            ? `${deactivateTarget.name}. DEACTIVATED TEMPLATES CANNOT BE USED FOR PRINTING OR PDFS.`
+            ? `${deactivateTarget.name}. Deactivated templates cannot be used for printing or PDFs.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={confirmError}
         onConfirm={() => {

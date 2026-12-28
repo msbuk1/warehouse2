@@ -13,20 +13,20 @@ import { apiErrorMessage, companyLogoUrl, updateCompanyProfile, uploadCompanyLog
 import { companyProfileQueryOptions, invalidateDocumentQueries } from "./queries";
 
 const TEXT_FIELDS = [
-  { key: "company_name", label: "COMPANY NAME", id: "company-profile-name" },
-  { key: "address_line1", label: "ADDRESS LINE 1", id: "company-profile-address1" },
-  { key: "address_line2", label: "ADDRESS LINE 2", id: "company-profile-address2" },
-  { key: "city", label: "CITY", id: "company-profile-city" },
-  { key: "county", label: "COUNTY", id: "company-profile-county" },
-  { key: "postcode", label: "POSTCODE", id: "company-profile-postcode" },
-  { key: "company_registration_number", label: "COMPANY REGISTRATION NUMBER", id: "company-profile-number" },
-  { key: "registered_in", label: "REGISTERED IN (E.G. ENGLAND AND WALES)", id: "company-profile-registered-in" },
-  { key: "registered_office", label: "REGISTERED OFFICE ADDRESS", id: "company-profile-registered-office" },
-  { key: "vat_registration_number", label: "VAT REGISTRATION NUMBER", id: "company-profile-vat" },
-  { key: "phone", label: "PHONE", id: "company-profile-phone" },
-  { key: "email", label: "EMAIL", id: "company-profile-email" },
-  { key: "accounts_payable_email", label: "EMAIL FOR SUPPLIER INVOICES", id: "company-profile-accounts-email" },
-  { key: "purchase_terms_location", label: "WHERE TO FIND YOUR PURCHASE TERMS (E.G. WEB ADDRESS)", id: "company-profile-purchase-terms" },
+  { key: "company_name", label: "Company name", id: "company-profile-name" },
+  { key: "address_line1", label: "Address line 1", id: "company-profile-address1" },
+  { key: "address_line2", label: "Address line 2", id: "company-profile-address2" },
+  { key: "city", label: "City", id: "company-profile-city" },
+  { key: "county", label: "County", id: "company-profile-county" },
+  { key: "postcode", label: "Postcode", id: "company-profile-postcode" },
+  { key: "company_registration_number", label: "Company registration number", id: "company-profile-number" },
+  { key: "registered_in", label: "Registered in, e.g. England and Wales", id: "company-profile-registered-in" },
+  { key: "registered_office", label: "Registered office address", id: "company-profile-registered-office" },
+  { key: "vat_registration_number", label: "VAT registration number", id: "company-profile-vat" },
+  { key: "phone", label: "Phone", id: "company-profile-phone" },
+  { key: "email", label: "Email", id: "company-profile-email" },
+  { key: "accounts_payable_email", label: "Email for supplier invoices", id: "company-profile-accounts-email" },
+  { key: "purchase_terms_location", label: "Where to find your purchase terms, e.g. web address", id: "company-profile-purchase-terms" },
 ] as const;
 
 type ProfileFieldKey =
@@ -94,7 +94,7 @@ export function CompanyProfileSection({
   const save = useMutation({
     mutationFn: (input: Parameters<typeof updateCompanyProfile>[0]) => {
       if (!etag) {
-        throw new Error("THE COMPANY PROFILE ETAG IS NOT AVAILABLE. RELOAD AND TRY AGAIN.");
+        throw new Error("The company profile ETag is not available. Reload and try again.");
       }
       return updateCompanyProfile(input, etag);
     },
@@ -103,10 +103,10 @@ export function CompanyProfileSection({
       setOverrides({});
       setBankAccountOverride(null);
       setSaveError(null);
-      showToast("COMPANY PROFILE SAVED.");
+      showToast("Company profile saved.");
     },
     onError: (error) => {
-      setSaveError(apiErrorMessage(error, "THE COMPANY PROFILE COULD NOT BE SAVED."));
+      setSaveError(apiErrorMessage(error, "The company profile could not be saved."));
     },
   });
 
@@ -115,10 +115,10 @@ export function CompanyProfileSection({
     onSuccess: () => {
       void invalidateDocumentQueries(queryClient);
       setLogoError(null);
-      showToast("COMPANY LOGO UPDATED.");
+      showToast("Company logo updated.");
     },
     onError: (error) => {
-      setLogoError(apiErrorMessage(error, "THE COMPANY LOGO COULD NOT BE UPLOADED."));
+      setLogoError(apiErrorMessage(error, "The company logo could not be uploaded."));
     },
   });
 
@@ -150,22 +150,22 @@ export function CompanyProfileSection({
 
   return (
     <Panel aria-labelledby="company-profile-title">
-      <PanelHead title="COMPANY DOCUMENT PROFILE" id="company-profile-title" meta="PRINTED ON DOCUMENTS" />
+      <PanelHead title="Company document profile" id="company-profile-title" meta="Printed on documents" />
       <PanelBody>
         {profileQuery.isPending ? (
-          <p className="cell-sub">LOADING COMPANY PROFILE ...</p>
+          <p className="cell-sub">Loading company profile…</p>
         ) : profileQuery.isError ? (
           <div className="error-state" role="alert">
-            [!] {apiErrorMessage(profileQuery.error, "THE COMPANY PROFILE COULD NOT BE LOADED.")}
+            {apiErrorMessage(profileQuery.error, "The company profile could not be loaded.")}
             <div className="form-actions">
-              <Button onClick={() => void profileQuery.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void profileQuery.refetch()}>Retry</Button>
             </div>
           </div>
         ) : (
           <>
             {saveError ? (
               <div className="error-state" role="alert">
-                [!] {saveError}
+                {saveError}
               </div>
             ) : null}
             <div className="form-grid">
@@ -183,9 +183,9 @@ export function CompanyProfileSection({
                 </Field>
               ))}
               <Field
-                label="COUNTRY CODE"
+                label="Country code"
                 htmlFor="company-profile-country"
-                hint="ISO ALPHA-2 CODE (E.G. GB)"
+                hint="ISO alpha-2 code, e.g. GB"
               >
                 <Input
                   id="company-profile-country"
@@ -202,9 +202,9 @@ export function CompanyProfileSection({
                 />
               </Field>
               <Field
-                label="TERMS PRINTED ON INVOICES"
+                label="Terms printed on invoices"
                 htmlFor="company-profile-invoice-terms"
-                hint="E.G. LATE PAYMENT INTEREST. LEAVE BLANK TO PRINT NOTHING"
+                hint="E.g. late payment interest. Leave blank to print nothing."
               >
                 <Textarea
                   id="company-profile-invoice-terms"
@@ -219,9 +219,9 @@ export function CompanyProfileSection({
               </Field>
               {canChooseBankAccount ? (
                 <Field
-                  label="OTHER WAYS TO PAY"
+                  label="Other ways to pay"
                   htmlFor="company-profile-payment-note"
-                  hint="PRINTS BELOW THE BANK DETAILS, E.G. IBAN AND SWIFT OR A PAYMENT LINK"
+                  hint="Prints below the bank details, e.g. IBAN and SWIFT or a payment link."
                 >
                   <Textarea
                     id="company-profile-payment-note"
@@ -237,9 +237,9 @@ export function CompanyProfileSection({
               ) : null}
               {canChooseBankAccount ? (
                 <Field
-                  label="BANK ACCOUNT ON INVOICES"
+                  label="Bank account on invoices"
                   htmlFor="company-profile-bank-account"
-                  hint="ITS SORT CODE AND ACCOUNT NUMBER PRINT ON EVERY SALES INVOICE"
+                  hint="Its sort code and account number print on every sales invoice."
                 >
                   <Select
                     id="company-profile-bank-account"
@@ -248,7 +248,7 @@ export function CompanyProfileSection({
                     value={bankAccountId}
                     onChange={(event) => setBankAccountOverride(event.target.value)}
                   >
-                    <option value="">NONE — NO BANK DETAILS PRINTED</option>
+                    <option value="">None — no bank details printed</option>
                     {bankAccounts.map((row) => (
                       <option key={row.id} value={row.id}>
                         {row.name}
@@ -261,12 +261,12 @@ export function CompanyProfileSection({
 
             <div className="form-actions">
               <Button variant="primary" disabled={save.isPending} onClick={onSave}>
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             </div>
 
             <div style={{ marginTop: "12px" }}>
-              <p className="cell-sub">COMPANY LOGO</p>
+              <p className="cell-sub">Company logo</p>
               {profile?.has_logo ? (
                 <img
                   src={companyLogoUrl(profile.logo?.sha256 ?? null)}
@@ -275,14 +275,14 @@ export function CompanyProfileSection({
                   style={{ maxWidth: "220px", maxHeight: "80px", display: "block", margin: "8px 0" }}
                 />
               ) : (
-                <p className="cell-sub">NO LOGO UPLOADED.</p>
+                <p className="cell-sub">No logo uploaded.</p>
               )}
               {logoError ? (
                 <div className="error-state" role="alert">
-                  [!] {logoError}
+                  {logoError}
                 </div>
               ) : null}
-              <label htmlFor="company-profile-logo-file">LOGO FILE (PNG OR JPEG)</label>
+              <label htmlFor="company-profile-logo-file">Logo file, PNG or JPEG</label>
               <input
                 id="company-profile-logo-file"
                 aria-label="Company logo file"
@@ -299,7 +299,7 @@ export function CompanyProfileSection({
                 }}
               />
               <p className="cell-sub">
-                {uploadLogo.isPending ? "UPLOADING ..." : "A NEW FILE REPLACES THE CURRENT LOGO."}
+                {uploadLogo.isPending ? "Uploading…" : "A new file replaces the current logo."}
               </p>
             </div>
           </>
