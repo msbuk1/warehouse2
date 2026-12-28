@@ -38,13 +38,13 @@ export function VatCodesPage({ canEdit }: VatCodesPageProps) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["ledger", "vat-codes"] });
       void queryClient.invalidateQueries({ queryKey: ["ledger", "vat-code"] });
-      showToast("VAT CODE DELETED PERMANENTLY.");
+      showToast("VAT code deleted permanently.");
       setPendingDelete(null);
       setDeleteError(null);
     },
     onError: (error) => {
       setDeleteError(
-        apiErrorMessage(error, "THE VAT CODE COULD NOT BE DELETED."),
+        apiErrorMessage(error, "The VAT code could not be deleted."),
       );
     },
   });
@@ -55,12 +55,12 @@ export function VatCodesPage({ canEdit }: VatCodesPageProps) {
   const columns: DataTableColumn<VatCodeOut>[] = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "NAME",
+      header: "Name",
       render: (row) => (
         <Link
           className="row-link"
@@ -73,37 +73,37 @@ export function VatCodesPage({ canEdit }: VatCodesPageProps) {
     },
     {
       key: "category",
-      header: "CATEGORY",
+      header: "Category",
       render: (row) => row.category,
     },
     {
       key: "outputAccount",
-      header: "OUTPUT ACCOUNT",
+      header: "Output account",
       render: (row) => accountLabel(row.output_account_id),
     },
     {
       key: "inputAccount",
-      header: "INPUT ACCOUNT",
+      header: "Input account",
       render: (row) => accountLabel(row.input_account_id),
     },
     {
       key: "rates",
-      header: "RATES",
+      header: "Rates",
       numeric: true,
       render: (row) => String(row.rates.length).padStart(2, "0"),
     },
     {
       key: "active",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -111,7 +111,7 @@ export function VatCodesPage({ canEdit }: VatCodesPageProps) {
             to="/finance/vat-codes/$vatCodeId"
             params={{ vatCodeId: row.id }}
           >
-            {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
+            {canEdit ? "Edit" : "View"}
           </Link>
           {canEdit ? (
             <button
@@ -123,7 +123,7 @@ export function VatCodesPage({ canEdit }: VatCodesPageProps) {
                 setPendingDelete(row);
               }}
             >
-              [ DELETE ]
+              Delete
             </button>
           ) : null}
         </span>
@@ -134,43 +134,42 @@ export function VatCodesPage({ canEdit }: VatCodesPageProps) {
   return (
     <>
       <PageHeader
-        title="VAT CODES"
-        subtitle="CATEGORIES · EFFECTIVE-DATED RATES"
-        breadcrumbs={[{ label: "FINANCE" }, { label: "VAT CODES" }]}
+        title="VAT codes"
+        subtitle="Categories · Effective-dated rates"
+        breadcrumbs={[{ label: "Finance" }, { label: "VAT codes" }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/finance/vat-codes/new">
-              [ NEW VAT CODE ]
+              New VAT code
             </Link>
           ) : (
             <span className="cell-sub" data-testid="vat-list-read-only">
-              READ ONLY · accounting:vat:edit REQUIRED
+              Read only · accounting:vat:edit required
             </span>
           )
         }
       />
       <Panel aria-labelledby="vat-codes-title">
         <PanelHead
-          title="VAT CODE MASTER"
+          title="VAT code master"
           id="vat-codes-title"
-          meta={query.data ? `${query.data.data.length} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.data.length} records` : "Loading"}
         />
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING VAT CODES</strong>
-            READING THE VAT CODE MASTER.
+            <strong>Loading VAT codes</strong>
+            Reading the VAT code master.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(query.error, "THE VAT CODE LIST COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The VAT code list could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -181,20 +180,20 @@ export function VatCodesPage({ canEdit }: VatCodesPageProps) {
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="VAT codes with category, output and input accounts, effective-dated rates and active status."
-            emptyTitle="NO VAT CODES"
-            emptyMessage="NO VAT CODES HAVE BEEN CREATED YET."
+            emptyTitle="No VAT codes"
+            emptyMessage="No VAT codes have been created yet."
           />
         )}
       </Panel>
       <ConfirmDialog
         open={pendingDelete !== null}
-        title="DELETE VAT CODE"
+        title="Delete VAT code"
         description={
           pendingDelete
-            ? `${pendingDelete.code} · ${pendingDelete.name}. THIS IS PERMANENT. ALL ITS RATES ARE DELETED TOO. DELETION IS BLOCKED WHILE PRODUCTS OR PARTNERS STILL USE THIS CODE.`
+            ? `${pendingDelete.code} · ${pendingDelete.name}. This is permanent. All its rates are deleted too. Deletion is blocked while products or partners still use this code.`
             : undefined
         }
-        confirmLabel="[ DELETE ]"
+        confirmLabel="Delete"
         busy={deleteMutation.isPending}
         error={deleteError}
         onConfirm={() => {

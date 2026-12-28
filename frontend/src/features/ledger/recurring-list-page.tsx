@@ -16,6 +16,7 @@ import {
   deactivateRecurringJournalAndInvalidate,
   recurringJournalsQueryOptions,
 } from "./queries";
+import { sentenceCase } from "@/lib/wording";
 
 export interface RecurringListPageProps {
   canEdit: boolean;
@@ -34,7 +35,7 @@ export function RecurringListPage({ canEdit }: RecurringListPageProps) {
     mutationFn: (schedule: RecurringJournalOut) =>
       deactivateRecurringJournalAndInvalidate(queryClient, schedule.id),
     onSuccess: () => {
-      showToast("RECURRING JOURNAL DEACTIVATED.");
+      showToast("Recurring journal deactivated.");
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
@@ -42,7 +43,7 @@ export function RecurringListPage({ canEdit }: RecurringListPageProps) {
       setDeactivateError(
         apiErrorMessage(
           error,
-          "THE RECURRING JOURNAL COULD NOT BE DEACTIVATED.",
+          "The recurring journal could not be deactivated.",
         ),
       );
     },
@@ -51,7 +52,7 @@ export function RecurringListPage({ canEdit }: RecurringListPageProps) {
   const columns: DataTableColumn<RecurringJournalOut>[] = [
     {
       key: "name",
-      header: "SCHEDULE",
+      header: "Schedule",
       render: (row) => (
         <Link
           className="row-link"
@@ -64,43 +65,43 @@ export function RecurringListPage({ canEdit }: RecurringListPageProps) {
     },
     {
       key: "frequency",
-      header: "FREQUENCY",
-      render: (row) => row.frequency,
+      header: "Frequency",
+      render: (row) => sentenceCase(row.frequency),
     },
     {
       key: "postingDay",
-      header: "POSTING DAY",
+      header: "Posting day",
       numeric: true,
       render: (row) => String(row.posting_day).padStart(2, "0"),
     },
     {
       key: "reversalDay",
-      header: "REVERSAL DAY",
+      header: "Reversal day",
       numeric: true,
       render: (row) => String(row.reversal_day).padStart(2, "0"),
     },
     {
       key: "dates",
-      header: "DATES",
+      header: "Dates",
       render: (row) => `${formatDate(row.start_date)} → ${formatDate(row.end_date)}`,
     },
     {
       key: "nextRun",
-      header: "NEXT RUN",
+      header: "Next run",
       render: (row) => formatDate(row.next_run_date),
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -108,7 +109,7 @@ export function RecurringListPage({ canEdit }: RecurringListPageProps) {
             to="/finance/recurring/$recurringId"
             params={{ recurringId: row.id }}
           >
-            {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
+            {canEdit ? "Edit" : "View"}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -119,7 +120,7 @@ export function RecurringListPage({ canEdit }: RecurringListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              [ DEACTIVATE ]
+              Deactivate
             </button>
           ) : null}
         </span>
@@ -130,46 +131,45 @@ export function RecurringListPage({ canEdit }: RecurringListPageProps) {
   return (
     <>
       <PageHeader
-        title="RECURRING JOURNALS"
-        subtitle="SUGGESTIONS ONLY · NEVER POSTED AUTOMATICALLY · NO APPROVAL STEP"
-        breadcrumbs={[{ label: "FINANCE" }, { label: "RECURRING" }]}
+        title="Recurring journals"
+        subtitle="Suggestions only · Never posted automatically · No approval step"
+        breadcrumbs={[{ label: "Finance" }, { label: "Recurring" }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/finance/recurring/new">
-              [ NEW RECURRING ]
+              New recurring
             </Link>
           ) : (
             <span className="cell-sub" data-testid="recurring-list-read-only">
-              READ ONLY · accounting:recurring:edit REQUIRED
+              Read only · accounting:recurring:edit required
             </span>
           )
         }
       />
       <Panel aria-labelledby="recurring-title">
         <PanelHead
-          title="RECURRING SCHEDULES"
+          title="Recurring schedules"
           id="recurring-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING RECURRING JOURNALS</strong>
-            READING THE RECURRING SCHEDULES.
+            <strong>Loading recurring journals</strong>
+            Reading the recurring schedules.
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 query.error,
-                "THE RECURRING LIST COULD NOT BE LOADED.",
+                "The recurring list could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -180,20 +180,20 @@ export function RecurringListPage({ canEdit }: RecurringListPageProps) {
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Recurring journal schedules with frequency, posting and reversal days, dates, next run and active status."
-            emptyTitle="NO RECURRING JOURNALS"
-            emptyMessage="NO RECURRING SCHEDULES HAVE BEEN CREATED YET."
+            emptyTitle="No recurring journals"
+            emptyMessage="No recurring schedules have been created yet."
           />
         )}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="DEACTIVATE RECURRING JOURNAL"
+        title="Deactivate recurring journal"
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.name}. NO NEW SUGGESTIONS ARE CREATED AFTER DEACTIVATION.`
+            ? `${pendingDeactivate.name}. No new suggestions are created after deactivation.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

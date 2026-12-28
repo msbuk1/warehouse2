@@ -37,6 +37,7 @@ import {
   type VatCodeFormValues,
   type VatRateFormValues,
 } from "./schemas";
+import { sentenceCase } from "@/lib/wording";
 
 export interface VatCodeFormPageProps {
   vatCodeId?: string;
@@ -186,7 +187,7 @@ export function VatCodeFormPage({
     onSuccess: (saved) => {
       void queryClient.invalidateQueries({ queryKey: ["ledger", "vat-codes"] });
       void queryClient.invalidateQueries({ queryKey: ["ledger", "vat-code"] });
-      showToast(editing ? "VAT CODE UPDATED." : "VAT CODE CREATED.");
+      showToast(editing ? "VAT code updated." : "VAT code created.");
       if (editing) {
         void navigate({ to: "/finance/vat-codes" });
       } else {
@@ -200,7 +201,7 @@ export function VatCodeFormPage({
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "code") {
-          const message = apiErrorMessage(error, "THE CODE ALREADY EXISTS.");
+          const message = apiErrorMessage(error, "The code already exists.");
           setError("code", { type: "server", message });
           setFormError(message);
           return;
@@ -208,19 +209,19 @@ export function VatCodeFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "THE VAT CODE CHANGED SINCE THIS FORM WAS LOADED.",
+            "The VAT code changed since this form was loaded.",
           ),
         );
         return;
       }
-      setFormError(apiErrorMessage(error, "THE VAT CODE COULD NOT BE SAVED."));
+      setFormError(apiErrorMessage(error, "The VAT code could not be saved."));
     },
   });
 
   const addRate = useMutation({
     mutationFn: (values: VatRateFormValues) => {
       if (!vatCodeId) {
-        throw new Error("NO VAT CODE SELECTED.");
+        throw new Error("No VAT code selected.");
       }
       return createVatRate(vatCodeId, {
         rate_pct: values.ratePct.trim(),
@@ -231,12 +232,12 @@ export function VatCodeFormPage({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["ledger", "vat-codes"] });
       void queryClient.invalidateQueries({ queryKey: ["ledger", "vat-code"] });
-      showToast("VAT RATE ADDED.");
+      showToast("VAT rate added.");
       resetRate(EMPTY_RATE);
     },
     onError: (error) => {
       setFormError(
-        apiErrorMessage(error, "THE VAT RATE COULD NOT BE ADDED."),
+        apiErrorMessage(error, "The VAT rate could not be added."),
       );
     },
   });
@@ -267,45 +268,45 @@ export function VatCodeFormPage({
     }
   };
 
-  const title = editing ? (vatCode?.code ?? "EDIT VAT CODE") : "NEW VAT CODE";
+  const title = editing ? (vatCode?.code ?? "Edit VAT code") : "New VAT code";
   const subtitle = editing
-    ? `${vatCode?.name ?? "VAT MASTER"} · ${vatCode?.category ?? ""}`
-    : "CREATE A VAT CODE AND ITS EFFECTIVE-DATED RATES";
+    ? `${vatCode?.name ?? "VAT master"} · ${vatCode?.category ?? ""}`
+    : "Create a VAT code and its effective-dated rates";
 
   const pickerColumns = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row: AccountOut) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "NAME",
+      header: "Name",
       render: (row: AccountOut) => row.name,
     },
     {
       key: "type",
-      header: "TYPE",
-      render: (row: AccountOut) => row.account_type,
+      header: "Type",
+      render: (row: AccountOut) => sentenceCase(row.account_type),
     },
   ];
 
   const rateColumns: DataTableColumn<VatRateOut>[] = [
     {
       key: "rate",
-      header: "RATE %",
+      header: "Rate %",
       numeric: true,
       render: (row) => `${row.rate_pct}%`,
     },
     {
       key: "validFrom",
-      header: "VALID FROM",
+      header: "Valid from",
       render: (row) => formatDate(row.valid_from),
     },
     {
       key: "validTo",
-      header: "VALID TO",
-      render: (row) => (row.valid_to ? formatDate(row.valid_to) : "OPEN"),
+      header: "Valid to",
+      render: (row) => (row.valid_to ? formatDate(row.valid_to) : "Open"),
     },
   ];
 
@@ -320,17 +321,17 @@ export function VatCodeFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT VAT CODE"
-          subtitle="LOADING VAT CODE RECORD"
+          title="Edit VAT code"
+          subtitle="Loading VAT code record"
           breadcrumbs={[
-            { label: "FINANCE" },
-            { label: "VAT CODES", to: "/finance/vat-codes" },
-            { label: "EDIT" },
+            { label: "Finance" },
+            { label: "VAT codes", to: "/finance/vat-codes" },
+            { label: "Edit" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING VAT CODE</strong>
-          READING THE VAT CODE MASTER.
+          <strong>Loading VAT code</strong>
+          Reading the VAT code master.
         </div>
       </>
     );
@@ -340,30 +341,29 @@ export function VatCodeFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT VAT CODE"
-          subtitle="THE VAT CODE COULD NOT BE LOADED"
+          title="Edit VAT code"
+          subtitle="The VAT code could not be loaded"
           breadcrumbs={[
-            { label: "FINANCE" },
-            { label: "VAT CODES", to: "/finance/vat-codes" },
-            { label: "EDIT" },
+            { label: "Finance" },
+            { label: "VAT codes", to: "/finance/vat-codes" },
+            { label: "Edit" },
           ]}
         />
         <Panel aria-labelledby="vat-load-error">
-          <PanelHead title="VAT CODE" id="vat-load-error" meta="[!]" />
+          <PanelHead title="VAT code" id="vat-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 vatCodeQuery.error,
-                "THE VAT CODE COULD NOT BE LOADED.",
+                "The VAT code could not be loaded.",
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void vatCodeQuery.refetch()}>
-                [ RETRY ]
+                Retry
               </Button>
               <Link className="btn" to="/finance/vat-codes">
-                [ BACK TO VAT CODES ]
+                Back to VAT codes
               </Link>
             </div>
           </PanelBody>
@@ -378,15 +378,15 @@ export function VatCodeFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "FINANCE" },
-          { label: "VAT CODES", to: "/finance/vat-codes" },
+          { label: "Finance" },
+          { label: "VAT codes", to: "/finance/vat-codes" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/finance/vat-codes">
-              [ CANCEL ]
+              Cancel
             </Link>
             {canEdit ? (
               <Button
@@ -395,11 +395,11 @@ export function VatCodeFormPage({
                 form="vat-code-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="vat-read-only">
-                READ ONLY · accounting:vat:edit REQUIRED
+                Read only · accounting:vat:edit required
               </span>
             )}
           </>
@@ -410,7 +410,7 @@ export function VatCodeFormPage({
           <div>
             {formError ? (
               <div className="error-state" role="alert">
-                [!] {formError}
+                {formError}
               </div>
             ) : null}
             {conflictError ? (
@@ -419,10 +419,10 @@ export function VatCodeFormPage({
                 role="alert"
                 data-testid="vat-conflict"
               >
-                [!] {conflictError}
+                {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    [ RELOAD RECORD ]
+                    Reload record
                   </Button>
                 </div>
               </div>
@@ -431,15 +431,15 @@ export function VatCodeFormPage({
             <section className="form-section" aria-labelledby="vat-identity">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="vat-identity">IDENTITY</h2>
-                <span className="panel-meta">STATIC CATEGORY</span>
+                <h2 id="vat-identity">Identity</h2>
+                <span className="panel-meta">Static category</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="CODE"
+                  label="Code"
                   htmlFor="vat-code"
                   required
-                  hint={editing ? "CODE IS IMMUTABLE" : "E.G. STD, RED, ZERO"}
+                  hint={editing ? "Code is immutable" : "e.g. STD, RED, ZERO"}
                   error={errors.code?.message}
                 >
                   <Input
@@ -451,7 +451,7 @@ export function VatCodeFormPage({
                   />
                 </Field>
                 <Field
-                  label="NAME"
+                  label="Name"
                   htmlFor="vat-name"
                   required
                   error={errors.name?.message}
@@ -464,7 +464,7 @@ export function VatCodeFormPage({
                   />
                 </Field>
                 <Field
-                  label="CATEGORY"
+                  label="Category"
                   htmlFor="vat-category"
                   required
                   error={errors.category?.message}
@@ -482,10 +482,10 @@ export function VatCodeFormPage({
                   </Select>
                 </Field>
                 <Field
-                  label="APPLIES TO"
+                  label="Applies to"
                   htmlFor="vat-applies-to"
                   required
-                  hint="WHICH DOCUMENT DIRECTIONS THIS CODE MAY BE USED ON"
+                  hint="Which document directions this code may be used on"
                   error={errors.appliesTo?.message}
                 >
                   <Select
@@ -501,9 +501,9 @@ export function VatCodeFormPage({
                   </Select>
                 </Field>
                 <Field
-                  label="ACTIVE"
+                  label="Active"
                   htmlFor="vat-active"
-                  hint="INACTIVE CODES CANNOT BE USED ON NEW DOCUMENTS"
+                  hint="Inactive codes cannot be used on new documents"
                 >
                   <label className="check-control" htmlFor="vat-active">
                     <input
@@ -512,7 +512,7 @@ export function VatCodeFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "ON" : "OFF"}</span>
+                    <span>{isActive ? "On" : "Off"}</span>
                   </label>
                 </Field>
               </div>
@@ -521,23 +521,23 @@ export function VatCodeFormPage({
             <section className="form-section" aria-labelledby="vat-accounts">
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="vat-accounts">ACCOUNTS</h2>
-                <span className="panel-meta">OPTIONAL DETERMINATION</span>
+                <h2 id="vat-accounts">Accounts</h2>
+                <span className="panel-meta">Optional determination</span>
               </div>
               <div className="form-grid">
                 <LookupField
                   id="vat-output-account"
-                  label="OUTPUT ACCOUNT"
+                  label="Output account"
                   value={
                     outputAccountId
                       ? accountValue(outputAccountId)
                       : accountsQuery.isPending
-                        ? "LOADING ..."
+                        ? "Loading…"
                         : ""
                   }
-                  placeholder="NO OUTPUT ACCOUNT"
+                  placeholder="No output account"
                   disabled={!canEdit}
-                  hint="LIABILITY ACCOUNT CREDITED ON SALES"
+                  hint="Liability account credited on sales"
                   onBrowse={() => setPickerField("outputAccountId")}
                   onClear={() =>
                     setValue("outputAccountId", "", { shouldValidate: true })
@@ -546,17 +546,17 @@ export function VatCodeFormPage({
                 />
                 <LookupField
                   id="vat-input-account"
-                  label="INPUT ACCOUNT"
+                  label="Input account"
                   value={
                     inputAccountId
                       ? accountValue(inputAccountId)
                       : accountsQuery.isPending
-                        ? "LOADING ..."
+                        ? "Loading…"
                         : ""
                   }
-                  placeholder="NO INPUT ACCOUNT"
+                  placeholder="No input account"
                   disabled={!canEdit}
-                  hint="ASSET ACCOUNT DEBITED ON PURCHASES"
+                  hint="Asset account debited on purchases"
                   onBrowse={() => setPickerField("inputAccountId")}
                   onClear={() =>
                     setValue("inputAccountId", "", { shouldValidate: true })
@@ -570,25 +570,25 @@ export function VatCodeFormPage({
               <section className="form-section" aria-labelledby="vat-rates">
                 <div className="form-section-head">
                   <span className="ordinal">03</span>
-                  <h2 id="vat-rates">RATES</h2>
-                  <span className="panel-meta">EFFECTIVE-DATED</span>
+                  <h2 id="vat-rates">Rates</h2>
+                  <span className="panel-meta">Effective-dated</span>
                 </div>
                 <DataTable
                   columns={rateColumns}
                   rows={vatCode?.rates ?? []}
                   getRowKey={(row) => row.id}
                   caption="Effective-dated VAT rates for this code."
-                  emptyTitle="NO RATES"
-                  emptyMessage="NO RATES HAVE BEEN SET FOR THIS CODE."
+                  emptyTitle="No rates"
+                  emptyMessage="No rates have been set for this code."
                 />
                 {canEdit ? (
                   <form onSubmit={onRateSubmit} noValidate>
                     <div className="form-grid">
                       <Field
-                        label="RATE %"
+                        label="Rate %"
                         htmlFor="vat-rate-pct"
                         required
-                        hint="E.G. 20 OR 5"
+                        hint="e.g. 20 or 5"
                         error={rateErrors.ratePct?.message}
                       >
                         <Input
@@ -600,9 +600,9 @@ export function VatCodeFormPage({
                         />
                       </Field>
                       <Field
-                        label="VALID FROM"
+                        label="Valid from"
                         htmlFor="vat-rate-from"
-                        hint="LEAVE BLANK FOR OPEN START"
+                        hint="Leave blank for open start"
                         error={rateErrors.validFrom?.message}
                       >
                         <Input
@@ -613,9 +613,9 @@ export function VatCodeFormPage({
                         />
                       </Field>
                       <Field
-                        label="VALID TO"
+                        label="Valid to"
                         htmlFor="vat-rate-to"
-                        hint="LEAVE BLANK FOR OPEN END"
+                        hint="Leave blank for open end"
                         error={rateErrors.validTo?.message}
                       >
                         <Input
@@ -632,7 +632,7 @@ export function VatCodeFormPage({
                         type="submit"
                         disabled={addRate.isPending}
                       >
-                        {addRate.isPending ? "[ ADDING ... ]" : "[ ADD RATE ]"}
+                        {addRate.isPending ? "Adding…" : "Add rate"}
                       </Button>
                     </div>
                   </form>
@@ -651,28 +651,28 @@ export function VatCodeFormPage({
 
           <aside className="rail" aria-label="VAT code record rail">
             <Panel aria-labelledby="vat-status-title">
-              <PanelHead title="STATUS" id="vat-status-title" meta="LEDGER" />
+              <PanelHead title="Status" id="vat-status-title" meta="Ledger" />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "ACTIVE" : "INACTIVE"}
+                    {isActive ? "Active" : "Inactive"}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>APPLIES TO</dt>
-                    <dd>{vatCode?.applies_to ?? "BOTH"}</dd>
+                    <dt>Applies to</dt>
+                    <dd>{sentenceCase(vatCode?.applies_to) ?? "Both"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>OUTPUT ACCOUNT</dt>
+                    <dt>Output account</dt>
                     <dd>{accountValue(outputAccountId) || "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>INPUT ACCOUNT</dt>
+                    <dt>Input account</dt>
                     <dd>{accountValue(inputAccountId) || "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>RATES</dt>
+                    <dt>Rates</dt>
                     <dd>{String(vatCode?.rates.length ?? 0).padStart(2, "0")}</dd>
                   </div>
                 </dl>
@@ -684,9 +684,9 @@ export function VatCodeFormPage({
 
       <EntityPicker
         open={pickerField !== null}
-        title="SELECT ACCOUNT"
+        title="Select account"
         searchLabel="Search accounts"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Active accounts that can be used for VAT determination."
         records={pickerAccounts}
         getKey={(row) => row.id}
@@ -695,11 +695,11 @@ export function VatCodeFormPage({
         loading={accountsQuery.isPending}
         error={
           accountsQuery.isError
-            ? "THE CHART OF ACCOUNTS COULD NOT BE LOADED."
+            ? "The chart of accounts could not be loaded."
             : undefined
         }
         addedKeys={pickerValue ? [pickerValue] : []}
-        emptyMessage="NO POSTABLE ACCOUNTS"
+        emptyMessage="No postable accounts"
         onSelect={(row) => {
           if (pickerField) {
             setValue(pickerField, row.id, { shouldValidate: true });

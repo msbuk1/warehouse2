@@ -31,6 +31,7 @@ import {
   deactivateDeterminationRuleAndInvalidate,
   determinationRulesQueryOptions,
 } from "./queries";
+import { sentenceCase } from "@/lib/wording";
 
 export interface DeterminationListPageProps {
   canEdit: boolean;
@@ -48,20 +49,20 @@ function scopeLabel(
   const add = (kind: string, id: string | null) => {
     if (id) {
       parts.push(
-        `${kind} ${labels.get(id) ?? (mastersPending ? "…" : "UNKNOWN")}`,
+        `${kind} ${labels.get(id) ?? (mastersPending ? "…" : "unknown")}`,
       );
     }
   };
-  add("PRODUCT", rule.product_id);
-  add("CATEGORY", rule.product_category_id);
-  add("WAREHOUSE", rule.warehouse_id);
-  add("SUPPLIER", rule.supplier_id);
-  add("CUSTOMER", rule.customer_id);
-  add("GROUP", rule.customer_group_id);
+  add("Product", rule.product_id);
+  add("Category", rule.product_category_id);
+  add("Warehouse", rule.warehouse_id);
+  add("Supplier", rule.supplier_id);
+  add("Customer", rule.customer_id);
+  add("Group", rule.customer_group_id);
   if (rule.country) {
-    parts.push(`COUNTRY ${rule.country}`);
+    parts.push(`Country ${rule.country}`);
   }
-  return parts.length > 0 ? parts.join(" · ") : "COMPANY DEFAULT";
+  return parts.length > 0 ? parts.join(" · ") : "Company default";
 }
 
 export function DeterminationListPage({
@@ -147,13 +148,13 @@ export function DeterminationListPage({
     mutationFn: (rule: DeterminationRuleOut) =>
       deactivateDeterminationRuleAndInvalidate(queryClient, rule.id),
     onSuccess: () => {
-      showToast("DETERMINATION RULE DEACTIVATED.");
+      showToast("Determination rule deactivated.");
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE RULE COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The rule could not be deactivated."),
       );
     },
   });
@@ -161,56 +162,56 @@ export function DeterminationListPage({
   const columns: DataTableColumn<DeterminationRuleOut>[] = [
     {
       key: "role",
-      header: "ROLE",
+      header: "Role",
       render: (row) => (
         <Link
           className="row-link"
           to="/finance/determination/$ruleId"
           params={{ ruleId: row.id }}
         >
-          {row.role}
+          {sentenceCase(row.role)}
         </Link>
       ),
     },
     {
       key: "transactionType",
-      header: "TRANSACTION TYPE",
-      render: (row) => row.transaction_type,
+      header: "Transaction type",
+      render: (row) => sentenceCase(row.transaction_type),
     },
     {
       key: "scope",
-      header: "SCOPE",
+      header: "Scope",
       render: (row) => scopeLabel(row, dimensionLabels, mastersPending),
     },
     {
       key: "account",
-      header: "ACCOUNT",
+      header: "Account",
       render: (row) => `${row.account_code} — ${row.account_name}`,
     },
     {
       key: "priority",
-      header: "PRIORITY",
+      header: "Priority",
       numeric: true,
       render: (row) => String(row.priority),
     },
     {
       key: "validity",
-      header: "VALIDITY",
+      header: "Validity",
       render: (row) =>
-        `${formatDate(row.valid_from)} TO ${row.valid_to ? formatDate(row.valid_to) : "OPEN"}`,
+        `${formatDate(row.valid_from)} to ${row.valid_to ? formatDate(row.valid_to) : "open"}`,
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -218,7 +219,7 @@ export function DeterminationListPage({
             to="/finance/determination/$ruleId"
             params={{ ruleId: row.id }}
           >
-            {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
+            {canEdit ? "Edit" : "View"}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -229,7 +230,7 @@ export function DeterminationListPage({
                 setPendingDeactivate(row);
               }}
             >
-              [ DEACTIVATE ]
+              Deactivate
             </button>
           ) : null}
         </span>
@@ -245,23 +246,23 @@ export function DeterminationListPage({
   return (
     <>
       <PageHeader
-        title="ACCOUNT DETERMINATION"
-        subtitle="GL ACCOUNT RULES · MOST SPECIFIC ACTIVE RULE WINS · AMBIGUOUS RULES ARE REJECTED"
-        breadcrumbs={[{ label: "FINANCE" }, { label: "ACCOUNT DETERMINATION" }]}
+        title="Account determination"
+        subtitle="GL account rules · Most specific active rule wins · Ambiguous rules are rejected"
+        breadcrumbs={[{ label: "Finance" }, { label: "Account determination" }]}
         actions={
           <>
             {canSimulate ? (
               <Link className="btn" to="/finance/simulate">
-                [ SIMULATE POSTING ]
+                Simulate posting
               </Link>
             ) : null}
             {canEdit ? (
               <Link className="btn btn-primary" to="/finance/determination/new">
-                [ NEW RULE ]
+                New rule
               </Link>
             ) : (
               <span className="cell-sub" data-testid="determination-list-read-only">
-                READ ONLY · accounting:determination:edit REQUIRED
+                Read only · accounting:determination:edit required
               </span>
             )}
           </>
@@ -269,9 +270,9 @@ export function DeterminationListPage({
       />
       <Panel aria-labelledby="determination-title">
         <PanelHead
-          title="DETERMINATION RULES"
+          title="Determination rules"
           id="determination-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -291,37 +292,37 @@ export function DeterminationListPage({
           }}
         >
           <div className="filter-field">
-            <label htmlFor="determination-filter-role">ROLE</label>
+            <label htmlFor="determination-filter-role">Role</label>
             <Select
               id="determination-filter-role"
               value={roleInput}
               onChange={(event) => setRoleInput(event.target.value)}
             >
-              <option value="">ALL ROLES</option>
+              <option value="">All roles</option>
               {ACCOUNT_ROLES.map((role) => (
                 <option key={role} value={role}>
-                  {role}
+                  {sentenceCase(role)}
                 </option>
               ))}
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="determination-filter-type">TRANSACTION TYPE</label>
+            <label htmlFor="determination-filter-type">Transaction type</label>
             <Select
               id="determination-filter-type"
               value={typeInput}
               onChange={(event) => setTypeInput(event.target.value)}
             >
-              <option value="">ALL TYPES</option>
+              <option value="">All types</option>
               {DETERMINATION_TRANSACTION_TYPES.map((entry) => (
                 <option key={entry} value={entry}>
-                  {entry}
+                  {sentenceCase(entry)}
                 </option>
               ))}
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="determination-filter-status">STATUS</label>
+            <label htmlFor="determination-filter-status">Status</label>
             <Select
               id="determination-filter-status"
               value={statusInput}
@@ -329,13 +330,13 @@ export function DeterminationListPage({
                 setStatusInput(event.target.value as StatusFilter)
               }
             >
-              <option value="all">ALL</option>
-              <option value="active">ACTIVE</option>
-              <option value="inactive">INACTIVE</option>
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setRoleInput("");
@@ -344,29 +345,28 @@ export function DeterminationListPage({
                 setApplied({ role: "", transactionType: "", isActive: undefined });
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING RULES</strong>
-            READING THE ACCOUNT DETERMINATION RULES.
+            <strong>Loading rules</strong>
+            Reading the account determination rules.
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 query.error,
-                "THE RULE LIST COULD NOT BE LOADED.",
+                "The rule list could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -377,24 +377,24 @@ export function DeterminationListPage({
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Account determination rules with role, transaction type, scope, account, priority, validity and status."
-            emptyTitle={filterActive ? "NO MATCHING RULES" : "NO RULES"}
+            emptyTitle={filterActive ? "No matching rules" : "No rules"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO DETERMINATION RULES HAVE BEEN CREATED YET."
+                ? "No matches for the current filters."
+                : "No determination rules have been created yet."
             }
           />
         )}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="DEACTIVATE RULE"
+        title="Deactivate rule"
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.role} · ${pendingDeactivate.account_code} — ${pendingDeactivate.account_name}. THE RULE IS DEACTIVATED, NOT DELETED, AND STOPS RESOLVING NEW POSTINGS.`
+            ? `${sentenceCase(pendingDeactivate.role)} · ${pendingDeactivate.account_code} — ${pendingDeactivate.account_name}. The rule is deactivated, not deleted, and stops resolving new postings.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

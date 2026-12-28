@@ -39,6 +39,7 @@ import {
   determinationRuleSchema,
   type DeterminationRuleFormValues,
 } from "./schemas";
+import { sentenceCase } from "@/lib/wording";
 
 export interface DeterminationFormPageProps {
   ruleId?: string;
@@ -172,7 +173,7 @@ export function DeterminationFormPage({
     },
     onSuccess: (saved) => {
       showToast(
-        editing ? "DETERMINATION RULE UPDATED." : "DETERMINATION RULE CREATED.",
+        editing ? "Determination rule updated." : "Determination rule created.",
       );
       setFormError(null);
       if (editing) {
@@ -188,7 +189,7 @@ export function DeterminationFormPage({
       // Server validation (ambiguous scope, dimension not allowed for the
       // role, ineligible account) is shown verbatim.
       setFormError(
-        apiErrorMessage(error, "THE RULE COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The rule could not be saved."),
       );
     },
   });
@@ -196,19 +197,19 @@ export function DeterminationFormPage({
   const deactivate = useMutation({
     mutationFn: () => {
       if (!ruleId) {
-        throw new Error("NO RULE SELECTED.");
+        throw new Error("No rule selected.");
       }
       return deactivateDeterminationRuleAndInvalidate(queryClient, ruleId);
     },
     onSuccess: () => {
-      showToast("DETERMINATION RULE DEACTIVATED.");
+      showToast("Determination rule deactivated.");
       setDeactivateOpen(false);
       setDeactivateError(null);
       void navigate({ to: "/finance/determination" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE RULE COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The rule could not be deactivated."),
       );
     },
   });
@@ -222,27 +223,27 @@ export function DeterminationFormPage({
   });
 
   const title = editing
-    ? (rule ? `${rule.role} RULE` : "EDIT DETERMINATION RULE")
-    : "NEW DETERMINATION RULE";
+    ? (rule ? `${sentenceCase(rule.role)} rule` : "Edit determination rule")
+    : "New determination rule";
   const subtitle = editing
-    ? `${rule?.transaction_type ?? ""} · ${rule?.account_code ?? ""} — ${rule?.account_name ?? "DETERMINATION RULE"}`
-    : "CREATE A RULE THAT RESOLVES A POSTING TO ONE ACCOUNT";
+    ? `${sentenceCase(rule?.transaction_type) ?? ""} · ${rule?.account_code ?? ""} — ${rule?.account_name ?? "determination rule"}`
+    : "Create a rule that resolves a posting to one account";
 
   if (editing && ruleQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="EDIT DETERMINATION RULE"
-          subtitle="LOADING RULE RECORD"
+          title="Edit determination rule"
+          subtitle="Loading rule record"
           breadcrumbs={[
-            { label: "FINANCE" },
-            { label: "ACCOUNT DETERMINATION", to: "/finance/determination" },
-            { label: "EDIT" },
+            { label: "Finance" },
+            { label: "Account determination", to: "/finance/determination" },
+            { label: "Edit" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING RULE</strong>
-          READING THE DETERMINATION RULE.
+          <strong>Loading rule</strong>
+          Reading the determination rule.
         </div>
       </>
     );
@@ -252,30 +253,29 @@ export function DeterminationFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT DETERMINATION RULE"
-          subtitle="THE RULE COULD NOT BE LOADED"
+          title="Edit determination rule"
+          subtitle="The rule could not be loaded"
           breadcrumbs={[
-            { label: "FINANCE" },
-            { label: "ACCOUNT DETERMINATION", to: "/finance/determination" },
-            { label: "EDIT" },
+            { label: "Finance" },
+            { label: "Account determination", to: "/finance/determination" },
+            { label: "Edit" },
           ]}
         />
         <Panel aria-labelledby="determination-load-error">
-          <PanelHead title="RULE" id="determination-load-error" meta="[!]" />
+          <PanelHead title="Rule" id="determination-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 ruleQuery.error,
-                "THE RULE COULD NOT BE LOADED.",
+                "The rule could not be loaded.",
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void ruleQuery.refetch()}>
-                [ RETRY ]
+                Retry
               </Button>
               <Link className="btn" to="/finance/determination">
-                [ BACK TO RULES ]
+                Back to rules
               </Link>
             </div>
           </PanelBody>
@@ -292,15 +292,15 @@ export function DeterminationFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "FINANCE" },
-          { label: "ACCOUNT DETERMINATION", to: "/finance/determination" },
+          { label: "Finance" },
+          { label: "Account determination", to: "/finance/determination" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/finance/determination">
-              [ CANCEL ]
+              Cancel
             </Link>
             {canEdit ? (
               <Button
@@ -309,11 +309,11 @@ export function DeterminationFormPage({
                 form="determination-rule-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="determination-read-only">
-                READ ONLY · accounting:determination:edit REQUIRED
+                Read only · accounting:determination:edit required
               </span>
             )}
           </>
@@ -328,22 +328,22 @@ export function DeterminationFormPage({
                 role="alert"
                 data-testid="determination-form-error"
               >
-                [!] {formError}
+                {formError}
               </div>
             ) : null}
 
             <section className="form-section" aria-labelledby="determination-rule">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="determination-rule">RULE</h2>
-                <span className="panel-meta">ROLE · TYPE · ACCOUNT</span>
+                <h2 id="determination-rule">Rule</h2>
+                <span className="panel-meta">Role · Type · Account</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="ROLE"
+                  label="Role"
                   htmlFor="determination-role"
                   required
-                  hint="THE POSTING ROLE THIS RULE RESOLVES"
+                  hint="The posting role this rule resolves"
                   error={errors.role?.message}
                 >
                   <Select
@@ -353,16 +353,16 @@ export function DeterminationFormPage({
                   >
                     {ACCOUNT_ROLES.map((role) => (
                       <option key={role} value={role}>
-                        {role}
+                        {sentenceCase(role)}
                       </option>
                     ))}
                   </Select>
                 </Field>
                 <Field
-                  label="TRANSACTION TYPE"
+                  label="Transaction type"
                   htmlFor="determination-transaction-type"
                   required
-                  hint="GENERIC IS THE COMPANY DEFAULT LAYER"
+                  hint="Generic is the company default layer"
                   error={errors.transactionType?.message}
                 >
                   <Select
@@ -372,23 +372,23 @@ export function DeterminationFormPage({
                   >
                     {DETERMINATION_TRANSACTION_TYPES.map((entry) => (
                       <option key={entry} value={entry}>
-                        {entry}
+                        {sentenceCase(entry)}
                       </option>
                     ))}
                   </Select>
                 </Field>
                 <AccountLookupField
                   id="determination-account"
-                  label="ACCOUNT"
+                  label="Account"
                   required
                   value={watchedAccountId}
                   role={watchedRole}
                   disabled={fieldsDisabled}
-                  placeholder="SELECT AN ACCOUNT"
-                  hint="FILTERED BY ROLE · ACTIVE, NON-HEADER, TYPE AND CONTROL MUST MATCH"
+                  placeholder="Select an account"
+                  hint="Filtered by role · Active, non-header, type and control must match"
                   error={errors.accountId?.message}
                   browseLabel="Browse account"
-                  pickerTitle="SELECT ACCOUNT"
+                  pickerTitle="Select account"
                   testId="determination-account-display"
                   onChange={(accountId) =>
                     setValue("accountId", accountId, {
@@ -398,10 +398,10 @@ export function DeterminationFormPage({
                   }
                 />
                 <Field
-                  label="PRIORITY"
+                  label="Priority"
                   htmlFor="determination-priority"
                   required
-                  hint="HIGHER PRIORITY WINS WHEN SPECIFICITY TIES"
+                  hint="Higher priority wins when specificity ties"
                   error={errors.priority?.message}
                 >
                   <Input
@@ -418,9 +418,9 @@ export function DeterminationFormPage({
             <section className="form-section" aria-labelledby="determination-scope">
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="determination-scope">SCOPE</h2>
+                <h2 id="determination-scope">Scope</h2>
                 <span className="panel-meta">
-                  ALL BLANK = COMPANY DEFAULT
+                  All blank = company default
                 </span>
               </div>
               <div className="form-grid">
@@ -446,9 +446,9 @@ export function DeterminationFormPage({
               </div>
               <div className="panel-body">
                 <p className="cell-sub">
-                  ONLY DIMENSIONS ALLOWED FOR THE ROLE MAY BE SET. THE SERVER
-                  REJECTS OTHER COMBINATIONS AND ANY RULE THAT WOULD CREATE
-                  AN AMBIGUOUS MATCH.
+                  Only dimensions allowed for the role may be set. The server
+                  rejects other combinations and any rule that would create
+                  an ambiguous match.
                 </p>
               </div>
             </section>
@@ -459,14 +459,14 @@ export function DeterminationFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">03</span>
-                <h2 id="determination-validity">EFFECTIVE DATES &amp; NOTES</h2>
-                <span className="panel-meta">AUDITED CHANGES</span>
+                <h2 id="determination-validity">Effective dates &amp; notes</h2>
+                <span className="panel-meta">Audited changes</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="VALID FROM"
+                  label="Valid from"
                   htmlFor="determination-valid-from"
-                  hint="LEAVE BLANK FOR OPEN START"
+                  hint="Leave blank for open start"
                   error={errors.validFrom?.message}
                 >
                   <Input
@@ -477,9 +477,9 @@ export function DeterminationFormPage({
                   />
                 </Field>
                 <Field
-                  label="VALID TO"
+                  label="Valid to"
                   htmlFor="determination-valid-to"
-                  hint="LEAVE BLANK FOR OPEN END"
+                  hint="Leave blank for open end"
                   error={errors.validTo?.message}
                 >
                   <Input
@@ -490,9 +490,9 @@ export function DeterminationFormPage({
                   />
                 </Field>
                 <Field
-                  label="ACTIVE"
+                  label="Active"
                   htmlFor="determination-active"
-                  hint="INACTIVE RULES NEVER RESOLVE"
+                  hint="Inactive rules never resolve"
                 >
                   <label
                     className="check-control"
@@ -504,14 +504,14 @@ export function DeterminationFormPage({
                       disabled={fieldsDisabled}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "ON" : "OFF"}</span>
+                    <span>{isActive ? "On" : "Off"}</span>
                   </label>
                 </Field>
                 <Field
-                  label="NOTES"
+                  label="Notes"
                   htmlFor="determination-notes"
                   className="field--full"
-                  hint="OPTIONAL · UP TO 500 CHARACTERS"
+                  hint="Optional · Up to 500 characters"
                   error={errors.notes?.message}
                 >
                   <Textarea
@@ -528,24 +528,24 @@ export function DeterminationFormPage({
 
           <aside className="rail" aria-label="Determination rule record rail">
             <Panel aria-labelledby="determination-status-title">
-              <PanelHead title="STATUS" id="determination-status-title" meta="LEDGER" />
+              <PanelHead title="Status" id="determination-status-title" meta="Ledger" />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "ACTIVE" : "INACTIVE"}
+                    {isActive ? "Active" : "Inactive"}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>ROLE</dt>
-                    <dd>{watchedRole}</dd>
+                    <dt>Role</dt>
+                    <dd>{sentenceCase(watchedRole)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>TRANSACTION TYPE</dt>
-                    <dd>{watchedTransactionType}</dd>
+                    <dt>Transaction type</dt>
+                    <dd>{sentenceCase(watchedTransactionType)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>ACCOUNT</dt>
+                    <dt>Account</dt>
                     <dd>
                       {rule && watchedAccountId === rule.account_id
                         ? `${rule.account_code} — ${rule.account_name}`
@@ -559,14 +559,14 @@ export function DeterminationFormPage({
             {editing && canEdit && rule?.is_active ? (
               <Panel aria-labelledby="determination-danger-title">
                 <PanelHead
-                  title="DANGER ZONE"
+                  title="Danger zone"
                   id="determination-danger-title"
-                  meta="AUDITED"
+                  meta="Audited"
                 />
                 <div className="danger-zone">
                   <p>
-                    DEACTIVATION STOPS THIS RULE RESOLVING NEW POSTINGS.
-                    POSTED JOURNALS KEEP THE ACCOUNT THEY USED.
+                    Deactivation stops this rule resolving new postings.
+                    posted journals keep the account they used.
                   </p>
                   <Button
                     variant="danger"
@@ -576,7 +576,7 @@ export function DeterminationFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    [ DEACTIVATE ]
+                    Deactivate
                   </Button>
                 </div>
               </Panel>
@@ -587,13 +587,13 @@ export function DeterminationFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="DEACTIVATE RULE"
+        title="Deactivate rule"
         description={
           rule
-            ? `${rule.role} · ${rule.account_code} — ${rule.account_name}. THE RULE IS DEACTIVATED, NOT DELETED.`
+            ? `${sentenceCase(rule.role)} · ${rule.account_code} — ${rule.account_name}. The rule is deactivated, not deleted.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}
