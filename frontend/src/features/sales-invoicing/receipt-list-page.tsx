@@ -75,12 +75,12 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
   const columns: DataTableColumn<PaymentListOut>[] = [
     {
       key: "documentNumber",
-      header: "RECEIPT #",
+      header: "Receipt #",
       render: (row) => <span className="sku">{row.document_number}</span>,
     },
     {
       key: "customer",
-      header: "CUSTOMER",
+      header: "Customer",
       render: (row) => {
         const customer = row.customer_id ? customerById.get(row.customer_id) : undefined;
         return customer ? `${customer.code} · ${customer.name}` : "—";
@@ -88,7 +88,7 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
     },
     {
       key: "method",
-      header: "METHOD",
+      header: "Method",
       render: (row) => {
         const method = methodById.get(row.payment_method_id);
         return method ? `${method.code} · ${method.name}` : "—";
@@ -96,45 +96,45 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={paymentStatusTone(row.status)}>
           {paymentStatusLabel(row.status)}
         </StatusPill>
       ),
     },
-    { key: "documentDate", header: "BANK DATE", render: (row) => row.document_date },
+    { key: "documentDate", header: "Bank date", render: (row) => row.document_date },
     {
       key: "accountingDate",
-      header: "ACCOUNTING DATE",
+      header: "Accounting date",
       render: (row) => (
         <>
           {row.accounting_date}
-          {row.is_late ? <span className="cell-sub"> [!] LATE</span> : null}
+          {row.is_late ? <span className="cell-sub"> Late</span> : null}
         </>
       ),
     },
     {
       key: "amount",
-      header: "AMOUNT",
+      header: "Amount",
       numeric: true,
       render: (row) => formatMoneyGBP(row.amount),
     },
     {
       key: "allocated",
-      header: "ALLOCATED",
+      header: "Allocated",
       numeric: true,
       render: (row) => formatMoneyGBP(row.allocated_amount),
     },
     {
       key: "unallocated",
-      header: "TO CREDIT",
+      header: "To credit",
       numeric: true,
       render: (row) => formatMoneyGBP(row.unallocated_amount),
     },
     {
       key: "actions",
-      header: "ACTIONS",
+      header: "Actions",
       render: (row) => (
         <Link
           className="row-action"
@@ -142,7 +142,7 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
           params={{ paymentId: row.id }}
           aria-label={`Open ${row.document_number}`}
         >
-          [ OPEN ]
+          Open
         </Link>
       ),
     },
@@ -153,22 +153,22 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
   return (
     <>
       <PageHeader
-        title="CUSTOMER RECEIPTS"
-        subtitle="ORDER TO CASH · MONEY IN FROM CUSTOMERS WITH ALLOCATIONS"
-        breadcrumbs={[{ label: "BANKING" }, { label: "CUSTOMER RECEIPTS" }]}
+        title="Customer receipts"
+        subtitle="Order to cash · Money in from customers with allocations"
+        breadcrumbs={[{ label: "Banking" }, { label: "Customer receipts" }]}
         actions={
           canCreate ? (
             <Link className="btn btn-primary" to="/sales/customer-receipts/new">
-              [ NEW RECEIPT ]
+              New receipt
             </Link>
           ) : null
         }
       />
       <Panel aria-labelledby="receipt-list-title">
         <PanelHead
-          title="CUSTOMER RECEIPT WORKLIST"
+          title="Customer receipt worklist"
           id="receipt-list-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -196,21 +196,21 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
               <Input
                 id="receipt-list-search"
                 type="search"
-                placeholder="SEARCH RECEIPT NUMBER"
+                placeholder="Search receipt number"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
               />
             </span>
           </div>
           <div className="filter-field">
-            <label htmlFor="receipt-list-customer">CUSTOMER</label>
+            <label htmlFor="receipt-list-customer">Customer</label>
             <Select
               id="receipt-list-customer"
               aria-label="Customer"
               value={customerInput}
               onChange={(event) => setCustomerInput(event.target.value)}
             >
-              <option value="">ALL CUSTOMERS</option>
+              <option value="">All customers</option>
               {(customersQuery.data?.data ?? []).map((customer) => (
                 <option key={customer.id} value={customer.id}>
                   {customer.code} · {customer.name}
@@ -219,7 +219,7 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="receipt-list-status">STATUS</label>
+            <label htmlFor="receipt-list-status">Status</label>
             <Select
               id="receipt-list-status"
               aria-label="Receipt status"
@@ -234,7 +234,7 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="receipt-list-date-from">FROM</label>
+            <label htmlFor="receipt-list-date-from">From</label>
             <Input
               id="receipt-list-date-from"
               aria-label="Bank date from"
@@ -244,7 +244,7 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="receipt-list-date-to">TO</label>
+            <label htmlFor="receipt-list-date-to">To</label>
             <Input
               id="receipt-list-date-to"
               aria-label="Bank date to"
@@ -254,7 +254,7 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -266,25 +266,25 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING CUSTOMER RECEIPTS</strong>
-            READING THE RECEIPT WORKLIST.
+            <strong>Loading customer receipts</strong>
+            Reading the receipt worklist.
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!] {apiErrorMessage(query.error, "THE CUSTOMER RECEIPT LIST COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The customer receipt list could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -295,11 +295,11 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Customer receipts with customer, payment method, status, bank and accounting dates and allocated and credit amounts."
-            emptyTitle={filterActive ? "NO MATCHING RECEIPTS" : "NO CUSTOMER RECEIPTS"}
+            emptyTitle={filterActive ? "No matching receipts" : "No customer receipts"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO CUSTOMER RECEIPTS HAVE BEEN POSTED YET."
+                ? "No matches for the current filters."
+                : "No customer receipts have been posted yet."
             }
           />
         )}
@@ -310,7 +310,7 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="CUSTOMER RECEIPTS"
+              unit="Customer receipts"
             />
           </PanelFoot>
         ) : null}

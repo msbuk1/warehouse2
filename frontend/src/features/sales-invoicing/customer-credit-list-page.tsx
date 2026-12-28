@@ -72,7 +72,7 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
   const columns: DataTableColumn<PartyCreditOut>[] = [
     {
       key: "customer",
-      header: "CUSTOMER",
+      header: "Customer",
       render: (row) => {
         const customer = row.customer_id ? customerById.get(row.customer_id) : undefined;
         return customer ? `${customer.code} · ${customer.name}` : "—";
@@ -80,30 +80,30 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => <StatusPill tone={creditStatusTone(row.status)}>{row.status}</StatusPill>,
     },
     {
       key: "amount",
-      header: "HELD",
+      header: "Held",
       numeric: true,
       render: (row) => formatMoneyGBP(row.amount),
     },
     {
       key: "applied",
-      header: "ALLOCATED",
+      header: "Allocated",
       numeric: true,
       render: (row) => formatMoneyGBP(row.applied_amount),
     },
     {
       key: "remaining",
-      header: "REMAINING",
+      header: "Remaining",
       numeric: true,
       render: (row) => formatMoneyGBP(row.remaining_amount),
     },
     {
       key: "origin",
-      header: "ORIGIN",
+      header: "Origin",
       render: (row) => {
         if (!row.source_payment_id) return row.reference ?? "—";
         const number = receiptNumberById.get(row.source_payment_id);
@@ -122,12 +122,12 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
     },
     {
       key: "created",
-      header: "CREATED",
+      header: "Created",
       render: (row) => row.created_at.slice(0, 10),
     },
     {
       key: "actions",
-      header: "ACTIONS",
+      header: "Actions",
       render: (row) =>
         canApply && row.status === "OPEN" && compareDecimalStrings(row.remaining_amount, "0") > 0 ? (
           <button
@@ -136,7 +136,7 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
             onClick={() => setApplyCredit(row)}
             aria-label={`Allocate cash of ${formatMoneyGBP(row.remaining_amount)}`}
           >
-            [ ALLOCATE TO INVOICE ]
+            Allocate to invoice
           </button>
         ) : (
           "—"
@@ -149,15 +149,15 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
   return (
     <>
       <PageHeader
-        title="CUSTOMER CASH ALLOCATION"
-        subtitle="ORDER TO CASH · ALLOCATE UNALLOCATED RECEIPT CASH OR CREDIT-NOTE EXCESS AGAINST OPEN INVOICES"
-        breadcrumbs={[{ label: "BANKING" }, { label: "CUSTOMER CASH ALLOCATION" }]}
+        title="Customer cash allocation"
+        subtitle="Order to cash · Allocate unallocated receipt cash or credit-note excess against open invoices"
+        breadcrumbs={[{ label: "Banking" }, { label: "Customer cash allocation" }]}
       />
       <Panel aria-labelledby="customer-credit-list-title">
         <PanelHead
-          title="CUSTOMER CASH ON ACCOUNT"
+          title="Customer cash on account"
           id="customer-credit-list-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -170,14 +170,14 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
           }}
         >
           <div className="filter-field">
-            <label htmlFor="customer-credit-list-customer">CUSTOMER</label>
+            <label htmlFor="customer-credit-list-customer">Customer</label>
             <Select
               id="customer-credit-list-customer"
               aria-label="Customer"
               value={customerInput}
               onChange={(event) => setCustomerInput(event.target.value)}
             >
-              <option value="">ALL CUSTOMERS</option>
+              <option value="">All customers</option>
               {(customersQuery.data?.data ?? []).map((customer) => (
                 <option key={customer.id} value={customer.id}>
                   {customer.code} · {customer.name}
@@ -186,7 +186,7 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="customer-credit-list-status">STATUS</label>
+            <label htmlFor="customer-credit-list-status">Status</label>
             <Select
               id="customer-credit-list-status"
               aria-label="Cash on account status"
@@ -201,7 +201,7 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setCustomerInput("");
@@ -211,25 +211,25 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING CUSTOMER CASH ALLOCATION</strong>
-            READING CASH HELD ON CUSTOMER ACCOUNTS.
+            <strong>Loading customer cash allocation</strong>
+            Reading cash held on customer accounts.
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!] {apiErrorMessage(query.error, "THE CUSTOMER CASH ALLOCATION COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The customer cash allocation could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -240,11 +240,11 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Customer cash held on account, with held, allocated and remaining amounts, origin and status."
-            emptyTitle={filterActive ? "NO MATCHING CASH ON ACCOUNT" : "NO CASH ON ACCOUNT"}
+            emptyTitle={filterActive ? "No matching cash on account" : "No cash on account"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "UNALLOCATED RECEIPT REMAINDERS AND CREDIT-NOTE EXCESS APPEAR HERE AS CASH ON ACCOUNT."
+                ? "No matches for the current filters."
+                : "Unallocated receipt remainders and credit-note excess appear here as cash on account."
             }
           />
         )}
@@ -255,7 +255,7 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="CUSTOMER CASH BALANCES"
+              unit="Customer cash balances"
             />
           </PanelFoot>
         ) : null}

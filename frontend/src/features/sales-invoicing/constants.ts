@@ -1,5 +1,6 @@
 import type { StatusPillTone } from "@/components/ui/status-pill";
 import { subtractDecimalStrings } from "@/features/inventory/format";
+import { sentenceCase } from "@/lib/wording";
 
 /** Feature 17 vocabulary. Status words mirror the backend `STATUS_LABELS`. */
 
@@ -20,11 +21,11 @@ export const RECEIPT_POST_PERMISSION = "finance:receipt:post";
 export const RECEIPT_REVERSE_PERMISSION = "finance:receipt:reverse";
 
 export const INVOICE_STATUS_LABELS: Record<string, string> = {
-  ISSUED: "ISSUED",
-  PARTIALLY_PAID: "PARTLY PAID",
-  PAID: "PAID",
-  WRITTEN_OFF: "WRITTEN OFF",
-  VOID: "VOID",
+  ISSUED: "Issued",
+  PARTIALLY_PAID: "Partly paid",
+  PAID: "Paid",
+  WRITTEN_OFF: "Written off",
+  VOID: "Void",
 };
 
 export const INVOICE_STATUS_TONES: Record<string, StatusPillTone> = {
@@ -36,7 +37,7 @@ export const INVOICE_STATUS_TONES: Record<string, StatusPillTone> = {
 };
 
 export function invoiceStatusLabel(status: string): string {
-  return INVOICE_STATUS_LABELS[status] ?? status.replaceAll("_", " ").toUpperCase();
+  return INVOICE_STATUS_LABELS[status] ?? sentenceCase(status);
 }
 
 export function invoiceStatusTone(status: string): StatusPillTone {
@@ -44,30 +45,30 @@ export function invoiceStatusTone(status: string): StatusPillTone {
 }
 
 export const INVOICE_STATUS_FILTER_OPTIONS = [
-  { value: "", label: "ALL" },
-  { value: "ISSUED", label: "ISSUED" },
-  { value: "PARTIALLY_PAID", label: "PARTLY PAID" },
-  { value: "PAID", label: "PAID" },
-  { value: "WRITTEN_OFF", label: "WRITTEN OFF" },
-  { value: "VOID", label: "VOID" },
+  { value: "", label: "All" },
+  { value: "ISSUED", label: "Issued" },
+  { value: "PARTIALLY_PAID", label: "Partly paid" },
+  { value: "PAID", label: "Paid" },
+  { value: "WRITTEN_OFF", label: "Written off" },
+  { value: "VOID", label: "Void" },
 ];
 
 export const INVOICE_TYPE_FILTER_OPTIONS = [
-  { value: "", label: "ALL" },
-  { value: "INVOICE", label: "INVOICES" },
-  { value: "CREDIT_NOTE", label: "CREDIT NOTES" },
+  { value: "", label: "All" },
+  { value: "INVOICE", label: "Invoices" },
+  { value: "CREDIT_NOTE", label: "Credit notes" },
 ];
 
 export const RETURN_STATUS_LABELS: Record<string, string> = {
-  OPEN: "OPEN",
-  RECEIVED: "RECEIVED",
-  CREDITED: "CREDITED",
-  COMPLETE: "COMPLETE",
-  CANCELLED: "CANCELLED",
+  OPEN: "Open",
+  RECEIVED: "Received",
+  CREDITED: "Credited",
+  COMPLETE: "Complete",
+  CANCELLED: "Cancelled",
 };
 
 export function returnStatusLabel(status: string): string {
-  return RETURN_STATUS_LABELS[status] ?? status.replaceAll("_", " ").toUpperCase();
+  return RETURN_STATUS_LABELS[status] ?? sentenceCase(status);
 }
 
 export function returnStatusTone(status: string): StatusPillTone {
@@ -78,23 +79,23 @@ export function returnStatusTone(status: string): StatusPillTone {
 }
 
 export const RETURN_STATUS_FILTER_OPTIONS = [
-  { value: "", label: "ALL" },
-  { value: "OPEN", label: "OPEN" },
-  { value: "RECEIVED", label: "RECEIVED" },
-  { value: "CREDITED", label: "CREDITED" },
-  { value: "COMPLETE", label: "COMPLETE" },
-  { value: "CANCELLED", label: "CANCELLED" },
+  { value: "", label: "All" },
+  { value: "OPEN", label: "Open" },
+  { value: "RECEIVED", label: "Received" },
+  { value: "CREDITED", label: "Credited" },
+  { value: "COMPLETE", label: "Complete" },
+  { value: "CANCELLED", label: "Cancelled" },
 ];
 
 export const DISPOSITION_OPTIONS = [
-  { value: "RESTOCK", label: "RESTOCK" },
-  { value: "QUARANTINE", label: "QUARANTINE" },
-  { value: "SCRAP", label: "SCRAP" },
+  { value: "RESTOCK", label: "Restock" },
+  { value: "QUARANTINE", label: "Quarantine" },
+  { value: "SCRAP", label: "Scrap" },
 ];
 
 export function dispositionLabel(value: string | null): string {
   if (!value) return "—";
-  return value.replaceAll("_", " ");
+  return sentenceCase(value);
 }
 
 export function subtractDecimal(a: string, b: string): string {
@@ -107,10 +108,10 @@ export function chargeSourceLabel(charge: {
   source_shipment_charge_id: string | null;
   applies_per: string;
 }): string {
-  if (charge.source_shipment_charge_id) return "SHIPMENT";
-  if (charge.source_sales_order_charge_id) return "ORDER";
+  if (charge.source_shipment_charge_id) return "Shipment";
+  if (charge.source_sales_order_charge_id) return "Order";
   if (charge.source_fulfilment_type) {
-    return charge.source_fulfilment_type === "SHIPMENT" ? "SHIPMENT" : "ORDER";
+    return charge.source_fulfilment_type === "SHIPMENT" ? "Shipment" : "Order";
   }
-  return charge.applies_per === "FULFILMENT" ? "SHIPMENT" : "ORDER";
+  return charge.applies_per === "FULFILMENT" ? "Shipment" : "Order";
 }

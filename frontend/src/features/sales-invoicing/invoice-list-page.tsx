@@ -88,12 +88,12 @@ export function InvoiceListPage({ fixedInvoiceType, defaultInvoiceType }: Invoic
   const columns: DataTableColumn<SalesInvoiceListOut>[] = [
     {
       key: "documentNumber",
-      header: isCreditNotes ? "CREDIT NOTE #" : "INVOICE #",
+      header: isCreditNotes ? "Credit note #" : "Invoice #",
       render: (row) => <span className="sku">{row.document_number}</span>,
     },
     {
       key: "customer",
-      header: "CUSTOMER",
+      header: "Customer",
       render: (row) => {
         if (row.customer_code || row.customer_name) {
           return [row.customer_code, row.customer_name].filter(Boolean).join(" · ");
@@ -104,31 +104,31 @@ export function InvoiceListPage({ fixedInvoiceType, defaultInvoiceType }: Invoic
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={invoiceStatusTone(row.status)}>
           {invoiceStatusLabel(row.status)}
         </StatusPill>
       ),
     },
-    { key: "documentDate", header: "DOCUMENT DATE", render: (row) => row.document_date },
-    { key: "dueDate", header: "DUE DATE", render: (row) => row.due_date },
+    { key: "documentDate", header: "Document date", render: (row) => row.document_date },
+    { key: "dueDate", header: "Due date", render: (row) => row.due_date },
     {
       key: "grandTotal",
-      header: "GROSS TOTAL",
+      header: "Gross total",
       numeric: true,
       render: (row) => formatMoneyGBP(row.grand_total),
     },
     {
       key: "openBalance",
-      header: "OPEN BALANCE",
+      header: "Open balance",
       numeric: true,
       render: (row) =>
         row.invoice_type === "CREDIT_NOTE" ? "—" : formatMoneyGBP(row.open_balance),
     },
     {
       key: "actions",
-      header: "ACTIONS",
+      header: "Actions",
       render: (row) => (
         <Link
           className="row-link"
@@ -136,7 +136,7 @@ export function InvoiceListPage({ fixedInvoiceType, defaultInvoiceType }: Invoic
           params={{ salesInvoiceId: row.id }}
           aria-label={`Open ${row.document_number}`}
         >
-          [ OPEN ]
+          Open
         </Link>
       ),
     },
@@ -147,10 +147,10 @@ export function InvoiceListPage({ fixedInvoiceType, defaultInvoiceType }: Invoic
       value !== "" &&
       !(key === "invoiceType" && value === (fixedInvoiceType ?? defaultInvoiceType ?? "")),
   );
-  const title = isCreditNotes ? "SALES CREDIT NOTES" : "SALES INVOICES";
+  const title = isCreditNotes ? "Sales credit notes" : "Sales invoices";
   const subtitle = isCreditNotes
-    ? "ORDER TO CASH · CREDITS AGAINST ISSUED SALES INVOICES"
-    : "ORDER TO CASH · ISSUED FROM DISPATCHED SHIPMENTS";
+    ? "Order to cash · Credits against issued sales invoices"
+    : "Order to cash · Issued from dispatched shipments";
 
   return (
     <>
@@ -158,22 +158,22 @@ export function InvoiceListPage({ fixedInvoiceType, defaultInvoiceType }: Invoic
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "SALES" },
-          { label: isCreditNotes ? "CREDIT NOTES" : "SALES INVOICES" },
+          { label: "Sales" },
+          { label: isCreditNotes ? "Credit notes" : "Sales invoices" },
         ]}
         actions={
           isCreditNotes ? (
             <Link className="btn btn-primary" to="/sales/credit-notes/new" search={{ originalInvoiceId: undefined }}>
-              [ NEW CREDIT NOTE ]
+              New credit note
             </Link>
           ) : null
         }
       />
       <Panel aria-labelledby="sales-invoice-list-title">
         <PanelHead
-          title={isCreditNotes ? "CREDIT NOTE WORKLIST" : "SALES INVOICE WORKLIST"}
+          title={isCreditNotes ? "Credit note worklist" : "Sales invoice worklist"}
           id="sales-invoice-list-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -202,21 +202,21 @@ export function InvoiceListPage({ fixedInvoiceType, defaultInvoiceType }: Invoic
               <Input
                 id="invoice-list-search"
                 type="search"
-                placeholder="SEARCH INVOICE NUMBER"
+                placeholder="Search invoice number"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
               />
             </span>
           </div>
           <div className="filter-field">
-            <label htmlFor="invoice-list-customer">CUSTOMER</label>
+            <label htmlFor="invoice-list-customer">Customer</label>
             <Select
               id="invoice-list-customer"
               aria-label="Customer"
               value={customerInput}
               onChange={(event) => setCustomerInput(event.target.value)}
             >
-              <option value="">ALL CUSTOMERS</option>
+              <option value="">All customers</option>
               {(customersQuery.data?.data ?? []).map((customer) => (
                 <option key={customer.id} value={customer.id}>
                   {customer.code} · {customer.name}
@@ -225,7 +225,7 @@ export function InvoiceListPage({ fixedInvoiceType, defaultInvoiceType }: Invoic
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="invoice-list-status">STATUS</label>
+            <label htmlFor="invoice-list-status">Status</label>
             <Select
               id="invoice-list-status"
               aria-label="Invoice status"
@@ -241,7 +241,7 @@ export function InvoiceListPage({ fixedInvoiceType, defaultInvoiceType }: Invoic
           </div>
           {!isCreditNotes ? (
             <div className="filter-field">
-              <label htmlFor="invoice-list-type">TYPE</label>
+              <label htmlFor="invoice-list-type">Type</label>
               <Select
                 id="invoice-list-type"
                 aria-label="Invoice type"
@@ -257,7 +257,7 @@ export function InvoiceListPage({ fixedInvoiceType, defaultInvoiceType }: Invoic
             </div>
           ) : null}
           <div className="filter-field">
-            <label htmlFor="invoice-list-date-from">FROM</label>
+            <label htmlFor="invoice-list-date-from">From</label>
             <Input
               id="invoice-list-date-from"
               aria-label="Document date from"
@@ -267,7 +267,7 @@ export function InvoiceListPage({ fixedInvoiceType, defaultInvoiceType }: Invoic
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="invoice-list-date-to">TO</label>
+            <label htmlFor="invoice-list-date-to">To</label>
             <Input
               id="invoice-list-date-to"
               aria-label="Document date to"
@@ -277,7 +277,7 @@ export function InvoiceListPage({ fixedInvoiceType, defaultInvoiceType }: Invoic
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -293,29 +293,28 @@ export function InvoiceListPage({ fixedInvoiceType, defaultInvoiceType }: Invoic
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING {isCreditNotes ? "CREDIT NOTES" : "SALES INVOICES"}</strong>
-            READING THE WORKLIST.
+            <strong>Loading {isCreditNotes ? "credit notes" : "sales invoices"}</strong>
+            Reading the worklist.
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 query.error,
-                `THE ${isCreditNotes ? "CREDIT NOTE" : "SALES INVOICE"} LIST COULD NOT BE LOADED.`,
+                `The ${isCreditNotes ? "credit note" : "sales invoice"} list could not be loaded.`,
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -326,11 +325,11 @@ export function InvoiceListPage({ fixedInvoiceType, defaultInvoiceType }: Invoic
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Sales invoices and credit notes with customer, status, document and due dates, gross totals and open balances."
-            emptyTitle={filterActive ? "NO MATCHING RECORDS" : isCreditNotes ? "NO CREDIT NOTES" : "NO SALES INVOICES"}
+            emptyTitle={filterActive ? "No matching records" : isCreditNotes ? "No credit notes" : "No sales invoices"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "ISSUED DOCUMENTS APPEAR HERE."
+                ? "No matches for the current filters."
+                : "Issued documents appear here."
             }
           />
         )}
@@ -341,7 +340,7 @@ export function InvoiceListPage({ fixedInvoiceType, defaultInvoiceType }: Invoic
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit={isCreditNotes ? "CREDIT NOTES" : "SALES INVOICES"}
+              unit={isCreditNotes ? "Credit notes" : "Sales invoices"}
             />
           </PanelFoot>
         ) : null}

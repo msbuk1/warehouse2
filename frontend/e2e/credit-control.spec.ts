@@ -1369,7 +1369,7 @@ test("cancelling a suggestion requires a reason, then cancels", async ({ page })
   await expect(confirm).toBeDisabled();
   await expect(page.getByText("A reason is required.")).toBeVisible();
   await page
-    .getByPlaceholder("E.G. DUPLICATE OF ANOTHER RUN")
+    .getByPlaceholder("e.g. Duplicate of another run")
     .fill("CUSTOMER CALLED, WILL PAY FRIDAY");
   await expect(confirm).toBeEnabled();
   await confirm.click();
@@ -1461,9 +1461,9 @@ test("invoice detail dispute opens, shows active, then closes with an outcome", 
   });
   await page.getByTestId("invoice-dispute-open").click();
   await page
-    .getByPlaceholder("E.G. DUPLICATE OF ANOTHER RUN")
+    .getByPlaceholder("e.g. Duplicate of another run")
     .fill("PRICE QUERY ON LINE 2");
-  await page.getByRole("button", { name: "[ MARK DISPUTED ]" }).last().click();
+  await page.getByRole("button", { name: "Mark disputed" }).last().click();
   await expect(page.getByTestId("invoice-active-dispute")).toContainText(
     "PRICE QUERY ON LINE 2",
     { timeout: 10000 },
@@ -1476,9 +1476,9 @@ test("invoice detail dispute opens, shows active, then closes with an outcome", 
   });
   await page.getByTestId("invoice-dispute-close-open").click();
   await page
-    .getByPlaceholder("E.G. DUPLICATE OF ANOTHER RUN")
+    .getByPlaceholder("e.g. Duplicate of another run")
     .fill("CUSTOMER ACCEPTED PRICE");
-  await page.getByRole("button", { name: "[ CLOSE DISPUTE ]" }).last().click();
+  await page.getByRole("button", { name: "Close dispute" }).last().click();
   await expect(page.getByTestId("invoice-no-dispute")).toBeVisible({
     timeout: 10000,
   });
