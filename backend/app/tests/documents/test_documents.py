@@ -1574,7 +1574,18 @@ def test_colour_emitted_only_when_non_default(admin_client: TestClient) -> None:
     assert "colour" not in texts["BLACK"]
     assert "colour" not in texts["LEGACY"]
 
-    # Unmodified seeded templates resolve with no slice-4 keys at all.
+    # Unmodified seeded templates resolve with no slice-4 keys at all, once the
+    # profile holds the details a purchase order hides while they are empty.
+    url = "/api/v1/documents/company-profile"
+    profile = admin_client.patch(
+        url,
+        json={
+            "accounts_payable_email": "invoices@example.com",
+            "purchase_terms_location": "www.example.com/purchase-terms",
+        },
+        headers=idempotency_headers() | {"If-Match": admin_client.get(url).headers["etag"]},
+    )
+    assert profile.status_code == 200, profile.text
     for document_type in DOC_TYPES:
         seeded = seeded_layout(admin_client, document_type)
         plain = admin_client.post(
