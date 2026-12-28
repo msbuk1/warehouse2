@@ -2382,6 +2382,51 @@ html[data-document-rail="hidden"] .document-layout > .rail {
   width: calc(84px * var(--col-scale));
 }
 
+/* Issue 78: sales order lines. Every column has a width, so extra columns
+   make the table scroll in its panel instead of squeezing the others. */
+.doc-table.order-lines-table.so-lines-table .col-desc {
+  width: calc(150px * var(--col-scale));
+}
+
+.doc-table.order-lines-table.so-lines-table .col-type {
+  width: calc(90px * var(--col-scale));
+}
+
+.doc-table.order-lines-table.so-lines-table .col-qty {
+  width: calc(88px * var(--col-scale));
+}
+
+.doc-table.order-lines-table.so-lines-table .col-unit {
+  width: calc(124px * var(--col-scale));
+}
+
+.doc-table.order-lines-table.so-lines-table .col-disc {
+  width: calc(80px * var(--col-scale));
+}
+
+.doc-table.order-lines-table.so-lines-table .col-vat {
+  width: calc(124px * var(--col-scale));
+}
+
+.doc-table.order-lines-table.so-lines-table .col-fulfilment {
+  width: calc(130px * var(--col-scale));
+}
+
+.doc-table.order-lines-table.so-lines-table .col-remove {
+  width: calc(108px * var(--col-scale));
+}
+
+/* Read-only: plain text, with no product picker. */
+.doc-table.order-lines-table.so-lines-table .col-sku-text {
+  width: calc(170px * var(--col-scale));
+}
+
+/* The price source can name a price list, so it wraps under the price. */
+.so-lines-table .col-unit .cell-sub {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .doc-table .col-account {
   width: calc(280px * var(--col-scale));
 }

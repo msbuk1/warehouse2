@@ -2000,23 +2000,23 @@ export function SalesOrderFormPage({
               meta={`${String(assessment.pickedCount).padStart(2, "0")} lines`}
             />
             <div className="table-scroll">
-              <table className="data-table doc-table doc-edit-table order-lines-table">
+              <table className="data-table doc-table doc-edit-table order-lines-table so-lines-table">
                 <caption className="sr-only">
                   Sales order lines with SKU, description, type, quantity,
                   unit price, discount, line total, VAT and fulfilment state.
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col" className="col-sku">SKU</th>
-                    <th scope="col">Description</th>
-                    <th scope="col">Type</th>
+                    <th scope="col" className={editable ? "col-sku" : "col-sku-text"}>SKU</th>
+                    <th scope="col" className="col-desc">Description</th>
+                    <th scope="col" className="col-type">Type</th>
                     <th scope="col" className="num col-qty">Qty</th>
                     <th scope="col" className="col-uom">UOM</th>
                     <th scope="col" className="num col-unit">Unit price</th>
                     <th scope="col" className="num col-disc">Disc %</th>
                     <th scope="col" className="num col-total">Line total</th>
-                    <th scope="col">VAT</th>
-                    <th scope="col">Fulfilment</th>
+                    <th scope="col" className="col-vat">VAT</th>
+                    <th scope="col" className="col-fulfilment">Fulfilment</th>
                     {activeDimensions.length > 0 ? (
                       <th scope="col" className="col-dimensions">Dimensions</th>
                     ) : null}

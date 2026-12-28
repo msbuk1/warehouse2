@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 import type { AuthUser } from "../src/features/auth/auth-adapter";
+import { overlappingCells } from "./column-overlap";
 
 const CUSTOMER_ACME_ID = "00000000-0000-0000-0000-000000000101";
 const CUSTOMER_BETA_ID = "00000000-0000-0000-0000-000000000102";
@@ -434,6 +435,12 @@ const VAT_CODE = {
       valid_to: null,
     },
   ],
+};
+
+const LONG_VAT_CODE = {
+  ...VAT_CODE,
+  id: "00000000-0000-0000-0000-000000000599",
+  code: "STANDARD",
 };
 
 const CHARGE_DEF = {
@@ -2470,6 +2477,36 @@ test("picking a product adds no row, ADD LINE adds exactly one, and a long SKU f
   await expect(page.locator("#so-line-1-sku")).toHaveValue("STK-001");
   await expect(skuInputs).toHaveCount(2);
 });
+
+for (const density of ["comfy", "compact"]) {
+  test(`order line columns never overlap in ${density} density (issue 78)`, async ({
+    page,
+  }) => {
+    const state = await setup(page);
+    for (const order of state.orders) {
+      for (const line of order.lines as MockRecord[]) {
+        // A longer VAT code than the mock default, as on a real company.
+        line.vat_code_id = LONG_VAT_CODE.id;
+      }
+    }
+    await page.route("**/api/v1/vat-codes**", (route) =>
+      json(route, JSON.parse(pagePayload([VAT_CODE, LONG_VAT_CODE]))),
+    );
+
+    // Editable, then read-only with a price source and a service line.
+    for (const [id, lines] of [[ORDER_F_ID, 1], [ORDER_C_ID, 2]] as const) {
+      await page.goto(`/sales/sales-orders/${id}`);
+      const table = page.locator(".order-lines-table");
+      await expect(table.locator("tbody tr")).toHaveCount(lines);
+      await expect(table).toContainText("STANDARD · 20%");
+      await expect(table.locator(".col-dimensions").first()).toBeVisible();
+      await page
+        .locator("html")
+        .evaluate((root, value) => root.setAttribute("data-density", value), density);
+      expect(await overlappingCells(table)).toEqual([]);
+    }
+  });
+}
 
 test("existing sales orders show exactly their own lines with no trailing blank", async ({
   page,
