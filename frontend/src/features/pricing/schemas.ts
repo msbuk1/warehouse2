@@ -145,6 +145,25 @@ function requiredDateField(label: string) {
     });
 }
 
+export function breakMinQtyField() {
+  return z.string().superRefine((value, ctx) => {
+    const text = value.trim();
+    if (!text) {
+      ctx.addIssue({ code: "custom", message: "Min qty is required." });
+      return;
+    }
+    if (
+      !UNSIGNED_DECIMAL_PATTERN.test(text) ||
+      compareDecimalStrings(text, "1") <= 0
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Min qty must be greater than 1.",
+      });
+    }
+  });
+}
+
 function validityRange(
   values: { validFrom: string; validTo: string },
   ctx: z.RefinementCtx,
@@ -197,22 +216,7 @@ export interface PriceListFormValues {
 
 const priceListBreakFormSchema = z.object({
   key: z.string(),
-  minQty: z.string().superRefine((value, ctx) => {
-    const text = value.trim();
-    if (!text) {
-      ctx.addIssue({ code: "custom", message: "Min qty is required." });
-      return;
-    }
-    if (
-      !UNSIGNED_DECIMAL_PATTERN.test(text) ||
-      compareDecimalStrings(text, "1") <= 0
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        message: "Min qty must be greater than 1.",
-      });
-    }
-  }),
+  minQty: breakMinQtyField(),
   unitPrice: nonNegativeDecimalField("Break unit price"),
 });
 
@@ -302,6 +306,31 @@ export interface PriceListSchemaOptions {
   requireName: boolean;
   requireCustomer: boolean;
 }
+
+export function makePriceListDetailsSchema(options: { requireName: boolean }) {
+  return z.object({ name: z.string(), isActive: z.boolean() }).superRefine(
+    (values, ctx) => {
+      const name = values.name.trim();
+      if (options.requireName && !name) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["name"],
+          message: "Name is required.",
+        });
+      } else if (name.length > 200) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["name"],
+          message: "Name must be 200 characters or fewer.",
+        });
+      }
+    },
+  );
+}
+
+export type PriceListDetailsFormValues = z.infer<
+  ReturnType<typeof makePriceListDetailsSchema>
+>;
 
 export function makePriceListSchema(options: PriceListSchemaOptions) {
   return z

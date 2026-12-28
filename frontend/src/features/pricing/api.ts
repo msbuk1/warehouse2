@@ -46,6 +46,9 @@ export interface PriceListRangeOut {
   valid_from: string | null;
   valid_to: string | null;
   products: PriceListProductOut[];
+  /** Whole-range counts; present on summary reads and grid responses. */
+  product_count?: number;
+  break_count?: number;
 }
 
 export interface PriceListOut {
@@ -92,6 +95,37 @@ export interface PriceListUpdateInput {
   is_active?: boolean;
   /** Omitted = unchanged; supplied (even empty) replaces the ranges tree. */
   ranges?: PriceListRangeInput[];
+}
+
+export interface PriceListRangeCreateInput {
+  valid_from: string | null;
+  valid_to: string | null;
+}
+
+export interface PriceListRangeUpdateInput {
+  valid_from?: string | null;
+  valid_to?: string | null;
+}
+
+export interface PriceListRangeProductUpdateInput {
+  unit_price: string;
+}
+
+export interface PriceListRangeProductBreaksUpdateInput {
+  breaks: PriceListBreakInput[];
+}
+
+export interface PriceListRangeProductsAddOut {
+  added: PriceListProductOut[];
+  skipped_product_ids: string[];
+}
+
+export interface RangeProductsPageParams {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  sort?: string;
+  filter?: string;
 }
 
 export interface DiscountOut {
@@ -239,19 +273,32 @@ function listRequest<T>(
   );
 }
 
+function conditionalHeaders(
+  etag: string | null | undefined,
+): Record<string, string> | undefined {
+  return etag ? { "If-Match": etag } : undefined;
+}
+
 function patchRecord<T>(
   path: string,
   input: unknown,
   etag: string | null | undefined,
 ): Promise<ApiResult<T>> {
-  if (etag) {
-    return apiMutationWithMeta<T>(path, {
-      method: "PATCH",
-      body: input,
-      headers: { "If-Match": etag },
-    });
-  }
-  return apiMutationWithMeta<T>(path, { method: "PATCH", body: input });
+  return apiMutationWithMeta<T>(path, {
+    method: "PATCH",
+    body: input,
+    headers: conditionalHeaders(etag),
+  });
+}
+
+function deleteRecord<T>(
+  path: string,
+  etag: string | null | undefined,
+): Promise<ApiResult<T>> {
+  return apiMutationWithMeta<T>(path, {
+    method: "DELETE",
+    headers: conditionalHeaders(etag),
+  });
 }
 
 /** Humanised source label for the preview result (feature 14 reuse). */
@@ -314,11 +361,35 @@ export function priceListRangeCount(
   return list.ranges.length;
 }
 
+export function priceListRangeProductCount(
+  range: Pick<PriceListRangeOut, "products" | "product_count">,
+): number {
+  return range.product_count ?? range.products.length;
+}
+
+export function priceListRangeBreakCount(
+  range: Pick<PriceListRangeOut, "products" | "break_count">,
+): number {
+  return (
+    range.break_count ??
+    range.products.reduce((total, product) => total + product.breaks.length, 0)
+  );
+}
+
 export function priceListProductCount(
   list: Pick<PriceListOut, "ranges">,
 ): number {
   return list.ranges.reduce(
-    (total, range) => total + range.products.length,
+    (total, range) => total + priceListRangeProductCount(range),
+    0,
+  );
+}
+
+export function priceListBreakCount(
+  list: Pick<PriceListOut, "ranges">,
+): number {
+  return list.ranges.reduce(
+    (total, range) => total + priceListRangeBreakCount(range),
     0,
   );
 }
@@ -386,11 +457,13 @@ export function listPriceLists(
 
 export function getPriceListRecord(
   priceListId: string,
-  signal?: AbortSignal,
+  options: { signal?: AbortSignal; includeProducts?: boolean } = {},
 ): Promise<ApiResult<PriceListOut>> {
+  const includeProducts = options.includeProducts ?? true;
+  const suffix = includeProducts ? "" : "?include_products=false";
   return apiRequestWithMeta<PriceListOut>(
-    `${BASE}/price-lists/${priceListId}`,
-    { signal },
+    `${BASE}/price-lists/${priceListId}${suffix}`,
+    { signal: options.signal },
   );
 }
 
@@ -406,7 +479,7 @@ export function updatePriceList(
   etag: string | null | undefined,
 ): Promise<ApiResult<PriceListOut>> {
   return patchRecord<PriceListOut>(
-    `${BASE}/price-lists/${priceListId}`,
+    `${BASE}/price-lists/${priceListId}?include_products=false`,
     input,
     etag,
   );
@@ -422,6 +495,111 @@ export function deactivatePriceList(
       body: {},
       ...(etag ? { headers: { "If-Match": etag } } : {}),
     },
+  );
+}
+
+export function listPriceListRangeProducts(
+  priceListId: string,
+  rangeId: string,
+  params: RangeProductsPageParams = {},
+  signal?: AbortSignal,
+): Promise<PageEnvelope<PriceListProductOut>> {
+  const query = queryString({
+    page: params.page,
+    page_size: params.pageSize,
+    search: params.search,
+    sort: params.sort,
+    filter: params.filter,
+  });
+  return listRequest<PriceListProductOut>(
+    `${BASE}/price-lists/${priceListId}/ranges/${rangeId}/products${query}`,
+    signal,
+  );
+}
+
+export function addPriceListRange(
+  priceListId: string,
+  input: PriceListRangeCreateInput,
+  etag: string | null | undefined,
+): Promise<ApiResult<PriceListRangeOut>> {
+  return apiMutationWithMeta<PriceListRangeOut>(
+    `${BASE}/price-lists/${priceListId}/ranges`,
+    { method: "POST", body: input, headers: conditionalHeaders(etag) },
+  );
+}
+
+export function updatePriceListRange(
+  priceListId: string,
+  rangeId: string,
+  input: PriceListRangeUpdateInput,
+  etag: string | null | undefined,
+): Promise<ApiResult<PriceListRangeOut>> {
+  return patchRecord<PriceListRangeOut>(
+    `${BASE}/price-lists/${priceListId}/ranges/${rangeId}`,
+    input,
+    etag,
+  );
+}
+
+export function removePriceListRange(
+  priceListId: string,
+  rangeId: string,
+  etag: string | null | undefined,
+): Promise<ApiResult<void>> {
+  return deleteRecord<void>(
+    `${BASE}/price-lists/${priceListId}/ranges/${rangeId}`,
+    etag,
+  );
+}
+
+export function addPriceListRangeProducts(
+  priceListId: string,
+  rangeId: string,
+  input: { products: PriceListProductInput[] },
+  etag: string | null | undefined,
+): Promise<ApiResult<PriceListRangeProductsAddOut>> {
+  return apiMutationWithMeta<PriceListRangeProductsAddOut>(
+    `${BASE}/price-lists/${priceListId}/ranges/${rangeId}/products`,
+    { method: "POST", body: input, headers: conditionalHeaders(etag) },
+  );
+}
+
+export function updatePriceListRangeProduct(
+  priceListId: string,
+  rangeId: string,
+  productRowId: string,
+  input: PriceListRangeProductUpdateInput,
+  etag: string | null | undefined,
+): Promise<ApiResult<PriceListProductOut>> {
+  return patchRecord<PriceListProductOut>(
+    `${BASE}/price-lists/${priceListId}/ranges/${rangeId}/products/${productRowId}`,
+    input,
+    etag,
+  );
+}
+
+export function updatePriceListRangeProductBreaks(
+  priceListId: string,
+  rangeId: string,
+  productRowId: string,
+  input: PriceListRangeProductBreaksUpdateInput,
+  etag: string | null | undefined,
+): Promise<ApiResult<PriceListProductOut>> {
+  return apiMutationWithMeta<PriceListProductOut>(
+    `${BASE}/price-lists/${priceListId}/ranges/${rangeId}/products/${productRowId}/breaks`,
+    { method: "PUT", body: input, headers: conditionalHeaders(etag) },
+  );
+}
+
+export function removePriceListRangeProduct(
+  priceListId: string,
+  rangeId: string,
+  productRowId: string,
+  etag: string | null | undefined,
+): Promise<ApiResult<void>> {
+  return deleteRecord<void>(
+    `${BASE}/price-lists/${priceListId}/ranges/${rangeId}/products/${productRowId}`,
+    etag,
   );
 }
 
