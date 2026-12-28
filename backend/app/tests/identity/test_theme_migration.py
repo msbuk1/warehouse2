@@ -1,4 +1,4 @@
-"""Theme migrations 0049-0051 and the display preference migrations 0053 and 0058."""
+"""Theme migrations 0049-0051 and the preference migrations 0053, 0058 and 0064."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 from sqlalchemy import Engine, create_engine, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, ProgrammingError
 
 _BACKEND_DIR = Path(__file__).resolve().parents[3]
 
@@ -423,6 +423,50 @@ def test_UI_01_20261227_0058_modern_themes_migration_and_downgrade(
         }
         with engine.begin() as connection:
             connection.execute(insert_user, {"login": "mig-ok", "theme": "petrol", "mode": None})
+    finally:
+        try:
+            command.downgrade(config, "base")
+            command.upgrade(config, "head")
+        finally:
+            engine.dispose()
+            os.environ["WAREHOUSE2_DATABASE_URL"] = dummy_url
+            get_settings.cache_clear()
+
+
+def test_INS_02_20261228_0064_inspector_setting_migration_and_downgrade(
+    test_database_url: str, platform_engine: Engine
+) -> None:
+    from alembic import command
+
+    from app.core.config import get_settings
+
+    _ = platform_engine
+    config = _alembic_config()
+    dummy_url = os.environ["WAREHOUSE2_DATABASE_URL"]
+    os.environ["WAREHOUSE2_DATABASE_URL"] = test_database_url
+    get_settings.cache_clear()
+    engine = create_engine(test_database_url)
+    setting = text("SELECT inspector_enabled FROM app_user")
+    try:
+        command.downgrade(config, "20261228_0063")
+        with engine.begin() as connection:
+            connection.execute(text("TRUNCATE app_user CASCADE"))
+            connection.execute(
+                text(
+                    "INSERT INTO app_user (id, login, display_name, password_hash) "
+                    "VALUES (gen_random_uuid(), 'mig-user', 'Mig User', 'migration-test-hash')"
+                )
+            )
+
+        command.upgrade(config, "20261228_0064")
+        with engine.connect() as connection:
+            assert connection.scalars(setting).all() == [False]
+
+        command.downgrade(config, "20261228_0063")
+        with engine.connect() as connection:
+            assert connection.scalars(text("SELECT login FROM app_user")).all() == ["mig-user"]
+            with pytest.raises(ProgrammingError):
+                connection.execute(setting)
     finally:
         try:
             command.downgrade(config, "base")

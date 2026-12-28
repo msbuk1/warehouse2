@@ -2406,6 +2406,7 @@ export function SalesOrderFormPage({
               salesOrderId={detail.id}
               status={detail.status}
               lines={detail.lines}
+              requiredDate={detail.required_date}
               canViewAllocations={canViewAllocations}
               canAllocate={canAllocate}
               canRelease={canReleaseAllocation}

@@ -50,6 +50,7 @@ from app.domains.identity.policy import (
     APPROVAL_DOCUMENT_POLICIES,
     BREAK_GLASS_CODE,
     BREAK_GLASS_WITHHELD_PERMISSIONS,
+    INSPECTOR_PERMISSION,
     THRESHOLDS_MANAGE_PERMISSION,
     ensure_not_break_glass,
     is_sensitive_permission,
@@ -551,12 +552,14 @@ class UserService:
         theme: str | None,
         theme_mode: str | None,
         density: str | None = None,
+        inspector_enabled: bool | None = None,
         request_id: str | None = None,
     ) -> AppUser:
         before = {
             "theme": user.theme,
             "theme_mode": user.theme_mode,
             "density": user.density,
+            "inspector_enabled": user.inspector_enabled,
         }
         if theme is not None:
             if theme not in THEMES:
@@ -570,6 +573,10 @@ class UserService:
             if density not in DENSITIES:
                 raise UnprocessableError("density must be 'comfy' or 'compact'.")
             user.density = density
+        if inspector_enabled is not None:
+            if inspector_enabled and not actor.has_permission(INSPECTOR_PERMISSION):
+                raise PermissionDeniedError("The record inspector needs the Reporting role.")
+            user.inspector_enabled = inspector_enabled
         self._audit.record(
             actor=actor.login,
             action="identity.display_preferences_changed",
@@ -580,6 +587,7 @@ class UserService:
                 "theme": user.theme,
                 "theme_mode": user.theme_mode,
                 "density": user.density,
+                "inspector_enabled": user.inspector_enabled,
             },
             request_id=request_id,
         )

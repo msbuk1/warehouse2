@@ -73,6 +73,9 @@ class AppUser(Base, TimestampMixin):
     theme: Mapped[str | None] = mapped_column(String(20), nullable=True)
     theme_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)
     density: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    inspector_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     failed_password_attempts: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default=text("0")

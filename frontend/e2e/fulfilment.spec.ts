@@ -1291,6 +1291,7 @@ test("allocation worklist shows shortfalls and allocate posts and refreshes", as
     .getByRole("link", { name: "Open allocations for SO-20261205-001" })
     .click();
   await expect(page).toHaveURL(new RegExp(`/sales/allocations/${SO_A_ID}$`));
+  await page.getByTestId("allocations-reservations-toggle").click();
   await expect(page.getByText("A-01-01").first()).toBeVisible();
   await expect(page.getByText("LOT-1001").first()).toBeVisible();
   await expect(page.getByText("Partially allocated").first()).toBeVisible();
@@ -1324,11 +1325,178 @@ test("allocation worklist shows shortfalls and allocate posts and refreshes", as
   ).toBe(true);
 });
 
+test("ATP-01 order verdict strip counts fully allocated, partly and short lines and total short units", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  const order = state.orders.find((row) => row.id === SO_A_ID);
+  const lines = order?.lines as MockRecord[];
+  lines.push(
+    soLine(
+      "00000000-0000-0000-0000-000000002099",
+      3,
+      "5.0000",
+      "5.0000",
+      WAREHOUSE_MAIN_ID,
+    ),
+  );
+  await page.goto(`/sales/allocations/${SO_A_ID}`);
+  await expect(page.getByTestId("allocation-verdict")).toBeVisible();
+  await expect(page.getByTestId("allocation-verdict-counts")).toHaveText(
+    "Fully allocated 1 · Partly 1 · Short 1 (short 8 units)",
+  );
+  await expect(page.getByTestId("allocation-required-date")).toHaveText(
+    "Required date 2026-12-20",
+  );
+  // The verdict comes from the same line figures the table shows.
+  await expect(page.getByTestId("line-state-1")).toContainText(
+    "Partially allocated",
+  );
+  await expect(page.getByTestId("line-state-2")).toContainText("Unallocated");
+  await expect(page.getByTestId("line-state-3")).toContainText(
+    "Fully allocated",
+  );
+  await expect(page.getByTestId("line-shortfall-1")).toContainText("Short 4");
+  await expect(page.getByTestId("line-shortfall-2")).toContainText("Short 4");
+  await expect(page.getByTestId("line-shortfall-3")).toHaveCount(0);
+  if (process.env.SCREENSHOT_DIR) {
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/01-allocation-screen.png`,
+      fullPage: true,
+    });
+  }
+});
+
+test("ATP-02 a fully fulfilled line reads as fulfilled, never unallocated", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  const order = state.orders.find((row) => row.id === SO_A_ID);
+  const lines = order?.lines as MockRecord[];
+  lines[0].quantity_allocated = "0.0000";
+  lines[0].quantity_fulfilled = "10.0000";
+  lines[1].quantity_allocated = "0.0000";
+  lines[1].quantity_closed = "4.0000";
+  await page.goto(`/sales/allocations/${SO_A_ID}`);
+  const line1State = page.getByTestId("line-state-1");
+  await expect(line1State.locator(".status-pill")).toContainText("Fulfilled");
+  await expect(line1State.locator(".status-pill")).toHaveClass(/is-success/);
+  // Closed short without fulfilment reads as closed, not unallocated.
+  const line2State = page.getByTestId("line-state-2");
+  await expect(line2State.locator(".status-pill")).toContainText("Closed");
+  const lineSummary = page.getByTestId("allocation-line-summary");
+  await expect(
+    lineSummary.getByText("Unallocated", { exact: true }),
+  ).toHaveCount(0);
+});
+
+test("allocation screen shows pills, red shortfall, progress bars, product names and renamed stock figures", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto(`/sales/allocations/${SO_A_ID}`);
+  const line1State = page.getByTestId("line-state-1");
+  await expect(line1State.locator(".status-pill")).toHaveClass(/is-warning/);
+  await expect(line1State.locator(".status-pill")).toContainText(
+    "Partially allocated",
+  );
+  const line2State = page.getByTestId("line-state-2");
+  await expect(line2State.locator(".status-pill")).toHaveClass(/is-muted/);
+  await expect(line2State.locator(".status-pill")).toContainText("Unallocated");
+
+  const shortfall = page.getByTestId("line-shortfall-1");
+  await expect(shortfall.locator(".status-pill")).toHaveClass(/is-danger/);
+  await expect(shortfall).toContainText("Short 4");
+
+  await expect(page.getByTestId("line-progress-1")).toHaveAttribute(
+    "role",
+    "progressbar",
+  );
+  await expect(page.getByTestId("line-progress-1")).toHaveAttribute(
+    "aria-valuenow",
+    "60",
+  );
+  await expect(page.getByTestId("line-progress-2")).toHaveAttribute(
+    "aria-valuenow",
+    "0",
+  );
+  await expect(page.getByTestId(`line-product-${LINE_1_ID}`)).toContainText(
+    "Stock Widget",
+  );
+  const stock = page.getByTestId(`stock-figures-${LINE_1_ID}`);
+  await expect(stock).toContainText("On hand 20");
+  await expect(stock).toContainText("Reserved (all orders) 6");
+  await expect(stock).toContainText("Available 14");
+  await expect(stock).not.toContainText("Allocated 6");
+});
+
+test("allocation screen leads with the line table and collapses reservations and shipments below", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto(`/sales/allocations/${SO_A_ID}`);
+  const lineSummary = page.getByTestId("allocation-line-summary");
+  const reservations = page.getByTestId("allocations-reservations-section");
+  const shipments = page.getByTestId("allocations-shipments-section");
+  await expect(lineSummary).toBeVisible();
+  await expect(reservations).toBeVisible();
+  await expect(shipments).toBeVisible();
+  await expect(reservations).toHaveJSProperty("open", false);
+  await expect(shipments).toHaveJSProperty("open", false);
+  await expect(page.getByText("A-01-01").first()).toBeHidden();
+  await expect(
+    page.getByRole("link", { name: "Open shipment SHP-20261210-001" }),
+  ).toBeHidden();
+  const lineBox = await lineSummary.boundingBox();
+  const reservationsBox = await reservations.boundingBox();
+  expect(lineBox).not.toBeNull();
+  expect(reservationsBox).not.toBeNull();
+  expect(lineBox!.y).toBeLessThan(reservationsBox!.y);
+
+  await page.getByTestId("allocations-reservations-toggle").click();
+  await expect(reservations).toHaveJSProperty("open", true);
+  await expect(page.getByText("A-01-01").first()).toBeVisible();
+  await page.getByTestId("allocations-shipments-toggle").click();
+  await expect(shipments).toHaveJSProperty("open", true);
+  await expect(
+    page.getByRole("link", { name: "Open shipment SHP-20261210-001" }),
+  ).toBeVisible();
+});
+
+test("allocation worklist shows a shortfall indicator per order without opening it", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto("/sales/allocations");
+  await expect(
+    page.getByRole("heading", { name: "ALLOCATIONS" }),
+  ).toBeVisible();
+  await expect(page.getByText("SO-20261205-001")).toBeVisible();
+  const shortPill = page.getByTestId(`worklist-shortfall-${SO_A_ID}`);
+  await expect(shortPill).toBeVisible();
+  await expect(shortPill.locator(".status-pill")).toHaveClass(/is-danger/);
+  await expect(shortPill).toContainText("Short 8 units");
+  // Fully covered orders show no shortfall pill.
+  await expect(page.getByTestId(`worklist-shortfall-${SO_B_ID}`)).toHaveCount(
+    0,
+  );
+  await expect(page.getByTestId(`worklist-shortfall-${SO_D_ID}`)).toHaveCount(
+    0,
+  );
+  if (process.env.SCREENSHOT_DIR) {
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/02-allocation-worklist.png`,
+      fullPage: true,
+    });
+  }
+});
+
 test("release flow releases an active allocation back to available", async ({
   page,
 }) => {
   const state = await setup(page);
   await page.goto(`/sales/allocations/${SO_A_ID}`);
+  await page.getByTestId("allocations-reservations-toggle").click();
   const releaseButton = page.getByRole("button", {
     name: "Release allocation on line 1 at A-01-01",
   });
@@ -1348,6 +1516,7 @@ test("allocation, pick and dispatch actions are permission gated", async ({
 }) => {
   await setup(page, VIEW_ONLY_PERMISSIONS);
   await page.goto(`/sales/allocations/${SO_A_ID}`);
+  await page.getByTestId("allocations-reservations-toggle").click();
   await expect(page.getByText("A-01-01").first()).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Allocate", exact: true }),
@@ -1540,10 +1709,12 @@ test("sales order detail shows allocations and linked shipments", async ({
   await expect(
     page.getByRole("heading", { name: "Allocations" }),
   ).toBeVisible();
+  await page.getByTestId("allocations-reservations-toggle").click();
   await expect(page.getByText("A-01-01").first()).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Allocate", exact: true }),
   ).toBeVisible();
+  await page.getByTestId("allocations-shipments-toggle").click();
   await expect(
     page.getByRole("link", { name: "Open shipment SHP-20261210-001" }),
   ).toBeVisible();

@@ -199,7 +199,7 @@ export interface paths {
         head?: never;
         /**
          * Persist the current user's display preferences
-         * @description Write the theme, theme mode and density to the user record.
+         * @description Write the display preferences sent to the user record.
          */
         patch: operations["update_preferences_api_v1_auth_preferences_patch"];
         trace?: never;
@@ -7177,6 +7177,8 @@ export interface components {
             theme_mode: ("light" | "dark") | null;
             /** Density */
             density: ("comfy" | "compact") | null;
+            /** Inspector Enabled */
+            inspector_enabled: boolean;
             /** Break Glass */
             break_glass: components["schemas"]["ActiveBreakGlassOut"][];
             /** Reauthenticated Until */
@@ -9436,6 +9438,8 @@ export interface components {
             theme_mode?: ("light" | "dark") | null;
             /** Density */
             density?: ("comfy" | "compact") | null;
+            /** Inspector Enabled */
+            inspector_enabled?: boolean | null;
         };
         /**
          * DisputeCloseRequest
