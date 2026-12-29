@@ -22,6 +22,7 @@
 - PostgreSQL schema, indexes, constraints, triggers and migrations: `postgresql-table-design`.
 - Testing: `pytest-coverage` for pytest; `playwright-best-practices` for Playwright.
 - Frontend: `shadcn`, `tanstack-router`, `tanstack-query`, `vercel-react-best-practices`; UI review: `web-design-guidelines`.
+- Feature 48 (BYO LLM / ERP assistant) work: before starting, create and load `llm-agent-security`, `llm-provider-sse`, `llm-evals`, `llm-observability-cost` and `ai-data-protection-uk`.
 - Whole-app review or QA: `audit-app`.
 - Planning breakdown: `plan-to-features`.
 - When delegating, name the matching skills in the sub-agent prompt. The sub-agent must load them before starting and report which skills it used.
