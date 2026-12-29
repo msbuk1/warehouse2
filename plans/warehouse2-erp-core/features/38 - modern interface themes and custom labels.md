@@ -1,10 +1,8 @@
 # Feature 38 — Modern Interface, Themes and Custom Labels
 
-**Status:** ACCEPTED IN PRINCIPLE by the maintainer, 2026-12-26. Stage 1 is
-arriving in slices (see Delivery); slices 1 to 3, saved preferences, the look
-and personal settings, are built. Slice 4, the wording, is done on
-every screen. All of stage 1 has been built as a working example on
-[`feature/modern-ui-and-labels`](https://github.com/peakej/warehouse2/tree/feature/modern-ui-and-labels).
+**Status:** COMPLETE (2026-12-29). Accepted in principle by the maintainer
+2026-12-26 on pull request 6; the finished look accepted 2026-12-29 on issue 131.
+All three stages are built.
 [Before and after](../../../docs/02-reviews/images/feature-38-before-after.png).
 
 **Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
@@ -44,9 +42,9 @@ COBALT chart colours stay.
 
 | Stage | Delivers | State |
 |---|---|---|
-| 1. New look and personal settings | Themes, spacing, plain wording, user menu, User profile page | Slices 1 to 3 built; slice 4, the wording, done on every screen. Accepted 2026-12-29 (issue 131) |
-| 2. Custom labels | Label store, Labels screen, user language, every screen switched to labels | Built |
-| 3. Translation files | XLIFF export and checked import | Not started |
+| 1. New look and personal settings | Themes, spacing, plain wording, user menu, User profile page | Done. Accepted 2026-12-29 (issue 131) |
+| 2. Custom labels | Label store, Labels screen, user language, every screen switched to labels | Done |
+| 3. Translation files | XLIFF export and checked import | Done |
 
 **Candidate rules (provisional IDs — confirm against canonical model):**
 - **UI-01:** Theme and spacing belong to the user, are saved to their account
@@ -107,7 +105,8 @@ COBALT chart colours stay.
 - **Import:** the returned file is checked and previewed before anything is
   saved. Entries that are blank, too long, for an unknown label, missing a
   placeholder or based on old English are skipped, with the reason. Text written
-  in-house is replaced only if the user chooses to.
+  in-house is replaced only if the user chooses to, unless its English has changed
+  since: that text was sent out for translation, so the new version replaces it.
 
 ## Technical Implementation Steps
 
@@ -125,7 +124,7 @@ COBALT chart colours stay.
    `/profile` route; remove the display controls from the top bar.
 5. Rewrite `DESIGN.md`, add ADR-0050 and update the browser tests.
 
-**Stage 2 (in progress)**
+**Stage 2 (done)**
 
 6. Add `app/domains/labels` with the language and label tables, the
    user language column, the `labels:manage` permission, the endpoints and
@@ -136,49 +135,53 @@ COBALT chart colours stay.
 9. Move screen text into labels one area at a time, updating each area's browser
    tests with it. Add a check that fails on text written directly in a screen.
 
-**Stage 3 (proposed)**
+**Stage 3 (done)**
 
-10. Add the XLIFF writer, reader and checks in the backend, and the export,
-    preview and import steps on the Labels screen.
-11. Try an exported file in a real translation tool before sign-off.
+10. Add the XLIFF writer and reader (`app/domains/labels/xliff.py`) and the
+    export, check and import rules (`translations.py`), with a **Translation
+    files** panel on the Labels screen. No migration is needed.
+11. Try an exported file in real translation tools. Done with Okapi Tikal 1.41
+    and Translate Toolkit 3.21; an agency has not tried one yet.
 
 ## Acceptance Criteria
 
 **Stage 1**
 
-- [ ] Four themes and two spacings work on every screen, and text contrast
+- [x] Four themes and two spacings work on every screen, and text contrast
   passes in each theme.
-- [ ] Theme and spacing are saved to the user, and Reset to default restores the
+- [x] Theme and spacing are saved to the user, and Reset to default restores the
   light theme.
-- [ ] The user menu works by mouse, touch and keyboard at every width.
-- [ ] A layout change reloads the page and asks first on a page with edits.
-- [ ] No screen shows labels in brackets or capitals
+- [x] The user menu works by mouse, touch and keyboard at every width.
+- [x] A layout change reloads the page and asks first on a page with edits.
+- [x] No screen shows labels in brackets or capitals
   (`plain-wording.mjs --check`).
-- [ ] The migration upgrades and downgrades cleanly, and existing users keep
+- [x] The migration upgrades and downgrades cleanly, and existing users keep
   light or dark as they had it.
 - [ ] Someone who is colour blind has tried the colour-blind themes.
-- [ ] The product owner approves the look, the new-user default and ADR-0050.
+  Still open: it needs a volunteer. The chart colours were checked by
+  simulation, and status is never shown by colour alone.
+- [x] The product owner approves the look, the new-user default and ADR-0050.
 
 **Stage 2**
 
-- [ ] Every front-end label and tooltip comes from the label store, with the
+- [x] Every front-end label and tooltip comes from the label store, with the
   UI-04 order covered by tests.
-- [ ] English can be overridden and a new language added without a code change.
-- [ ] Every changed label shows Reset to default, and it restores the right text.
-- [ ] Only users with the new permission can change labels, and changes are
+- [x] English can be overridden and a new language added without a code change.
+- [x] Every changed label shows Reset to default, and it restores the right text.
+- [x] Only users with the new permission can change labels, and changes are
   audited.
-- [ ] Screens cope with labels about 40% longer than English.
+- [x] Screens cope with labels about 40% longer than English.
 
 **Stage 3**
 
-- [ ] The export holds exactly the untranslated and out-of-date labels, and is
+- [x] The export holds exactly the untranslated and out-of-date labels, and is
   valid XLIFF 1.2.
-- [ ] An import never saves an entry that fails a check, and shows why.
-- [ ] A file goes out and comes back through a real translation tool unchanged.
+- [x] An import never saves an entry that fails a check, and shows why.
+- [x] A file goes out and comes back through a real translation tool unchanged.
 
 **Every stage**
 
-- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including
+- [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including
   the migration round trip.
 
 ## Delivery

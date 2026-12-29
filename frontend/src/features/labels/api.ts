@@ -1,9 +1,12 @@
-import { apiMutation, apiRequest } from "@/lib/api/client";
+import { apiMutation, apiRequest, parseError } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 
 export type LabelRecord = components["schemas"]["LabelOut"];
 export type LabelPage = components["schemas"]["Page_LabelOut_"];
 export type LanguageRecord = components["schemas"]["LanguageOut"];
+export type TranslationImport = components["schemas"]["TranslationImportOut"];
+export type TranslationEntry = components["schemas"]["TranslationEntryOut"];
+export type TranslationScope = "missing" | "all";
 export type LabelState = "all" | "changed" | "untranslated" | "review";
 
 const BASE = "/api/v1/labels";
@@ -65,4 +68,45 @@ export function saveLabelText(
 export function resetLabelText(label: LabelRecord, language: string): Promise<LabelRecord> {
   const { path, headers } = textRequest(label, language);
   return apiRequest<LabelRecord>(path, { method: "DELETE", headers });
+}
+
+const XLIFF_HEADERS = { "Content-Type": "application/x-xliff+xml" };
+
+/** Download the labels of one language as an XLIFF file for a translator. */
+export async function downloadTranslations(
+  language: string,
+  scope: TranslationScope,
+): Promise<void> {
+  const response = await fetch(`${BASE}/translations/${language}?scope=${scope}`, {
+    credentials: "include",
+  });
+  if (!response.ok) throw await parseError(response);
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `warehouse2-labels-${language}.xlf`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+/** Say what an import would do. Nothing is saved. */
+export function checkTranslations(language: string, file: File): Promise<TranslationImport> {
+  return apiRequest<TranslationImport>(`${BASE}/translations/${language}/check`, {
+    method: "POST",
+    headers: XLIFF_HEADERS,
+    body: file,
+  });
+}
+
+export function importTranslations(
+  language: string,
+  file: File,
+  replaceExisting: boolean,
+): Promise<TranslationImport> {
+  return apiMutation<TranslationImport>(
+    `${BASE}/translations/${language}?replace_existing=${replaceExisting}`,
+    { headers: XLIFF_HEADERS, body: file },
+  );
 }

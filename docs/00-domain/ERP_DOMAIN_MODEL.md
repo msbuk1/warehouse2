@@ -160,6 +160,20 @@ Architectural policy: ADR-0055. The feature 48 specification holds the detailed 
 | AST-12 | `POST /api/v1/assistant/chat` requires an actor-scoped `Idempotency-Key`. Repeating the same actor, key and request returns the original outcome without a new tool or provider call, a duplicated stream or another usage charge. Reusing the key with a different request is rejected. If the original turn is still in progress, the retry returns `409 TURN_IN_PROGRESS` with its `turn_id`. Platform idempotency storage holds turn metadata only, never prompt, answer or tool content; replay reads any final answer from the owner-scoped conversation tables under AST-08. Other assistant writes follow X-10. | `INV` |
 | AST-13 | Backups include assistant table definitions and audit metadata but exclude `assistant_conversation` and `assistant_message` content. Restores start without assistant history. | `POL` |
 
+### 2.8 Personal settings and on-screen text
+
+Design policy: ADR-0050 (interface) and ADR-0054 (labels and languages).
+
+| ID | Rule | Tag |
+|---|---|---|
+| UI-01 | Theme, spacing and language belong to the user, are saved to their account and never affect anyone else. New users start on light, comfy and English. | `POL` |
+| UI-02 | Status is never shown by colour alone. Text contrast is at least 4.5:1 in every theme. | `POL` |
+| UI-03 | A layout change saves, then reloads the page. It asks first if the page may hold unsaved work. | `POL` |
+| UI-04 | Label text is resolved in this order: company text in the user's language, built-in text in that language, company English, built-in English. Built-in English always exists. | `INV` |
+| UI-05 | Every changed label can be reset to its default. That removes the company text for that language only. | `INV` |
+| UI-06 | Labels change what people see, never codes, permissions, exports, API values or SQL reports. | `INV` |
+| UI-07 | A translation keeps every placeholder in the English text, or it is refused, typed or imported. | `INV` |
+
 ## 3. Record to Report (R2R)
 
 ### 3.1 Outcome and boundaries

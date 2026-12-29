@@ -7,6 +7,7 @@ import json
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -35,8 +36,12 @@ from app.domains.labels.schemas import (
     LanguageCreateRequest,
     LanguageOut,
     LanguageUpdateRequest,
+    TranslationImportOut,
+    TranslationScope,
 )
 from app.domains.labels.service import LabelService, LanguageService
+from app.domains.labels.translations import TranslationService
+from app.domains.labels.xliff import MEDIA_TYPE
 from app.domains.platform.documents import normalise_etag_tag
 
 router = APIRouter(prefix="/labels", tags=["labels"])
@@ -144,6 +149,90 @@ def update_language(
     session.commit()
     response.headers.update(etag_headers(row.version))
     return LanguageOut.model_validate(row)
+
+
+_XLIFF_BODY = {
+    "requestBody": {
+        "required": True,
+        "description": "An XLIFF 1.2 file.",
+        "content": {MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}},
+    }
+}
+
+
+@router.get(
+    "/translations/{language}",
+    summary="Download a translation file (XLIFF 1.2)",
+    response_class=Response,
+    responses={200: {"content": {MEDIA_TYPE: {}}}, 404: {"description": "Language not found."}},
+)
+def export_translations(
+    language: LanguageCode,
+    session: Annotated[Session, Depends(get_db)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_MANAGE))],
+    scope: Annotated[TranslationScope, Query()] = "missing",
+) -> Response:
+    """``missing`` holds labels with no translation or whose English has changed since."""
+
+    return Response(
+        content=TranslationService(session).export(language=language, scope=scope),
+        media_type=MEDIA_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="warehouse2-labels-{language}.xlf"'},
+    )
+
+
+@router.post(
+    "/translations/{language}/check",
+    response_model=TranslationImportOut,
+    summary="Check a translation file without saving it",
+    openapi_extra=_XLIFF_BODY,
+    responses={422: {"description": "The file cannot be read or is for another language."}},
+)
+async def check_translations(
+    language: LanguageCode,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_MANAGE))],
+) -> TranslationImportOut:
+    content = await request.body()
+    return await run_in_threadpool(
+        TranslationService(session).check, language=language, content=content
+    )
+
+
+@router.post(
+    "/translations/{language}",
+    response_model=TranslationImportOut,
+    summary="Save the translations in a file",
+    openapi_extra=_XLIFF_BODY,
+    responses={422: {"description": "The file cannot be read or is for another language."}},
+)
+async def import_translations(
+    language: LanguageCode,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_MANAGE))],
+    replace_existing: Annotated[bool, Query()] = False,
+) -> TranslationImportOut:
+    """Every entry is checked again here, so nothing relies on an earlier check."""
+
+    content = await request.body()
+
+    def save() -> TranslationImportOut:
+        result = TranslationService(session).save(
+            actor=actor.login,
+            language=language,
+            content=content,
+            replace_existing=replace_existing,
+            request_id=request_id(request),
+        )
+        idempotency.complete(status_code=200, body=result.model_dump(mode="json"))
+        session.commit()
+        return result
+
+    return await run_in_threadpool(save)
 
 
 @router.get("", response_model=Page[LabelOut], summary="List labels in one language")
