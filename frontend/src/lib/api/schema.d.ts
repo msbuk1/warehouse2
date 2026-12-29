@@ -3936,7 +3936,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Preview the prices a purchase order would use
+         * Preview what purchase order lines would take from the supplier
          * @description Return one row per product, in the order asked for. Read-only.
          */
         post: operations["preview_purchase_prices_api_v1_purchase_pricing_preview_post"];
@@ -15477,6 +15477,12 @@ export interface components {
             payment_term_id?: string | null;
             /** Reference */
             reference?: string | null;
+            /** Incoterm Code */
+            incoterm_code?: string | null;
+            /** Incoterm Version */
+            incoterm_version?: string | null;
+            /** Incoterm Location */
+            incoterm_location?: string | null;
             /** Lines */
             lines?: components["schemas"]["PurchaseOrderLineRequest"][];
             /** Charges */
@@ -15550,6 +15556,14 @@ export interface components {
             unit_cost: string;
             /** Price Source */
             price_source: ("TYPED" | "SUPPLIER_ITEM" | "LAST_PURCHASE") | null;
+            /** Supplier Part Number */
+            supplier_part_number: string | null;
+            /** Incoterm Code */
+            incoterm_code: string | null;
+            /** Incoterm Version */
+            incoterm_version: string | null;
+            /** Incoterm Location */
+            incoterm_location: string | null;
             /** Discount Percent */
             discount_percent: string;
             /** Expected Date */
@@ -15774,6 +15788,14 @@ export interface components {
             payment_term_code?: string | null;
             /** Reference */
             reference: string | null;
+            /** Incoterm Code */
+            incoterm_code: string | null;
+            /** Incoterm Version */
+            incoterm_version: string | null;
+            /** Incoterm Location */
+            incoterm_location: string | null;
+            /** Goods In Instructions */
+            goods_in_instructions: string | null;
             /** Line Net Total */
             line_net_total: string;
             /** Line Vat Total */
@@ -15956,6 +15978,12 @@ export interface components {
             payment_term_id?: string | null;
             /** Reference */
             reference?: string | null;
+            /** Incoterm Code */
+            incoterm_code?: string | null;
+            /** Incoterm Version */
+            incoterm_version?: string | null;
+            /** Incoterm Location */
+            incoterm_location?: string | null;
             /** Lines */
             lines?: components["schemas"]["PurchaseOrderLineRequest"][] | null;
             /** Charges */
@@ -15971,7 +15999,7 @@ export interface components {
         };
         /**
          * PurchasePricePreviewOut
-         * @description One product's price, or nulls when it has none.
+         * @description One product as this supplier sells it, with nulls for what is not agreed.
          */
         PurchasePricePreviewOut: {
             /**
@@ -15987,10 +16015,24 @@ export interface components {
             source_order_number: string | null;
             /** Source Order Date */
             source_order_date: string | null;
+            /** Supplier Part Number */
+            supplier_part_number: string | null;
+            /** Incoterm Code */
+            incoterm_code: string | null;
+            /** Incoterm Version */
+            incoterm_version: string | null;
+            /** Incoterm Location */
+            incoterm_location: string | null;
+            /** Moq */
+            moq: string | null;
+            /** Order Multiple */
+            order_multiple: string | null;
+            /** Expected Date */
+            expected_date: string | null;
         };
         /**
          * PurchasePricePreviewRequest
-         * @description Ask what a supplier's products would cost on an order.
+         * @description Ask what lines for a supplier's products would take when the order is saved.
          */
         PurchasePricePreviewRequest: {
             /**
@@ -15998,6 +16040,13 @@ export interface components {
              * Format: uuid
              */
             supplier_id: string;
+            /** Warehouse Id */
+            warehouse_id?: string | null;
+            /**
+             * Order Date
+             * @description Lead times count from this date, or from today
+             */
+            order_date?: string | null;
             /** Product Ids */
             product_ids: string[];
             /**

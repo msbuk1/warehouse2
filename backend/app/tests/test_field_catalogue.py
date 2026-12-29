@@ -125,8 +125,10 @@ def test_INS_03_related_records_match_the_tables(record: RecordTypeSpec) -> None
         for spec in relation.fields:
             column = columns[spec.key]
             assert isinstance(column.type, _COLUMN_TYPES[spec.kind]), (relation.key, spec.key)
-            targets = {key.column.table.name for key in column.foreign_keys}
-            assert targets == ({spec.link.table} if spec.link else set()), (relation.key, spec.key)
+            assert _linked_tables(column) == ({spec.link.table} if spec.link else set()), (
+                relation.key,
+                spec.key,
+            )
 
 
 def test_INS_05_related_lists_show_open_fields_only() -> None:

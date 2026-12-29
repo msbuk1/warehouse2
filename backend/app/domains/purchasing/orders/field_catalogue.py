@@ -35,6 +35,9 @@ _RELATIONS = (
         (
             *line_fields("unit_cost", "Unit cost"),
             FieldSpec("price_source", "Price source"),
+            FieldSpec("supplier_part_number", "Supplier part number"),
+            FieldSpec("incoterm_code", "Delivery term"),
+            FieldSpec("incoterm_location", "Delivery term place"),
             FieldSpec("expected_date", "Expected date", FieldKind.DATE),
             FieldSpec("quantity_received", "Received", FieldKind.QUANTITY),
             FieldSpec("quantity_invoiced", "Invoiced", FieldKind.QUANTITY),
@@ -129,6 +132,10 @@ PURCHASE_ORDER_RECORD = RecordTypeSpec(
         *address_fields("supplier", "Supplier", _VIEW),
         FieldSpec("warehouse_code", "Warehouse code on the order"),
         FieldSpec("warehouse_name", "Warehouse name on the order"),
+        FieldSpec("goods_in_instructions", "Goods-in instructions on the order"),
+        FieldSpec("incoterm_code", "Delivery term"),
+        FieldSpec("incoterm_version", "Delivery term version"),
+        FieldSpec("incoterm_location", "Delivery term place"),
         FieldSpec(
             "planned_po_id",
             "Planned purchase order",

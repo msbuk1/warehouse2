@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
-from app.domains.catalog.models import ItemSupplier, Product, Uom
+from app.domains.catalog.models import Product, Uom
 from app.domains.identity.approvals import ApprovalPolicyService, ApprovalService
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import Approval, AppUser
@@ -53,7 +53,8 @@ from app.domains.purchasing.pricing import (
     PurchasePricingService,
     settle_price,
 )
-from app.domains.warehouse.models import ProductWarehouse, Warehouse
+from app.domains.purchasing.supplier_lines import SupplierLineService
+from app.domains.warehouse.models import Warehouse
 
 PLANNED_PO_DOCUMENT_TYPE = "PLANNED_PURCHASE_ORDER"
 register_document_prefix(PLANNED_PO_DOCUMENT_TYPE, "PPO")
@@ -423,14 +424,6 @@ class PlannedPoService:
             raise UnprocessableError("Warehouse is not active.", details={"field": "warehouse_id"})
         return warehouse
 
-    def _item_supplier(self, product_id: uuid.UUID, supplier_id: uuid.UUID) -> ItemSupplier | None:
-        return self._session.execute(
-            select(ItemSupplier).where(
-                ItemSupplier.product_id == product_id,
-                ItemSupplier.supplier_id == supplier_id,
-            )
-        ).scalar_one_or_none()
-
     def _resolve_lead_days(
         self,
         *,
@@ -441,24 +434,16 @@ class PlannedPoService:
     ) -> int | None:
         """Lead-time chain shared by conversion and release (feature 19).
 
-        Suggestion snapshot → item_supplier (group supplier + product) →
-        product_warehouse for the pair → None when no source has one.
+        Suggestion snapshot → supplier item → the warehouse's own setting for
+        the product → the supplier's general one → None when no source has one.
         """
 
         if suggestion_lead_time_days is not None:
             return suggestion_lead_time_days
-        item_supplier = self._item_supplier(product_id, supplier_id)
-        if item_supplier is not None and item_supplier.lead_time_days is not None:
-            return item_supplier.lead_time_days
-        link = self._session.execute(
-            select(ProductWarehouse).where(
-                ProductWarehouse.product_id == product_id,
-                ProductWarehouse.warehouse_id == warehouse_id,
-            )
-        ).scalar_one_or_none()
-        if link is not None:
-            return link.lead_time_days
-        return None
+        found = SupplierLineService(self._session).find(
+            supplier_id=supplier_id, warehouse_id=warehouse_id, product_ids=[product_id]
+        )
+        return found[product_id].lead_time_days
 
     def _line_prices(
         self,

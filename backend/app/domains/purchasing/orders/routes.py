@@ -36,6 +36,7 @@ from app.api.deps import (
 )
 from app.core.db import get_db
 from app.domains.finance.currency.conversion import DocumentCurrencyService
+from app.domains.partners.incoterms import INCOTERM_FIELDS, IncotermChoice
 from app.domains.partners.models import PaymentTerm
 from app.domains.platform.money import ZERO, line_vat, round_line_money
 from app.domains.purchasing.orders.models import PurchaseOrder, PurchaseOrderCharge
@@ -63,10 +64,12 @@ from app.domains.purchasing.orders.services import (
     ChargeInput,
     LineInput,
     PurchaseOrderService,
+    _Unset,
     earliest_expected_date,
     received_pct,
 )
 from app.domains.purchasing.pricing import PurchasePricingService
+from app.domains.purchasing.supplier_lines import SupplierLineService
 
 router = APIRouter(prefix="/purchase-orders", tags=["purchasing"])
 pricing_router = APIRouter(prefix="/purchase-pricing", tags=["purchasing"])
@@ -144,6 +147,10 @@ def _detail_out(order: PurchaseOrder, session: Session) -> PurchaseOrderOut:
         payment_term_id=order.payment_term_id,
         payment_term_code=term_code,
         reference=order.reference,
+        incoterm_code=order.incoterm_code,
+        incoterm_version=order.incoterm_version,
+        incoterm_location=order.incoterm_location,
+        goods_in_instructions=order.goods_in_instructions,
         line_net_total=order.line_net_total,
         line_vat_total=order.line_vat_total,
         charge_net_total=order.charge_net_total,
@@ -217,6 +224,16 @@ def _list_out(order: PurchaseOrder, session: Session) -> PurchaseOrderListOut:
         created_at=order.created_at,
         updated_at=order.updated_at,
     )
+
+
+def _incoterm(
+    payload: PurchaseOrderCreateRequest | PurchaseOrderUpdateRequest,
+) -> IncotermChoice | _Unset:
+    """The three term fields are one choice; leaving them all out keeps or finds them."""
+
+    if payload.model_fields_set.isdisjoint(INCOTERM_FIELDS):
+        return UNSET
+    return IncotermChoice.from_fields(payload.model_dump())
 
 
 def _line_inputs(lines: list[PurchaseOrderLineRequest]) -> list[LineInput]:
@@ -416,6 +433,7 @@ def create_purchase_order(
         warehouse_id=payload.warehouse_id,
         order_date=payload.order_date,
         payment_term_id=payment_term_id,
+        incoterm=_incoterm(payload),
         reference=payload.reference,
         initial_status=payload.initial_status,
         lines=_line_inputs(payload.lines),
@@ -475,6 +493,7 @@ def update_purchase_order(
         warehouse_id=payload.warehouse_id if "warehouse_id" in fields else UNSET,
         order_date=payload.order_date if "order_date" in fields else UNSET,
         payment_term_id=payload.payment_term_id if "payment_term_id" in fields else UNSET,
+        incoterm=_incoterm(payload),
         reference=payload.reference if "reference" in fields else UNSET,
         lines=_line_inputs(payload.lines or []) if "lines" in fields else UNSET,
         charges=_charge_inputs(payload.charges or []) if "charges" in fields else UNSET,
@@ -667,7 +686,7 @@ __all__ = ["router"]
 @pricing_router.post(
     "/preview",
     response_model=list[PurchasePricePreviewOut],
-    summary="Preview the prices a purchase order would use",
+    summary="Preview what purchase order lines would take from the supplier",
 )
 def preview_purchase_prices(
     payload: PurchasePricePreviewRequest,
@@ -682,9 +701,15 @@ def preview_purchase_prices(
         currency_code=payload.currency_code,
         exclude_order_id=payload.purchase_order_id,
     )
+    supplier_lines = SupplierLineService(session).find(
+        supplier_id=payload.supplier_id,
+        warehouse_id=payload.warehouse_id,
+        product_ids=payload.product_ids,
+    )
     rows = []
     for product_id in payload.product_ids:
         price = prices.get(product_id)
+        line = supplier_lines[product_id]
         rows.append(
             PurchasePricePreviewOut.model_validate(
                 {
@@ -693,6 +718,13 @@ def preview_purchase_prices(
                     "price_source": price.source if price else None,
                     "source_order_number": price.order_number if price else None,
                     "source_order_date": price.order_date if price else None,
+                    "supplier_part_number": line.part_number,
+                    "incoterm_code": line.incoterm.code,
+                    "incoterm_version": line.incoterm.version,
+                    "incoterm_location": line.incoterm.location,
+                    "moq": line.moq,
+                    "order_multiple": line.order_multiple,
+                    "expected_date": line.expected_date(payload.order_date or date.today()),
                 }
             )
         )

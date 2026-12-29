@@ -48,6 +48,12 @@ from app.domains.finance.ledger.models import VatCode
 from app.domains.finance.ledger.service import VatRateService
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import AppUser
+from app.domains.partners.incoterms import (
+    NO_INCOTERM,
+    IncotermChoice,
+    IncotermService,
+    incoterm_snapshot,
+)
 from app.domains.partners.models import PaymentTerm, Supplier
 from app.domains.platform.audit import AuditService
 from app.domains.platform.documents import DocumentNumberService, register_document_prefix
@@ -77,6 +83,7 @@ from app.domains.purchasing.pricing import (
     PurchasePricingService,
     settle_price,
 )
+from app.domains.purchasing.supplier_lines import SupplierLine, SupplierLineService
 from app.domains.warehouse.models import ProductWarehouse, Warehouse
 
 register_document_prefix("PURCHASE_ORDER", "PO")
@@ -200,6 +207,12 @@ class OrderSummary:
     received_this_month_count: int = 0
 
 
+def _is_frozen(line: PurchaseOrderLine) -> bool:
+    """A closed or part-received line keeps everything it was saved with."""
+
+    return line.quantity_closed > 0 or line.quantity_received > 0
+
+
 @dataclass
 class _PreparedLine:
     source: LineInput
@@ -209,6 +222,9 @@ class _PreparedLine:
     quantity: Decimal
     unit_cost: Decimal
     price_source: str | None
+    supplier_part_number: str | None
+    incoterm: IncotermChoice
+    expected_date: date | None
     discount_percent: Decimal
     vat_code: VatCode
     vat_rate_pct: Decimal
@@ -264,6 +280,7 @@ class PurchaseOrderService:
         self._session = session
         self._audit = AuditService(session)
         self._outbox = OutboxService(session)
+        self._supplier_lines = SupplierLineService(session)
 
     # -- reads ----------------------------------------------------------------
 
@@ -446,6 +463,7 @@ class PurchaseOrderService:
         warehouse_id: uuid.UUID | None = None,
         order_date: date | None = None,
         payment_term_id: uuid.UUID | _Unset | None = UNSET,
+        incoterm: IncotermChoice | _Unset = UNSET,
         reference: str | None = None,
         initial_status: int = 20,
         lines: builtins.list[LineInput] | None = None,
@@ -477,6 +495,7 @@ class PurchaseOrderService:
             hint=False,
         )
         term_id = self._resolve_payment_term_on_create(payment_term_id, supplier, strict=strict)
+        terms = self._order_incoterm(incoterm, supplier)
         clean_reference = self._clean_reference(reference)
         currency_service = DocumentCurrencyService(self._session)
         requested_currency = (currency_code or "GBP").strip().upper()
@@ -496,6 +515,11 @@ class PurchaseOrderService:
             supplier_id=supplier.id if supplier is not None else None,
             currency_code=requested_currency,
         )
+        found = self._supplier_lines.find(
+            supplier_id=supplier.id if supplier is not None else None,
+            warehouse_id=warehouse.id if warehouse is not None else None,
+            product_ids=[line.product_id for line in lines or []],
+        )
         prepared = [
             self._prepare_line(
                 line,
@@ -509,6 +533,8 @@ class PurchaseOrderService:
                 permissions=permissions,
                 minor_units=minor_units,
                 price=prices[index - 1],
+                supplier_line=found[line.product_id],
+                order_incoterm=terms,
             )
             for index, line in enumerate(lines or [], start=1)
         ]
@@ -535,6 +561,7 @@ class PurchaseOrderService:
         )
         self._snapshot_supplier(order, supplier)
         self._snapshot_warehouse(order, warehouse)
+        terms.store_on(order)
         self._session.add(order)
         self._session.flush()
         # 32B section 5: the one write path for the four currency fields.
@@ -592,7 +619,9 @@ class PurchaseOrderService:
         The source may be in any status. Header snapshots, lines (full
         ordered quantities, costs, discounts, expected dates, VAT,
         dimensions) and header charges copy as stored; received/invoiced/
-        closed counters and stamps reset, the planned-PO link is dropped
+        closed counters and stamps reset. A copy is a new order, so it takes the
+        warehouse's goods-in instructions and each line's part number and
+        delivery terms as they are now. The planned-PO link is dropped
         (a copy is not a planned release), and no on-order quantity moves
         until the copy is confirmed. The new order gets a fresh document
         number and today's order date. The audit mirrors the create path
@@ -603,6 +632,17 @@ class PurchaseOrderService:
         source, source_lines, source_charges = self._lock(purchase_order_id)
         reference_date = today or date.today()
         number = DocumentNumberService(self._session).next_number("PURCHASE_ORDER", reference_date)
+        warehouse = (
+            self._session.get(Warehouse, source.warehouse_id)
+            if source.warehouse_id is not None
+            else None
+        )
+        terms = IncotermChoice.of(source)
+        found = self._supplier_lines.find(
+            supplier_id=source.supplier_id,
+            warehouse_id=source.warehouse_id,
+            product_ids=[line.product_id for line in source_lines],
+        )
         order = PurchaseOrder(
             document_type=source.document_type,
             document_number=number,
@@ -624,6 +664,9 @@ class PurchaseOrderService:
             supplier_country_code=source.supplier_country_code,
             warehouse_code=source.warehouse_code,
             warehouse_name=source.warehouse_name,
+            goods_in_instructions=(
+                warehouse.goods_in_instructions if warehouse is not None else None
+            ),
             line_net_total_base=ZERO,
             line_vat_total_base=ZERO,
             charge_net_total_base=ZERO,
@@ -633,6 +676,7 @@ class PurchaseOrderService:
             updated_by=login,
             created_by_user_id=user_id,
         )
+        terms.store_on(order)
         self._session.add(order)
         self._session.flush()
         # FX-04: a copy is a NEW document — its rate resolves for its own
@@ -657,7 +701,7 @@ class PurchaseOrderService:
         )
         minor_units = currency_service.minor_units_for(order.currency_code)
         line_rows = [
-            self._clone_line(order, index, source_line)
+            self._clone_line(order, index, source_line, found[source_line.product_id])
             for index, source_line in enumerate(source_lines, start=1)
         ]
         charge_rows = [
@@ -681,7 +725,11 @@ class PurchaseOrderService:
         return self._load(order.id)
 
     def _clone_line(
-        self, order: PurchaseOrder, line_number: int, source_line: PurchaseOrderLine
+        self,
+        order: PurchaseOrder,
+        line_number: int,
+        source_line: PurchaseOrderLine,
+        supplier_line: SupplierLine,
     ) -> PurchaseOrderLine:
         """Copy one stored line snapshot onto the new order with zeroed counters."""
 
@@ -699,6 +747,7 @@ class PurchaseOrderService:
             quantity=source_line.quantity,
             unit_cost=source_line.unit_cost,
             price_source=source_line.price_source,
+            supplier_part_number=supplier_line.part_number,
             discount_percent=source_line.discount_percent,
             expected_date=source_line.expected_date,
             vat_code_id=source_line.vat_code_id,
@@ -710,6 +759,7 @@ class PurchaseOrderService:
             quantity_closed=ZERO,
             quantity_invoiced=ZERO,
         )
+        supplier_line.own_incoterm(IncotermChoice.of(order)).store_on(row)
         row.copy_map_from(source_line)
         self._session.add(row)
         self._session.flush()
@@ -758,6 +808,7 @@ class PurchaseOrderService:
         warehouse_id: uuid.UUID | _Unset | None = UNSET,
         order_date: date | _Unset | None = UNSET,
         payment_term_id: uuid.UUID | _Unset | None = UNSET,
+        incoterm: IncotermChoice | _Unset = UNSET,
         reference: str | _Unset | None = UNSET,
         lines: builtins.list[LineInput] | _Unset | None = UNSET,
         charges: builtins.list[ChargeInput] | _Unset | None = UNSET,
@@ -842,14 +893,25 @@ class PurchaseOrderService:
             payment_term_id, order, strict=strict, hint=hint
         )
 
+        supplier_changed = effective_supplier_id != old_supplier_id
+        if isinstance(incoterm, _Unset) and not supplier_changed:
+            terms = IncotermChoice.of(order)
+        else:
+            terms = self._order_incoterm(incoterm, supplier, held=IncotermChoice.of(order))
+
         replacing_lines = not isinstance(lines, _Unset)
         input_lines: builtins.list[LineInput] = (
             [] if isinstance(lines, _Unset) or lines is None else lines
         )
         prepared: builtins.list[_PreparedLine] = []
         preserved_ids: builtins.list[uuid.UUID] = []
-        same_terms = (
-            effective_supplier_id == old_supplier_id and order.currency_code == old_currency
+        same_terms = not supplier_changed and order.currency_code == old_currency
+        found = self._supplier_lines.find(
+            supplier_id=effective_supplier_id,
+            warehouse_id=effective_warehouse_id,
+            product_ids=[
+                line.product_id for line in (input_lines if replacing_lines else old_lines)
+            ],
         )
         if replacing_lines:
             # Source stamps (X-27) survive wholesale replacement: a line
@@ -915,6 +977,10 @@ class PurchaseOrderService:
                     permissions=permissions,
                     minor_units=minor_units,
                     price=prices[index - 1],
+                    supplier_line=found[line.product_id],
+                    order_incoterm=terms,
+                    held=old_by_id.get(line.line_id) if line.line_id is not None else None,
+                    same_supplier=not supplier_changed,
                 )
                 for index, line in enumerate(input_lines, start=1)
             ]
@@ -924,6 +990,11 @@ class PurchaseOrderService:
             self._reprice_stored_lines(
                 order, old_lines, supplier_id=effective_supplier_id, minor_units=minor_units
             )
+        if supplier_changed and not replacing_lines:
+            for old_line in old_lines:
+                if not _is_frozen(old_line):
+                    old_line.supplier_part_number = found[old_line.product_id].part_number
+                    found[old_line.product_id].own_incoterm(terms).store_on(old_line)
 
         if strict:
             self._require_strict_header(
@@ -955,7 +1026,8 @@ class PurchaseOrderService:
         order.order_date = effective_date
         order.payment_term_id = effective_term_id
         order.reference = effective_reference
-        if effective_supplier_id != old_supplier_id:
+        terms.store_on(order)
+        if supplier_changed:
             self._snapshot_supplier(order, supplier)
         if effective_warehouse_id != old_warehouse_id:
             self._snapshot_warehouse(order, warehouse)
@@ -1822,6 +1894,26 @@ class PurchaseOrderService:
     def _snapshot_warehouse(order: PurchaseOrder, warehouse: Warehouse | None) -> None:
         order.warehouse_code = warehouse.code if warehouse is not None else None
         order.warehouse_name = warehouse.name if warehouse is not None else None
+        order.goods_in_instructions = (
+            warehouse.goods_in_instructions if warehouse is not None else None
+        )
+
+    def _order_incoterm(
+        self,
+        incoterm: IncotermChoice | _Unset,
+        supplier: Supplier | None,
+        *,
+        held: IncotermChoice = NO_INCOTERM,
+    ) -> IncotermChoice:
+        """The order's delivery terms: the ones sent, or the supplier's own.
+
+        The supplier's own are copied as they are, even when their rule has since
+        been deactivated, because they are what was agreed.
+        """
+
+        if isinstance(incoterm, _Unset):
+            return IncotermChoice.of(supplier) if supplier is not None else NO_INCOTERM
+        return IncotermService(self._session).checked(incoterm, held=held)
 
     def _validate_stored_lines_strict(
         self, order: PurchaseOrder, lines: builtins.list[PurchaseOrderLine]
@@ -1871,8 +1963,7 @@ class PurchaseOrderService:
             if line.unit_cost is not None and line.price_source is not None:
                 settled.append(PurchasePrice(line.unit_cost, line.price_source))
                 continue
-            # A closed or part-received line is frozen, so its price is too.
-            frozen = old is not None and (old.quantity_closed > 0 or old.quantity_received > 0)
+            frozen = old is not None and _is_frozen(old)
             settled.append(
                 settle_price(
                     sent=line.unit_cost,
@@ -1954,6 +2045,10 @@ class PurchaseOrderService:
         hint: bool,
         permissions: frozenset[str],
         price: PurchasePrice | None,
+        supplier_line: SupplierLine,
+        order_incoterm: IncotermChoice,
+        held: PurchaseOrderLine | None = None,
+        same_supplier: bool = True,
         minor_units: int = 2,
     ) -> _PreparedLine:
         label = f"Line {index}"
@@ -2007,7 +2102,10 @@ class PurchaseOrderService:
                 self._with_hint(f"{label}: discount_percent must be between 0 and 100.", hint),
                 details={"field": "discount_percent", "line": index},
             )
-        if strict and line.expected_date is None:
+        expected_date = line.expected_date
+        if expected_date is None and not (held is not None and _is_frozen(held)):
+            expected_date = supplier_line.expected_date(order_date)
+        if strict and expected_date is None:
             raise UnprocessableError(
                 self._with_hint(f"{label}: an expected date is required.", hint),
                 details={"field": "expected_date", "line": index},
@@ -2029,6 +2127,13 @@ class PurchaseOrderService:
             index=index,
             hint=hint,
         )
+        # An unchanged line keeps what it took from the supplier item (SIT-05).
+        if held is not None and same_supplier and held.product_id == product.id:
+            part_number = held.supplier_part_number
+            line_incoterm = IncotermChoice.of(held)
+        else:
+            part_number = supplier_line.part_number
+            line_incoterm = supplier_line.own_incoterm(order_incoterm)
         product_type = self._session.get(ProductType, product.type_id)
         type_code = product_type.code if product_type is not None else ""
         net = line_net(quantity, unit_cost, discount, minor_units=minor_units)
@@ -2041,6 +2146,9 @@ class PurchaseOrderService:
             quantity=quantity,
             unit_cost=unit_cost,
             price_source=price.source,
+            supplier_part_number=part_number,
+            incoterm=line_incoterm,
+            expected_date=expected_date,
             discount_percent=discount,
             vat_code=vat_code,
             vat_rate_pct=vat_rate,
@@ -2198,8 +2306,9 @@ class PurchaseOrderService:
             quantity=item.quantity,
             unit_cost=item.unit_cost,
             price_source=item.price_source,
+            supplier_part_number=item.supplier_part_number,
             discount_percent=item.discount_percent,
-            expected_date=item.source.expected_date,
+            expected_date=item.expected_date,
             vat_code_id=item.vat_code.id,
             vat_rate_pct=item.vat_rate_pct,
             net_amount=item.net_amount,
@@ -2211,6 +2320,7 @@ class PurchaseOrderService:
             source_document_id=item.source.source_document_id,
             source_line_id=item.source.source_line_id,
         )
+        item.incoterm.store_on(row)
         if item.dimension_map:
             write_dimension_map(row, item.dimension_map)
         self._session.add(row)
@@ -2242,7 +2352,7 @@ class PurchaseOrderService:
                 matched[item.line_id] = position
         preserved: builtins.list[uuid.UUID] = []
         for old in old_lines:
-            if not (old.quantity_closed > 0 or old.quantity_received > 0):
+            if not _is_frozen(old):
                 continue
             matched_position: int | None = matched.get(old.id)
             if matched_position is None and not any_ids:
@@ -2261,7 +2371,7 @@ class PurchaseOrderService:
                 or prepared_item.quantity != old.quantity
                 or prepared_item.unit_cost != old.unit_cost
                 or prepared_item.discount_percent != old.discount_percent
-                or prepared_item.source.expected_date != old.expected_date
+                or prepared_item.expected_date != old.expected_date
                 or prepared_item.vat_code.id != old.vat_code_id
                 or prepared_item.dimension_map != old.dimension_map()
             )
@@ -2627,6 +2737,8 @@ class PurchaseOrderService:
             "order_date": order.order_date.isoformat(),
             "payment_term_id": str(order.payment_term_id) if order.payment_term_id else None,
             "reference": order.reference,
+            **incoterm_snapshot(order),
+            "goods_in_instructions": order.goods_in_instructions,
             "line_net_total": str(order.line_net_total),
             "line_vat_total": str(order.line_vat_total),
             "charge_net_total": str(order.charge_net_total),
@@ -2641,6 +2753,8 @@ class PurchaseOrderService:
                     "quantity": str(line.quantity),
                     "unit_cost": str(line.unit_cost),
                     "price_source": line.price_source,
+                    "supplier_part_number": line.supplier_part_number,
+                    **incoterm_snapshot(line),
                     "discount_percent": str(line.discount_percent),
                     "expected_date": line.expected_date.isoformat() if line.expected_date else None,
                     "vat_code_id": str(line.vat_code_id) if line.vat_code_id else None,
