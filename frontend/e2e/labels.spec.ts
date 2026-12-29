@@ -187,6 +187,23 @@ test("the Labels screen needs the labels permission", async ({ page }) => {
   await expect(page).toHaveURL(/\/denied/);
 });
 
+test("a slow label server does not hold up the first screen", async ({ page }) => {
+  await mockLabels(page, { texts: { en: { "profile.user-profile": "My settings" } } });
+  await page.route("**/api/v1/labels/text/*", () => undefined); // never answers
+  await page.goto("/profile");
+  await expect(page.getByRole("heading", { name: "User profile" })).toBeVisible({ timeout: 3500 });
+
+  await page.unroute("**/api/v1/labels/text/*");
+  await mockLabels(page, { texts: { en: { "profile.user-profile": "My settings" } } });
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "My settings" })).toBeVisible();
+
+  // The text last received is shown while the server is slow.
+  await page.route("**/api/v1/labels/text/*", () => undefined);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "My settings" })).toBeVisible({ timeout: 3500 });
+});
+
 test("screens stay in English when the labels cannot be loaded", async ({ page }) => {
   await mockLabels(page);
   await page.route("**/api/v1/labels/text/*", (route) => route.abort());

@@ -51,8 +51,10 @@ doubles. On-screen text is typed straight into about 250 frontend files.
 - Roles need the identity seed run again to pick up `labels:manage`.
 - Nearly every screen file changes. A branch started earlier can be converted
   with `node scripts/labels.mjs --wrap`, followed by `npm run labels`.
-- If the label text cannot be loaded, screens appear in built-in English. The
-  first screen waits up to four seconds for it.
+- The first screen waits up to one second for the label text. If it is slow or
+  cannot be loaded, the copy last received on that device is shown, or built-in
+  English when there is none. English is not drawn first and swapped, because
+  many screens read their labels once, when they are imported.
 - Each imported label gets its own audit event. A full file of 6,600 labels takes
   about 12 seconds to save.
 - Rewording a label does not change what an action does. Terms used in approvals
