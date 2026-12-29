@@ -179,6 +179,17 @@ def test_labels_search_and_stale_save(manager: TestClient) -> None:
     assert put(manager, "test.unknown", "en", "Store").status_code == 404
 
 
+@pytest.mark.parametrize("tag", ['W/"1"', '"1-gzip"', 'W/"1-zstd"'])
+def test_label_saves_accept_tags_changed_by_a_proxy(manager: TestClient, tag: str) -> None:
+    url = f"/api/v1/labels/{SAVE}/texts/en"
+    put(manager, SAVE, "en", "Keep")
+    saved = manager.put(url, json={"text": "Store"}, headers={"If-Match": tag})
+    assert saved.status_code == 200, saved.text
+    assert manager.delete(url, headers={"If-Match": tag}).status_code == 409
+    current = tag.replace("1", "2")
+    assert manager.delete(url, headers={"If-Match": current}).status_code == 200
+
+
 def test_label_changes_need_permission_and_are_audited(
     manager: TestClient, identity_session: Session, platform_engine: Engine
 ) -> None:
@@ -217,6 +228,9 @@ def test_label_text_is_public_and_not_sent_twice(identity_client: TestClient) ->
         "/api/v1/labels/text/en", headers={"If-None-Match": first.headers["ETag"]}
     )
     assert again.status_code == 304
+    compressed = first.headers["ETag"].removesuffix('"') + '-gzip"'
+    changed = identity_client.get("/api/v1/labels/text/en", headers={"If-None-Match": compressed})
+    assert changed.status_code == 304
 
 
 def test_built_in_catalogue_is_usable() -> None:

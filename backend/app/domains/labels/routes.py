@@ -37,6 +37,7 @@ from app.domains.labels.schemas import (
     LanguageUpdateRequest,
 )
 from app.domains.labels.service import LabelService, LanguageService
+from app.domains.platform.documents import normalise_etag_tag
 
 router = APIRouter(prefix="/labels", tags=["labels"])
 
@@ -53,7 +54,7 @@ def _expected_version(request: Request) -> int | None:
     if header is None:
         return None
     try:
-        return int(header.strip().strip('"'))
+        return int(normalise_etag_tag(header))
     except ValueError as exc:
         raise ConflictError("If-Match must hold the label's version.") from exc
 
@@ -75,7 +76,7 @@ def get_label_texts(
     resolved, texts = LabelService(session).texts_for(language)
     digest = hashlib.sha256(json.dumps([resolved, texts]).encode()).hexdigest()[:32]
     headers = {"ETag": f'"{digest}"', "Cache-Control": "no-cache"}
-    if request.headers.get("If-None-Match") == headers["ETag"]:
+    if normalise_etag_tag(request.headers.get("If-None-Match", "")) == digest:
         return Response(status_code=304, headers=headers)
     response.headers.update(headers)
     return LabelTextsOut(language=resolved, texts=texts)
