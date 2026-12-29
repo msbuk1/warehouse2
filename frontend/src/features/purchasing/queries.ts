@@ -11,11 +11,13 @@ import {
   getPurchaseOrder,
   listPurchaseOrders,
   planPurchaseOrder,
+  previewPurchasePrices,
   updatePurchaseOrder,
   type PurchaseOrderCreateInput,
   type PurchaseOrderListParams,
   type PurchaseOrderOut,
   type PurchaseOrderUpdateInput,
+  type PurchasePricePreviewInput,
 } from "./api";
 import type { ApiResult } from "@/lib/api/client";
 
@@ -24,6 +26,8 @@ export const purchasingKeys = {
     ["purchasing", "purchase-orders", params] as const,
   detail: (purchaseOrderId: string) =>
     ["purchasing", "purchase-order", purchaseOrderId] as const,
+  supplierLines: (input: PurchasePricePreviewInput) =>
+    ["purchasing", "supplier-lines", input] as const,
 };
 
 export function purchaseOrdersQueryOptions(
@@ -40,6 +44,18 @@ export function purchaseOrderQueryOptions(purchaseOrderId: string) {
     queryKey: purchasingKeys.detail(purchaseOrderId),
     queryFn: ({ signal }) => getPurchaseOrder(purchaseOrderId, signal),
     enabled: Boolean(purchaseOrderId),
+  });
+}
+
+/** What this supplier has agreed for each product: part number, terms, lead time, minimums. */
+export function supplierLinesQueryOptions(input: PurchasePricePreviewInput) {
+  return queryOptions({
+    queryKey: purchasingKeys.supplierLines(input),
+    queryFn: ({ signal }) => previewPurchasePrices(input, signal),
+    enabled: Boolean(input.supplier_id) && input.product_ids.length > 0,
+    // Adding a line must not blank the other lines while the new list loads.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2].supplier_id === input.supplier_id ? previous : undefined,
   });
 }
 

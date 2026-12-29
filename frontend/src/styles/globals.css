@@ -2499,7 +2499,7 @@ html[data-document-rail="hidden"] .document-layout > .rail {
 
 /* The price source can name a price list or an order, so it wraps under the
    price. */
-.po-lines-table .col-unit .cell-sub,
+.po-lines-table .cell-sub,
 .planned-lines-table .col-unit .cell-sub,
 .so-lines-table .col-unit .cell-sub {
   white-space: normal;
@@ -4798,6 +4798,11 @@ dialog.picker.price-list-add-dialog {
   color: var(--ink-dim);
   font-size: var(--text-xs);
   line-height: 1.3;
+}
+
+.cell-warning {
+  color: var(--warning-ink);
+  white-space: normal;
 }
 
 /* Feature 46 slice 1: allocation clarity */

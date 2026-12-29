@@ -1,3 +1,4 @@
+import type { IncotermValues } from "@/features/partners/api";
 import {
   apiMutationWithMeta,
   apiRequest,
@@ -39,7 +40,8 @@ export interface PurchaseOrderChargeRequest {
   is_overridden?: boolean | null;
 }
 
-export interface PurchaseOrderCreateInput {
+/** Leaving the delivery terms out keeps them, or takes the supplier's. */
+export interface PurchaseOrderCreateInput extends Partial<IncotermValues> {
   initial_status: 10 | 20;
   supplier_id?: string | null;
   warehouse_id?: string | null;
@@ -50,7 +52,8 @@ export interface PurchaseOrderCreateInput {
   charges?: PurchaseOrderChargeRequest[];
 }
 
-export interface PurchaseOrderUpdateInput {
+/** Leaving the delivery terms out keeps them, or takes the supplier's. */
+export interface PurchaseOrderUpdateInput extends Partial<IncotermValues> {
   supplier_id?: string | null;
   warehouse_id?: string | null;
   order_date?: string | null;
@@ -70,7 +73,8 @@ export interface PurchaseOrderExportInput {
   date_to?: string | null;
 }
 
-export interface PurchaseOrderLineOut {
+/** Its delivery terms are set only when they differ from the order's. */
+export interface PurchaseOrderLineOut extends IncotermValues {
   id: string;
   line_number: number;
   product_id: string;
@@ -85,6 +89,8 @@ export interface PurchaseOrderLineOut {
   unit_cost: string;
   /** Null on lines saved before the source was recorded. */
   price_source: PurchasePriceSource | null;
+  /** What the supplier item said when the line was saved (SIT-05). */
+  supplier_part_number: string | null;
   discount_percent: string;
   expected_date: string | null;
   vat_code_id: string | null;
@@ -132,7 +138,9 @@ export interface PurchaseOrderChargeOut {
   gross_amount: string;
 }
 
-export interface PurchaseOrderOut {
+export interface PurchaseOrderOut extends IncotermValues {
+  /** Copied from the warehouse when it was chosen (SIT-05). */
+  goods_in_instructions: string | null;
   id: string;
   document_type: string;
   document_number: string;
@@ -410,22 +418,42 @@ export interface PurchasePricePreviewInput {
   supplier_id: string;
   product_ids: string[];
   purchase_order_id?: string | null;
+  warehouse_id?: string | null;
+  /** Lead times count from this date. */
+  order_date?: string | null;
 }
 
-export interface PurchasePricePreviewOut {
+export interface PurchasePricePreviewOut extends IncotermValues {
   product_id: string;
   unit_cost: string | null;
   price_source: PurchasePriceSource | null;
   source_order_number: string | null;
   source_order_date: string | null;
+  supplier_part_number: string | null;
+  moq: string | null;
+  order_multiple: string | null;
+  expected_date: string | null;
 }
 
-/** Asks what the server would charge for these products from this supplier. */
-export function previewPurchasePrices(
+const PREVIEW_MAX_PRODUCTS = 100;
+
+/** Asks what lines for these products from this supplier would take on save. */
+export async function previewPurchasePrices(
   input: PurchasePricePreviewInput,
+  signal?: AbortSignal,
 ): Promise<PurchasePricePreviewOut[]> {
-  return apiRequest<PurchasePricePreviewOut[]>("/api/v1/purchase-pricing/preview", {
-    method: "POST",
-    body: input,
-  });
+  const pages: Promise<PurchasePricePreviewOut[]>[] = [];
+  for (let start = 0; start < input.product_ids.length; start += PREVIEW_MAX_PRODUCTS) {
+    pages.push(
+      apiRequest<PurchasePricePreviewOut[]>("/api/v1/purchase-pricing/preview", {
+        method: "POST",
+        body: {
+          ...input,
+          product_ids: input.product_ids.slice(start, start + PREVIEW_MAX_PRODUCTS),
+        },
+        signal,
+      }),
+    );
+  }
+  return (await Promise.all(pages)).flat();
 }

@@ -1,9 +1,8 @@
 # Feature 41 — Supplier Items, Delivery Terms and Goods-in Instructions
 
-**Status:** APPROVED 2026-12-27 on pull request 32, with the amendments below
-included. Built, server and screens: slice 1
-(supplier item record), slice 2 (delivery terms), slice 3 (goods-in
-instructions) and slice 4 (prices, ADR-0053). Slices 5 and 6 follow.
+**Status:** COMPLETE (2026-12-28). Approved 2026-12-27 on pull request 32, with the
+amendments below included. All six slices are built, server and screens; the price
+order is in ADR-0053.
 
 **Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
 
@@ -214,7 +213,8 @@ product, and keeps what it took:
 - the expected date, when the buyer leaves it blank: order date plus lead time.
   The lead time comes from the supplier item, then the warehouse's own setting for
   that product, as planned purchase orders do now, then the supplier's general
-  lead time, which nothing uses today
+  lead time. Linking a product to a warehouse sets that warehouse's lead time from
+  the product's own, so the supplier's general one is reached only when it is blank
 
 The order itself keeps its own delivery term and place, and the warehouse's goods-in
 instructions.
@@ -305,25 +305,25 @@ Each slice is its own pull request.
 
 ## Acceptance Criteria
 
-- [ ] A user can find a supplier item by the supplier's own part number, and see
+- [x] A user can find a supplier item by the supplier's own part number, and see
   every product a supplier sells us.
-- [ ] One supplier and product cannot have two records.
-- [ ] Every optional field can be cleared.
-- [ ] Delivery terms are stored as code, version and location. The code and version
+- [x] One supplier and product cannot have two records.
+- [x] Every optional field can be cleared.
+- [x] Delivery terms are stored as code, version and location. The code and version
   can only be picked from the list, and start from the
   supplier's default on a new order.
-- [ ] The purchase order screen, the API and planned purchase orders give the same
+- [x] The purchase order screen, the API and planned purchase orders give the same
   price for the same supplier and product, and show where it came from.
-- [ ] A typed price is never overwritten by a lookup.
-- [ ] No purchase order line is created at £0.00 because a price was missing.
-- [ ] Changing a supplier item, or a warehouse's goods-in instructions, changes no
+- [x] A typed price is never overwritten by a lookup.
+- [x] No purchase order line is created at £0.00 because a price was missing.
+- [x] Changing a supplier item, or a warehouse's goods-in instructions, changes no
   existing purchase order.
-- [ ] A user who can edit products but not purchase prices cannot change an agreed
+- [x] A user who can edit products but not purchase prices cannot change an agreed
   price, on screen or through the API.
-- [ ] The purchase order prints the part number, delivery terms and goods-in
+- [x] The purchase order prints the part number, delivery terms and goods-in
   instructions when they exist, and no empty headings when they do not.
-- [ ] Changes are permission-checked and audited.
-- [ ] UI matches `DESIGN.md`. Backend and frontend quality gates pass, including the
+- [x] Changes are permission-checked and audited.
+- [x] UI matches `DESIGN.md`. Backend and frontend quality gates pass, including the
   migration round trips.
 
 ## Out of scope

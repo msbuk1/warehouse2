@@ -46,9 +46,11 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.domains.charges.models import DocumentChargeMixin, document_charge_table_args
 from app.domains.finance.dimensions.models import DimensionedLineMixin
+from app.domains.partners.models import IncotermMixin, incoterm_table_args
 from app.domains.platform.models import DocumentMixin, document_table_args
 from app.domains.platform.money import ZERO, Money
 from app.domains.platform.quantity import Measurement, Quantity
+from app.domains.warehouse.models import GOODS_IN_INSTRUCTIONS_MAX_LENGTH
 from app.models.base import Base, TimestampMixin
 
 PURCHASE_ORDER_STATUSES = (10, 20, 30, 40, 50, 90, 99)
@@ -74,7 +76,7 @@ PRICE_LAST_PURCHASE = "LAST_PURCHASE"
 PRICE_SOURCE_CHECK = "price_source IN ('TYPED', 'SUPPLIER_ITEM', 'LAST_PURCHASE')"
 
 
-class PurchaseOrder(Base, DocumentMixin, TimestampMixin):
+class PurchaseOrder(Base, DocumentMixin, TimestampMixin, IncotermMixin):
     """One purchase order header with frozen supplier/warehouse snapshots."""
 
     __tablename__ = "purchase_order"
@@ -111,6 +113,9 @@ class PurchaseOrder(Base, DocumentMixin, TimestampMixin):
     # Warehouse snapshot, refreshed only when the warehouse changes.
     warehouse_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
     warehouse_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    goods_in_instructions: Mapped[str | None] = mapped_column(
+        String(GOODS_IN_INSTRUCTIONS_MAX_LENGTH), nullable=True
+    )
     # Server-recomputed totals: sums of the rounded line/charge amounts.
     line_net_total: Mapped[Decimal] = mapped_column(
         Money, nullable=False, default=ZERO, server_default=text("0")
@@ -198,6 +203,11 @@ class PurchaseOrder(Base, DocumentMixin, TimestampMixin):
             "warehouse_name IS NULL OR length(btrim(warehouse_name)) BETWEEN 1 AND 100",
             name="warehouse_name_present",
         ),
+        CheckConstraint(
+            "goods_in_instructions IS NULL OR length(btrim(goods_in_instructions)) >= 1",
+            name="goods_in_instructions_present",
+        ),
+        *incoterm_table_args("purchase_order"),
         CheckConstraint("line_net_total >= 0", name="line_net_total_non_negative"),
         CheckConstraint("line_vat_total >= 0", name="line_vat_total_non_negative"),
         CheckConstraint("charge_net_total >= 0", name="charge_net_total_non_negative"),
@@ -236,7 +246,7 @@ class PurchaseOrder(Base, DocumentMixin, TimestampMixin):
         return STATUS_LABELS.get(self.status, str(self.status))
 
 
-class PurchaseOrderLine(Base, DimensionedLineMixin, TimestampMixin):
+class PurchaseOrderLine(Base, DimensionedLineMixin, TimestampMixin, IncotermMixin):
     """One purchase order line with entry-time product/VAT/money snapshots."""
 
     __tablename__ = "purchase_order_line"
@@ -258,6 +268,9 @@ class PurchaseOrderLine(Base, DimensionedLineMixin, TimestampMixin):
     product_sku: Mapped[str] = mapped_column(String(40), nullable=False)
     product_description: Mapped[str] = mapped_column(String(200), nullable=False)
     product_type_code: Mapped[str] = mapped_column(String(20), nullable=False)
+    # What the supplier item said when the line was saved (SIT-05). The delivery
+    # terms are held only when they differ from the order's.
+    supplier_part_number: Mapped[str | None] = mapped_column(String(50), nullable=True)
     uom_id: Mapped[uuid.UUID] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey("uom.id", ondelete="RESTRICT"),
@@ -321,6 +334,11 @@ class PurchaseOrderLine(Base, DimensionedLineMixin, TimestampMixin):
         CheckConstraint("quantity > 0", name="quantity_positive"),
         CheckConstraint("unit_cost >= 0", name="unit_cost_non_negative"),
         CheckConstraint(PRICE_SOURCE_CHECK, name="price_source_allowed"),
+        CheckConstraint(
+            "supplier_part_number IS NULL OR length(btrim(supplier_part_number)) > 0",
+            name="supplier_part_number_present",
+        ),
+        *incoterm_table_args("purchase_order_line"),
         CheckConstraint(
             "discount_percent >= 0 AND discount_percent <= 100", name="discount_percent_range"
         ),

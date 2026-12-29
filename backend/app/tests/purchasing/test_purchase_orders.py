@@ -328,12 +328,15 @@ def test_P2P_02_create_at_20_requires_positive_quantity(admin_client: TestClient
 
 def test_P2P_02_create_at_20_requires_expected_date(admin_client: TestClient) -> None:
     w = world(admin_client)
-    line = line_payload(w["product"]["id"])
+    # Neither the supplier nor the warehouse has a lead time to work a date out from.
+    supplier = make_supplier(admin_client, code="SUP-NOLEAD", lead_time_days=None)
+    product = make_product(admin_client, sku="SKU-NOLINK", vat_code_id=w["vat"]["id"])
+    line = line_payload(product["id"])
     del line["expected_date"]
     response = admin_client.post(
         "/api/v1/purchase-orders",
         json={
-            "supplier_id": w["supplier"]["id"],
+            "supplier_id": supplier["id"],
             "warehouse_id": w["warehouse"]["id"],
             "lines": [line],
         },

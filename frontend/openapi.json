@@ -19779,7 +19779,7 @@
         "tags": [
           "purchasing"
         ],
-        "summary": "Preview the prices a purchase order would use",
+        "summary": "Preview what purchase order lines would take from the supplier",
         "description": "Return one row per product, in the order asked for. Read-only.",
         "operationId": "preview_purchase_prices_api_v1_purchase_pricing_preview_post",
         "requestBody": {
@@ -58369,6 +58369,42 @@
             ],
             "title": "Reference"
           },
+          "incoterm_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Location"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/PurchaseOrderLineRequest"
@@ -58607,6 +58643,50 @@
             ],
             "title": "Price Source"
           },
+          "supplier_part_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Part Number"
+          },
+          "incoterm_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Location"
+          },
           "discount_percent": {
             "type": "string",
             "title": "Discount Percent"
@@ -58772,6 +58852,10 @@
           "quantity",
           "unit_cost",
           "price_source",
+          "supplier_part_number",
+          "incoterm_code",
+          "incoterm_version",
+          "incoterm_location",
           "discount_percent",
           "expected_date",
           "vat_code_id",
@@ -59406,6 +59490,50 @@
             ],
             "title": "Reference"
           },
+          "incoterm_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Location"
+          },
+          "goods_in_instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goods In Instructions"
+          },
           "line_net_total": {
             "type": "string",
             "title": "Line Net Total"
@@ -59644,6 +59772,10 @@
           "order_date",
           "payment_term_id",
           "reference",
+          "incoterm_code",
+          "incoterm_version",
+          "incoterm_location",
+          "goods_in_instructions",
           "line_net_total",
           "line_vat_total",
           "charge_net_total",
@@ -60015,6 +60147,42 @@
             ],
             "title": "Reference"
           },
+          "incoterm_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Location"
+          },
           "lines": {
             "anyOf": [
               {
@@ -60160,6 +60328,84 @@
               }
             ],
             "title": "Source Order Date"
+          },
+          "supplier_part_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Part Number"
+          },
+          "incoterm_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Location"
+          },
+          "moq": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moq"
+          },
+          "order_multiple": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Multiple"
+          },
+          "expected_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Date"
           }
         },
         "type": "object",
@@ -60168,10 +60414,17 @@
           "unit_cost",
           "price_source",
           "source_order_number",
-          "source_order_date"
+          "source_order_date",
+          "supplier_part_number",
+          "incoterm_code",
+          "incoterm_version",
+          "incoterm_location",
+          "moq",
+          "order_multiple",
+          "expected_date"
         ],
         "title": "PurchasePricePreviewOut",
-        "description": "One product's price, or nulls when it has none."
+        "description": "One product as this supplier sells it, with nulls for what is not agreed."
       },
       "PurchasePricePreviewRequest": {
         "properties": {
@@ -60179,6 +60432,31 @@
             "type": "string",
             "format": "uuid",
             "title": "Supplier Id"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          },
+          "order_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Date",
+            "description": "Lead times count from this date, or from today"
           },
           "product_ids": {
             "items": {
@@ -60217,7 +60495,7 @@
           "product_ids"
         ],
         "title": "PurchasePricePreviewRequest",
-        "description": "Ask what a supplier's products would cost on an order."
+        "description": "Ask what lines for a supplier's products would take when the order is saved."
       },
       "PurchaseReturnCreateRequest": {
         "properties": {
