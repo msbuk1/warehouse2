@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from app.api.v1.routes import documents, health, imports, jobs
+from app.domains.assistant.routes import router as assistant_router
 from app.domains.catalog.routes import (
     product_categories_router,
     product_types_router,
@@ -210,3 +211,4 @@ router.include_router(creditcontrol_disputes_router)
 router.include_router(creditcontrol_promises_router)
 router.include_router(creditcontrol_history_router)
 router.include_router(creditcontrol_reminders_router)
+router.include_router(assistant_router)

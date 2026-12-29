@@ -109,6 +109,7 @@ is subordinate to feature 48.
 | `03-integrations/README.md` | Integration status, rules and deferrals | Integrations | Active |
 | `03-integrations/rpa/0001-warehouse-rpa-assistant.md` | RPA PO-ingestion and approval specification | O2C, P2P | Deferred |
 | [Feature 48 specification](<../plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md>) | Build contract for the BYO LLM plumbing and read-only assistant | Integrations | Active; v1, specified and not implemented |
+| `03-integrations/chatbot/provider-setup.md` | Slice-1 BYO LLM provider setup: cloud and local endpoints, documented models, data egress, transcript-free backups | Integrations | Active; feature 48 slice 1 |
 | `03-integrations/chatbot/*` | Older assistant design, research, plans and glossary supporting feature 48 | Integrations | Reference; subordinate to feature 48 |
 | `manual/README.md` | End-user manual index; chapters added as completed features land | All | Reference |
 | `manual/*` | End-user manual chapters (concept → tasks → rules per object) | All | Reference |

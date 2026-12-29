@@ -80,6 +80,12 @@ class AppUser(Base, TimestampMixin):
     language: Mapped[str | None] = mapped_column(
         String(12), ForeignKey(LabelLanguage.code, ondelete="RESTRICT"), nullable=True
     )
+    # Feature 48 (AST-09): the user's editable assistant preference text.
+    # Blank by default, capped at 1,000 characters; it shapes tone and focus
+    # only and never grants permissions or widens data scope.
+    assistant_context: Mapped[str | None] = mapped_column(
+        String(1000), nullable=True, server_default=text("''"), default=""
+    )
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     failed_password_attempts: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default=text("0")

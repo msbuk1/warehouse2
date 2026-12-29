@@ -11,6 +11,7 @@ from alembic import context
 from sqlalchemy import create_engine, make_url, pool
 
 from app.core.config import get_settings
+from app.domains.assistant import models as assistant_models
 from app.domains.catalog import models as catalog_models
 from app.domains.charges import models as charges_models
 from app.domains.documents import models as documents_models
@@ -46,6 +47,7 @@ from app.models import Base
 
 # Importing the domain model modules registers every mapped table with the
 # metadata. The imports are intentionally for that side effect.
+_ = assistant_models
 _ = platform_models
 _ = identity_models
 _ = label_models

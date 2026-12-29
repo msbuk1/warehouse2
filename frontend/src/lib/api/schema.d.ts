@@ -6692,6 +6692,57 @@ export interface paths {
         patch: operations["patch_template_route_api_v1_creditcontrol_message_templates__template_id__patch"];
         trace?: never;
     };
+    "/api/v1/assistant/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assistant capabilities */
+        get: operations["get_capabilities_api_v1_assistant_capabilities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/admin/provider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active provider settings (masked key) */
+        get: operations["get_provider_settings_api_v1_assistant_admin_provider_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/admin/test-connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test the provider connection */
+        post: operations["post_test_connection_api_v1_assistant_admin_test_connection_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8273,6 +8324,21 @@ export interface components {
             amount_diff: string | null;
             /** Date Diff Days */
             date_diff_days: number | null;
+        };
+        /**
+         * Capabilities
+         * @description What the assistant offers right now (always configured here: a
+         *     disabled or invalid setup answers ``NOT_CONFIGURED`` instead).
+         */
+        Capabilities: {
+            /** Configured */
+            configured: boolean;
+            /** Cloud Model */
+            cloud_model: boolean;
+            /** Model */
+            model: string;
+            /** Tool Choice */
+            tool_choice: string;
         };
         /** ChangePasswordRequest */
         ChangePasswordRequest: {
@@ -15116,6 +15182,50 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * ProviderSettings
+         * @description The active environment provider settings with a masked key (AST-02).
+         *
+         *     ``source`` is ``"env"`` in v1 (no database override), ``api_key_masked``
+         *     is ``AssistantConfig.masked_api_key()`` and never the key, and
+         *     ``endpoint_label`` is the ``provider-setup.md`` Settings wording.
+         */
+        ProviderSettings: {
+            /**
+             * Source
+             * @constant
+             */
+            source: "env";
+            /** Model */
+            model: string;
+            /** Base Url */
+            base_url: string;
+            /** Api Key Set */
+            api_key_set: boolean;
+            /** Api Key Masked */
+            api_key_masked: string;
+            /** Cloud Model */
+            cloud_model: boolean;
+            /**
+             * Endpoint Label
+             * @enum {string}
+             */
+            endpoint_label: "Local/private endpoint" | "Cloud endpoint";
+            /** Tool Choice */
+            tool_choice: string;
+            /** Max Tool Iterations */
+            max_tool_iterations: number;
+            /** Request Timeout Seconds */
+            request_timeout_seconds: number;
+            /** Rate Limit Per Minute */
+            rate_limit_per_minute: number;
+            /** Daily Token Budget */
+            daily_token_budget: number;
+            /** Company Daily Token Budget */
+            company_daily_token_budget: number;
+            /** Conversation Retention Days */
+            conversation_retention_days: number;
+        };
         /** PurchaseAnalysisOut */
         PurchaseAnalysisOut: {
             /** Data */
@@ -21584,6 +21694,43 @@ export interface components {
             /** Margin Mm */
             margin_mm?: number | string | null;
             layout?: components["schemas"]["TemplateLayout"] | null;
+        };
+        /**
+         * TestConnectionFailure
+         * @description One check that did not pass (failed, or skipped with a reason).
+         */
+        TestConnectionFailure: {
+            /**
+             * Check
+             * @enum {string}
+             */
+            check: "reachability" | "authentication" | "tool_calling" | "forced_summary";
+            /** Error Code */
+            error_code: string | null;
+            /** Detail */
+            detail: string;
+        };
+        /**
+         * TestConnectionResult
+         * @description The four Test connection checks, written entirely by us (AST-02/AST-03).
+         */
+        TestConnectionResult: {
+            /** Reachable */
+            reachable: boolean;
+            /** Auth Ok */
+            auth_ok: boolean;
+            /** Tool Calling */
+            tool_calling: boolean;
+            /** Forced Summary */
+            forced_summary: boolean;
+            /** Tool Choice */
+            tool_choice: string;
+            /** Cloud Model */
+            cloud_model: boolean;
+            /** Detail */
+            detail: string;
+            /** Failures */
+            failures: components["schemas"]["TestConnectionFailure"][];
         };
         /** TextBlock */
         TextBlock: {
@@ -40857,6 +41004,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_capabilities_api_v1_assistant_capabilities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Capabilities"];
+                };
+            };
+        };
+    };
+    get_provider_settings_api_v1_assistant_admin_provider_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderSettings"];
+                };
+            };
+        };
+    };
+    post_test_connection_api_v1_assistant_admin_test_connection_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestConnectionResult"];
                 };
             };
         };

@@ -213,8 +213,13 @@ function Invoke-DatabaseSnapshot {
     $oldPassword = $env:PGPASSWORD
     try {
         if ($db.Password) { $env:PGPASSWORD = $db.Password }
-        $args = @('-h', $db.Host, '-p', "$($db.Port)", '-d', $db.Database, '-Fc', '-f', $file)
-        if ($db.User) { $args = @('-h', $db.Host, '-p', "$($db.Port)", '-U', $db.User, '-d', $db.Database, '-Fc', '-f', $file) }
+        # Feature 48 (AST-13): the snapshot keeps the assistant table
+        # definitions and audit metadata but never assistant transcript
+        # content, so a restored system starts with no assistant history.
+        # Both pg_dump argument lists below therefore carry the two
+        # --exclude-table-data flags.
+        $args = @('-h', $db.Host, '-p', "$($db.Port)", '-d', $db.Database, '-Fc', '-f', $file, '--exclude-table-data=public.assistant_conversation', '--exclude-table-data=public.assistant_message')
+        if ($db.User) { $args = @('-h', $db.Host, '-p', "$($db.Port)", '-U', $db.User, '-d', $db.Database, '-Fc', '-f', $file, '--exclude-table-data=public.assistant_conversation', '--exclude-table-data=public.assistant_message') }
         Invoke-NativeOrThrow -FilePath $pgDump -Arguments $args -What 'pg_dump snapshot'
     } finally {
         $env:PGPASSWORD = $oldPassword

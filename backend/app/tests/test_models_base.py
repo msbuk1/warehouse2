@@ -5,7 +5,13 @@ from __future__ import annotations
 from sqlalchemy import Float, MetaData
 from sqlalchemy.orm import MappedColumn
 
+from app.domains.assistant import models as assistant_models
 from app.models.base import Base, TimestampMixin
+
+# Importing the assistant model module registers its tables with the metadata;
+# nothing in the application import chain pulls it in yet (slice 2 adds the
+# routes that will).
+_ = assistant_models
 
 
 def test_naming_convention_covers_constraint_kinds() -> None:
@@ -27,6 +33,9 @@ def test_metadata_contains_the_platform_tables() -> None:
         "app_user",
         "approval",
         "approval_threshold",
+        "assistant_conversation",
+        "assistant_message",
+        "assistant_usage_counter",
         "attachment",
         "audit_event",
         "bank_account",

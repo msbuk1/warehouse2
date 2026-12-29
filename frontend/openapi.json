@@ -32577,6 +32577,69 @@
           }
         }
       }
+    },
+    "/api/v1/assistant/capabilities": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Assistant capabilities",
+        "operationId": "get_capabilities_api_v1_assistant_capabilities_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Capabilities"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/admin/provider": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Active provider settings (masked key)",
+        "operationId": "get_provider_settings_api_v1_assistant_admin_provider_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderSettings"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/admin/test-connection": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Test the provider connection",
+        "operationId": "post_test_connection_api_v1_assistant_admin_test_connection_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestConnectionResult"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -37157,6 +37220,35 @@
         ],
         "title": "CandidateOut",
         "description": "One unmatched journal line eligible to match a bank line (R2R-36)."
+      },
+      "Capabilities": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "cloud_model": {
+            "type": "boolean",
+            "title": "Cloud Model"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "tool_choice": {
+            "type": "string",
+            "title": "Tool Choice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured",
+          "cloud_model",
+          "model",
+          "tool_choice"
+        ],
+        "title": "Capabilities",
+        "description": "What the assistant offers right now (always configured here: a\ndisabled or invalid setup answers ``NOT_CONFIGURED`` instead)."
       },
       "ChangePasswordRequest": {
         "properties": {
@@ -43019,7 +43111,7 @@
           "entered_at"
         ],
         "title": "ExchangeRateOut",
-        "description": "An exchange rate: units of foreign currency per £1 (FX-02)."
+        "description": "An exchange rate: units of foreign currency per \u00a31 (FX-02)."
       },
       "ExcludeRequest": {
         "properties": {
@@ -56760,6 +56852,90 @@
         "title": "PromiseOut",
         "description": "One promise to pay; ``is_overdue`` is computed, never stored."
       },
+      "ProviderSettings": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "env",
+            "title": "Source"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base Url"
+          },
+          "api_key_set": {
+            "type": "boolean",
+            "title": "Api Key Set"
+          },
+          "api_key_masked": {
+            "type": "string",
+            "title": "Api Key Masked"
+          },
+          "cloud_model": {
+            "type": "boolean",
+            "title": "Cloud Model"
+          },
+          "endpoint_label": {
+            "type": "string",
+            "enum": [
+              "Local/private endpoint",
+              "Cloud endpoint"
+            ],
+            "title": "Endpoint Label"
+          },
+          "tool_choice": {
+            "type": "string",
+            "title": "Tool Choice"
+          },
+          "max_tool_iterations": {
+            "type": "integer",
+            "title": "Max Tool Iterations"
+          },
+          "request_timeout_seconds": {
+            "type": "integer",
+            "title": "Request Timeout Seconds"
+          },
+          "rate_limit_per_minute": {
+            "type": "integer",
+            "title": "Rate Limit Per Minute"
+          },
+          "daily_token_budget": {
+            "type": "integer",
+            "title": "Daily Token Budget"
+          },
+          "company_daily_token_budget": {
+            "type": "integer",
+            "title": "Company Daily Token Budget"
+          },
+          "conversation_retention_days": {
+            "type": "integer",
+            "title": "Conversation Retention Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "model",
+          "base_url",
+          "api_key_set",
+          "api_key_masked",
+          "cloud_model",
+          "endpoint_label",
+          "tool_choice",
+          "max_tool_iterations",
+          "request_timeout_seconds",
+          "rate_limit_per_minute",
+          "daily_token_budget",
+          "company_daily_token_budget",
+          "conversation_retention_days"
+        ],
+        "title": "ProviderSettings",
+        "description": "The active environment provider settings with a masked key (AST-02).\n\n``source`` is ``\"env\"`` in v1 (no database override), ``api_key_masked``\nis ``AssistantConfig.masked_api_key()`` and never the key, and\n``endpoint_label`` is the ``provider-setup.md`` Settings wording."
+      },
       "PurchaseAnalysisOut": {
         "properties": {
           "data": {
@@ -64276,7 +64452,7 @@
           "dry_run"
         ],
         "title": "RepriceOut",
-        "description": "What a reprice did — or would do, when ``dry_run`` is set."
+        "description": "What a reprice did \u2014 or would do, when ``dry_run`` is set."
       },
       "RepriceRequest": {
         "properties": {
@@ -64327,7 +64503,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "RepriceRequest",
-        "description": "Reprice one list from the base-currency list of the same scope (32B §8).\n\n``rate`` omitted resolves from the feed against ``rate_date`` (default\ntoday) and 422s with ``missing_exchange_rate`` when no rate exists in\nthe seven-day look-back. ``dry_run`` reports the same numbers and\nwrites nothing. ``price_point_rounding`` is the optional retail ladder\nfrom feature 32 answer 1 — a major-unit tail such as ``0.99`` snapped to\nthe nearest price point — and is accepted only on a tax-inclusive (RRP)\nprice list; trade lists round to the currency's minor units."
+        "description": "Reprice one list from the base-currency list of the same scope (32B \u00a78).\n\n``rate`` omitted resolves from the feed against ``rate_date`` (default\ntoday) and 422s with ``missing_exchange_rate`` when no rate exists in\nthe seven-day look-back. ``dry_run`` reports the same numbers and\nwrites nothing. ``price_point_rounding`` is the optional retail ladder\nfrom feature 32 answer 1 \u2014 a major-unit tail such as ``0.99`` snapped to\nthe nearest price point \u2014 and is accepted only on a tax-inclusive (RRP)\nprice list; trade lists round to the currency's minor units."
       },
       "RepriceSkippedOut": {
         "properties": {
@@ -76329,6 +76505,95 @@
         "type": "object",
         "title": "TemplateUpdateRequest",
         "description": "PATCH body; party-scope fields are accepted only so changes can be rejected."
+      },
+      "TestConnectionFailure": {
+        "properties": {
+          "check": {
+            "type": "string",
+            "enum": [
+              "reachability",
+              "authentication",
+              "tool_calling",
+              "forced_summary"
+            ],
+            "title": "Check"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "check",
+          "error_code",
+          "detail"
+        ],
+        "title": "TestConnectionFailure",
+        "description": "One check that did not pass (failed, or skipped with a reason)."
+      },
+      "TestConnectionResult": {
+        "properties": {
+          "reachable": {
+            "type": "boolean",
+            "title": "Reachable"
+          },
+          "auth_ok": {
+            "type": "boolean",
+            "title": "Auth Ok"
+          },
+          "tool_calling": {
+            "type": "boolean",
+            "title": "Tool Calling"
+          },
+          "forced_summary": {
+            "type": "boolean",
+            "title": "Forced Summary"
+          },
+          "tool_choice": {
+            "type": "string",
+            "title": "Tool Choice"
+          },
+          "cloud_model": {
+            "type": "boolean",
+            "title": "Cloud Model"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/TestConnectionFailure"
+            },
+            "type": "array",
+            "title": "Failures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reachable",
+          "auth_ok",
+          "tool_calling",
+          "forced_summary",
+          "tool_choice",
+          "cloud_model",
+          "detail",
+          "failures"
+        ],
+        "title": "TestConnectionResult",
+        "description": "The four Test connection checks, written entirely by us (AST-02/AST-03)."
       },
       "TextBlock": {
         "properties": {

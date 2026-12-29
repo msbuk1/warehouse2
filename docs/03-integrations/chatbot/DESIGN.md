@@ -93,7 +93,7 @@ New RBAC permission: `chatbot:use`. Only users with this permission can access t
 
 **Status:** Accepted
 
-In-memory rate limiter: 15 requests per 60 seconds per user. Returns HTTP 429 when exceeded.
+Per-user provider calls per minute, including internal retries: 15 per minute per user, enforced by the server-side `assistant_usage_counter` (PostgreSQL, atomic across workers). Returns HTTP 429 `RATE_LIMITED` when exceeded.
 
 ### DD-008: Page Context Injection
 
