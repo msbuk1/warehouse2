@@ -19,11 +19,11 @@ dependencies = [
     "cryptography>=44,<47",
     "python-multipart>=0.0.9,<0.1",
     "reportlab>=4.2,<5",
+    "httpx2>=2.18,<3",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "httpx2>=2.18,<3",
     "pytest>=8.3,<9",
     "pytest-cov>=6.0,<8",
     "pytest-xdist>=3.6,<4",

@@ -9,7 +9,7 @@ from sqlalchemy import Engine, create_engine, inspect, text
 from app.tests.identity.test_theme_migration import _alembic_config
 
 
-def test_20261229_0075_company_setting_migration_and_downgrade(
+def test_20261229_0076_company_setting_migration_and_downgrade(
     test_database_url: str, platform_engine: Engine
 ) -> None:
     from alembic import command
@@ -23,10 +23,10 @@ def test_20261229_0075_company_setting_migration_and_downgrade(
     get_settings.cache_clear()
     engine = create_engine(test_database_url)
     try:
-        command.downgrade(config, "20261229_0074")
+        command.downgrade(config, "20261229_0075")
         assert "company_setting" not in inspect(engine).get_table_names()
 
-        command.upgrade(config, "20261229_0075")
+        command.upgrade(config, "20261229_0076")
         with engine.connect() as connection:
             rows = connection.execute(text("SELECT id, help_url, version FROM company_setting"))
             assert [tuple(row) for row in rows] == [(1, None, 1)]

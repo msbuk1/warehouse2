@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { AssistantProviderSection } from "@/features/assistant/provider-settings-section";
 import { HelpSettingsSection } from "@/features/company-settings/help-settings-section";
 import { CompanyProfileSection } from "@/features/documents/company-profile-section";
 import { AccountingSettingsForm } from "@/features/ledger/accounting-settings-form";
@@ -42,6 +43,9 @@ function SettingsRoute() {
         <CompanyProfileSection
           canChooseBankAccount={auth.hasPermission(session, "accounting:bank:reveal")}
         />
+      ) : null}
+      {auth.hasPermission(session, "assistant:admin") ? (
+        <AssistantProviderSection />
       ) : null}
       <HelpSettingsSection
         canEdit={auth.hasPermission(session, "accounting:settings:edit")}

@@ -7,7 +7,7 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–22, 24–25, 27, 28, 30, 38, 40 and 41 are implemented. Features 23, 26 and 48 are not started; 00 go-live is not started and built last. Status per feature is tracked in
+Features 01–22, 24–25, 27, 28, 30, 38, 40 and 41 are implemented. Feature 48 is in progress (slice 1 provider plumbing built; slice 2 read-only assistant not started). Features 23 and 26 are not started; 00 go-live is not started and built last. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -358,17 +358,17 @@ Features 01–22, 24–25, 27, 28, 30, 38, 40 and 41 are implemented. Features 2
     uses labels, and administrators reword or translate them at `/system/labels`
     (`backend/app/domains/labels/`, `frontend/src/lib/labels.ts`; ADR-0054).
     XLIFF 1.2 files go out to translators from the same screen and come back checked.
-  - Alembic head is `20261229_0074` (latest: 0074 custom labels; 0068–0073 supplier
+  - Alembic head is `20261229_0075` (latest: 0075 assistant provider plumbing, 0074 custom labels; 0068–0073 supplier
     items, invoice order links, delivery terms/goods-in, purchase price source and
     printed supplier details; earlier examples: 0064 inspector setting, 0058 replaces
     COBALT and PETROL with `standard` and `colour-blind`, 0053 adds `app_user.density`,
     0048 unified the price-list hierarchy for feature 31, 0047 added the reporting
-    document cubes), permission catalogue `2026-12-28.20`; the read-only reporting login
+    document cubes), permission catalogue `2026-12-29.21`; the read-only reporting login
     `warehouse2_reporting` exists on the dev database (grants applied per
     `docs/reporting-role.sql` plus SELECT on the four 0047 views; DSN in
     `WAREHOUSE2_REPORTING_DATABASE_URL`).
-- **Next:** remaining before go-live: 23 (bulk master data import), 26 (budgets) and
-  48 (BYO LLM plumbing and read-only AI assistant — v1, two slices); 00 go-live remains last. Feature 48 design was grilled and decided on
+- **Next:** remaining before go-live: 23 (bulk master data import), 26 (budgets)
+  and 48 slice 2 (read-only AI assistant; slice 1 provider plumbing is built); 00 go-live remains last. Feature 48 design was grilled and decided on
   2026-12-29 (`plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md`;
   research in `docs/03-integrations/chatbot/llm-agent-best-practices.md`). All decision
   gates (DEC-01…DEC-33) are now recorded (ADR-0032…0045 closed the remaining ones,

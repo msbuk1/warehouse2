@@ -1080,6 +1080,29 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Review reorder suggestions",
         "Review or suppress generated reorder suggestions.",
     ),
+    # Read-only AI assistant scopes (feature 48, AST-01). Only administrators
+    # may hold assistant:admin and every use of it requires verified MFA; the
+    # services and the seed enforce that rule. assistant:finance:view
+    # additionally gates registry-marked financial columns (margin, cost,
+    # restricted price) once slice 2 adds the column registry.
+    PermissionDefinition(
+        "assistant:use",
+        "assistant",
+        "Use the assistant",
+        "Open the read-only AI assistant and ask questions.",
+    ),
+    PermissionDefinition(
+        "assistant:admin",
+        "assistant",
+        "Administer the assistant",
+        "View the assistant provider configuration and run Test connection.",
+    ),
+    PermissionDefinition(
+        "assistant:finance:view",
+        "assistant",
+        "View assistant financial columns",
+        "See financial columns (margin, cost, restricted price) in assistant results.",
+    ),
 )
 
 # Scopes that may change access, money configuration or bank details. A session
@@ -1105,6 +1128,10 @@ SENSITIVE_PERMISSION_PREFIXES: tuple[str, ...] = (
     # Query-writer scopes are sensitive (feature 22, QRY-01): a session
     # exercising any reports:query: scope must hold a verified MFA factor.
     "reports:query:",
+    # Every use of the assistant administration scope requires verified MFA
+    # (feature 48, AST-01). assistant:use and assistant:finance:view are not
+    # MFA-gated.
+    "assistant:admin",
     "system:admin",
 )
 
@@ -1144,6 +1171,9 @@ BREAK_GLASS_WITHHELD_PERMISSIONS: frozenset[str] = frozenset(
         "reports:query:run",
         "reports:query:save",
         "reports:query:manage",
+        # Only administrators may hold assistant:admin (feature 48, AST-01),
+        # so a break-glass bundle cannot carry it either.
+        "assistant:admin",
         "system:admin",
     }
 )
@@ -1176,6 +1206,31 @@ REPORTING_CODE = "REPORTING"
 # from other roles and explicit grants; the seed and the services enforce the
 # same rule so a later change cannot quietly re-open the threshold bypass.
 THRESHOLDS_MANAGE_PERMISSION = "approvals:thresholds:manage"
+
+# Read-only AI assistant scopes (feature 48, AST-01). assistant:admin follows
+# the same administrator-only rule as the threshold scope, and every use of it
+# additionally requires verified MFA (SENSITIVE_PERMISSION_PREFIXES).
+ASSISTANT_USE_PERMISSION = "assistant:use"
+ASSISTANT_ADMIN_PERMISSION = "assistant:admin"
+ASSISTANT_FINANCE_VIEW_PERMISSION = "assistant:finance:view"
+
+# Scopes only an administrator may hold. The seed strips them from every other
+# role and from explicit user grants; the identity services refuse to grant
+# them anywhere else.
+ADMINISTRATOR_ONLY_PERMISSIONS: frozenset[str] = frozenset(
+    {THRESHOLDS_MANAGE_PERMISSION, ASSISTANT_ADMIN_PERMISSION}
+)
+
+# Rejection wording and machine policy codes for the administrator-only scopes.
+ADMINISTRATOR_ONLY_SCOPE_LABELS: dict[str, str] = {
+    THRESHOLDS_MANAGE_PERMISSION: "the approval-threshold scope",
+    ASSISTANT_ADMIN_PERMISSION: "the assistant administration scope",
+}
+
+ADMINISTRATOR_ONLY_SCOPE_POLICIES: dict[str, str] = {
+    THRESHOLDS_MANAGE_PERMISSION: "thresholds_manage_administrators_only",
+    ASSISTANT_ADMIN_PERMISSION: "assistant_admin_administrators_only",
+}
 
 _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     # Whole catalogue EXCEPT the query-writer scopes (QRY-01): only the
@@ -1601,7 +1656,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-28.20"
+PERMISSION_CATALOGUE_VERSION = "2026-12-29.21"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 
