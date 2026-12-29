@@ -48,6 +48,11 @@ from app.domains.purchasing.orders.models import PurchaseOrder
 from app.domains.purchasing.orders.services import UNSET as _PO_UNSET
 from app.domains.purchasing.orders.services import LineInput as PoLineInput
 from app.domains.purchasing.orders.services import PurchaseOrderService
+from app.domains.purchasing.pricing import (
+    PurchasePrice,
+    PurchasePricingService,
+    settle_price,
+)
 from app.domains.warehouse.models import ProductWarehouse, Warehouse
 
 PLANNED_PO_DOCUMENT_TYPE = "PLANNED_PURCHASE_ORDER"
@@ -68,7 +73,7 @@ UNSET = _Unset()
 
 @dataclass(frozen=True)
 class PlannedPoLineInput:
-    """One requested planned PO line."""
+    """One requested planned PO line; a blank estimate is filled with the price found."""
 
     product_id: uuid.UUID
     quantity: Decimal
@@ -76,6 +81,9 @@ class PlannedPoLineInput:
     estimated_unit_cost: Decimal | None = None
     notes: str | None = None
     source_suggestion_id: uuid.UUID | None = None
+    find_price: bool = False
+    # The saved line this one replaces, so that it can keep its price.
+    line_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -98,6 +106,7 @@ class _PreparedLine:
     estimated_unit_cost: Decimal | None
     notes: str | None
     source_suggestion_id: uuid.UUID | None
+    price_source: str | None
 
     def as_tuple(self) -> tuple[object, ...]:
         return (
@@ -107,6 +116,7 @@ class _PreparedLine:
             self.estimated_unit_cost,
             self.notes,
             self.source_suggestion_id,
+            self.price_source,
         )
 
 
@@ -152,6 +162,7 @@ def _planned_snapshot(row: PlannedPurchaseOrder) -> dict[str, object]:
                 "quantity": line.quantity,
                 "required_date": line.required_date,
                 "estimated_unit_cost": line.estimated_unit_cost,
+                "price_source": line.price_source,
                 "source_suggestion_id": line.source_suggestion_id,
             }
             for line in row.lines
@@ -449,14 +460,73 @@ class PlannedPoService:
             return link.lead_time_days
         return None
 
-    def _prepare_lines(self, lines: Sequence[PlannedPoLineInput]) -> builtins.list[_PreparedLine]:
+    def _line_prices(
+        self,
+        lines: Sequence[PlannedPoLineInput],
+        *,
+        supplier_id: uuid.UUID,
+        held: Sequence[PlannedPurchaseOrderLine],
+        same_supplier: bool,
+    ) -> builtins.list[PurchasePrice | None]:
+        """Settle each line's estimate the way purchase orders do (SIT-03).
+
+        A line that names no saved line is matched by product, in order, unless
+        other lines are named: then it is new.
+        """
+
+        by_id = {old.id: old for old in held}
+        any_named = any(line.line_id is not None for line in lines)
+        waiting: dict[uuid.UUID, builtins.list[PlannedPurchaseOrderLine]] = {}
+        for old in held:
+            waiting.setdefault(old.product_id, []).append(old)
+        settled: builtins.list[PurchasePrice | None] = []
+        for line in lines:
+            same_product = waiting.get(line.product_id)
+            match: PlannedPurchaseOrderLine | None = None
+            if line.line_id is not None:
+                match = by_id.get(line.line_id)
+            elif same_product and not any_named:
+                match = same_product.pop(0)
+            settled.append(
+                settle_price(
+                    sent=line.estimated_unit_cost,
+                    find_again=line.find_price,
+                    held=PurchasePrice(match.estimated_unit_cost, match.price_source)
+                    if match is not None and match.estimated_unit_cost is not None
+                    else None,
+                    same_basis=same_supplier
+                    and match is not None
+                    and match.product_id == line.product_id,
+                )
+            )
+        found = PurchasePricingService(self._session).resolve(
+            supplier_id=supplier_id,
+            product_ids=[
+                line.product_id for line, price in zip(lines, settled, strict=True) if price is None
+            ],
+        )
+        return [
+            price or found.get(line.product_id) for line, price in zip(lines, settled, strict=True)
+        ]
+
+    def _prepare_lines(
+        self,
+        lines: Sequence[PlannedPoLineInput],
+        *,
+        supplier_id: uuid.UUID,
+        held: Sequence[PlannedPurchaseOrderLine] = (),
+        same_supplier: bool = True,
+    ) -> builtins.list[_PreparedLine]:
         if not lines:
             raise UnprocessableError(
                 "A planned purchase order needs at least one line.",
                 details={"field": "lines"},
             )
+        prices = self._line_prices(
+            lines, supplier_id=supplier_id, held=held, same_supplier=same_supplier
+        )
         prepared: builtins.list[_PreparedLine] = []
-        for index, line in enumerate(lines, start=1):
+        for index, (line, price) in enumerate(zip(lines, prices, strict=True), start=1):
             product = self._session.get(Product, line.product_id)
             if product is None:
                 raise UnprocessableError(
@@ -485,9 +555,9 @@ class PlannedPoService:
                     details={"field": "lines", "line": index},
                 ) from exc
             estimate: Decimal | None = None
-            if line.estimated_unit_cost is not None:
+            if price is not None:
                 try:
-                    raw_estimate = as_decimal(line.estimated_unit_cost)
+                    raw_estimate = as_decimal(price.unit_cost)
                 except ValueError as exc:
                     raise UnprocessableError(
                         f"Line {index}: estimated_unit_cost: {exc}",
@@ -514,6 +584,7 @@ class PlannedPoService:
                     estimated_unit_cost=estimate,
                     notes=_clean_notes(line.notes),
                     source_suggestion_id=line.source_suggestion_id,
+                    price_source=price.source if price is not None else None,
                 )
             )
         return prepared
@@ -540,7 +611,7 @@ class PlannedPoService:
             )
         self._require_supplier(supplier_id)
         self._require_warehouse(warehouse_id)
-        prepared = self._prepare_lines(lines)
+        prepared = self._prepare_lines(lines, supplier_id=supplier_id)
         cleaned_notes = _clean_notes(notes)
         number = DocumentNumberService(self._session).next_number(
             PLANNED_PO_DOCUMENT_TYPE, date.today()
@@ -569,6 +640,7 @@ class PlannedPoService:
                     quantity=line.quantity,
                     required_date=line.required_date,
                     estimated_unit_cost=line.estimated_unit_cost,
+                    price_source=line.price_source,
                     notes=line.notes,
                     source_suggestion_id=line.source_suggestion_id,
                 )
@@ -632,8 +704,27 @@ class PlannedPoService:
         )
         prepared: builtins.list[_PreparedLine] | None = None
         lines_changed = False
+        same_supplier = new_supplier_id == row.supplier_id
+        if isinstance(lines, _Unset) and not same_supplier:
+            # Only the supplier changed: keep the lines, but find their prices again.
+            lines = [
+                PlannedPoLineInput(
+                    product_id=line.product_id,
+                    quantity=line.quantity,
+                    required_date=line.required_date,
+                    notes=line.notes,
+                    source_suggestion_id=line.source_suggestion_id,
+                    line_id=line.id,
+                )
+                for line in row.lines
+            ]
         if not isinstance(lines, _Unset):
-            prepared = self._prepare_lines(lines)
+            prepared = self._prepare_lines(
+                lines,
+                supplier_id=new_supplier_id,
+                held=row.lines,
+                same_supplier=same_supplier,
+            )
             current = [
                 (
                     line.product_id,
@@ -642,6 +733,7 @@ class PlannedPoService:
                     line.estimated_unit_cost,
                     line.notes,
                     line.source_suggestion_id,
+                    line.price_source,
                 )
                 for line in row.lines
             ]
@@ -675,6 +767,7 @@ class PlannedPoService:
                         quantity=line.quantity,
                         required_date=line.required_date,
                         estimated_unit_cost=line.estimated_unit_cost,
+                        price_source=line.price_source,
                         notes=line.notes,
                         source_suggestion_id=line.source_suggestion_id,
                     )
@@ -1078,15 +1171,11 @@ class PlannedPoService:
                 required_date = (
                     effective_today + timedelta(days=lead_days) if lead_days is not None else None
                 )
-                item_supplier = self._item_supplier(suggestion.product_id, supplier_id)
                 lines.append(
                     PlannedPoLineInput(
                         product_id=suggestion.product_id,
                         quantity=suggestion.recommended_qty,
                         required_date=required_date,
-                        estimated_unit_cost=(
-                            item_supplier.unit_cost if item_supplier is not None else None
-                        ),
                         notes=None,
                         source_suggestion_id=suggestion.id,
                     )
@@ -1195,7 +1284,9 @@ class PlannedPoService:
                 PoLineInput(
                     product_id=line.product_id,
                     quantity=line.quantity,
-                    unit_cost=line.estimated_unit_cost or Decimal("0"),
+                    # The approved price, or the price found now if there was none.
+                    unit_cost=line.estimated_unit_cost,
+                    price_source=line.price_source,
                     discount_percent=Decimal("0"),
                     expected_date=expected_date,
                     vat_code_id=None,

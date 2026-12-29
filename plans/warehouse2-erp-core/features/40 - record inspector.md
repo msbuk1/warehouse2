@@ -1,12 +1,9 @@
 # Feature 40 — Record Inspector and Field Catalogue
 
-**Status:** IN PROGRESS. Spec merged 2026-12-26 (PR 16). Slices 1 to 5, and the
-record types of slice 6, are built: the field catalogue, the three generated
-views, the saved setting, the inspector endpoints, the panel with a record's
-fields and related records, the Query popup with export, and the first three
-documents. Customers, suppliers, products, sales orders, purchase orders and
-sales invoices are covered. The invoice link columns come next, then the
-remaining record types, a few at a time.
+**Status:** COMPLETE (2026-12-28). Spec merged 2026-12-26 (PR 16); all six slices
+are built. Customers, suppliers, products, sales orders, purchase orders and sales
+invoices are covered. Other record types, such as shipments and purchase
+invoices, are separate, later pieces of work.
 
 **Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
 
@@ -16,7 +13,8 @@ remaining record types, a few at a time.
 2. Contact details stay out of the bulk reporting views.
 3. The page-edge tab is accepted: opt-in, and only for reporting users.
 4. Each record type declares its fields once. The reporting view and the
-   inspector are both built from that declaration.
+   inspector are both built from that declaration. Documents have no generated
+   view, so theirs builds the inspector only (ADR-0052).
 
 **Mock-up:** [the four main screens](../../../docs/02-reviews/images/feature-40-mock-up.png),
 in the feature 38 look, with sample data. There is also a
@@ -38,7 +36,8 @@ the Salesforce Inspector Reloaded browser extension.
 The views have a second problem: they are written by hand, so a field added to a
 screen can be missing from its view without anyone noticing.
 
-**Decision record:** ADR-0051 (field catalogue and generated views). ADR-0009 stands unchanged: user SQL still reads
+**Decision record:** ADR-0051 (field catalogue and generated views) and
+ADR-0052 (documents have no generated view). ADR-0009 stands unchanged: user SQL still reads
 approved reporting views only, through the read-only database role.
 
 **Rules:** QRY-01…QRY-09; X-13, X-14, X-16, X-19, X-23; UI-01 (feature 38)
@@ -73,9 +72,13 @@ approved reporting views only, through the read-only database role.
 
   | Sensitivity | Reporting view and export | Inspector |
   |---|---|---|
-  | Open | Yes | Yes |
+  | Open | Yes, except as below for documents | Yes |
   | Restricted | No | Only with the permission named on the field |
   | Hidden | No | Named as "Hidden", with no value |
+
+  An Open field of a sales order, purchase order or sales invoice is in a view
+  only if the hand-written line view holds it. Others, such as the payment terms
+  and price list, show in the inspector but cannot be queried or exported.
 
 - **Customers and suppliers:** email, phone and street address lines are
   Restricted. Code, name, town, county, postcode, country, terms, credit and VAT
@@ -112,8 +115,9 @@ approved reporting views only, through the read-only database role.
 - **First three:** `reporting_customers`, `reporting_suppliers` and
   `reporting_products`, one row per record.
 - **Documents have no generated view.** Sales orders, purchase orders and sales
-  invoices declare their fields for the inspector only. Their hand-written line
-  views already carry the document's header on every row.
+  invoices declare their fields for the inspector only (ADR-0052). Their
+  hand-written line views carry part of the document's header on every row, and
+  are what the Query popup starts on.
 - **The 11 existing views stay hand-written.** They join several tables and hold
   calculations at line level. The inspector links to them as they are.
 
@@ -189,8 +193,10 @@ approved reporting views only, through the read-only database role.
 
 ### Link from invoices to orders
 
-Add `sales_order_id`, `sales_order_number` and `shipment_id` to the hand-written
-`reporting_sales_invoice_lines`, so an invoice can be linked to its order.
+Add `sales_order_id`, `sales_order_number`, `shipment_id` and `shipment_number` to
+the hand-written `reporting_sales_invoice_lines`, so an invoice can be linked to
+its order. The order is the invoice's. The shipment is the one each line or charge
+was invoiced from, because one invoice can cover several shipments.
 
 ## Technical Implementation Steps
 
@@ -252,31 +258,31 @@ Add `sales_order_id`, `sales_order_number` and `shipment_id` to the hand-written
    which brings the User profile page.
 5. The Query popup and export.
 6. Sales orders, purchase orders and sales invoices, with the invoice link
-   columns; then the remaining record types, a few at a time.
+   columns. Other record types are separate, later pieces of work.
 
 ## Acceptance Criteria
 
-- [ ] A user without the Reporting permissions sees no setting or icon, and the
+- [x] A user without the Reporting permissions sees no setting or icon, and the
   server refuses the inspector endpoints.
-- [ ] A reporting user finds the switch off, and turning it on shows the icon
+- [x] A reporting user finds the switch off, and turning it on shows the icon
   without signing in again.
-- [ ] Turning it off removes the icon from every page.
-- [ ] Removing the Reporting role removes the switch and icon.
-- [ ] Adding a column to a declared model without declaring it fails the tests.
-- [ ] Each generated view holds exactly the Open fields of its record type, and
+- [x] Turning it off removes the icon from every page.
+- [x] Removing the Reporting role removes the switch and icon.
+- [x] Adding a column to a declared model without declaring it fails the tests.
+- [x] Each generated view holds exactly the Open fields of its record type, and
   contact details appear in no generated view, query or export.
-- [ ] Contact details show in the panel only to users with the permission named
+- [x] Contact details show in the panel only to users with the permission named
   on the field.
-- [ ] The running application has no way to create or change a view.
-- [ ] On each supported record, All data shows every permitted field, including
+- [x] The running application has no way to create or change a view.
+- [x] On each supported record, All data shows every permitted field, including
   those not on the screen, and names the hidden ones.
-- [ ] A reporting user who cannot open a record's page cannot inspect it.
-- [ ] Opening and closing the panel loses no unsaved edits.
-- [ ] The Query popup opens with a working query for the current record, offers
+- [x] A reporting user who cannot open a record's page cannot inspect it.
+- [x] Opening and closing the panel loses no unsaved edits.
+- [x] The Query popup opens with a working query for the current record, offers
   related views, and exports to CSV.
-- [ ] Raw tables stay unreachable, and every run appears in run history and the
+- [x] Raw tables stay unreachable, and every run appears in run history and the
   audit log.
-- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including
+- [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including
   the migration round trips.
 
 ## Questions for the maintainer
@@ -284,12 +290,12 @@ Add `sales_order_id`, `sales_order_number` and `shipment_id` to the hand-written
 1. Which permission should show contact details in the panel? The customer and
    supplier pages already show them to anyone with `partners:customer:view` or
    `partners:supplier:view`, so this draft uses those. A tighter one would hide
-   in the panel what the page shows.
+   in the panel what the page shows. **Built as drafted.**
 2. Location scope is not applied by the reporting views or Query Writer today:
    `location_scope` is used only in identity and stock counts. A reporting user
    limited to one location can query every location. Should that be fixed as its
    own change? The three generated views hold no location data, so this feature
-   does not depend on it.
+   does not depend on it. **Still open, as its own change.**
 
 ## Out of scope
 

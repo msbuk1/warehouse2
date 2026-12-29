@@ -67,6 +67,12 @@ STATUS_LABELS: dict[int, str] = {
     99: "Cancelled",
 }
 
+# Where a line's price came from (SIT-04). NULL means it was not recorded.
+PRICE_TYPED = "TYPED"
+PRICE_SUPPLIER_ITEM = "SUPPLIER_ITEM"
+PRICE_LAST_PURCHASE = "LAST_PURCHASE"
+PRICE_SOURCE_CHECK = "price_source IN ('TYPED', 'SUPPLIER_ITEM', 'LAST_PURCHASE')"
+
 
 class PurchaseOrder(Base, DocumentMixin, TimestampMixin):
     """One purchase order header with frozen supplier/warehouse snapshots."""
@@ -266,6 +272,7 @@ class PurchaseOrderLine(Base, DimensionedLineMixin, TimestampMixin):
     )
     quantity: Mapped[Decimal] = mapped_column(Quantity, nullable=False)
     unit_cost: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    price_source: Mapped[str | None] = mapped_column(String(20), nullable=True)
     discount_percent: Mapped[Decimal] = mapped_column(
         Money, nullable=False, default=ZERO, server_default=text("0")
     )
@@ -313,6 +320,7 @@ class PurchaseOrderLine(Base, DimensionedLineMixin, TimestampMixin):
         CheckConstraint("line_number > 0", name="line_number_positive"),
         CheckConstraint("quantity > 0", name="quantity_positive"),
         CheckConstraint("unit_cost >= 0", name="unit_cost_non_negative"),
+        CheckConstraint(PRICE_SOURCE_CHECK, name="price_source_allowed"),
         CheckConstraint(
             "discount_percent >= 0 AND discount_percent <= 100", name="discount_percent_range"
         ),

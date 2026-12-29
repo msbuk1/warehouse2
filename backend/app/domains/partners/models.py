@@ -22,6 +22,7 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
@@ -121,7 +122,71 @@ class CustomerGroup(Base, MasterDataMixin):
     )
 
 
-class Supplier(Base, MasterDataMixin):
+INCOTERM_LOCATION_MAX_LENGTH = 100
+
+
+class Incoterm(Base):
+    """One ICC delivery rule in one edition (SIT-06).
+
+    Reference data seeded by migration: the codes are the ICC's, so there is no
+    create, rename or delete, only the active flag. ``version`` is the edition
+    and part of the key, so an order placed under the 2020 rules stays
+    unambiguous when a later edition is added. ``row_version`` is the counter
+    that other tables call ``version``.
+    """
+
+    __tablename__ = "incoterm"
+
+    code: Mapped[str] = mapped_column(String(3), primary_key=True)
+    version: Mapped[str] = mapped_column(String(4), primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    # SEA covers sea and inland waterway.
+    transport_mode: Mapped[str] = mapped_column(String(3), nullable=False)
+    seller_unloads: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    requires_named_place: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False)
+    row_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+
+    __table_args__ = (
+        CheckConstraint("code ~ '^[A-Z]{3}$'", name="code_format"),
+        CheckConstraint("version ~ '^[0-9]{4}$'", name="version_format"),
+        CheckConstraint("transport_mode IN ('ANY', 'SEA')", name="transport_mode_allowed"),
+    )
+
+
+class IncotermMixin:
+    """The three columns of a record that holds delivery terms (SIT-06)."""
+
+    incoterm_code: Mapped[str | None] = mapped_column(String(3), nullable=True)
+    incoterm_version: Mapped[str | None] = mapped_column(String(4), nullable=True)
+    incoterm_location: Mapped[str | None] = mapped_column(
+        String(INCOTERM_LOCATION_MAX_LENGTH), nullable=True
+    )
+
+
+def incoterm_table_args(table: str) -> tuple[ForeignKeyConstraint | CheckConstraint, ...]:
+    """Constraints for a table that uses ``IncotermMixin``."""
+
+    return (
+        ForeignKeyConstraint(
+            ["incoterm_code", "incoterm_version"],
+            ["incoterm.code", "incoterm.version"],
+            name=f"fk_{table}_incoterm",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "(incoterm_code IS NULL) = (incoterm_version IS NULL)", name="incoterm_complete"
+        ),
+        CheckConstraint(
+            "incoterm_location IS NULL OR (incoterm_code IS NOT NULL "
+            "AND length(btrim(incoterm_location)) > 0)",
+            name="incoterm_location_present",
+        ),
+    )
+
+
+class Supplier(Base, MasterDataMixin, IncotermMixin):
     """A supplier that purchase orders may be placed with (P2P-01)."""
 
     __tablename__ = "supplier"
@@ -169,6 +234,7 @@ class Supplier(Base, MasterDataMixin):
 
     __table_args__ = master_data_table_args(
         UniqueConstraint("code", name="uq_supplier_code"),
+        *incoterm_table_args("supplier"),
         CheckConstraint("length(btrim(code)) BETWEEN 1 AND 30", name="code_present"),
         CheckConstraint("code = upper(code)", name="code_uppercase"),
         CheckConstraint("length(btrim(name)) BETWEEN 1 AND 200", name="name_present"),

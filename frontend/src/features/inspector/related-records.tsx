@@ -10,11 +10,11 @@ import {
   RELATED_PAGE_SIZE,
   relatedRecordsQuery,
   type InspectorRecord,
-  type RecordRef,
   type RelatedPage,
   type RelatedRow,
 } from "./api";
 import { LinkedValue, RecordLink } from "./linked-value";
+import type { RecordRef } from "./record-types";
 
 export function RelatedRecords({
   record,
@@ -128,6 +128,7 @@ function RelatedItem({
       column={column}
       value={row.values[column.key]}
       table={page.table}
+      relation={page.key}
       newTab={newTab}
     />
   );

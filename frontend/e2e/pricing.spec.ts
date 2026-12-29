@@ -405,6 +405,56 @@ interface PricingMockState {
     id: string;
     ifMatch: string | undefined;
   }>;
+  rangeProductsRequests: Array<{
+    priceListId: string;
+    rangeId: string;
+    page: number;
+    pageSize: number;
+    search: string | null;
+    filter: string | null;
+  }>;
+  productPricePatches: Array<{
+    listId: string;
+    rangeId: string;
+    rowId: string;
+    body: MockRecord;
+    ifMatch: string | undefined;
+  }>;
+  breakUpdates: Array<{
+    listId: string;
+    rangeId: string;
+    rowId: string;
+    body: MockRecord;
+    ifMatch: string | undefined;
+  }>;
+  productAddRequests: Array<{
+    listId: string;
+    rangeId: string;
+    body: MockRecord;
+    ifMatch: string | undefined;
+  }>;
+  productDeleteRequests: Array<{
+    listId: string;
+    rangeId: string;
+    rowId: string;
+    ifMatch: string | undefined;
+  }>;
+  rangeCreateRequests: Array<{
+    listId: string;
+    body: MockRecord;
+    ifMatch: string | undefined;
+  }>;
+  rangeUpdateRequests: Array<{
+    listId: string;
+    rangeId: string;
+    body: MockRecord;
+    ifMatch: string | undefined;
+  }>;
+  rangeDeleteRequests: Array<{
+    listId: string;
+    rangeId: string;
+    ifMatch: string | undefined;
+  }>;
   listRequests: Array<{
     kind: string;
     customerId: string | null;
@@ -544,6 +594,14 @@ function newPricingState(): PricingMockState {
     priceListIdempotencyKeys: [],
     priceListPatchCalls: [],
     priceListDeactivations: [],
+    rangeProductsRequests: [],
+    productPricePatches: [],
+    breakUpdates: [],
+    productAddRequests: [],
+    productDeleteRequests: [],
+    rangeCreateRequests: [],
+    rangeUpdateRequests: [],
+    rangeDeleteRequests: [],
     listRequests: [],
     customerPriceEndpointRequests: 0,
     productRequestPages: [],
@@ -707,6 +765,39 @@ async function mockPricing(page: Page, state: PricingMockState) {
     return null;
   };
 
+  const rangeSummary = (range: MockPriceListRange) => ({
+    id: range.id,
+    valid_from: range.valid_from,
+    valid_to: range.valid_to,
+    products: [] as MockPriceListProduct[],
+    product_count: range.products.length,
+    break_count: range.products.reduce(
+      (total, row) => total + row.breaks.length,
+      0,
+    ),
+  });
+
+  const summaryRecord = (record: MockPriceList) => ({
+    ...record,
+    ranges: record.ranges.map(rangeSummary),
+  });
+
+  const bumpRecord = (record: MockPriceList) => {
+    record.version += 1;
+    record.updated_at = "2026-12-17T12:00:00Z";
+  };
+
+  const forceConflict = (route: Route) => {
+    if (!state.forceEtagConflict) {
+      return null;
+    }
+    return json(
+      route,
+      errorBody("If-Match does not match the current version (3)."),
+      409,
+    );
+  };
+
   await page.route("**/api/v1/pricing/preview", async (route) => {
     if (route.request().method() === "POST") {
       state.previewBody = route.request().postDataJSON() as MockRecord;
@@ -824,6 +915,366 @@ async function mockPricing(page: Page, state: PricingMockState) {
       return json(route, created, 201, '"1"');
     }
 
+    const rangesMatch = url.pathname.match(
+      /^\/api\/v1\/price-lists\/([^/]+)\/ranges$/,
+    );
+    if (request.method() === "POST" && rangesMatch) {
+      const body = request.postDataJSON() as MockRecord;
+      state.rangeCreateRequests.push({
+        listId: rangesMatch[1],
+        body,
+        ifMatch: request.headers()["if-match"],
+      });
+      const conflict = forceConflict(route);
+      if (conflict) {
+        return conflict;
+      }
+      const rejected = maybeReject(route);
+      if (rejected) {
+        return rejected;
+      }
+      const record = state.priceLists.find((row) => row.id === rangesMatch[1]);
+      if (!record) {
+        return json(route, errorBody("Price list not found.", "not_found"), 404);
+      }
+      const newRange: MockPriceListRange = {
+        id: nextId("range"),
+        valid_from: (body.valid_from as string | null) ?? null,
+        valid_to: (body.valid_to as string | null) ?? null,
+        products: [],
+      };
+      record.ranges.push(newRange);
+      bumpRecord(record);
+      return json(route, rangeSummary(newRange), 201, `"${record.version}"`);
+    }
+
+    const rangeMatch = url.pathname.match(
+      /^\/api\/v1\/price-lists\/([^/]+)\/ranges\/([^/]+)$/,
+    );
+    if (request.method() === "PATCH" && rangeMatch) {
+      const body = request.postDataJSON() as MockRecord;
+      state.rangeUpdateRequests.push({
+        listId: rangeMatch[1],
+        rangeId: rangeMatch[2],
+        body,
+        ifMatch: request.headers()["if-match"],
+      });
+      const conflict = forceConflict(route);
+      if (conflict) {
+        return conflict;
+      }
+      const rejected = maybeReject(route);
+      if (rejected) {
+        return rejected;
+      }
+      const record = state.priceLists.find((row) => row.id === rangeMatch[1]);
+      if (!record) {
+        return json(route, errorBody("Price list not found.", "not_found"), 404);
+      }
+      const range = record.ranges.find((row) => row.id === rangeMatch[2]);
+      if (!range) {
+        return json(
+          route,
+          errorBody("Price list range not found.", "not_found"),
+          404,
+        );
+      }
+      if ("valid_from" in body) {
+        range.valid_from = (body.valid_from as string | null) ?? null;
+      }
+      if ("valid_to" in body) {
+        range.valid_to = (body.valid_to as string | null) ?? null;
+      }
+      bumpRecord(record);
+      return json(route, rangeSummary(range), 200, `"${record.version}"`);
+    }
+    if (request.method() === "DELETE" && rangeMatch) {
+      state.rangeDeleteRequests.push({
+        listId: rangeMatch[1],
+        rangeId: rangeMatch[2],
+        ifMatch: request.headers()["if-match"],
+      });
+      const conflict = forceConflict(route);
+      if (conflict) {
+        return conflict;
+      }
+      const rejected = maybeReject(route);
+      if (rejected) {
+        return rejected;
+      }
+      const record = state.priceLists.find((row) => row.id === rangeMatch[1]);
+      if (!record) {
+        return json(route, errorBody("Price list not found.", "not_found"), 404);
+      }
+      const index = record.ranges.findIndex((row) => row.id === rangeMatch[2]);
+      if (index < 0) {
+        return json(
+          route,
+          errorBody("Price list range not found.", "not_found"),
+          404,
+        );
+      }
+      record.ranges.splice(index, 1);
+      bumpRecord(record);
+      return route.fulfill({
+        status: 204,
+        headers: { ETag: `"${record.version}"` },
+        body: "",
+      });
+    }
+
+    const productsMatch = url.pathname.match(
+      /^\/api\/v1\/price-lists\/([^/]+)\/ranges\/([^/]+)\/products$/,
+    );
+    if (productsMatch) {
+      const listId = productsMatch[1];
+      const rangeId = productsMatch[2];
+      const record = state.priceLists.find((row) => row.id === listId);
+      if (!record) {
+        return json(route, errorBody("Price list not found.", "not_found"), 404);
+      }
+      const range = record.ranges.find((row) => row.id === rangeId);
+      if (!range) {
+        return json(
+          route,
+          errorBody("Price list range not found.", "not_found"),
+          404,
+        );
+      }
+      if (request.method() === "GET") {
+        const pageNumber = Number(url.searchParams.get("page") ?? "1");
+        const pageSize = Number(url.searchParams.get("page_size") ?? "50");
+        const search = url.searchParams.get("search");
+        const filter = url.searchParams.get("filter");
+        state.rangeProductsRequests.push({
+          priceListId: listId,
+          rangeId,
+          page: pageNumber,
+          pageSize,
+          search,
+          filter,
+        });
+        let rows = [...range.products].sort(
+          (first, second) =>
+            (first.product_code ?? "").localeCompare(
+              second.product_code ?? "",
+            ) || first.id.localeCompare(second.id),
+        );
+        if (search) {
+          const needle = search.toLowerCase();
+          rows = rows.filter((row) =>
+            `${row.product_code ?? ""} ${row.product_name ?? ""}`
+              .toLowerCase()
+              .includes(needle),
+          );
+        }
+        if (filter === "has_breaks:true") {
+          rows = rows.filter((row) => row.breaks.length > 0);
+        } else if (filter === "has_breaks:false") {
+          rows = rows.filter((row) => row.breaks.length === 0);
+        }
+        const data = rows.slice(
+          (pageNumber - 1) * pageSize,
+          pageNumber * pageSize,
+        );
+        return json(route, {
+          data,
+          pagination: {
+            page: pageNumber,
+            page_size: pageSize,
+            total: rows.length,
+            pages: Math.max(1, Math.ceil(rows.length / pageSize)),
+          },
+        });
+      }
+      if (request.method() === "POST") {
+        const body = request.postDataJSON() as MockRecord;
+        state.productAddRequests.push({
+          listId,
+          rangeId,
+          body,
+          ifMatch: request.headers()["if-match"],
+        });
+        const conflict = forceConflict(route);
+        if (conflict) {
+          return conflict;
+        }
+        const rejected = maybeReject(route);
+        if (rejected) {
+          return rejected;
+        }
+        const inputs = Array.isArray(body.products)
+          ? (body.products as MockRecord[])
+          : [];
+        const existingIds = new Set(
+          range.products.map((row) => row.product_id),
+        );
+        const added: MockPriceListProduct[] = [];
+        const skipped: string[] = [];
+        for (const input of inputs) {
+          const productId = String(input.product_id ?? "");
+          if (existingIds.has(productId)) {
+            skipped.push(productId);
+            continue;
+          }
+          const master = PRODUCTS.find((row) => row.id === productId);
+          const row: MockPriceListProduct = {
+            id: nextId("product"),
+            product_id: productId,
+            product_code: master?.sku ?? null,
+            product_name: master?.description ?? null,
+            product_rrp: master?.retail_price ?? null,
+            unit_price: String(input.unit_price ?? "0"),
+            breaks: Array.isArray(input.breaks)
+              ? (input.breaks as MockRecord[]).map((breakInput) => ({
+                  id: nextId("break"),
+                  min_qty: String(breakInput.min_qty ?? ""),
+                  unit_price: String(breakInput.unit_price ?? "0"),
+                }))
+              : [],
+          };
+          existingIds.add(productId);
+          range.products.push(row);
+          added.push(row);
+        }
+        if (added.length > 0) {
+          bumpRecord(record);
+        }
+        return json(
+          route,
+          { added, skipped_product_ids: skipped },
+          201,
+          `"${record.version}"`,
+        );
+      }
+    }
+
+    const breaksMatch = url.pathname.match(
+      /^\/api\/v1\/price-lists\/([^/]+)\/ranges\/([^/]+)\/products\/([^/]+)\/breaks$/,
+    );
+    if (request.method() === "PUT" && breaksMatch) {
+      const listId = breaksMatch[1];
+      const rangeId = breaksMatch[2];
+      const rowId = breaksMatch[3];
+      const body = request.postDataJSON() as MockRecord;
+      state.breakUpdates.push({
+        listId,
+        rangeId,
+        rowId,
+        body,
+        ifMatch: request.headers()["if-match"],
+      });
+      const conflict = forceConflict(route);
+      if (conflict) {
+        return conflict;
+      }
+      const rejected = maybeReject(route);
+      if (rejected) {
+        return rejected;
+      }
+      const record = state.priceLists.find((row) => row.id === listId);
+      const range = record?.ranges.find((row) => row.id === rangeId);
+      const productRow = range?.products.find((row) => row.id === rowId);
+      if (!record || !range || !productRow) {
+        return json(
+          route,
+          errorBody("Price list product not found.", "not_found"),
+          404,
+        );
+      }
+      const inputs = Array.isArray(body.breaks)
+        ? (body.breaks as MockRecord[])
+        : [];
+      productRow.breaks = inputs.map((breakInput) => ({
+        id: nextId("break"),
+        min_qty: String(breakInput.min_qty ?? ""),
+        unit_price: String(breakInput.unit_price ?? "0"),
+      }));
+      bumpRecord(record);
+      return json(route, productRow, 200, `"${record.version}"`);
+    }
+
+    const productMatch = url.pathname.match(
+      /^\/api\/v1\/price-lists\/([^/]+)\/ranges\/([^/]+)\/products\/([^/]+)$/,
+    );
+    if (request.method() === "PATCH" && productMatch) {
+      const listId = productMatch[1];
+      const rangeId = productMatch[2];
+      const rowId = productMatch[3];
+      const body = request.postDataJSON() as MockRecord;
+      state.productPricePatches.push({
+        listId,
+        rangeId,
+        rowId,
+        body,
+        ifMatch: request.headers()["if-match"],
+      });
+      const conflict = forceConflict(route);
+      if (conflict) {
+        return conflict;
+      }
+      const rejected = maybeReject(route);
+      if (rejected) {
+        return rejected;
+      }
+      const record = state.priceLists.find((row) => row.id === listId);
+      const range = record?.ranges.find((row) => row.id === rangeId);
+      const productRow = range?.products.find((row) => row.id === rowId);
+      if (!record || !range || !productRow) {
+        return json(
+          route,
+          errorBody("Price list product not found.", "not_found"),
+          404,
+        );
+      }
+      productRow.unit_price = String(body.unit_price ?? productRow.unit_price);
+      bumpRecord(record);
+      return json(route, productRow, 200, `"${record.version}"`);
+    }
+    if (request.method() === "DELETE" && productMatch) {
+      const listId = productMatch[1];
+      const rangeId = productMatch[2];
+      const rowId = productMatch[3];
+      state.productDeleteRequests.push({
+        listId,
+        rangeId,
+        rowId,
+        ifMatch: request.headers()["if-match"],
+      });
+      const conflict = forceConflict(route);
+      if (conflict) {
+        return conflict;
+      }
+      const rejected = maybeReject(route);
+      if (rejected) {
+        return rejected;
+      }
+      const record = state.priceLists.find((row) => row.id === listId);
+      const range = record?.ranges.find((row) => row.id === rangeId);
+      if (!record || !range) {
+        return json(
+          route,
+          errorBody("Price list range not found.", "not_found"),
+          404,
+        );
+      }
+      const index = range.products.findIndex((row) => row.id === rowId);
+      if (index < 0) {
+        return json(
+          route,
+          errorBody("Price list product not found.", "not_found"),
+          404,
+        );
+      }
+      range.products.splice(index, 1);
+      bumpRecord(record);
+      return route.fulfill({
+        status: 204,
+        headers: { ETag: `"${record.version}"` },
+        body: "",
+      });
+    }
+
     const deactivateMatch = url.pathname.match(
       /^\/api\/v1\/price-lists\/([^/]+)\/deactivate$/,
     );
@@ -856,7 +1307,14 @@ async function mockPricing(page: Page, state: PricingMockState) {
       if (!record) {
         return json(route, errorBody("Price list not found.", "not_found"), 404);
       }
-      return json(route, record, 200, `"${record.version}"`);
+      const wantsSummary =
+        url.searchParams.get("include_products") === "false";
+      return json(
+        route,
+        wantsSummary ? summaryRecord(record) : record,
+        200,
+        `"${record.version}"`,
+      );
     }
     if (request.method() === "PATCH" && detailMatch) {
       const body = request.postDataJSON() as MockRecord;
@@ -891,7 +1349,14 @@ async function mockPricing(page: Page, state: PricingMockState) {
       }
       record.version += 1;
       record.updated_at = "2026-12-17T11:00:00Z";
-      return json(route, record, 200, `"${record.version}"`);
+      const wantsSummary =
+        url.searchParams.get("include_products") === "false";
+      return json(
+        route,
+        wantsSummary ? summaryRecord(record) : record,
+        200,
+        `"${record.version}"`,
+      );
     }
     return route.fallback();
   });
@@ -972,23 +1437,7 @@ async function pickRow(
   await dialog.getByRole("row").filter({ hasText: rowText }).first().click();
 }
 
-async function addIndividualProducts(
-  page: Page,
-  rangeIndex: number,
-  productSkus: string[],
-) {
-  await page.getByTestId(`price-list-range-${rangeIndex}-add-products`).click();
-  const dialog = page.getByRole("dialog");
-  for (const sku of productSkus) {
-    await dialog
-      .getByRole("checkbox", { name: new RegExp(`Select ${sku} `) })
-      .check();
-  }
-  await dialog.getByTestId("price-list-add-confirm").click();
-  await expect(dialog).toHaveCount(0);
-}
-
-test("general price list creates two effective ranges with bulk individual products, breaks and nested payload", async ({
+test("general price list saves effective ranges, then adds products, edits base price and saves breaks in the grid", async ({
   page,
 }) => {
   const state = await setupPricing(page);
@@ -1001,64 +1450,9 @@ test("general price list creates two effective ranges with bulk individual produ
   await page.getByTestId("price-list-add-range").click();
   await page.getByTestId("price-list-range-0-valid-from").fill("2026-01-01");
   await page.getByTestId("price-list-range-0-valid-to").fill("2026-06-30");
-
-  await page.getByTestId("price-list-range-0-add-products").click();
-  const dialog = page.getByRole("dialog");
-  await expect(
-    dialog.getByRole("heading", { name: "Add products to range" }),
-  ).toBeVisible();
-  await expect(
-    dialog.getByRole("button", { name: "Individual", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await dialog.getByLabel("Filter products").fill("FG-001");
-  await dialog
-    .getByRole("checkbox", { name: /Select FG-001-01 /i })
-    .check();
-  await dialog
-    .getByRole("checkbox", { name: /Select FG-001-02 /i })
-    .check();
-  await expect(dialog.getByTestId("price-list-add-count")).toHaveText(
-    "Will add 2 products",
-  );
-  await expect(dialog.getByTestId("price-list-add-skipped")).toHaveText(
-    "Skipped 0 duplicates",
-  );
-  await dialog.getByTestId("price-list-add-confirm").click();
-  await expect(dialog).toHaveCount(0);
-
-  await expect(
-    page.getByTestId("price-list-product-0-0-base-price"),
-  ).toHaveValue("6.9500");
-  await expect(
-    page.getByTestId("price-list-product-0-1-base-price"),
-  ).toHaveValue("7.5000");
-  await expect(page.getByTestId("price-list-product-0-0")).toContainText(
-    "FG-001-01",
-  );
-  await expect(page.getByTestId("price-list-product-0-0")).toContainText(
-    "£6.95",
-  );
-
-  await page.getByTestId("price-list-product-0-0-base-price").fill("6.50");
-  await page.getByTestId("price-list-product-0-0-add-break").click();
-  await page.getByTestId("price-list-product-0-0-break-0-min-qty").fill("10");
-  await page
-    .getByTestId("price-list-product-0-0-break-0-unit-price")
-    .fill("6.00");
-  await page.getByTestId("price-list-product-0-0-add-break").click();
-  await page.getByTestId("price-list-product-0-0-break-1-min-qty").fill("50");
-  await page
-    .getByTestId("price-list-product-0-0-break-1-unit-price")
-    .fill("5.50");
-
   await page.getByTestId("price-list-add-range").click();
   await page.getByTestId("price-list-range-1-valid-from").fill("2026-07-01");
-  await addIndividualProducts(page, 1, ["FG-001-02"]);
-  await expect(
-    page.getByTestId("price-list-product-1-0-base-price"),
-  ).toHaveValue("7.5000");
-
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
 
   await expect.poll(() => state.priceListPostBodies.length).toBe(1);
   const body = state.priceListPostBodies[0];
@@ -1073,110 +1467,227 @@ test("general price list creates two effective ranges with bulk individual produ
   expect(ranges[0]).toMatchObject({
     valid_from: "2026-01-01",
     valid_to: "2026-06-30",
+    products: [],
   });
-  const firstProducts = ranges[0].products as MockRecord[];
-  expect(firstProducts).toHaveLength(2);
-  expect(firstProducts[0]).toMatchObject({
-    product_id: PRODUCT_ID,
-    unit_price: "6.50",
+  expect(ranges[1]).toMatchObject({
+    valid_from: "2026-07-01",
+    valid_to: null,
+    products: [],
+  });
+
+  await expect(page).toHaveURL(
+    new RegExp(`/sales/price-lists/${NEW_PRICE_LIST_ID}$`),
+  );
+  const range0 = page.getByTestId("price-list-range-0");
+  await expect(range0.getByTestId("price-list-range-0-grid")).toBeVisible();
+  await expect(range0).toContainText("No products in this range");
+
+  await range0.getByTestId("price-list-range-0-add-products").click();
+  let dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "Add products to range" }),
+  ).toBeVisible();
+  await dialog.getByLabel("Filter products").fill("FG-001");
+  await dialog
+    .getByRole("checkbox", { name: /Select FG-001-01 /i })
+    .check();
+  await dialog
+    .getByRole("checkbox", { name: /Select FG-001-02 /i })
+    .check();
+  await expect(dialog.getByTestId("price-list-add-count")).toHaveText(
+    "Will add 2 products",
+  );
+  await dialog.getByTestId("price-list-add-confirm").click();
+  await expect(dialog).toHaveCount(0);
+
+  await expect.poll(() => state.productAddRequests.length).toBe(1);
+  expect(state.productAddRequests[0].ifMatch).toBe('"1"');
+  expect(state.productAddRequests[0].body).toMatchObject({
+    products: [
+      { product_id: PRODUCT_ID, unit_price: "6.9500", breaks: [] },
+      { product_id: PRODUCT_2_ID, unit_price: "7.5000", breaks: [] },
+    ],
+  });
+  await expect(range0.getByLabel("Base price for FG-001-01")).toHaveValue(
+    "6.9500",
+  );
+  await expect(range0.getByLabel("Base price for FG-001-02")).toHaveValue(
+    "7.5000",
+  );
+
+  await range0.getByLabel("Base price for FG-001-01").fill("6.50");
+  await range0.getByLabel("Base price for FG-001-01").press("Enter");
+  await expect.poll(() => state.productPricePatches.length).toBe(1);
+  expect(state.productPricePatches[0].body).toEqual({ unit_price: "6.50" });
+  expect(state.productPricePatches[0].ifMatch).toBe('"2"');
+  await expect(range0.getByLabel("Base price for FG-001-01")).toHaveValue(
+    "6.50",
+  );
+
+  await range0
+    .getByRole("button", {
+      name: "Edit quantity breaks for FG-001-01 (No breaks)",
+    })
+    .click();
+  dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "Quantity breaks" }),
+  ).toBeVisible();
+  await expect(dialog.getByTestId("price-list-breaks-empty")).toBeVisible();
+  await dialog.getByTestId("price-list-breaks-add").click();
+  await dialog.getByTestId("price-list-break-0-min-qty").fill("10");
+  await dialog.getByTestId("price-list-break-0-unit-price").fill("6.00");
+  await dialog.getByTestId("price-list-breaks-add").click();
+  await dialog.getByTestId("price-list-break-1-min-qty").fill("50");
+  await dialog.getByTestId("price-list-break-1-unit-price").fill("5.50");
+  await dialog.getByTestId("price-list-breaks-save").click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => state.breakUpdates.length).toBe(1);
+  expect(state.breakUpdates[0].body).toEqual({
     breaks: [
       { min_qty: "10", unit_price: "6.00" },
       { min_qty: "50", unit_price: "5.50" },
     ],
   });
-  expect(firstProducts[1]).toMatchObject({
-    product_id: PRODUCT_2_ID,
-    unit_price: "7.5000",
-    breaks: [],
+  expect(state.breakUpdates[0].ifMatch).toBe('"3"');
+  await expect(
+    range0.getByRole("button", {
+      name: "Edit quantity breaks for FG-001-01 (2 breaks)",
+    }),
+  ).toBeVisible();
+
+  await page.getByTestId("price-list-range-1-toggle").click();
+  const range1 = page.getByTestId("price-list-range-1");
+  await expect(range1.getByTestId("price-list-range-1-grid")).toBeVisible();
+  await range1.getByTestId("price-list-range-1-add-products").click();
+  dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Filter products").fill("FG-001-02");
+  await dialog
+    .getByRole("checkbox", { name: /Select FG-001-02 /i })
+    .check();
+  await dialog.getByTestId("price-list-add-confirm").click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => state.productAddRequests.length).toBe(2);
+  expect(state.productAddRequests[1].body).toMatchObject({
+    products: [{ product_id: PRODUCT_2_ID, unit_price: "7.5000", breaks: [] }],
   });
-  expect(ranges[1]).toMatchObject({
-    valid_from: "2026-07-01",
-    valid_to: null,
-  });
-  expect((ranges[1].products as MockRecord[])[0]).toMatchObject({
-    product_id: PRODUCT_2_ID,
-    unit_price: "7.5000",
-  });
-  await expect(page).toHaveURL(/\/sales\/price-lists$/);
-  await expect(page.getByText("Trade List")).toBeVisible();
+  await expect(range1.getByLabel("Base price for FG-001-02")).toHaveValue(
+    "7.5000",
+  );
 });
 
-test("editing a price list sends If-Match, handles stale ETag conflict, replaces ranges and deactivates", async ({
+test("editing a price list expands ranges, handles stale ETag, edits cells and breaks and removes a product", async ({
   page,
 }) => {
   const state = await setupPricing(page);
   await page.goto(`/sales/price-lists/${PRICE_LIST_ID}`);
   await expect(page.locator("#price-list-name")).toHaveValue("Group Default");
-  await expect(page.getByTestId("price-list-range-0")).toBeVisible();
-  await expect(page.getByTestId("price-list-range-1")).toBeVisible();
+  const range0 = page.getByTestId("price-list-range-0");
+  const range1 = page.getByTestId("price-list-range-1");
+  await expect(range0.getByTestId("price-list-range-0-grid")).toBeVisible();
+  await expect(range1.getByTestId("price-list-range-1-grid")).toHaveCount(0);
+  await expect(range1).toContainText("1 product");
+  await range1.getByTestId("price-list-range-1-toggle").click();
+  await expect(range1.getByTestId("price-list-range-1-grid")).toBeVisible();
+  await expect(range1.getByLabel("Base price for FG-001-01")).toHaveValue(
+    "7.10",
+  );
+  await expect(range0.getByLabel("Base price for FG-001-01")).toHaveValue(
+    "6.95",
+  );
   await expect(
-    page.getByTestId("price-list-product-0-0-base-price"),
-  ).toHaveValue("6.95");
-  await expect(
-    page.getByTestId("price-list-product-0-0-break-0-min-qty"),
-  ).toHaveValue("10");
+    range0.getByRole("button", {
+      name: "Edit quantity breaks for FG-001-01 (1 break)",
+    }),
+  ).toBeVisible();
 
   state.forceEtagConflict = true;
-  await page.getByTestId("price-list-product-0-0-base-price").fill("6.80");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.locator("#price-list-name").fill("Changed Name");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("price-list-conflict")).toBeVisible();
   await expect(page.getByTestId("price-list-conflict")).toContainText(
     "The price list changed since this form was loaded. It is now at version 3. Your edits are still here.",
   );
   await expect.poll(() => state.priceListPatchCalls.length).toBe(1);
-  expect(state.priceListPatchCalls[0].id).toBe(PRICE_LIST_ID);
-  expect(state.priceListPatchCalls[0].ifMatch).toBe('"1"');
-  expect(state.priceListPatchCalls[0].body).not.toHaveProperty("customer_id");
-  expect(state.priceListPatchCalls[0].body.ranges).toHaveLength(2);
+  const conflictPatch = state.priceListPatchCalls[0];
+  expect(conflictPatch.id).toBe(PRICE_LIST_ID);
+  expect(conflictPatch.ifMatch).toBe('"1"');
+  expect(conflictPatch.body).toEqual({
+    name: "Changed Name",
+    is_active: true,
+  });
+  expect(conflictPatch.body).not.toHaveProperty("ranges");
 
   await page.getByRole("button", { name: "Reload record" }).click();
   await expect(page.getByTestId("price-list-conflict")).toHaveCount(0);
-  await expect(
-    page.getByTestId("price-list-product-0-0-base-price"),
-  ).toHaveValue("6.95");
-
+  await expect(page.locator("#price-list-name")).toHaveValue("Group Default");
   state.forceEtagConflict = false;
-  await page
-    .getByTestId("price-list-product-0-1-remove")
-    .click();
-  await page.getByTestId("price-list-product-0-0-base-price").fill("6.80");
-  await page.getByTestId("price-list-product-0-0-add-break").click();
-  await page.getByTestId("price-list-product-0-0-break-1-min-qty").fill("25");
-  await page
-    .getByTestId("price-list-product-0-0-break-1-unit-price")
-    .fill("6.20");
-  await page.getByRole("button", { name: "Save" }).click();
 
-  await expect.poll(() => state.priceListPatchCalls.length).toBe(2);
-  const saved = state.priceListPatchCalls[1];
-  expect(saved.id).toBe(PRICE_LIST_ID);
-  expect(saved.ifMatch).toBe('"1"');
-  expect(saved.body).not.toHaveProperty("customer_id");
-  const savedRanges = saved.body.ranges as MockRecord[];
-  expect(savedRanges).toHaveLength(2);
-  expect(savedRanges[0]).toMatchObject({
-    valid_from: "2026-01-01",
-    valid_to: "2026-06-30",
+  await range0.getByLabel("Base price for FG-001-01").fill("6.80");
+  await range0.getByLabel("Base price for FG-001-01").press("Enter");
+  await expect.poll(() => state.productPricePatches.length).toBe(1);
+  expect(state.productPricePatches[0]).toMatchObject({
+    rowId: "seed-product-1",
+    ifMatch: '"1"',
+    body: { unit_price: "6.80" },
   });
-  const savedProducts = savedRanges[0].products as MockRecord[];
-  expect(savedProducts).toHaveLength(1);
-  expect(savedProducts[0]).toMatchObject({
-    product_id: PRODUCT_ID,
-    unit_price: "6.80",
+  await expect(range0.getByLabel("Base price for FG-001-01")).toHaveValue(
+    "6.80",
+  );
+
+  await range0
+    .getByRole("button", {
+      name: "Edit quantity breaks for FG-001-01 (1 break)",
+    })
+    .click();
+  let dialog = page.getByRole("dialog");
+  await expect(dialog.getByTestId("price-list-break-0-min-qty")).toHaveValue(
+    "10",
+  );
+  await expect(
+    dialog.getByTestId("price-list-break-0-unit-price"),
+  ).toHaveValue("6.50");
+  await dialog.getByTestId("price-list-break-0-unit-price").fill("6.40");
+  await dialog.getByTestId("price-list-breaks-add").click();
+  await dialog.getByTestId("price-list-break-1-min-qty").fill("25");
+  await dialog.getByTestId("price-list-break-1-unit-price").fill("6.20");
+  await dialog.getByTestId("price-list-breaks-save").click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => state.breakUpdates.length).toBe(1);
+  expect(state.breakUpdates[0].body).toEqual({
     breaks: [
-      { min_qty: "10", unit_price: "6.50" },
+      { min_qty: "10", unit_price: "6.40" },
       { min_qty: "25", unit_price: "6.20" },
     ],
   });
-  expect(savedRanges[1]).toMatchObject({
-    valid_from: "2026-07-01",
-    valid_to: null,
+  expect(state.breakUpdates[0].ifMatch).toBe('"2"');
+  await expect(
+    range0.getByRole("button", {
+      name: "Edit quantity breaks for FG-001-01 (2 breaks)",
+    }),
+  ).toBeVisible();
+
+  await range0
+    .getByRole("button", { name: "Remove FG-001-02 from range 1" })
+    .click();
+  dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "Remove product" }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Remove product" }).click();
+  await expect.poll(() => state.productDeleteRequests.length).toBe(1);
+  expect(state.productDeleteRequests[0]).toMatchObject({
+    rowId: "seed-product-2",
+    ifMatch: '"3"',
   });
-  await expect(page).toHaveURL(/\/sales\/price-lists$/);
+  await expect(dialog).toHaveCount(0);
+  await expect(range0.getByText("FG-001-02")).toHaveCount(0);
+  await expect(range0).toContainText("1 product · 2 breaks");
+
+  await page.goto("/sales/price-lists");
   await expect(
     page.getByRole("row", { name: /Group Default/ }),
   ).toBeVisible();
-
   await page.getByRole("button", { name: "Deactivate" }).first().click();
   const confirm = page.getByRole("dialog");
   await confirm.getByRole("button", { name: "Deactivate" }).click();
@@ -1187,7 +1698,7 @@ test("editing a price list sends If-Match, handles stale ETag conflict, replaces
   ).toContainText("Inactive");
 });
 
-test("overlapping ranges and invalid breaks block save client-side and server rejection shows a form error", async ({
+test("overlapping ranges and invalid cells or breaks block client-side and server rejection shows an error", async ({
   page,
 }) => {
   const state = await setupPricing(page);
@@ -1199,91 +1710,105 @@ test("overlapping ranges and invalid breaks block save client-side and server re
   await page.getByTestId("price-list-add-range").click();
   await page.getByTestId("price-list-range-1-valid-from").fill("2026-06-01");
   await page.getByTestId("price-list-range-1-valid-to").fill("2026-12-31");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("price-list-ranges-error")).toContainText(
     "Effective ranges must not overlap.",
   );
   expect(state.priceListPostBodies).toHaveLength(0);
 
   await page.getByTestId("price-list-range-1-valid-from").fill("2026-07-01");
-  await addIndividualProducts(page, 0, ["FG-001-01"]);
-  await page.getByTestId("price-list-product-0-0-base-price").fill("-1");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(
-    page.getByTestId("price-list-product-0-0"),
-  ).toContainText("Base price must be a number of 0 or more.");
-  expect(state.priceListPostBodies).toHaveLength(0);
-
-  await page.getByTestId("price-list-product-0-0-base-price").fill("6.95");
-  await page.getByTestId("price-list-product-0-0-add-break").click();
-  await page.getByTestId("price-list-product-0-0-break-0-min-qty").fill("1");
-  await page
-    .getByTestId("price-list-product-0-0-break-0-unit-price")
-    .fill("6.00");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(
-    page.getByTestId("price-list-product-0-0"),
-  ).toContainText("Min qty must be greater than 1.");
-  expect(state.priceListPostBodies).toHaveLength(0);
-
-  await page.getByTestId("price-list-product-0-0-break-0-min-qty").fill("10");
-  await page.getByTestId("price-list-product-0-0-add-break").click();
-  await page.getByTestId("price-list-product-0-0-break-1-min-qty").fill("10.0");
-  await page
-    .getByTestId("price-list-product-0-0-break-1-unit-price")
-    .fill("5.50");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(
-    page.getByTestId("price-list-product-0-0"),
-  ).toContainText("Duplicate min qty break.");
-  expect(state.priceListPostBodies).toHaveLength(0);
-
-  await page.getByTestId("price-list-product-0-0-break-1-min-qty").fill("20");
   state.rejectNextSave = {
     status: 409,
     message: "Price-list ranges must not overlap.",
     details: { field: "ranges", reason: "overlapping_ranges" },
   };
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(() => state.priceListPostBodies.length).toBe(1);
   await expect(page.getByTestId("price-list-form-error")).toContainText(
     "Price-list ranges must not overlap.",
   );
-  await expect(page.getByTestId("price-list-conflict")).toHaveCount(0);
+
+  await page.goto(`/sales/price-lists/${PRICE_LIST_ID}`);
+  const range0 = page.getByTestId("price-list-range-0");
+  await expect(range0.getByLabel("Base price for FG-001-01")).toBeVisible();
+  await range0.getByLabel("Base price for FG-001-01").fill("-1");
+  await range0.getByLabel("Base price for FG-001-01").press("Enter");
+  await expect(
+    range0.getByText("Base price must be a number of 0 or more."),
+  ).toBeVisible();
+  expect(state.productPricePatches).toHaveLength(0);
+
+  await range0
+    .getByRole("button", {
+      name: "Edit quantity breaks for FG-001-01 (1 break)",
+    })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByTestId("price-list-break-0-min-qty").fill("1");
+  await dialog.getByTestId("price-list-breaks-save").click();
+  await expect(
+    dialog.getByText("Min qty must be greater than 1."),
+  ).toBeVisible();
+  expect(state.breakUpdates).toHaveLength(0);
+
+  await dialog.getByTestId("price-list-break-0-min-qty").fill("10");
+  await dialog.getByTestId("price-list-breaks-add").click();
+  await dialog.getByTestId("price-list-break-1-min-qty").fill("10.0");
+  await dialog.getByTestId("price-list-break-1-unit-price").fill("5.50");
+  await dialog.getByTestId("price-list-breaks-save").click();
+  await expect(dialog.getByText("Duplicate min qty break.")).toBeVisible();
+  expect(state.breakUpdates).toHaveLength(0);
+
+  state.rejectNextSave = {
+    status: 409,
+    message: "Quantity breaks conflict with existing data.",
+  };
+  await dialog.getByTestId("price-list-break-1-min-qty").fill("20");
+  await dialog.getByTestId("price-list-breaks-save").click();
+  await expect.poll(() => state.breakUpdates.length).toBe(1);
+  await expect(dialog.getByTestId("price-list-breaks-error")).toContainText(
+    "Quantity breaks conflict with existing data.",
+  );
 });
 
-test("bulk add by category and product type adds only active products with RRP prices and reports skipped duplicates", async ({
+test("bulk add by category and product type adds only active products with RRP prices and server reports skipped duplicates", async ({
   page,
 }) => {
   const state = await setupPricing(page);
-  await page.goto("/sales/price-lists/new");
-  await page.locator("#price-list-name").fill("Bulk List");
-  await page.getByTestId("price-list-add-range").click();
-  await page.getByTestId("price-list-range-0-valid-from").fill("2026-01-01");
-  await addIndividualProducts(page, 0, ["FG-001-01"]);
-  await expect(
-    page.getByTestId("price-list-product-0-0-base-price"),
-  ).toHaveValue("6.9500");
+  await page.goto(`/sales/customer-prices/${CUSTOMER_STRUCTURE_ID}`);
+  const range0 = page.getByTestId("price-list-range-0");
+  await expect(range0.getByLabel("Base price for FG-001-01")).toHaveValue(
+    "5.25",
+  );
 
-  await page.getByTestId("price-list-range-0-add-products").click();
+  await range0.getByTestId("price-list-range-0-add-products").click();
   let dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Category", exact: true }).click();
   await dialog
     .getByRole("checkbox", { name: "Select category BEA Bearings" })
     .check();
   await expect(dialog.getByTestId("price-list-add-count")).toHaveText(
-    "Will add 1 products",
-  );
-  await expect(dialog.getByTestId("price-list-add-skipped")).toHaveText(
-    "Skipped 1 duplicates",
+    "Will add 2 products",
   );
   await dialog.getByTestId("price-list-add-confirm").click();
   await expect(dialog).toHaveCount(0);
-  await expect(
-    page.getByTestId("price-list-product-0-1-base-price"),
-  ).toHaveValue("7.5000");
+  await expect.poll(() => state.productAddRequests.length).toBe(1);
+  const categoryAdd = state.productAddRequests[0].body as {
+    products: MockRecord[];
+  };
+  expect(categoryAdd.products.map((row) => row.product_id)).toEqual([
+    PRODUCT_ID,
+    PRODUCT_2_ID,
+  ]);
+  expect(categoryAdd.products.map((row) => row.unit_price)).toEqual([
+    "6.9500",
+    "7.5000",
+  ]);
+  await expect(range0.getByLabel("Base price for FG-001-02")).toHaveValue(
+    "7.5000",
+  );
 
-  await page.getByTestId("price-list-range-0-add-products").click();
+  await range0.getByTestId("price-list-range-0-add-products").click();
   dialog = page.getByRole("dialog");
   await dialog
     .getByRole("button", { name: "Product type", exact: true })
@@ -1292,39 +1817,35 @@ test("bulk add by category and product type adds only active products with RRP p
     .getByRole("checkbox", { name: "Select product type FIN Finished" })
     .check();
   await expect(dialog.getByTestId("price-list-add-count")).toHaveText(
-    "Will add 1 products",
-  );
-  await expect(dialog.getByTestId("price-list-add-skipped")).toHaveText(
-    "Skipped 2 duplicates",
+    "Will add 3 products",
   );
   await dialog.getByTestId("price-list-add-confirm").click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByTestId("price-list-product-0-2")).toContainText(
-    "FG-002-02",
+  await expect.poll(() => state.productAddRequests.length).toBe(2);
+  const typeAdd = state.productAddRequests[1].body as {
+    products: MockRecord[];
+  };
+  expect(typeAdd.products.map((row) => row.product_id)).toEqual([
+    PRODUCT_ID,
+    PRODUCT_2_ID,
+    PRODUCT_4_ID,
+  ]);
+  expect(typeAdd.products.map((row) => row.unit_price)).toEqual([
+    "6.9500",
+    "7.5000",
+    "45.0000",
+  ]);
+  await expect(range0.getByLabel("Base price for FG-002-02")).toHaveValue(
+    "45.0000",
   );
-  await expect(
-    page.getByTestId("price-list-product-0-2-base-price"),
-  ).toHaveValue("45.0000");
-  await expect(page.getByText("Discontinued Bearing")).toHaveCount(0);
+  await expect(range0.getByText("Discontinued Bearing")).toHaveCount(0);
+  await expect(range0).toContainText("3 products · 1 break");
   expect(state.productRequestPages).toContain(1);
   expect(state.productRequestPages).toContain(2);
   expect(state.productActiveFilterRequests).toBeGreaterThan(0);
-
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect.poll(() => state.priceListPostBodies.length).toBe(1);
-  const ranges = state.priceListPostBodies[0].ranges as MockRecord[];
-  const products = (ranges[0].products as MockRecord[]).map((row) => ({
-    product_id: row.product_id,
-    unit_price: row.unit_price,
-  }));
-  expect(products).toEqual([
-    { product_id: PRODUCT_ID, unit_price: "6.9500" },
-    { product_id: PRODUCT_2_ID, unit_price: "7.5000" },
-    { product_id: PRODUCT_4_ID, unit_price: "45.0000" },
-  ]);
 });
 
-test("customer price structures list and create/edit the unified hierarchy with kind CUSTOMER", async ({
+test("customer price structures list, create in two steps and edit the grid with kind CUSTOMER", async ({
   page,
 }) => {
   const state = await setupPricing(page);
@@ -1358,10 +1879,8 @@ test("customer price structures list and create/edit the unified hierarchy with 
   ).toHaveValue("CUST-002 · Beta Supplies");
   await page.getByTestId("price-list-add-range").click();
   await page.getByTestId("price-list-range-0-valid-from").fill("2026-01-01");
-  await addIndividualProducts(page, 0, ["FG-001-01"]);
 
-  // Existing customer structure is rejected by the server and shown in the banner.
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(() => state.priceListPostBodies.length).toBe(1);
   await expect(page.getByTestId("price-list-form-error")).toContainText(
     "already exists for customer",
@@ -1378,7 +1897,7 @@ test("customer price structures list and create/edit the unified hierarchy with 
   await expect(
     page.getByTestId("customer-price-customer-display"),
   ).toHaveValue("CUST-001 · Acme Distribution");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(() => state.priceListPostBodies.length).toBe(2);
   const customerCreate = state.priceListPostBodies[1];
   expect(customerCreate).toMatchObject({
@@ -1391,13 +1910,27 @@ test("customer price structures list and create/edit the unified hierarchy with 
   expect(customerRanges[0]).toMatchObject({
     valid_from: "2026-01-01",
     valid_to: null,
+    products: [],
   });
-  const customerProducts = customerRanges[0].products as MockRecord[];
-  expect(customerProducts[0]).toMatchObject({
-    product_id: PRODUCT_ID,
-    unit_price: "6.9500",
-  });
-  await expect(page).toHaveURL(/\/sales\/customer-prices$/);
+
+  await expect(page).toHaveURL(
+    new RegExp(`/sales/customer-prices/${NEW_CUSTOMER_STRUCTURE_ID}$`),
+  );
+  const newRange0 = page.getByTestId("price-list-range-0");
+  await expect(newRange0.getByTestId("price-list-range-0-grid")).toBeVisible();
+  await newRange0.getByTestId("price-list-range-0-add-products").click();
+  let dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Filter products").fill("FG-001-01");
+  await dialog
+    .getByRole("checkbox", { name: /Select FG-001-01 /i })
+    .check();
+  await dialog.getByTestId("price-list-add-confirm").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(newRange0.getByLabel("Base price for FG-001-01")).toHaveValue(
+    "6.9500",
+  );
+
+  await page.goto("/sales/customer-prices");
   await expect(
     page.getByRole("row", { name: /CUST-001 · Acme Distribution/i }),
   ).toContainText("CUST-001 customer prices");
@@ -1406,32 +1939,187 @@ test("customer price structures list and create/edit the unified hierarchy with 
   await expect(
     page.getByTestId("customer-price-customer-display"),
   ).toHaveValue("CUST-002 · Beta Supplies");
-  await expect(
-    page.getByTestId("price-list-product-0-0-base-price"),
-  ).toHaveValue("5.25");
-  await expect(
-    page.getByTestId("price-list-product-0-0-break-0-min-qty"),
-  ).toHaveValue("50");
-  await page.getByTestId("price-list-product-0-0-base-price").fill("5.20");
-  await page.getByRole("button", { name: "Save" }).click();
-
-  await expect.poll(() => state.priceListPatchCalls.length).toBe(1);
-  const patch = state.priceListPatchCalls[0];
-  expect(patch.id).toBe(CUSTOMER_STRUCTURE_ID);
-  expect(patch.ifMatch).toBe('"1"');
-  expect(patch.body).not.toHaveProperty("customer_id");
-  const patchRanges = patch.body.ranges as MockRecord[];
-  expect(patchRanges[0]).toMatchObject({
-    valid_from: "2026-01-01",
-    valid_to: null,
+  const editRange0 = page.getByTestId("price-list-range-0");
+  await expect(editRange0.getByLabel("Base price for FG-001-01")).toHaveValue(
+    "5.25",
+  );
+  await editRange0
+    .getByRole("button", {
+      name: "Edit quantity breaks for FG-001-01 (1 break)",
+    })
+    .click();
+  dialog = page.getByRole("dialog");
+  await expect(dialog.getByTestId("price-list-break-0-min-qty")).toHaveValue(
+    "50",
+  );
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  await editRange0.getByLabel("Base price for FG-001-01").fill("5.20");
+  await editRange0.getByLabel("Base price for FG-001-01").press("Enter");
+  await expect.poll(() => state.productPricePatches.length).toBe(1);
+  const patch = state.productPricePatches[0];
+  expect(patch).toMatchObject({
+    listId: CUSTOMER_STRUCTURE_ID,
+    rowId: "cust-product-1",
+    ifMatch: '"1"',
   });
-  expect((patchRanges[0].products as MockRecord[])[0]).toMatchObject({
-    product_id: PRODUCT_ID,
-    unit_price: "5.20",
-    breaks: [{ min_qty: "50", unit_price: "5.00" }],
-  });
-  await expect(page).toHaveURL(/\/sales\/customer-prices$/);
+  expect(patch.body).toEqual({ unit_price: "5.20" });
+  await expect(
+    editRange0.getByRole("button", {
+      name: "Edit quantity breaks for FG-001-01 (1 break)",
+    }),
+  ).toBeVisible();
   expect(state.customerPriceEndpointRequests).toBe(0);
+});
+
+test("range grid is server paged and searched, keeps whole-range totals and edits breaks in a pop-out modal", async ({
+  page,
+}) => {
+  const state = await setupPricing(page);
+  const seedList = state.priceLists.find((row) => row.id === PRICE_LIST_ID);
+  expect(seedList).toBeTruthy();
+  const seedRange = seedList!.ranges[0];
+  for (let index = 1; index <= 25; index += 1) {
+    const label = String(index).padStart(2, "0");
+    seedRange.products.push({
+      id: `seed-grid-${label}`,
+      product_id: PRODUCT_ID,
+      product_code: `ZZ-GRID-${label}`,
+      product_name: `Grid Product ${index}`,
+      product_rrp: "10.0000",
+      unit_price: "9.0000",
+      breaks: [],
+    });
+  }
+
+  await page.goto(`/sales/price-lists/${PRICE_LIST_ID}`);
+  await expect(page.getByText(/2 ranges · 28 products/)).toBeVisible();
+  const range0 = page.getByTestId("price-list-range-0");
+  await expect(range0).toContainText(/27 products/);
+  await expect(range0.locator("tbody tr")).toHaveCount(20);
+  await expect.poll(() => state.rangeProductsRequests.length).toBeGreaterThan(0);
+  const firstRequest = state.rangeProductsRequests.find(
+    (request) =>
+      request.priceListId === PRICE_LIST_ID &&
+      request.rangeId === "seed-range-1",
+  );
+  expect(firstRequest).toMatchObject({
+    page: 1,
+    pageSize: 20,
+    search: null,
+  });
+  await expect(
+    range0.getByRole("row").filter({ hasText: "ZZ-GRID-18" }),
+  ).toBeVisible();
+  await expect(
+    range0.getByRole("row").filter({ hasText: "ZZ-GRID-19" }),
+  ).toHaveCount(0);
+
+  await range0.getByRole("button", { name: "Next" }).click();
+  await expect
+    .poll(() =>
+      state.rangeProductsRequests.some(
+        (request) =>
+          request.rangeId === "seed-range-1" && request.page === 2,
+      ),
+    )
+    .toBe(true);
+  await expect(range0.locator("tbody tr")).toHaveCount(7);
+  await expect(
+    range0.getByRole("row").filter({ hasText: "ZZ-GRID-25" }),
+  ).toBeVisible();
+  await expect(
+    range0.getByRole("row").filter({ hasText: "ZZ-GRID-18" }),
+  ).toHaveCount(0);
+
+  await range0.getByTestId("price-list-range-0-search").fill("GRID-25");
+  await range0.getByTestId("price-list-range-0-search-apply").click();
+  await expect
+    .poll(() =>
+      state.rangeProductsRequests.some(
+        (request) =>
+          request.rangeId === "seed-range-1" && request.search === "GRID-25",
+      ),
+    )
+    .toBe(true);
+  await expect(range0.locator("tbody tr")).toHaveCount(1);
+  await expect(range0.getByText("ZZ-GRID-25")).toBeVisible();
+  await expect(range0).toContainText(/27 products/);
+
+  await range0.getByLabel("Base price for ZZ-GRID-25").fill("8.75");
+  await range0.getByLabel("Base price for ZZ-GRID-25").press("Enter");
+  await expect.poll(() => state.productPricePatches.length).toBe(1);
+  expect(state.productPricePatches[0]).toMatchObject({
+    rowId: "seed-grid-25",
+    ifMatch: '"1"',
+    body: { unit_price: "8.75" },
+  });
+  await expect(range0.getByLabel("Base price for ZZ-GRID-25")).toHaveValue(
+    "8.75",
+  );
+
+  await range0.getByTestId("price-list-range-0-search-reset").click();
+  await expect(range0.locator("tbody tr")).toHaveCount(20);
+  await expect(
+    range0.getByRole("row").filter({ hasText: "FG-001-01" }),
+  ).toBeVisible();
+
+  await range0
+    .getByRole("button", {
+      name: "Edit quantity breaks for FG-001-01 (1 break)",
+    })
+    .click();
+  let dialog = page.getByRole("dialog");
+  await expect(dialog.getByTestId("price-list-break-0-min-qty")).toHaveValue(
+    "10",
+  );
+  await expect(
+    dialog.getByTestId("price-list-break-0-unit-price"),
+  ).toHaveValue("6.50");
+  await dialog.getByTestId("price-list-break-0-unit-price").fill("6.40");
+  await dialog.getByTestId("price-list-breaks-add").click();
+  await dialog.getByTestId("price-list-break-1-min-qty").fill("25");
+  await dialog.getByTestId("price-list-break-1-unit-price").fill("6.20");
+  await dialog.getByTestId("price-list-breaks-add").click();
+  await dialog.getByTestId("price-list-break-2-min-qty").fill("100");
+  await dialog.getByTestId("price-list-break-2-unit-price").fill("5.90");
+  await dialog.getByTestId("price-list-break-2-remove").click();
+  await expect(dialog.getByTestId("price-list-break-row-2")).toHaveCount(0);
+  await dialog.getByTestId("price-list-breaks-save").click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => state.breakUpdates.length).toBe(1);
+  expect(state.breakUpdates[0].body).toEqual({
+    breaks: [
+      { min_qty: "10", unit_price: "6.40" },
+      { min_qty: "25", unit_price: "6.20" },
+    ],
+  });
+  expect(state.breakUpdates[0].ifMatch).toBe('"2"');
+  await expect(
+    range0.getByRole("button", {
+      name: "Edit quantity breaks for FG-001-01 (2 breaks)",
+    }),
+  ).toBeVisible();
+
+  await range0
+    .getByRole("button", {
+      name: "Edit quantity breaks for FG-001-01 (2 breaks)",
+    })
+    .click();
+  dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Remove break 1" }).click();
+  await dialog.getByRole("button", { name: "Remove break 1" }).click();
+  await expect(dialog.getByTestId("price-list-breaks-empty")).toBeVisible();
+  await dialog.getByTestId("price-list-breaks-save").click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => state.breakUpdates.length).toBe(2);
+  expect(state.breakUpdates[1].body).toEqual({ breaks: [] });
+  expect(state.breakUpdates[1].ifMatch).toBe('"3"');
+  await expect(
+    range0.getByRole("button", {
+      name: "Edit quantity breaks for FG-001-01 (No breaks)",
+    }),
+  ).toBeVisible();
 });
 
 test("pricing preview shows source, readable price list name and break without GUIDs", async ({
@@ -1514,7 +2202,7 @@ test("discount scope switch swaps the picker and posts null scope targets", asyn
   );
 
   await page.locator("#discount-pct").fill("12.5");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
 
   await expect.poll(() => state.discountPostBody).not.toBeNull();
   expect(state.discountPostBody).toMatchObject({

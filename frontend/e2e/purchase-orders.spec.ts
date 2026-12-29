@@ -416,33 +416,24 @@ async function mockShared(page: Page) {
     if (request.method() === "GET" && url.pathname === "/api/v1/products") {
       return json(route, JSON.parse(pagePayload([PRODUCT, LONG_PRODUCT])));
     }
-    const suppliersMatch = url.pathname.match(
-      /^\/api\/v1\/products\/([^/]+)\/suppliers$/,
-    );
-    if (request.method() === "GET" && suppliersMatch) {
-      return json(
-        route,
-        JSON.parse(
-          pagePayload([
-            {
-              id: "00000000-0000-0000-0000-000000000401",
-              product_id: PRODUCT_ID,
-              supplier_id: SUPPLIER_NORTH_ID,
-              supplier_code: "NW-001",
-              supplier_name: "Northwind Components",
-              lead_time_days: 7,
-              unit_cost: "4.82",
-              moq: null,
-              order_multiple: null,
-              is_default: true,
-              is_active: true,
-              version: 1,
-            },
-          ]),
-        ),
-      );
-    }
     return route.fallback();
+  });
+  await page.route("**/api/v1/purchase-pricing/preview", async (route) => {
+    const body = route.request().postDataJSON() as {
+      supplier_id: string;
+      product_ids: string[];
+    };
+    const price = foundPrice(body.supplier_id);
+    return json(
+      route,
+      body.product_ids.map((product_id) => ({
+        product_id,
+        unit_cost: price?.unit_cost ?? null,
+        price_source: price?.price_source ?? null,
+        source_order_number: price?.source_order_number ?? null,
+        source_order_date: price?.source_order_number ? "2026-11-01" : null,
+      })),
+    );
   });
   await page.route("**/api/v1/uoms**", async (route) => {
     if (route.request().method() === "GET") {
@@ -581,13 +572,47 @@ interface LineInput {
   id?: string | null;
   product_id: string;
   quantity: string;
-  unit_cost: string;
+  unit_cost?: string | null;
+  price_source?: string | null;
   discount_percent?: string;
   expected_date?: string | null;
   dimensions?: Record<string, string> | null;
 }
 
 let mockLineCounter = 0;
+
+/** What the server finds: an agreed price, a last purchase, or nothing. */
+function foundPrice(supplierId: unknown) {
+  if (supplierId === SUPPLIER_NORTH_ID) {
+    return { unit_cost: "4.8200", price_source: "SUPPLIER_ITEM", source_order_number: null };
+  }
+  if (supplierId === SUPPLIER_HYDRA_ID) {
+    return {
+      unit_cost: "5.1000",
+      price_source: "LAST_PURCHASE",
+      source_order_number: "PO-20261101-004",
+    };
+  }
+  return null;
+}
+
+/** Settles a sent line's price as the server does: typed, kept or found. */
+function pricedLine(input: LineInput, supplierId: unknown, saved: MockRecord[] = []): LineInput {
+  const old = saved.find((line) => line.id === input.id);
+  if (input.unit_cost) {
+    const same = old && Number(old.unit_cost) === Number(input.unit_cost);
+    return { ...input, price_source: same ? (old.price_source as string | null) : "TYPED" };
+  }
+  if (old && input.unit_cost === undefined) {
+    return {
+      ...input,
+      unit_cost: String(old.unit_cost),
+      price_source: old.price_source as string | null,
+    };
+  }
+  const found = foundPrice(supplierId);
+  return { ...input, unit_cost: found?.unit_cost ?? null, price_source: found?.price_source };
+}
 
 function computeLine(input: LineInput, lineNumber: number): MockRecord {
   mockLineCounter += 1;
@@ -618,6 +643,7 @@ function computeLine(input: LineInput, lineNumber: number): MockRecord {
     unit_volume_m3: "0.001",
     quantity: qty.toFixed(4),
     unit_cost: cost.toFixed(4),
+    price_source: input.price_source ?? null,
     discount_percent: disc.toFixed(4),
     expected_date: input.expected_date ?? null,
     vat_code_id: VAT_ID,
@@ -808,8 +834,9 @@ function strictValidationError(body: Record<string, unknown>): string | null {
     if (!line || Number(line.quantity) <= 0) {
       return `Line ${index}: quantity must be greater than zero.`;
     }
-    if (!line.unit_cost || Number.isNaN(Number(line.unit_cost))) {
-      return `Line ${index}: unit cost is required.`;
+    const priced = line.unit_cost === undefined && line.id ? "kept" : pricedLine(line, body.supplier_id).unit_cost;
+    if (!priced) {
+      return `Line ${index + 1}: no price was found. Enter a unit cost.`;
     }
     if (!line.expected_date) {
       return `Line ${index}: an expected date is required.`;
@@ -852,7 +879,10 @@ function applyBodyToOrder(order: MockRecord, body: Record<string, unknown>) {
   let lines: MockRecord[] = [];
   if (Array.isArray(body.lines)) {
     lines = (body.lines as LineInput[]).map((line, index) =>
-      computeLine(line, index + 1),
+      computeLine(
+        pricedLine(line, order.supplier_id, order.lines as MockRecord[] | undefined),
+        index + 1,
+      ),
     );
   } else if (Array.isArray(order.lines)) {
     lines = order.lines as MockRecord[];
@@ -1008,7 +1038,9 @@ async function mockPurchaseOrders(page: Page, state: PoMockState) {
       const supplier = body.supplier_id ? supplierById(String(body.supplier_id)) : undefined;
       const warehouse = body.warehouse_id ? warehouseById(String(body.warehouse_id)) : undefined;
       const linesInput = (body.lines as LineInput[] | undefined) ?? [];
-      const lines = linesInput.map((line, index) => computeLine(line, index + 1));
+      const lines = linesInput.map((line, index) =>
+        computeLine(pricedLine(line, body.supplier_id), index + 1),
+      );
       const chargesInput =
         (body.charges as Array<Parameters<typeof computeCharge>[0]> | undefined) ?? [];
       const charges = chargesInput.map((charge, index) =>
@@ -1078,6 +1110,7 @@ async function mockPurchaseOrders(page: Page, state: PoMockState) {
             product_id: PRODUCT_ID,
             quantity: String(line.quantity),
             unit_cost: String(line.unit_cost),
+            price_source: line.price_source as string | null,
             discount_percent: String(line.discount_percent),
             expected_date: (line.expected_date as string | null) ?? null,
           },
@@ -1983,4 +2016,117 @@ test("copying a blank line adds a row without marking the form unsaved (issue 63
   await expect(page.locator("#po-line-1-sku")).toHaveValue("");
   // Mirrors ADD LINE: a blank duplicate is not an unsaved change.
   await expect(page.getByText("Unsaved")).toHaveCount(0);
+});
+
+// ---------------------------------------------------------------------------
+// Prices (feature 41, SIT-03 and SIT-04)
+// ---------------------------------------------------------------------------
+
+test("a new line shows the price found and its source, and typing over it wins", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto("/purchasing/purchase-orders/new");
+  await pickSupplier(page, "Northwind Components");
+  await page.locator("#po-warehouse").selectOption(WAREHOUSE_MAIN_ID);
+  await page.locator("#po-expected").fill("2026-12-20");
+  await pickProduct(page, 1, "FG-001-01");
+  await page.locator("#po-line-0-quantity").fill("10");
+
+  const cost = page.locator("#po-line-0-unit-cost");
+  const source = page.getByTestId("po-line-0-price-source");
+  await expect(cost).toHaveValue("4.8200");
+  await expect(source).toHaveText("Supplier item");
+  await expect(page.getByTestId("po-line-total-0")).toHaveText("£48.20");
+
+  // Typing makes it Typed; clearing it and leaving the box finds the price again.
+  await cost.fill("5.00");
+  await expect(source).toHaveText("Typed");
+  await cost.fill("");
+  await expect(source).toHaveCount(0);
+  await cost.blur();
+  await expect(cost).toHaveValue("4.8200");
+  await expect(source).toHaveText("Supplier item");
+
+  // A second line keeps its typed price when the supplier changes.
+  await page.getByTestId("po-line-0-copy").click();
+  await page.locator("#po-line-1-unit-cost").fill("6.00");
+  await pickSupplier(page, "Hydra");
+  await expect(cost).toHaveValue("5.1000");
+  await expect(source).toHaveText("Last purchase PO-20261101-004");
+  await expect(page.locator("#po-line-1-unit-cost")).toHaveValue("6.00");
+  await expect(page.getByTestId("po-line-1-price-source")).toHaveText("Typed");
+
+  // Only the typed price is sent; the server finds the other one itself.
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "PO-20261210-011" })).toBeVisible();
+  const lines = state.createBodies[0]?.lines as Array<Record<string, unknown>>;
+  expect(lines.map((line) => line.unit_cost)).toEqual([null, "6.00"]);
+  await expect(source).toHaveText("Last purchase");
+});
+
+test("a saved line keeps its price, and a new supplier without one asks for it", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  const order = state.orders.find((row) => row.id === ORDER_A_ID);
+  const line = (order?.lines as MockRecord[])[0];
+  if (!line) throw new Error("Order A has no line.");
+  line.price_source = "SUPPLIER_ITEM";
+  await page.goto(`/purchasing/purchase-orders/${ORDER_A_ID}`);
+  const cost = page.locator("#po-line-0-unit-cost");
+  await expect(cost).toHaveValue("10.0000");
+
+  // An unchanged price is left out, so it is kept even if the agreed one moved.
+  await page.locator("#po-line-0-quantity").fill("12");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => state.patchRequests.length).toBe(1);
+  const sent = state.patchRequests[0]?.body.lines as Array<Record<string, unknown>>;
+  expect(sent[0]).not.toHaveProperty("unit_cost");
+  await expect(page.getByText("Unsaved")).toHaveCount(0);
+  await expect(cost).toHaveValue("10.0000");
+  await expect(page.getByTestId("po-line-0-price-source")).toHaveText("Supplier item");
+
+  // This supplier has no price for the product, so the box is empty to fill in.
+  await pickSupplier(page, "Steel");
+  await expect(cost).toHaveValue("");
+  await expect(cost).toHaveAttribute("placeholder", "0.00");
+});
+
+test("a line saved before sources were recorded says so and keeps its price", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto(`/purchasing/purchase-orders/${ORDER_A_ID}`);
+  await expect(page.getByTestId("po-line-0-price-source")).toHaveText("Source not recorded");
+  await pickSupplier(page, "Hydra");
+  await expect(page.locator("#po-supplier")).toHaveValue(/Hydra/);
+  await expect(page.locator("#po-line-0-unit-cost")).toHaveValue("10.0000");
+});
+
+test("a slow price for an earlier supplier does not replace the later one", async ({ page }) => {
+  await setup(page);
+  await page.goto("/purchasing/purchase-orders/new");
+  await pickSupplier(page, "Northwind Components");
+  await pickProduct(page, 1, "FG-001-01");
+  const cost = page.locator("#po-line-0-unit-cost");
+  await expect(cost).toHaveValue("4.8200");
+
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/v1/purchase-pricing/preview", async (route) => {
+    const body = route.request().postDataJSON() as { supplier_id: string };
+    if (body.supplier_id === SUPPLIER_NORTH_ID) await held;
+    return route.fallback();
+  });
+  await pickSupplier(page, "Northwind Components");
+  await pickSupplier(page, "Hydra");
+  await expect(cost).toHaveValue("5.1000");
+  const late = page.waitForResponse("**/api/v1/purchase-pricing/preview");
+  release();
+  await (await late).finished();
+  await expect(cost).toHaveValue("5.1000");
+  await expect(page.getByTestId("po-line-0-price-source")).toContainText("Last purchase");
 });

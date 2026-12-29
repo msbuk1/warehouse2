@@ -18,6 +18,7 @@ from app.tests.identity.conftest import create_role, create_user, sign_in
 from app.tests.masterdata_helpers import create_customer, create_supplier, idempotency_headers
 from app.tests.purchasing.test_purchase_orders import line_payload, make_vat, standard_po
 from app.tests.purchasing.test_purchase_orders import world as purchasing_world
+from app.tests.sales.test_fulfilment import acknowledge_ok
 from app.tests.sales.test_sales_invoices import (
     credit_line,
     inv_line,
@@ -28,6 +29,8 @@ from app.tests.sales.test_sales_invoices import (
     sales_world,
     shipped_order,
 )
+from app.tests.sales.test_sales_orders import line_payload as sales_line_payload
+from app.tests.sales.test_sales_orders import standard_so
 
 PASSWORD = "inspector-password-123"
 CUSTOMER_VIEW = "partners:customer:view"
@@ -209,15 +212,32 @@ def test_INS_03_related_records_come_in_pages(
     assert admin_client.get(f"{url}?page_size=101").status_code == 422
 
 
+@pytest.mark.parametrize("record_type", ["purchase_order", "sales_order", "sales_invoice"])
 def test_INS_03_document_lines_come_in_their_own_order(
-    admin_client: TestClient, reporting_session: Session, platform_engine: Engine
+    record_type: str, admin_client: TestClient, reporting_session: Session, platform_engine: Engine
 ) -> None:
-    world = purchasing_world(admin_client)
-    lines = [line_payload(world["product"]["id"], quantity=str(count)) for count in range(1, 9)]
-    order = standard_po(admin_client, world, lines=lines)
-    _sign_in_as(admin_client, reporting_session, platform_engine, "reader", "purchasing:order:view")
+    quantities = [str(count) for count in range(1, 9)]
+    if record_type == "purchase_order":
+        world = purchasing_world(admin_client)
+        lines = [line_payload(world["product"]["id"], quantity=count) for count in quantities]
+        document = standard_po(admin_client, world, lines=lines)
+    else:
+        # Services need no stock or shipment before they are invoiced.
+        world = sales_world(admin_client, reporting_session)
+        service = world["service_product"]["id"]
+        lines = [sales_line_payload(service, quantity=count) for count in quantities]
+        document = standard_so(admin_client, world, lines=lines)
+    if record_type == "sales_invoice":
+        acknowledge_ok(admin_client, document["id"])
+        billed = [
+            {"sales_order_line_id": line["id"], "quantity": line["quantity"]}
+            for line in document["lines"]
+        ]
+        document = issue_invoice_ok(admin_client, document, billed)
+    permission = RECORD_TYPES[record_type].view_permission
+    _sign_in_as(admin_client, reporting_session, platform_engine, "reader", permission)
 
-    page = _get(admin_client, _url("purchase_order", order["id"], "lines"))
+    page = _get(admin_client, _url(record_type, document["id"], "lines"))
     numbers = [row["values"]["line_number"]["value"] for row in page["data"]]
     assert numbers == list(range(1, 9))
 
@@ -268,12 +288,31 @@ def test_INS_03_sales_invoice_leads_to_its_order_receipts_and_credit_notes(
     (applied,) = _get(admin_client, _url("sales_invoice", invoice["id"], "receipt_allocations"))[
         "data"
     ]
-    assert applied["values"]["payment_id"]["link"]["name"] == receipt["document_number"]
+    assert applied["values"]["payment_id"]["link"] == {
+        "table": "payment",
+        "code": None,
+        "name": receipt["document_number"],
+        "can_open": True,
+    }
     credits_url = _url("sales_invoice", invoice["id"], "credit_notes")
     assert [row["id"] for row in _get(admin_client, credits_url)["data"]] == [note["id"]]
     original = _fields(_get(admin_client, _url("sales_invoice", note["id"])))
     credited_link = original["original_invoice_id"]["content"]["link"]
     assert credited_link["name"] == invoice["document_number"]
+
+
+def test_INS_03_a_record_without_its_own_page_is_never_a_link(
+    admin_client: TestClient, reporting_session: Session, platform_engine: Engine
+) -> None:
+    world = sales_world(admin_client, reporting_session)
+    order = standard_so(admin_client, world)
+    permissions = ("sales:order:view", "partners:customer:view")
+    _sign_in_as(admin_client, reporting_session, platform_engine, "reader", *permissions)
+
+    fields = _fields(_get(admin_client, _url("sales_order", order["id"])))
+    assert fields["customer_id"]["content"]["link"]["can_open"] is True
+    # A delivery address is part of the customer's page.
+    assert fields["delivery_address_id"]["content"]["link"]["can_open"] is False
 
 
 # --- INS-04: read-only ------------------------------------------------------

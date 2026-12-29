@@ -29,7 +29,7 @@ def _numbered_link(
     key: str,
     label: str,
     table: str,
-    view_permission: str,
+    view_permission: str | None,
     *,
     number_column: str = "document_number",
 ) -> FieldSpec:
@@ -174,7 +174,7 @@ SALES_INVOICE_RECORD = RecordTypeSpec(
             "party_credit_id",
             "Customer credit",
             "party_credit",
-            "finance:receipt:view",
+            None,
             number_column="reference",
         ),
         FieldSpec("void_reason", "Void reason"),

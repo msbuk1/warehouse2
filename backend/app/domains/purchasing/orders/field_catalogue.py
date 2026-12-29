@@ -34,6 +34,7 @@ _RELATIONS = (
         _VIEW,
         (
             *line_fields("unit_cost", "Unit cost"),
+            FieldSpec("price_source", "Price source"),
             FieldSpec("expected_date", "Expected date", FieldKind.DATE),
             FieldSpec("quantity_received", "Received", FieldKind.QUANTITY),
             FieldSpec("quantity_invoiced", "Invoiced", FieldKind.QUANTITY),

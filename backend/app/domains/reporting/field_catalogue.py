@@ -40,7 +40,11 @@ class Sensitivity(StrEnum):
     """Where a field may appear (INS-05)."""
 
     OPEN = "open"
-    """In reporting views, exports and the inspector."""
+    """May appear in reporting views, exports and the inspector.
+
+    A document has no generated view, so its Open fields are only in the
+    hand-written views that hold them (ADR-0052).
+    """
 
     RESTRICTED = "restricted"
     """Only in the inspector, and only with the permission named on the field."""
@@ -53,15 +57,16 @@ class Sensitivity(StrEnum):
 class RecordLink:
     """The record an ID field points to and the columns that name it (QRY-09).
 
-    ``view_permission`` opens the linked record's own page. The code and name
-    show without it, as they do in the reporting views.
+    ``view_permission`` opens the linked record's own page, and is ``None`` for
+    a record that has no page of its own. The code and name show without it, as
+    they do in the reporting views.
     """
 
     table: str
     prefix: str
     name_column: str = "name"
     code_column: str | None = "code"
-    view_permission: str = field(kw_only=True)
+    view_permission: str | None = field(kw_only=True)
 
     @property
     def readable_keys(self) -> tuple[str, ...]:
@@ -131,7 +136,7 @@ class RecordTypeSpec:
     """One record type: its model, its own view permission and all its fields.
 
     ``view_name`` is the generated view. A document has none: the hand-written
-    view of its lines already repeats the document's details on every row.
+    view of its lines is the one to query (ADR-0052).
 
     ``api_only`` lists values the record's API works out and does not store on
     the record, each with the reason. They are not part of the catalogue.
@@ -148,14 +153,12 @@ class RecordTypeSpec:
     relations: tuple[RelationSpec, ...] = ()
 
     def __post_init__(self) -> None:
-        keys = [
-            key
-            for spec in self.fields
-            for key in (
-                spec.view_column or spec.key,
-                *(spec.link.readable_keys if spec.link and self.view_name else ()),
-            )
-        ]
+        keys = [spec.view_column or spec.key for spec in self.fields]
+        # A link's code and name are columns of the generated view only. A document
+        # has no such view, and stores its own copy of names such as customer_name.
+        has_generated_view = self.view_name is not None
+        if has_generated_view:
+            keys += [key for spec in self.fields if spec.link for key in spec.link.readable_keys]
         repeated = sorted({key for key in keys if keys.count(key) > 1})
         if repeated:
             raise ValueError(f"{self.key}: declared more than once: {', '.join(repeated)}")

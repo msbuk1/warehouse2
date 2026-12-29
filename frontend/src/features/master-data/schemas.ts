@@ -278,6 +278,10 @@ export const warehouseSchema = z.object({
     .max(100, "Name must be 100 characters or fewer."),
   // Amendment: optional postal address text (X-33).
   address: z.string().trim().max(1000, "Address must be 1000 characters or fewer."),
+  goodsInInstructions: z
+    .string()
+    .trim()
+    .max(500, "Goods-in instructions must be 500 characters or fewer."),
   isActive: z.boolean(),
 });
 
@@ -395,8 +399,12 @@ function optionalWholeNumber(label: string) {
  */
 export const itemSupplierSchema = z.object({
   supplierId: z.string().min(1, "Supplier is required."),
+  supplierPartNumber: z
+    .string()
+    .trim()
+    .max(50, "Supplier part number must be 50 characters or fewer."),
   leadTimeDays: optionalWholeNumber("Lead time"),
-  unitCost: optionalDecimal("Unit cost"),
+  unitCost: optionalDecimal("Agreed price"),
   moq: optionalDecimal("MOQ"),
   orderMultiple: optionalPositiveDecimal("Order multiple"),
   isDefault: z.boolean(),

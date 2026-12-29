@@ -54,7 +54,6 @@ import type { ProductRecord } from "@/lib/api/catalog";
 import type { ApiResult } from "@/lib/api/client";
 import { sentenceCase } from "@/lib/wording";
 import {
-  itemSuppliersQueryOptions,
   productsQueryOptions,
   uomsQueryOptions,
   warehousesQueryOptions,
@@ -64,6 +63,14 @@ import {
   suppliersQueryOptions,
 } from "@/features/partners/queries";
 import type { PurchaseOrderChargeRequest, PurchaseOrderLineOut, PurchaseOrderOut } from "./api";
+import {
+  isPriceFindable,
+  priceToSend,
+  typedPrice,
+  useFindPrices,
+  type PricedLine,
+} from "./purchase-price";
+import { PriceSourceNote } from "./price-source-note";
 import {
   EDITABLE_STATUSES,
   NON_STOCK_PRODUCT_TYPE_CODES,
@@ -117,16 +124,12 @@ export interface PurchaseOrderFormPageProps {
   buyerLabel?: string;
 }
 
-interface DraftLine {
-  key: string;
-  id: string | null;
-  productId: string;
+interface DraftLine extends PricedLine {
   productSku: string;
   productDescription: string;
   productTypeCode: string;
   uomCode: string;
   quantity: string;
-  unitCost: string;
   discountPercent: string;
   expectedDate: string;
   vatCodeId: string | null;
@@ -155,7 +158,7 @@ function blankLine(expectedDate: string): DraftLine {
     productTypeCode: "",
     uomCode: "",
     quantity: "",
-    unitCost: "",
+    ...typedPrice(""),
     discountPercent: "0",
     expectedDate,
     vatCodeId: null,
@@ -219,6 +222,9 @@ function draftLineFromServer(line: PurchaseOrderLineOut): DraftLine {
     uomCode: line.uom_code,
     quantity: line.quantity,
     unitCost: line.unit_cost,
+    priceSource: line.price_source,
+    priceOrderNumber: null,
+    findPrice: false,
     discountPercent: line.discount_percent,
     expectedDate: line.expected_date ?? "",
     vatCodeId: line.vat_code_id,
@@ -714,8 +720,16 @@ export function PurchaseOrderFormPage({
 
   // Payload builders ----------------------------------------------------------
   const buildLinePayloads = (mode: "strict" | "planned") => {
+    // A Planned order may leave out unfinished new lines. A saved line that lost
+    // its price is still sent, so the server refuses it instead of deleting it.
     const source =
-      mode === "planned" ? pickedLines.filter(isStructurallyValidLine) : pickedLines;
+      mode === "planned"
+        ? pickedLines.filter(
+            (line) =>
+              isStructurallyValidLine(line) ||
+              (line.id && line.unitCost.trim() === "" && isPositiveQuantity(line.quantity)),
+          )
+        : pickedLines;
     return source.map((line) => {
       const dimensions = Object.fromEntries(
         Object.entries(line.dimensions).filter(([, value]) => value),
@@ -724,7 +738,8 @@ export function PurchaseOrderFormPage({
         ...(line.id ? { id: line.id } : {}),
         product_id: line.productId,
         quantity: line.quantity.trim() || "0",
-        unit_cost: line.unitCost.trim(),
+        // Without a supplier nothing can be found, so the price shown is sent.
+        unit_cost: supplierId ? priceToSend(line) : line.unitCost.trim() || null,
         discount_percent: line.discountPercent.trim() || "0",
         expected_date: line.expectedDate.trim() || null,
         ...(Object.keys(dimensions).length > 0 ? { dimensions } : {}),
@@ -983,30 +998,7 @@ export function PurchaseOrderFormPage({
     setIsDirty(true);
   };
 
-  const prefillCost = useCallback(
-    async (lineKey: string, productId: string, forSupplierId: string) => {
-      if (!forSupplierId || !productId) return;
-      try {
-        const page = await queryClient.fetchQuery(
-          itemSuppliersQueryOptions(productId),
-        );
-        const row = page.data.find(
-          (entry) => entry.supplier_id === forSupplierId && entry.unit_cost,
-        );
-        if (!row?.unit_cost) return;
-        setLines((current) =>
-          current.map((line) =>
-            line.key === lineKey && line.unitCost.trim() === ""
-              ? { ...line, unitCost: row.unit_cost ?? "" }
-              : line,
-          ),
-        );
-      } catch {
-        // No item-supplier rows (or no permission): leave the cost blank.
-      }
-    },
-    [queryClient],
-  );
+  const findPrices = useFindPrices(setLines, purchaseOrderId ?? null);
 
   const prefillDimensions = useCallback(
     async (lineKey: string, product: ProductRecord) => {
@@ -1075,9 +1067,7 @@ export function PurchaseOrderFormPage({
       current.map((line, i) => (i === index ? { ...line, ...patch } : line)),
     );
     setIsDirty(true);
-    if (supplierId) {
-      void prefillCost(target.key, product.id, supplierId);
-    }
+    void findPrices([{ ...target, productId: product.id }], supplierId);
     if (!target.id) {
       void prefillDimensions(target.key, product);
     }
@@ -1090,11 +1080,13 @@ export function PurchaseOrderFormPage({
     if (supplier && !termsTouchedRef.current) {
       setPaymentTermId(supplier.payment_term_id ?? "");
     }
-    for (const line of lines) {
-      if (line.productId && !line.id) {
-        void prefillCost(line.key, line.productId, supplierIdToUse);
-      }
-    }
+    // A closed or part-received line is frozen with its price.
+    void findPrices(
+      lines.filter(
+        (line) => Number(line.quantityReceived) <= 0 && Number(line.quantityClosed) <= 0,
+      ),
+      supplierIdToUse,
+    );
   };
 
   const handleWarehouseChange = (nextWarehouseId: string) => {
@@ -1130,24 +1122,28 @@ export function PurchaseOrderFormPage({
   // belong to the original row only, so the copy starts clear like blankLine().
   const copyLine = (index: number) => {
     const source = lines[index];
+    if (!source) return;
+    const copyKey = nextLineKey();
     setLines((current) =>
       duplicateLineAt(current, index, (line) => ({
         ...line,
-        key: nextLineKey(),
+        key: copyKey,
         id: null,
         quantityReceived: "0",
         quantityClosed: "0",
         quantityInvoiced: "0",
         dimensions: { ...line.dimensions },
+        // A price nobody recorded a source for counts as typed on a new line.
+        ...(isPriceFindable(line) ? {} : typedPrice(line.unitCost)),
       })),
     );
+    void findPrices([{ ...source, key: copyKey }], supplierId);
     // Copying carried values marks the form unsaved exactly as typing them
     // would; copying a blank line mirrors Add line and leaves it clean.
     if (
-      source &&
-      (source.productId ||
-        source.quantity.trim() ||
-        source.unitCost.trim())
+      source.productId ||
+      source.quantity.trim() ||
+      source.unitCost.trim()
     ) {
       setIsDirty(true);
     }
@@ -1755,21 +1751,38 @@ export function PurchaseOrderFormPage({
                         <td className="col-uom">{uomLabel || "—"}</td>
                         <td className="num col-unit">
                           {editable ? (
-                            <Input
-                              id={`po-line-${index}-unit-cost`}
-                              aria-label={`Unit cost for line ${index + 1}`}
-                              inputMode="decimal"
-                              style={{ textAlign: "right" }}
-                              value={line.unitCost}
-                              autoComplete="off"
-                              placeholder="0.00"
-                              aria-invalid={costError ? true : undefined}
-                              onChange={(event) =>
-                                updateLine(index, { unitCost: event.target.value })
-                              }
-                            />
+                            <>
+                              <Input
+                                id={`po-line-${index}-unit-cost`}
+                                aria-label={`Unit cost for line ${index + 1}`}
+                                inputMode="decimal"
+                                style={{ textAlign: "right" }}
+                                value={line.unitCost}
+                                autoComplete="off"
+                                placeholder="0.00"
+                                aria-invalid={costError ? true : undefined}
+                                onChange={(event) =>
+                                  updateLine(index, typedPrice(event.target.value))
+                                }
+                                onBlur={() => {
+                                  if (line.unitCost.trim() === "") {
+                                    void findPrices([line], supplierId);
+                                  }
+                                }}
+                              />
+                              <PriceSourceNote
+                                line={line}
+                                testId={`po-line-${index}-price-source`}
+                              />
+                            </>
                           ) : (
-                            formatMoneyGBP(line.unitCost)
+                            <>
+                              {formatMoneyGBP(line.unitCost)}
+                              <PriceSourceNote
+                                line={line}
+                                testId={`po-line-${index}-price-source`}
+                              />
+                            </>
                           )}
                         </td>
                         <td className="num col-disc">

@@ -114,6 +114,15 @@ const BANK_DETAILS = {
   swift_bic: "NWBKGB2L",
 };
 
+const CUSTOMER_BANK_DETAILS = {
+  customer_id: CUSTOMER_ID,
+  account_name: "Northwind Traders",
+  account_number: "87654321",
+  sort_code: "20-00-00",
+  iban: null,
+  swift_bic: null,
+};
+
 const CUSTOMER = {
   id: CUSTOMER_ID,
   code: "CUS-001",
@@ -128,6 +137,8 @@ const CUSTOMER = {
   credit_hold: false,
   email: "orders@northwind.example",
   phone: "01999 000111",
+  has_bank_details: true,
+  account_number_masked: "****4321",
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-02T00:00:00Z",
 };
@@ -229,6 +240,8 @@ async function mockCustomerGroups(page: Page) {
 interface SupplierMockCapture {
   bankGetCount: number;
   bankPatchBody: Record<string, unknown> | null;
+  patchBody: Record<string, unknown> | null;
+  patchCount: number;
   deactivateCount: number;
 }
 
@@ -279,10 +292,11 @@ async function mockSuppliers(page: Page, capture: SupplierMockCapture) {
       return json(route, record, 200, '"1"');
     }
     if (request.method() === "PATCH") {
+      capture.patchBody = request.postDataJSON() as Record<string, unknown>;
+      capture.patchCount += 1;
       const id = url.pathname.split("/").pop();
       const record = records.find((row) => row.id === id) ?? records[0];
-      const body = request.postDataJSON() as Record<string, unknown>;
-      return json(route, { ...record, ...body }, 200, '"2"');
+      return json(route, { ...record, ...capture.patchBody }, 200, '"2"');
     }
     return route.fallback();
   });
@@ -291,6 +305,8 @@ async function mockSuppliers(page: Page, capture: SupplierMockCapture) {
 interface CustomerMockCapture {
   patchBody: Record<string, unknown> | null;
   patchCount: number;
+  bankPatchBody: Record<string, unknown> | null;
+  bankPatchCount: number;
   holdBody: Record<string, unknown> | null;
   holdCount: number;
   unholdBody: Record<string, unknown> | null;
@@ -310,6 +326,30 @@ async function mockCustomers(
     const url = new URL(request.url());
     if (request.method() === "GET" && url.pathname === "/api/v1/customers") {
       return json(route, JSON.parse(pagePayload([record])));
+    }
+    if (
+      request.method() === "GET" &&
+      url.pathname === `/api/v1/customers/${CUSTOMER_ID}/bank-details`
+    ) {
+      return json(route, CUSTOMER_BANK_DETAILS);
+    }
+    if (
+      request.method() === "PATCH" &&
+      url.pathname === `/api/v1/customers/${CUSTOMER_ID}/bank-details`
+    ) {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      if (options?.capture) {
+        options.capture.bankPatchBody = body;
+        options.capture.bankPatchCount += 1;
+      }
+      return json(route, {
+        ...CUSTOMER_BANK_DETAILS,
+        account_name: body.account_name,
+        account_number: body.account_number,
+        sort_code: body.sort_code,
+        iban: body.iban,
+        swift_bic: body.swift_bic,
+      });
     }
     if (request.method() === "GET" && /^\/api\/v1\/customers\/[^/]+$/.test(url.pathname)) {
       const id = url.pathname.split("/").pop();
@@ -358,6 +398,8 @@ test("suppliers list renders masked bank cell without full numbers", async ({
   const capture: SupplierMockCapture = {
     bankGetCount: 0,
     bankPatchBody: null,
+    patchBody: null,
+    patchCount: 0,
     deactivateCount: 0,
   };
   await mockSession(page, EDIT_PERMISSIONS);
@@ -379,6 +421,8 @@ test("bank reveal is absent without banking:view and present with it", async ({
   const capture: SupplierMockCapture = {
     bankGetCount: 0,
     bankPatchBody: null,
+    patchBody: null,
+    patchCount: 0,
     deactivateCount: 0,
   };
   await mockSession(page, EDIT_PERMISSIONS);
@@ -396,6 +440,8 @@ test("bank reveal fetches full values and hide clears them", async ({ page }) =>
   const capture: SupplierMockCapture = {
     bankGetCount: 0,
     bankPatchBody: null,
+    patchBody: null,
+    patchCount: 0,
     deactivateCount: 0,
   };
   await mockSession(page, [...EDIT_PERMISSIONS, "partners:banking:view"]);
@@ -418,12 +464,14 @@ test("bank reveal fetches full values and hide clears them", async ({ page }) =>
   await expect(page.getByText(FULL_ACCOUNT_NUMBER)).toHaveCount(0);
 });
 
-test("bank edit dialog is gated by banking:edit and patches values", async ({
+test("bank edit dialog is gated by banking:edit and patches values only", async ({
   page,
 }) => {
   const capture: SupplierMockCapture = {
     bankGetCount: 0,
     bankPatchBody: null,
+    patchBody: null,
+    patchCount: 0,
     deactivateCount: 0,
   };
   // Edit permission only (no banking:view): dialog opens blank and saves.
@@ -435,6 +483,8 @@ test("bank edit dialog is gated by banking:edit and patches values", async ({
   await expect(
     page.getByRole("button", { name: "Reveal", exact: true }),
   ).toHaveCount(0);
+  await expect(page.locator("#supplier-name")).toHaveValue("Acme Bearings Ltd");
+  await page.locator("#supplier-name").fill("Unsaved supplier name");
   await page.getByRole("button", { name: "Edit bank details" }).click();
 
   const dialog = page.getByRole("dialog");
@@ -455,12 +505,21 @@ test("bank edit dialog is gated by banking:edit and patches values", async ({
     sort_code: "20-00-00",
   });
   await expect(dialog).toBeHidden();
+  // Saving bank details must not submit the supplier form behind the dialog.
+  expect(capture.patchCount).toBe(0);
+  expect(capture.patchBody).toBeNull();
+  await expect(page).toHaveURL(
+    new RegExp(`/master-data/suppliers/${SUPPLIER_ID}$`),
+  );
+  await expect(page.locator("#supplier-name")).toHaveValue("Unsaved supplier name");
 });
 
 test("bank edit button is absent without banking:edit", async ({ page }) => {
   const capture: SupplierMockCapture = {
     bankGetCount: 0,
     bankPatchBody: null,
+    patchBody: null,
+    patchCount: 0,
     deactivateCount: 0,
   };
   await mockSession(page, [...EDIT_PERMISSIONS, "partners:banking:view"]);
@@ -474,10 +533,63 @@ test("bank edit button is absent without banking:edit", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Reveal", exact: true })).toBeVisible();
 });
 
+test("customer bank dialog saves bank details without submitting the customer form", async ({
+  page,
+}) => {
+  const capture: CustomerMockCapture = {
+    patchBody: null,
+    patchCount: 0,
+    bankPatchBody: null,
+    bankPatchCount: 0,
+    holdBody: null,
+    holdCount: 0,
+    unholdBody: null,
+    unholdCount: 0,
+  };
+  await mockSession(page, [...EDIT_PERMISSIONS, "partners:banking:edit"]);
+  await mockCustomers(page, { capture });
+  await mockPaymentTerms(page);
+  await mockCustomerGroups(page);
+
+  await page.goto(`/master-data/customers/${CUSTOMER_ID}`);
+  await expect(page.locator("#customer-name")).toHaveValue("Northwind Traders");
+  await page.locator("#customer-name").fill("Unsaved customer name");
+  await page.getByRole("button", { name: "Edit bank details" }).click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "Edit bank details" }),
+  ).toBeVisible();
+  await page.locator("#bank-account-name").fill("Northwind Traders");
+  await page.locator("#bank-account-number").fill("87654321");
+  await page.locator("#bank-sort-code").fill("20-00-00");
+  await dialog.getByRole("button", { name: "Save bank details" }).click();
+
+  await expect.poll(() => capture.bankPatchBody).not.toBeNull();
+  expect(capture.bankPatchBody).toMatchObject({
+    account_name: "Northwind Traders",
+    account_number: "87654321",
+    sort_code: "20-00-00",
+  });
+  expect(capture.bankPatchCount).toBe(1);
+  await expect(dialog).toBeHidden();
+  // Saving bank details must not submit the customer form behind the dialog.
+  expect(capture.patchCount).toBe(0);
+  expect(capture.patchBody).toBeNull();
+  await expect(page).toHaveURL(
+    new RegExp(`/master-data/customers/${CUSTOMER_ID}$`),
+  );
+  await expect(page.locator("#customer-name")).toHaveValue(
+    "Unsaved customer name",
+  );
+});
+
 test("customer form shows credit limit and hold commands", async ({ page }) => {
   const capture: CustomerMockCapture = {
     patchBody: null,
     patchCount: 0,
+    bankPatchBody: null,
+    bankPatchCount: 0,
     holdBody: null,
     holdCount: 0,
     unholdBody: null,
@@ -551,6 +663,8 @@ test("editing a customer with a 4dp credit limit shows 2dp and saves unchanged l
   const capture: CustomerMockCapture = {
     patchBody: null,
     patchCount: 0,
+    bankPatchBody: null,
+    bankPatchCount: 0,
     holdBody: null,
     holdCount: 0,
     unholdBody: null,
@@ -582,6 +696,8 @@ test("supplier deactivate confirm flow posts and updates list", async ({
   const capture: SupplierMockCapture = {
     bankGetCount: 0,
     bankPatchBody: null,
+    patchBody: null,
+    patchCount: 0,
     deactivateCount: 0,
   };
   await mockSession(page, EDIT_PERMISSIONS);
@@ -642,6 +758,8 @@ test("suppliers screen shows denied state without supplier view", async ({
   const capture: SupplierMockCapture = {
     bankGetCount: 0,
     bankPatchBody: null,
+    patchBody: null,
+    patchCount: 0,
     deactivateCount: 0,
   };
   await mockSession(page, ["dashboard:view"]);
@@ -743,6 +861,8 @@ async function openCustomerAddresses(page: Page, permissions: string[]) {
   const capture: CustomerMockCapture = {
     patchBody: null,
     patchCount: 0,
+    bankPatchBody: null,
+    bankPatchCount: 0,
     holdBody: null,
     holdCount: 0,
     unholdBody: null,
