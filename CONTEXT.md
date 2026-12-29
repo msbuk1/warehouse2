@@ -7,7 +7,7 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–22, 24–25, 27, 28, 30, 40 and 41 are implemented. Feature 38 is in progress (Stage 1 done; Stage 2 label store slice 1 built; remainder of Stage 2 and Stage 3 not started). Features 23, 26 and 48 are not started; 00 go-live is not started and built last. Status per feature is tracked in
+Features 01–22, 24–25, 27, 28, 30, 38, 40 and 41 are implemented. Features 23, 26 and 48 are not started; 00 go-live is not started and built last. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**

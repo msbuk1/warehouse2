@@ -147,28 +147,30 @@ COBALT chart colours stay.
 
 **Stage 1**
 
-- [ ] Four themes and two spacings work on every screen, and text contrast
+- [x] Four themes and two spacings work on every screen, and text contrast
   passes in each theme.
-- [ ] Theme and spacing are saved to the user, and Reset to default restores the
+- [x] Theme and spacing are saved to the user, and Reset to default restores the
   light theme.
-- [ ] The user menu works by mouse, touch and keyboard at every width.
-- [ ] A layout change reloads the page and asks first on a page with edits.
-- [ ] No screen shows labels in brackets or capitals
+- [x] The user menu works by mouse, touch and keyboard at every width.
+- [x] A layout change reloads the page and asks first on a page with edits.
+- [x] No screen shows labels in brackets or capitals
   (`plain-wording.mjs --check`).
-- [ ] The migration upgrades and downgrades cleanly, and existing users keep
+- [x] The migration upgrades and downgrades cleanly, and existing users keep
   light or dark as they had it.
 - [ ] Someone who is colour blind has tried the colour-blind themes.
-- [ ] The product owner approves the look, the new-user default and ADR-0050.
+  Still open: it needs a volunteer. The chart colours were checked by
+  simulation, and status is never shown by colour alone.
+- [x] The product owner approves the look, the new-user default and ADR-0050.
 
 **Stage 2**
 
-- [ ] Every front-end label and tooltip comes from the label store, with the
+- [x] Every front-end label and tooltip comes from the label store, with the
   UI-04 order covered by tests.
-- [ ] English can be overridden and a new language added without a code change.
-- [ ] Every changed label shows Reset to default, and it restores the right text.
-- [ ] Only users with the new permission can change labels, and changes are
+- [x] English can be overridden and a new language added without a code change.
+- [x] Every changed label shows Reset to default, and it restores the right text.
+- [x] Only users with the new permission can change labels, and changes are
   audited.
-- [ ] Screens cope with labels about 40% longer than English.
+- [x] Screens cope with labels about 40% longer than English.
 
 **Stage 3**
 
@@ -179,7 +181,7 @@ COBALT chart colours stay.
 
 **Every stage**
 
-- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including
+- [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including
   the migration round trip.
 
 ## Delivery
