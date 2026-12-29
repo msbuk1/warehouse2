@@ -1,7 +1,8 @@
 # Integrations
 
 Integration designs are retained here for reference. **Neither RPA nor the chatbot is in the
-v1 build.** They are deferred until the core API and approval model are stable. If either is
+v1 build.** They are deferred until the core API and approval model are stable; feature 48
+proposes the BYO LLM plumbing and a read-only chat assistant as two slices. If either is
 promoted, it must follow the rules below.
 
 ## Status
@@ -9,7 +10,7 @@ promoted, it must follow the rules below.
 | Integration | Documents | Status | Notes |
 |---|---|---|---|
 | Sema4.ai RPA assistant | [`rpa/0001-warehouse-rpa-assistant.md`](rpa/0001-warehouse-rpa-assistant.md), [ADR-0002](../adr/0002-adopt-sema4ai-action-server-for-warehouse-rpa.md) | Deferred (v2 candidate) | ADR-0002 was proposed, never accepted. The specification targets the old Flask API. |
-| AI chatbot | [`chatbot/`](chatbot/) — design, findings, features, implementation and sprint plans, glossary | Deferred (read-only candidate) | The design allows LLM tool access with draft-only writes. Re-scope against the new API before building. |
+| AI chatbot | [`chatbot/`](chatbot/) — design, findings, features, implementation and sprint plans, glossary | Deferred (read-only candidate); feature 48 proposed | Feature 48 covers only the BYO provider plumbing and a read-only assistant; draft writes and plugins follow later. |
 
 ## What the RPA design proposed
 
