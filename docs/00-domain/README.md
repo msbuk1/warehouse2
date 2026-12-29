@@ -11,12 +11,13 @@ source of truth.
 
 | Domain | Section | Rules | Owns |
 |---|---|---|---|
-| **Cross-cutting** | [§2](#2-cross-cutting-rules) | 32 (`X-01`…`X-32`) | Identity, permissions, audit, numbering, idempotency, document lineage, document charges, bulk import, attachments, events, retention |
-| **Record to Report (R2R)** | [§3](#3-record-to-report-r2r) | 83 (`R2R-01`…`R2R-83`) | Ledger, fiscal calendar and cutoffs, VAT and return export, periods, AR/AP, write-offs, statements and credit control, payments and payment runs, recurring journals, year-end close, opening balances and cutover, accounting dimensions, budgets, bank reconciliation, valuation, reports |
-| **Order to Cash (O2C)** | [§4](#4-order-to-cash-o2c) | 37 (`O2C-01`…`O2C-37`) | Customers, pricing, orders, charges, allocation, fulfilment, invoices, returns |
-| **Procure to Pay (P2P)** | [§5](#5-procure-to-pay-p2p) | 25 (`P2P-01`…`P2P-25`) | Suppliers, purchase orders, charges, receipts, discrepancies, invoice matching, purchase returns |
-| **Plan to Inventory (P2I)** | [§6](#6-plan-to-inventory-p2i) | 35 (`P2I-01`…`P2I-35`) | Forecast, reorder points, safety stock, planned POs, stock, product weight/volume, lots/serials, counts, transfers |
-| **Decisions** | [§8](#8-documentation-conflicts-and-canonical-decisions) | 32 (`DEC-01`…`DEC-32`) | Resolved conflicts and open sign-off items |
+| **Cross-cutting** | [§2](ERP_DOMAIN_MODEL.md#2-cross-cutting-rules) | 32 (`X-01`…`X-32`) | Identity, permissions, audit, numbering, idempotency, document lineage, document charges, bulk import, attachments, events, retention |
+| **Record to Report (R2R)** | [§3](ERP_DOMAIN_MODEL.md#3-record-to-report-r2r) | 83 (`R2R-01`…`R2R-83`) | Ledger, fiscal calendar and cutoffs, VAT and return export, periods, AR/AP, write-offs, statements and credit control, payments and payment runs, recurring journals, year-end close, opening balances and cutover, accounting dimensions, budgets, bank reconciliation, valuation, reports |
+| **Order to Cash (O2C)** | [§4](ERP_DOMAIN_MODEL.md#4-order-to-cash-o2c) | 37 (`O2C-01`…`O2C-37`) | Customers, pricing, orders, charges, allocation, fulfilment, invoices, returns |
+| **Procure to Pay (P2P)** | [§5](ERP_DOMAIN_MODEL.md#5-procure-to-pay-p2p) | 25 (`P2P-01`…`P2P-25`) | Suppliers, purchase orders, charges, receipts, discrepancies, invoice matching, purchase returns |
+| **Plan to Inventory (P2I)** | [§6](ERP_DOMAIN_MODEL.md#6-plan-to-inventory-p2i) | 35 (`P2I-01`…`P2I-35`) | Forecast, reorder points, safety stock, planned POs, stock, product weight/volume, lots/serials, counts, transfers |
+| **AI assistant** | [§2.7](ERP_DOMAIN_MODEL.md#27-read-only-ai-assistant) | 13 (`AST-01`…`AST-13`) | Provider boundary, read-only tools, permissions, conversations, usage limits and idempotency |
+| **Decisions** | [§8](ERP_DOMAIN_MODEL.md#8-documentation-conflicts-and-canonical-decisions) | 32 (`DEC-01`…`DEC-32`) | Resolved conflicts and open sign-off items |
 
 The ownership rule is explicit: each business rule has exactly one owning domain. Other
 domains call its use case or consume its event; they never re-implement it.
@@ -36,17 +37,17 @@ domains call its use case or consume its event; they never re-implement it.
 
 | Section | Contents | Use it for |
 |---|---|---|
-| [§1 Domain map and ownership](#1-domain-map-and-ownership) | Domain boundaries and the ownership rule | Deciding where a new rule belongs |
-| [§2 Cross-cutting rules](#2-cross-cutting-rules) | Money, documents, identity, audit, integration | Platform and non-functional requirements |
-| [§3 Record to Report](#3-record-to-report-r2r) | CoA, journals, VAT, invoicing, payments, bank rec, reports | Financial postings and reporting |
-| [§4 Order to Cash](#4-order-to-cash-o2c) | Customer, pricing, order, allocation, shipment, invoice, returns | The sell-side flow |
-| [§5 Procure to Pay](#5-procure-to-pay-p2p) | Supplier, PO, receipt, discrepancy, match, payment, return | The buy-side flow |
-| [§6 Plan to Inventory](#6-plan-to-inventory-p2i) | Forecast, ROP, safety stock, lots, counts, transfers | Stock accuracy and replenishment |
-| [§7 End-to-end flows](#7-end-to-end-flows) | O2C and P2P sequences across domains | Integration and slice planning |
-| [§8 Conflicts and decisions](#8-documentation-conflicts-and-canonical-decisions) | Resolved conflicts, canonical choice, impact | Settling disputes between old docs |
-| [§9 Traceability](#9-traceability-matrix) | Legacy source → domain → what it governs | Tracing a legacy requirement |
-| [§10 Guardrails](#10-implementation-guardrails-for-the-new-build) | Twelve build rules | Architecture and code review |
-| [§11 Decisions required](#11-decisions-required-before-build) | Sixteen sign-off items | Pre-build workshops |
+| [§1 Domain map and ownership](ERP_DOMAIN_MODEL.md#1-domain-map-and-ownership) | Domain boundaries and the ownership rule | Deciding where a new rule belongs |
+| [§2 Cross-cutting rules](ERP_DOMAIN_MODEL.md#2-cross-cutting-rules) | Money, documents, identity, audit, integration | Platform and non-functional requirements |
+| [§3 Record to Report](ERP_DOMAIN_MODEL.md#3-record-to-report-r2r) | CoA, journals, VAT, invoicing, payments, bank rec, reports | Financial postings and reporting |
+| [§4 Order to Cash](ERP_DOMAIN_MODEL.md#4-order-to-cash-o2c) | Customer, pricing, order, allocation, shipment, invoice, returns | The sell-side flow |
+| [§5 Procure to Pay](ERP_DOMAIN_MODEL.md#5-procure-to-pay-p2p) | Supplier, PO, receipt, discrepancy, match, payment, return | The buy-side flow |
+| [§6 Plan to Inventory](ERP_DOMAIN_MODEL.md#6-plan-to-inventory-p2i) | Forecast, ROP, safety stock, lots, counts, transfers | Stock accuracy and replenishment |
+| [§7 End-to-end flows](ERP_DOMAIN_MODEL.md#7-end-to-end-flows) | O2C and P2P sequences across domains | Integration and slice planning |
+| [§8 Conflicts and decisions](ERP_DOMAIN_MODEL.md#8-documentation-conflicts-and-canonical-decisions) | Resolved conflicts, canonical choice, impact | Settling disputes between old docs |
+| [§9 Traceability](ERP_DOMAIN_MODEL.md#9-traceability-matrix) | Legacy source → domain → what it governs | Tracing a legacy requirement |
+| [§10 Guardrails](ERP_DOMAIN_MODEL.md#10-implementation-guardrails-for-the-new-build) | Twelve build rules | Architecture and code review |
+| [§11 Decisions required](ERP_DOMAIN_MODEL.md#11-decisions-required-before-build) | Sixteen sign-off items | Pre-build workshops |
 
 ## Rule IDs and tags
 
