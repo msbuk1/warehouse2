@@ -16,6 +16,7 @@ one review pack, and an explicit archive for everything the rebuild replaces.
 | Know exactly what is in v1 | [`01-requirements/README.md`](01-requirements/README.md) |
 | Understand why the rebuild and stack were chosen | [`02-reviews/README.md`](02-reviews/README.md) |
 | Design an integration (RPA, chatbot, accounting) | [`03-integrations/README.md`](03-integrations/README.md) |
+| Use the system as an end user | [`manual/README.md`](manual/README.md) |
 | See what was deliberately left behind | [`99-archive/README.md`](99-archive/README.md) |
 
 If you read only one document, read the domain model. It is the requirements baseline for
@@ -67,6 +68,8 @@ docs/
 │   ├── README.md                      integration status and rules
 │   ├── rpa/                           Sema4.ai RPA specification (deferred)
 │   └── chatbot/                       supporting assistant design; feature 48 is v1
+├── manual/
+│   └── README.md                      end-user manual index; chapters land with features
 ├── 90-reference/
 │   ├── README.md                      what is here and why
 │   ├── DESIGN.md                      historical UI patterns
@@ -107,6 +110,8 @@ is subordinate to feature 48.
 | `03-integrations/rpa/0001-warehouse-rpa-assistant.md` | RPA PO-ingestion and approval specification | O2C, P2P | Deferred |
 | [Feature 48 specification](<../plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md>) | Build contract for the BYO LLM plumbing and read-only assistant | Integrations | Active; v1, specified and not implemented |
 | `03-integrations/chatbot/*` | Older assistant design, research, plans and glossary supporting feature 48 | Integrations | Reference; subordinate to feature 48 |
+| `manual/README.md` | End-user manual index; chapters added as completed features land | All | Reference |
+| `manual/*` | End-user manual chapters (concept → tasks → rules per object) | All | Reference |
 | `90-reference/README.md` | Reference index | — | Active |
 | `90-reference/DESIGN.md` | Historical UI/design patterns | UI | Reference |
 | `90-reference/query-builder-research.md` | Query-builder technology research | Reporting | Reference |
