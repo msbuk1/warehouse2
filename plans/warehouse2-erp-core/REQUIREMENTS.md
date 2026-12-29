@@ -250,7 +250,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 23 | Bulk master data import | 01, 04, 05, 06C, 14 | — | Not started | Templates, dry run, per-row errors, create/update, import centre; master data only |
 | 24 | Payment runs | 12, 13 | DEC-16, DEC-32 | Done | Proposal, review, confirm, bank file and remittances; reuses the payment aggregate; debit-note allocations net at confirm; BACS 80-char labels / 106-char records |
 | 25 | Customer statements and credit control | 17, 21 | — | Done | Statements, reminder policies and suggestions, disputes, promises, credit holds, customer history; download/print delivery in v1 (SMTP deferred to v2) |
-| 26 | Budgets and budget-vs-actual | 06, 06D, 21 | — | Not started | Versioned budgets by account, period and dimension; spread, copy, import and variance |
+| 26 | Budgets and budget-vs-actual | 06, 06D, 21 | — | In progress (slice 1, server, built) | Versioned budgets by account, period and dimension; spread, copy, import and variance |
 | 27 | Attachments and document files | 01, 02, 03 | — | Done | Content-addressed store, allowlisted links, shared panel, supersede, cleanup, metadata search |
 | 28 | Document designer | 01, 02, 03, 04, 05, 06C, 09, 27 | — | Done | Company profile/logo, structured block templates (sections, drag canvas), browser print + ReportLab PDF, party-scoped defaults; real SO/package data plugs in at 15/16 |
 | 30 | Bulk sales-chain actions | 03, 15, 16, 17 | — | Done | Multi-select bulk acknowledge/allocate/create-shipments on sales orders and dispatch/create-invoices on shipments; per-document savepoint isolation and X-36 results, shared dialog inputs, idempotency; no migration |

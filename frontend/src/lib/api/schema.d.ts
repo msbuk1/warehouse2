@@ -3490,6 +3490,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List budgets */
+        get: operations["list_budgets_api_v1_budgets_get"];
+        put?: never;
+        /** Create a draft budget */
+        post: operations["create_budget_api_v1_budgets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/{budget_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one budget with its rows */
+        get: operations["get_budget_api_v1_budgets__budget_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a draft budget */
+        patch: operations["update_budget_api_v1_budgets__budget_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/budgets/{budget_id}/spread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Spread or repeat an amount across a budget row */
+        post: operations["spread_budget_row_api_v1_budgets__budget_id__spread_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/{budget_id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy a budget to a new draft version */
+        post: operations["copy_budget_api_v1_budgets__budget_id__copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/{budget_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate a draft budget */
+        post: operations["activate_budget_api_v1_budgets__budget_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/{budget_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive a draft budget */
+        post: operations["archive_budget_api_v1_budgets__budget_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stock/balances": {
         parameters: {
             query?: never;
@@ -8267,6 +8371,291 @@ export interface components {
             total: string;
         };
         /**
+         * BudgetCopyRequest
+         * @description Copy a version to a new draft, in the same or another fiscal year.
+         */
+        BudgetCopyRequest: {
+            /**
+             * Fiscal Year Id
+             * @description Fiscal year of the new draft; the same year when omitted.
+             */
+            fiscal_year_id?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Uplift Percentage
+             * @default 0
+             */
+            uplift_percentage: number | string;
+        };
+        /**
+         * BudgetCreateRequest
+         * @description Start an empty draft version for a fiscal year.
+         */
+        BudgetCreateRequest: {
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes?: string | null;
+        };
+        /**
+         * BudgetDetailOut
+         * @description A budget version with its periods and rows.
+         */
+        BudgetDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /** Fiscal Year Name */
+            fiscal_year_name: string | null;
+            /** Version Number */
+            version_number: number;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+            /** Notes */
+            notes: string | null;
+            /** Copied From Id */
+            copied_from_id: string | null;
+            /** Activated By */
+            activated_by: string | null;
+            /** Activated At */
+            activated_at: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Periods */
+            periods: components["schemas"]["BudgetPeriodOut"][];
+            /** Rows */
+            rows: components["schemas"]["BudgetRowOut"][];
+        };
+        /**
+         * BudgetDimensionInput
+         * @description One dimension value on a budget row.
+         */
+        BudgetDimensionInput: {
+            /**
+             * Dimension Id
+             * Format: uuid
+             */
+            dimension_id: string;
+            /**
+             * Value Id
+             * Format: uuid
+             */
+            value_id: string;
+        };
+        /**
+         * BudgetOut
+         * @description A budget version without its rows.
+         */
+        BudgetOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /** Fiscal Year Name */
+            fiscal_year_name: string | null;
+            /** Version Number */
+            version_number: number;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+            /** Notes */
+            notes: string | null;
+            /** Copied From Id */
+            copied_from_id: string | null;
+            /** Activated By */
+            activated_by: string | null;
+            /** Activated At */
+            activated_at: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * BudgetPeriodOut
+         * @description One period with its budgeted income, costs and profit.
+         */
+        BudgetPeriodOut: {
+            /**
+             * Period Id
+             * Format: uuid
+             */
+            period_id: string;
+            /** Period Number */
+            period_number: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Income */
+            income: string;
+            /** Expenses */
+            expenses: string;
+            /** Profit */
+            profit: string;
+        };
+        /**
+         * BudgetRowDimensionOut
+         * @description One resolved dimension value on a budget row.
+         */
+        BudgetRowDimensionOut: {
+            /**
+             * Dimension Id
+             * Format: uuid
+             */
+            dimension_id: string;
+            /** Dimension Code */
+            dimension_code: string;
+            /**
+             * Value Id
+             * Format: uuid
+             */
+            value_id: string;
+            /** Value Code */
+            value_code: string;
+            /** Value Name */
+            value_name: string;
+        };
+        /**
+         * BudgetRowInput
+         * @description One account and dimension combination with its 12 period amounts.
+         *
+         *     A null amount means the period is not budgeted; zero is a budget of
+         *     nothing. A row of 12 nulls removes the row from the budget.
+         */
+        BudgetRowInput: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Dimensions */
+            dimensions?: components["schemas"]["BudgetDimensionInput"][];
+            /** Amounts */
+            amounts: (number | string | null)[];
+        };
+        /**
+         * BudgetRowOut
+         * @description One account and dimension combination across the 12 periods.
+         */
+        BudgetRowOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Code */
+            account_code: string;
+            /** Account Name */
+            account_name: string;
+            /** Account Type */
+            account_type: string;
+            /** Dimensions */
+            dimensions: components["schemas"]["BudgetRowDimensionOut"][];
+            /** Amounts */
+            amounts: (string | null)[];
+            /** Total */
+            total: string;
+        };
+        /**
+         * BudgetSpreadRequest
+         * @description Fill one row from a single amount (R2R-78).
+         *
+         *     ``EVEN`` splits the amount over all 12 periods. ``PATTERN`` splits it by
+         *     ``percentages``, one for each period, totalling 100. ``REPEAT`` puts the
+         *     whole amount in each of ``period_numbers`` and leaves the others alone.
+         */
+        BudgetSpreadRequest: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Dimensions */
+            dimensions?: components["schemas"]["BudgetDimensionInput"][];
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "EVEN" | "PATTERN" | "REPEAT";
+            /** Amount */
+            amount: number | string;
+            /** Percentages */
+            percentages?: (number | string)[] | null;
+            /** Period Numbers */
+            period_numbers?: number[] | null;
+        };
+        /**
+         * BudgetUpdateRequest
+         * @description Change a draft. Each supplied row replaces that row; other rows stay.
+         */
+        BudgetUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Rows */
+            rows?: components["schemas"]["BudgetRowInput"][];
+        };
+        /**
          * BulkActionResponse
          * @description Per-document results in input order plus matching outcome counts.
          */
@@ -12552,6 +12941,12 @@ export interface components {
         Page_BankTransactionLineOut_: {
             /** Data */
             data: components["schemas"]["BankTransactionLineOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[BudgetOut] */
+        Page_BudgetOut_: {
+            /** Data */
+            data: components["schemas"]["BudgetOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[CandidateOut] */
@@ -32794,6 +33189,315 @@ export interface operations {
                 };
             };
             /** @description Master record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_budgets_api_v1_budgets_get: {
+        parameters: {
+            query?: {
+                fiscal_year_id?: string | null;
+                status?: ("DRAFT" | "ACTIVE" | "ARCHIVED") | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_BudgetOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_budget_api_v1_budgets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_budget_api_v1_budgets__budget_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_budget_api_v1_budgets__budget_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    spread_budget_row_api_v1_budgets__budget_id__spread_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetSpreadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_budget_api_v1_budgets__budget_id__copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetCopyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_budget_api_v1_budgets__budget_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_budget_api_v1_budgets__budget_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Budget not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

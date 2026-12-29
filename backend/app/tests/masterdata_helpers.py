@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session
 from app.domains.finance.currency.service import seed_currency_defaults
 
 MASTER_DATA_TABLES = (
+    "budget_line",
+    "budget",
     "exchange_rate",
     "company_currency_setting",
     "company_email_setting",

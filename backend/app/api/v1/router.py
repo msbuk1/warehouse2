@@ -25,6 +25,7 @@ from app.domains.finance.banking.reconciliation_routes import (
     statements_router,
 )
 from app.domains.finance.banking.routes import router as bank_accounts_router
+from app.domains.finance.budgets.routes import budgets_router
 from app.domains.finance.creditcontrol.disputes import router as creditcontrol_disputes_router
 from app.domains.finance.creditcontrol.history import router as creditcontrol_history_router
 from app.domains.finance.creditcontrol.promises import router as creditcontrol_promises_router
@@ -170,6 +171,7 @@ router.include_router(journal_reversal_router)
 router.include_router(charge_definitions_router)
 router.include_router(dimensions_router)
 router.include_router(dimension_defaults_router)
+router.include_router(budgets_router)
 router.include_router(stock_router)
 router.include_router(stock_counts_router)
 router.include_router(lots_router)

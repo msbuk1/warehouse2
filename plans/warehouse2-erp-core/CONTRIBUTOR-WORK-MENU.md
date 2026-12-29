@@ -17,7 +17,7 @@ scopes, and don't put the ledger/stock core at risk.
    data only. Depends on 01, 04, 05, 06C, 14 — all done. Biggest single
    unblocker for adoption/migration; also the natural home for bank-statement
    format parsers (camt.053/OFX/MT940) later.
-2. **Feature 26 — Budgets and budget-vs-actual** (not started)
+2. **Feature 26 — Budgets and budget-vs-actual** (claimed in issue 156; server slice built)
    Versioned budgets by account/period/dimension; spread, copy, import,
    variance. Depends on 06, 06D, 21 — all done. Self-contained reporting
    feature, low blast radius.
