@@ -343,7 +343,7 @@ Features 01–22, 24–25, 27, 28, 30 and 40 are implemented. The rest of the pl
     `label_text` hold a company's own on-screen text by language and key, with
     `app_user.language` and the `labels:manage` permission. The server resolves
     company text, shipped translations and English. No screen uses it yet
-    (`backend/app/domains/labels/`; ADR-0053).
+    (`backend/app/domains/labels/`; ADR-0054).
   - Alembic head is `20261227_0058` (0058 replaces COBALT and PETROL with
     `standard` and `colour-blind`; 0053 adds `app_user.density`; 0048 unified the price-list
     hierarchy for feature 31; 0047 added the reporting document cubes), permission catalogue

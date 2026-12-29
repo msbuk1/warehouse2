@@ -1,8 +1,8 @@
 """Add custom labels, languages and each user's language.
 
-Revision ID: 20261228_0071
-Revises: 20261228_0068
-Create Date: 2026-12-28
+Revision ID: 20261229_0074
+Revises: 20261228_0071
+Create Date: 2026-12-29
 
 ``label_language`` holds the languages users can choose; English is inserted
 and cannot be switched off. ``label_text`` holds the company's own text for one
@@ -18,8 +18,8 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "20261228_0071"
-down_revision: str | None = "20261228_0068"
+revision: str = "20261229_0074"
+down_revision: str | None = "20261228_0071"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

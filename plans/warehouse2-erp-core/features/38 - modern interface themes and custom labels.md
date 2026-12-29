@@ -16,7 +16,7 @@ Touches the wording and styling of nearly every built screen.
 user can set up for themselves, and let a company reword or translate every
 on-screen label without a code change.
 
-**Decision records:** ADR-0050 (Accepted) and ADR-0053 (Proposed, custom labels).
+**Decision records:** ADR-0050 (Accepted) and ADR-0054 (Accepted, custom labels).
 
 **Maintainer decisions (2026-12-26, pull request 6):**
 
@@ -44,7 +44,7 @@ COBALT chart colours stay.
 
 | Stage | Delivers | State |
 |---|---|---|
-| 1. New look and personal settings | Themes, spacing, plain wording, user menu, User profile page | Slices 1 to 3 built; slice 4, the wording, done on every screen |
+| 1. New look and personal settings | Themes, spacing, plain wording, user menu, User profile page | Slices 1 to 3 built; slice 4, the wording, done on every screen. Accepted 2026-12-29 (issue 131) |
 | 2. Custom labels | Label store, Labels screen, user language, every screen switched to labels | Label store built; nothing changes on screen yet |
 | 3. Translation files | XLIFF export and checked import | Not started |
 
@@ -129,9 +129,9 @@ COBALT chart colours stay.
 
 6. Slice 1: add `app/domains/labels` with the language and label tables, the
    user language column, the `labels:manage` permission, the endpoints and
-   migration `20261228_0071`. The catalogue of labels starts empty.
+   migration `20261229_0074`. The catalogue of labels starts empty.
 7. Add `t`, `tn` and `tx` in `frontend/src/lib/labels.ts`. No label library is
-   needed; ADR-0053 records why.
+   needed; ADR-0054 records why.
 8. Build the Labels screen and the language choice on the User profile page.
 9. Move screen text into labels one area at a time, updating each area's browser
    tests with it. Add a check that fails on text written directly in a screen.
