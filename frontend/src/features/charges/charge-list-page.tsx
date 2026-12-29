@@ -21,6 +21,7 @@ import {
   chargeDefinitionsQueryOptions,
   deactivateChargeDefinitionAndInvalidate,
 } from "./queries";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface ChargeListPageProps {
@@ -72,13 +73,19 @@ export function ChargeListPage({ canEdit }: ChargeListPageProps) {
     mutationFn: (definition: ChargeDefinitionOut) =>
       deactivateChargeDefinitionAndInvalidate(queryClient, definition.id),
     onSuccess: () => {
-      showToast("Charge definition deactivated. History remains.");
+      showToast(t(
+        "charges.charge-definition-deactivated-history-remains",
+        "Charge definition deactivated. History remains.",
+      ));
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The charge definition could not be deactivated."),
+        apiErrorMessage(error, t(
+          "charges.the-charge-definition-could-not-be-deactivated",
+          "The charge definition could not be deactivated.",
+        )),
       );
     },
   });
@@ -86,12 +93,12 @@ export function ChargeListPage({ canEdit }: ChargeListPageProps) {
   const columns: DataTableColumn<ChargeDefinitionOut>[] = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "description",
-      header: "Description",
+      header: t("common.description", "Description"),
       render: (row) => (
         <Link
           className="row-link"
@@ -102,48 +109,48 @@ export function ChargeListPage({ canEdit }: ChargeListPageProps) {
         </Link>
       ),
     },
-    { key: "side", header: "Side", render: (row) => sentenceCase(row.side) },
-    { key: "basis", header: "Basis", render: (row) => sentenceCase(row.basis) },
+    { key: "side", header: t("charges.side", "Side"), render: (row) => sentenceCase(row.side) },
+    { key: "basis", header: t("common.basis", "Basis"), render: (row) => sentenceCase(row.basis) },
     {
       key: "appliesPer",
-      header: "Applies per",
+      header: t("common.applies-per", "Applies per"),
       render: (row) => sentenceCase(row.applies_per),
     },
     {
       key: "rate",
-      header: "Rate",
+      header: t("common.rate", "Rate"),
       numeric: true,
       render: (row) => trimDecimalZeros(row.rate),
     },
     {
       key: "vatCode",
-      header: "VAT code",
+      header: t("common.vat-code", "VAT code"),
       render: (row) =>
         row.vat_code_id ? (vatCodeById.get(row.vat_code_id) ?? "—") : "—",
     },
-    { key: "role", header: "Account role", render: (row) => sentenceCase(row.account_role) },
+    { key: "role", header: t("charges.account-role", "Account role"), render: (row) => sentenceCase(row.account_role) },
     {
       key: "validFrom",
-      header: "Valid from",
+      header: t("common.valid-from", "Valid from"),
       render: (row) => formatDate(row.valid_from),
     },
     {
       key: "validTo",
-      header: "Valid to",
-      render: (row) => (row.valid_to ? formatDate(row.valid_to) : "Open"),
+      header: t("common.valid-to", "Valid to"),
+      render: (row) => (row.valid_to ? formatDate(row.valid_to) : t("common.open", "Open")),
     },
     {
       key: "active",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -151,7 +158,7 @@ export function ChargeListPage({ canEdit }: ChargeListPageProps) {
             to="/finance/charges/$chargeId"
             params={{ chargeId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -163,7 +170,7 @@ export function ChargeListPage({ canEdit }: ChargeListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              Deactivate
+              {t("common.action-deactivate", "Deactivate")}
             </button>
           ) : null}
         </span>
@@ -180,30 +187,33 @@ export function ChargeListPage({ canEdit }: ChargeListPageProps) {
   return (
     <>
       <PageHeader
-        title="Charges"
-        subtitle="Definitions · Flat · Weight · Volume"
-        breadcrumbs={[{ label: "Finance" }, { label: "Charges" }]}
+        title={t("common.charges", "Charges")}
+        subtitle={t("charges.definitions-flat-weight-volume", "Definitions · Flat · Weight · Volume")}
+        breadcrumbs={[{ label: t("charges.finance", "Finance") }, { label: t("common.charges", "Charges") }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/finance/charges/new">
-              New charge
+              {t("charges.new-charge", "New charge")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="charge-list-read-only">
-              Read only · charges:definition:edit required
+              {t(
+                "charges.read-only-charges-definition-edit-required",
+                "Read only · charges:definition:edit required",
+              )}
             </span>
           )
         }
       />
       <Panel aria-labelledby="charges-title">
         <PanelHead
-          title="Charge definition master"
+          title={t("charges.charge-definition-master", "Charge definition master")}
           id="charges-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Charge definition filters"
+          aria-label={t("charges.charge-definition-filters", "Charge definition filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -221,23 +231,23 @@ export function ChargeListPage({ canEdit }: ChargeListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="charge-search">Search</label>
+            <label htmlFor="charge-search">{t("common.search", "Search")}</label>
             <Input
               id="charge-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search code or description"
+              placeholder={t("charges.search-code-or-description", "Search code or description")}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="charge-side-filter">Side</label>
+            <label htmlFor="charge-side-filter">{t("charges.side", "Side")}</label>
             <Select
               id="charge-side-filter"
               value={sideInput}
               onChange={(event) => setSideInput(event.target.value)}
             >
-              <option value="">All</option>
+              <option value="">{t("common.all", "All")}</option>
               {CHARGE_SIDES.map((entry) => (
                 <option key={entry.value} value={entry.value}>
                   {entry.label}
@@ -246,13 +256,13 @@ export function ChargeListPage({ canEdit }: ChargeListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="charge-basis-filter">Basis</label>
+            <label htmlFor="charge-basis-filter">{t("common.basis", "Basis")}</label>
             <Select
               id="charge-basis-filter"
               value={basisInput}
               onChange={(event) => setBasisInput(event.target.value)}
             >
-              <option value="">All</option>
+              <option value="">{t("common.all", "All")}</option>
               {CHARGE_BASES.map((entry) => (
                 <option key={entry.value} value={entry.value}>
                   {entry.label}
@@ -261,7 +271,7 @@ export function ChargeListPage({ canEdit }: ChargeListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="charge-status-filter">Status</label>
+            <label htmlFor="charge-status-filter">{t("common.status", "Status")}</label>
             <Select
               id="charge-status-filter"
               value={statusInput}
@@ -269,13 +279,13 @@ export function ChargeListPage({ canEdit }: ChargeListPageProps) {
                 setStatusInput(event.target.value as StatusFilter)
               }
             >
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="all">{t("common.all", "All")}</option>
+              <option value="active">{t("common.active", "Active")}</option>
+              <option value="inactive">{t("common.inactive", "Inactive")}</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -286,25 +296,25 @@ export function ChargeListPage({ canEdit }: ChargeListPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading charges</strong>
-            Reading the charge definition master.
+            <strong>{t("charges.loading-charges", "Loading charges")}</strong>
+            {t("charges.reading-the-charge-definition-master", "Reading the charge definition master.")}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              {apiErrorMessage(query.error, "The charge list could not be loaded.")}
+              {apiErrorMessage(query.error, t("charges.the-charge-list-could-not-be-loaded", "The charge list could not be loaded."))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -314,12 +324,18 @@ export function ChargeListPage({ canEdit }: ChargeListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Charge definitions with side, basis, applies-per, rate, VAT code, account role, effective dates and active status."
-            emptyTitle={filterActive ? "No matching charges" : "No charges"}
+            caption={t(
+              "charges.charge-definitions-with-side-basis-applies-per",
+              "Charge definitions with side, basis, applies-per, rate, VAT code, account role, effective dates and active status.",
+            )}
+            emptyTitle={filterActive ? t("charges.no-matching-charges", "No matching charges") : t("common.no-charges", "No charges")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No charge definitions have been created yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t(
+                  "charges.no-charge-definitions-have-been-created-yet",
+                  "No charge definitions have been created yet.",
+                )
             }
           />
         )}
@@ -330,20 +346,24 @@ export function ChargeListPage({ canEdit }: ChargeListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="charges"
+              unit={t("charges.charges", "charges")}
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="Deactivate charge definition"
+        title={t("charges.deactivate-charge-definition", "Deactivate charge definition")}
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.description ?? ""}. It can no longer be added to documents. History remains.`
+            ? t(
+              "charges.pending-deactivate-description-it-can-no-longer-be",
+              "{pendingDeactivate} · {description}. It can no longer be added to documents. History remains.",
+              { pendingDeactivate: pendingDeactivate.code, description: pendingDeactivate.description ?? "" },
+            )
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

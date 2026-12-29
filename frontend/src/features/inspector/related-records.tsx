@@ -5,6 +5,7 @@ import { ChevronRight } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { formatApiErrorMessage } from "@/lib/api/client";
+import { t } from "@/lib/labels";
 
 import {
   RELATED_PAGE_SIZE,
@@ -28,11 +29,14 @@ export function RelatedRecords({
   const [open, setOpen] = useState<string | null>(null);
 
   return (
-    <div className="inspector-body" tabIndex={0} role="region" aria-label="Related records">
+    <div className="inspector-body" tabIndex={0} role="region" aria-label={t("inspector.related-records", "Related records")}>
       {related.length === 0 ? (
         <div className="inspector-message">
-          <EmptyState title="No related records to show">
-            You do not have permission to view any of the related types.
+          <EmptyState title={t("inspector.no-related-records-to-show", "No related records to show")}>
+            {t(
+              "inspector.you-do-not-have-permission-to-view",
+              "You do not have permission to view any of the related types.",
+            )}
           </EmptyState>
         </div>
       ) : null}
@@ -80,14 +84,17 @@ function RelatedList({
   if (query.isError) {
     return (
       <div className="error-state" role="alert">
-        {formatApiErrorMessage(query.error, "The related records could not be loaded.")}
+        {formatApiErrorMessage(query.error, t(
+          "inspector.the-related-records-could-not-be-loaded",
+          "The related records could not be loaded.",
+        ))}
       </div>
     );
   }
   if (!query.data) {
     return (
       <p className="inspector-message" role="status">
-        Loading…
+        {t("common.loading-2", "Loading…")}
       </p>
     );
   }

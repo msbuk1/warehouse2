@@ -8,6 +8,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import {
   importBankStatement,
   type BankAccountOut,
@@ -67,20 +68,20 @@ function StatementImportBody({
 
   const importMutation = useMutation({
     mutationFn: () => {
-      if (!bankAccountId) throw new Error("Select a bank account first.");
-      if (!file) throw new Error("Choose a statement file first.");
+      if (!bankAccountId) throw new Error(t("banking.select-a-bank-account-first", "Select a bank account first."));
+      if (!file) throw new Error(t("banking.choose-a-statement-file-first", "Choose a statement file first."));
       return importBankStatement(bankAccountId, file);
     },
     onSuccess: (outcome) => {
       setResult(outcome);
       setError(null);
       void queryClient.invalidateQueries({ queryKey: ["banking"] });
-      showToast("Statement imported.");
+      showToast(t("banking.statement-imported", "Statement imported."));
       onImported?.(outcome);
     },
     onError: (err) => {
       setResult(null);
-      setError(apiErrorMessage(err, "The statement import was rejected."));
+      setError(apiErrorMessage(err, t("banking.the-statement-import-was-rejected", "The statement import was rejected.")));
     },
   });
 
@@ -90,17 +91,18 @@ function StatementImportBody({
     <>
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">Import</span>
+          <span className="dialog-eyebrow">{t("banking.import", "Import")}</span>
           <h2 id={titleId} className="dialog-title">
-            Import bank statement
+            {t("banking.import-bank-statement", "Import bank statement")}
           </h2>
           <p className="dialog-sub">
-            Columns: date, amount (signed + in / - out) or debit + credit,
-            optional reference, balance, external_id, description. Dates ISO
-            or DD/MM/YYYY.
+            {t(
+              "banking.columns-date-amount-signed-in-out-or",
+              "Columns: date, amount (signed + in / - out) or debit + credit, optional reference, balance, external_id, description. Dates ISO or DD/MM/YYYY.",
+            )}
           </p>
         </div>
-        <IconButton label="Close statement import" size="sm" onClick={onClose} disabled={busy}>
+        <IconButton label={t("banking.close-statement-import", "Close statement import")} size="sm" onClick={onClose} disabled={busy}>
           <X aria-hidden="true" />
         </IconButton>
       </div>
@@ -112,15 +114,20 @@ function StatementImportBody({
         ) : null}
         {result ? (
           <div className="doc-summary-note" role="status" data-testid="statement-import-result">
-            Imported {result.imported} · Duplicates {result.duplicates} · Rejected{" "}
-            {result.rejected}
+            {t(
+              "banking.imported-imported-duplicates-duplicates-rejected-rejected",
+              "Imported {imported} · Duplicates {duplicates} · Rejected {rejected}",
+              { imported: result.imported, duplicates: result.duplicates, rejected: result.rejected },
+            )}
             {result.errors.length > 0 ? (
               <ul>
                 {result.errors.map((rowError, index) => (
                   <li key={`${rowError.row}-${rowError.column}-${index}`}>
-                    Row {rowError.row} · {rowError.column} ·{" "}
-                    {rowError.message}
-                    {rowError.value ? ` · ${rowError.value}` : ""}
+                    {t(
+                      "banking.row-row-column-message-row-error",
+                      "Row {row} · {column} · {message}{rowError}",
+                      { row: rowError.row, column: rowError.column, message: rowError.message, rowError: rowError.value ? ` · ${rowError.value}` : "" },
+                    )}
                   </li>
                 ))}
               </ul>
@@ -129,11 +136,11 @@ function StatementImportBody({
         ) : null}
         <div className="form-grid">
           <div className="field">
-            <label htmlFor={bankIdInputId}>Bank account *</label>
+            <label htmlFor={bankIdInputId}>{t("banking.bank-account", "Bank account *")}</label>
             <div className="field-control">
               <Select
                 id={bankIdInputId}
-                aria-label="Bank account"
+                aria-label={t("common.bank-account", "Bank account")}
                 data-testid="statement-import-bank"
                 value={bankAccountId}
                 disabled={busy}
@@ -142,7 +149,7 @@ function StatementImportBody({
                   setResult(null);
                 }}
               >
-                <option value="">Select bank account</option>
+                <option value="">{t("banking.select-bank-account", "Select bank account")}</option>
                 {bankAccounts.map((account) => (
                   <option key={account.id} value={account.id}>
                     {account.name}
@@ -152,14 +159,14 @@ function StatementImportBody({
             </div>
           </div>
           <div className="field">
-            <label htmlFor={fileInputId}>Statement file, CSV *</label>
+            <label htmlFor={fileInputId}>{t("banking.statement-file-csv", "Statement file, CSV *")}</label>
             <div className="field-control">
               <Input
                 id={fileInputId}
                 ref={fileRef}
                 type="file"
                 accept=".csv,text/csv"
-                aria-label="Statement CSV file"
+                aria-label={t("banking.statement-csv-file", "Statement CSV file")}
                 data-testid="statement-import-file"
                 disabled={busy}
                 onChange={(event) => {
@@ -169,14 +176,14 @@ function StatementImportBody({
               />
             </div>
             <p className="field-hint">
-              {file ? file.name : "No file chosen"}
+              {file ? file.name : t("banking.no-file-chosen", "No file chosen")}
             </p>
           </div>
         </div>
       </div>
       <div className="dialog-foot">
         <Button onClick={onClose} disabled={busy}>
-          Close
+          {t("common.action-close", "Close")}
         </Button>
         <Button
           variant="primary"
@@ -184,7 +191,7 @@ function StatementImportBody({
           data-testid="statement-import-submit"
           onClick={() => importMutation.mutate()}
         >
-          {busy ? "Importing…" : "Import statement"}
+          {busy ? t("common.action-importing", "Importing…") : t("banking.import-statement", "Import statement")}
         </Button>
       </div>
     </>

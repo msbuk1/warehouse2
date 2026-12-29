@@ -15,6 +15,7 @@ import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { customersQueryOptions } from "@/features/partners/queries";
+import { t, tn } from "@/lib/labels";
 import {
   createPriceList,
   deactivatePriceList,
@@ -85,12 +86,12 @@ function listLocation(kind: PriceListFormKind) {
   return kind === "CUSTOMER"
     ? {
         path: "/sales/customer-prices" as const,
-        label: "Customer prices",
+        label: t("pricing.customer-prices", "Customer prices"),
         idPrefix: "customer-price",
       }
     : {
         path: "/sales/price-lists" as const,
-        label: "Price lists",
+        label: t("pricing.price-lists", "Price lists"),
         idPrefix: "price-list",
       };
 }
@@ -162,7 +163,7 @@ function NewPriceListPage({
       ? selectedCustomer
         ? customerLabel(selectedCustomer)
         : selectedCustomerId && customersQuery.isPending
-          ? "Loading…"
+          ? t("common.loading-2", "Loading…")
           : ""
       : "";
 
@@ -180,8 +181,14 @@ function NewPriceListPage({
       invalidatePriceListQueries(queryClient);
       showToast(
         kind === "CUSTOMER"
-          ? "Customer prices created. Add products to a range."
-          : "Price list created. Add products to a range.",
+          ? t(
+            "pricing.customer-prices-created-add-products-to-a",
+            "Customer prices created. Add products to a range.",
+          )
+          : t(
+            "pricing.price-list-created-add-products-to-a",
+            "Price list created. Add products to a range.",
+          ),
       );
       if (kind === "CUSTOMER") {
         void navigate({
@@ -200,7 +207,10 @@ function NewPriceListPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "The price list changed since this form was loaded.",
+            t(
+              "pricing.the-price-list-changed-since-this-form",
+              "The price list changed since this form was loaded.",
+            ),
           ),
         );
         return;
@@ -209,8 +219,8 @@ function NewPriceListPage({
         apiErrorMessage(
           error,
           kind === "CUSTOMER"
-            ? "The customer prices could not be saved."
-            : "The price list could not be saved.",
+            ? t("pricing.the-customer-prices-could-not-be-saved", "The customer prices could not be saved.")
+            : t("pricing.the-price-list-could-not-be-saved", "The price list could not be saved."),
         ),
       );
     },
@@ -228,22 +238,28 @@ function NewPriceListPage({
   return (
     <>
       <PageHeader
-        title={kind === "CUSTOMER" ? "New customer prices" : "New price list"}
+        title={kind === "CUSTOMER" ? t("pricing.new-customer-prices", "New customer prices") : t("pricing.new-price-list", "New price list")}
         subtitle={
           kind === "CUSTOMER"
-            ? "Choose a customer, set effective ranges, then add products in the grid"
-            : "Set effective ranges, then add products and quantity breaks in the grid"
+            ? t(
+              "pricing.choose-a-customer-set-effective-ranges-then",
+              "Choose a customer, set effective ranges, then add products in the grid",
+            )
+            : t(
+              "pricing.set-effective-ranges-then-add-products-and",
+              "Set effective ranges, then add products and quantity breaks in the grid",
+            )
         }
         breadcrumbs={[
-          { label: "Sales" },
+          { label: t("common.sales", "Sales") },
           { label: listLabel, to: listPath },
-          { label: kind === "CUSTOMER" ? "New customer prices" : "New price list" },
+          { label: kind === "CUSTOMER" ? t("pricing.new-customer-prices", "New customer prices") : t("pricing.new-price-list", "New price list") },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to={listPath}>
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -252,11 +268,11 @@ function NewPriceListPage({
                 form={`${idPrefix}-form`}
                 disabled={save.isPending}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span className="cell-sub">
-                Read only · sales:pricing:edit required
+                {t("pricing.read-only-sales-pricing-edit-required", "Read only · sales:pricing:edit required")}
               </span>
             )}
           </>
@@ -294,22 +310,25 @@ function NewPriceListPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="price-list-identity">Identity</h2>
+                <h2 id="price-list-identity">{t("common.identity", "Identity")}</h2>
                 <span className="panel-meta">
                   {kind === "CUSTOMER"
-                    ? "Customer price structure"
-                    : "Price list master"}
+                    ? t("pricing.customer-price-structure", "Customer price structure")
+                    : t("pricing.price-list-master", "Price list master")}
                 </span>
               </div>
               <div className="form-grid">
                 {kind === "CUSTOMER" ? (
                   <LookupField
                     id={`${idPrefix}-customer`}
-                    label="Customer"
+                    label={t("common.customer", "Customer")}
                     required
                     value={customerDisplay}
-                    placeholder="Open the record picker"
-                    hint="One customer price structure per customer."
+                    placeholder={t("common.open-the-record-picker", "Open the record picker")}
+                    hint={t(
+                      "pricing.one-customer-price-structure-per-customer",
+                      "One customer price structure per customer.",
+                    )}
                     error={errors.customerId?.message}
                     disabled={!canEdit}
                     onBrowse={() => setCustomerPickerOpen(true)}
@@ -322,17 +341,20 @@ function NewPriceListPage({
                             })
                         : undefined
                     }
-                    browseLabel="Browse customers"
+                    browseLabel={t("common.browse-customers", "Browse customers")}
                     testId="customer-price-customer-display"
                   />
                 ) : null}
                 <Field
-                  label="Name"
+                  label={t("common.name", "Name")}
                   htmlFor={`${idPrefix}-name`}
                   required={kind === "GENERAL"}
                   hint={
                     kind === "CUSTOMER"
-                      ? "Optional · Leave blank to auto-name from the customer code"
+                      ? t(
+                        "pricing.optional-leave-blank-to-auto-name-from",
+                        "Optional · Leave blank to auto-name from the customer code",
+                      )
                       : undefined
                   }
                   error={errors.name?.message}
@@ -345,9 +367,12 @@ function NewPriceListPage({
                   />
                 </Field>
                 <Field
-                  label="Active"
+                  label={t("common.active", "Active")}
                   htmlFor={`${idPrefix}-active`}
-                  hint="Inactive lists never resolve for new lines"
+                  hint={t(
+                    "pricing.inactive-lists-never-resolve-for-new-lines",
+                    "Inactive lists never resolve for new lines",
+                  )}
                 >
                   <label
                     className="check-control"
@@ -359,7 +384,7 @@ function NewPriceListPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "On" : "Off"}</span>
+                    <span>{isActive ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
               </div>
@@ -371,8 +396,8 @@ function NewPriceListPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="price-list-ranges">Effective ranges</h2>
-                <span className="panel-meta">Dates · Products after save</span>
+                <h2 id="price-list-ranges">{t("pricing.effective-ranges", "Effective ranges")}</h2>
+                <span className="panel-meta">{t("pricing.dates-products-after-save", "Dates · Products after save")}</span>
               </div>
               {errors.ranges?.message ? (
                 <div
@@ -403,36 +428,36 @@ function NewPriceListPage({
             className="rail"
             aria-label={
               kind === "CUSTOMER"
-                ? "Customer price structure rail"
-                : "Price list record rail"
+                ? t("pricing.customer-price-structure-rail", "Customer price structure rail")
+                : t("pricing.price-list-record-rail", "Price list record rail")
             }
           >
             <Panel aria-labelledby="price-list-status-title">
               <PanelHead
-                title="Status"
+                title={t("common.status", "Status")}
                 id="price-list-status-title"
-                meta="Pricing"
+                meta={t("pricing.pricing", "Pricing")}
               />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "Active" : "Inactive"}
+                    {isActive ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                 </p>
                 <dl>
                   {kind === "CUSTOMER" ? (
                     <div className="kv">
-                      <dt>Customer</dt>
-                      <dd>{customerDisplay || "New"}</dd>
+                      <dt>{t("common.customer", "Customer")}</dt>
+                      <dd>{customerDisplay || t("common.new", "New")}</dd>
                     </div>
                   ) : null}
                   <div className="kv">
-                    <dt>Ranges</dt>
+                    <dt>{t("pricing.ranges", "Ranges")}</dt>
                     <dd>{String(watchedRanges.length).padStart(2, "0")}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Products</dt>
-                    <dd>Added after save</dd>
+                    <dt>{t("common.products", "Products")}</dt>
+                    <dd>{t("pricing.added-after-save", "Added after save")}</dd>
                   </div>
                 </dl>
               </PanelBody>
@@ -448,10 +473,13 @@ function NewPriceListPage({
       {kind === "CUSTOMER" ? (
         <EntityPicker
           open={customerPickerOpen}
-          title="Select customer"
-          searchLabel="Search customers"
-          searchPlaceholder="Search code or name"
-          caption="Customers that can have one price structure."
+          title={t("common.select-customer", "Select customer")}
+          searchLabel={t("common.search-customers", "Search customers")}
+          searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+          caption={t(
+            "pricing.customers-that-can-have-one-price-structure",
+            "Customers that can have one price structure.",
+          )}
           records={customersQuery.data?.data ?? []}
           getKey={(row) => row.id}
           getSearchText={(row) => `${row.code} ${row.name}`}
@@ -459,7 +487,10 @@ function NewPriceListPage({
           loading={customersQuery.isPending}
           error={
             customersQuery.isError
-              ? "The customer catalogue could not be loaded."
+              ? t(
+                "pricing.the-customer-catalogue-could-not-be-loaded",
+                "The customer catalogue could not be loaded.",
+              )
               : undefined
           }
           addedKeys={selectedCustomerId ? [selectedCustomerId] : []}
@@ -512,11 +543,17 @@ function EditPriceListPage({
     categoriesQuery.isPending ||
     productTypesQuery.isPending;
   const catalogsError = productsQuery.isError
-    ? "The product catalogue could not be loaded."
+    ? t(
+      "pricing.the-product-catalogue-could-not-be-loaded",
+      "The product catalogue could not be loaded.",
+    )
     : categoriesQuery.isError
-      ? "The product categories could not be loaded."
+      ? t(
+        "pricing.the-product-categories-could-not-be-loaded",
+        "The product categories could not be loaded.",
+      )
       : productTypesQuery.isError
-        ? "The product types could not be loaded."
+        ? t("pricing.the-product-types-could-not-be-loaded", "The product types could not be loaded.")
         : null;
 
   const detailsSchema = useMemo(
@@ -572,8 +609,8 @@ function EditPriceListPage({
       setConflictError(null);
       showToast(
         kind === "CUSTOMER"
-          ? "Customer prices updated."
-          : "Price list updated.",
+          ? t("pricing.customer-prices-updated", "Customer prices updated.")
+          : t("pricing.price-list-updated", "Price list updated."),
       );
     },
     onError: (error) => {
@@ -581,7 +618,10 @@ function EditPriceListPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "The price list changed since this form was loaded.",
+            t(
+              "pricing.the-price-list-changed-since-this-form",
+              "The price list changed since this form was loaded.",
+            ),
           ),
         );
         return;
@@ -590,8 +630,8 @@ function EditPriceListPage({
         apiErrorMessage(
           error,
           kind === "CUSTOMER"
-            ? "The customer prices could not be saved."
-            : "The price list could not be saved.",
+            ? t("pricing.the-customer-prices-could-not-be-saved", "The customer prices could not be saved.")
+            : t("pricing.the-price-list-could-not-be-saved", "The price list could not be saved."),
         ),
       );
     },
@@ -607,8 +647,14 @@ function EditPriceListPage({
       invalidatePriceListQueries(queryClient);
       showToast(
         kind === "CUSTOMER"
-          ? "Customer prices deactivated. Order lines keep their prices."
-          : "Price list deactivated. Order lines keep their prices.",
+          ? t(
+            "pricing.customer-prices-deactivated-order-lines-keep-their",
+            "Customer prices deactivated. Order lines keep their prices.",
+          )
+          : t(
+            "pricing.price-list-deactivated-order-lines-keep-their",
+            "Price list deactivated. Order lines keep their prices.",
+          ),
       );
       setDeactivateOpen(false);
       void navigate({ to: listPath });
@@ -618,8 +664,11 @@ function EditPriceListPage({
         apiErrorMessage(
           error,
           kind === "CUSTOMER"
-            ? "The customer prices could not be deactivated."
-            : "The price list could not be deactivated.",
+            ? t(
+              "pricing.the-customer-prices-could-not-be-deactivated",
+              "The customer prices could not be deactivated.",
+            )
+            : t("pricing.the-price-list-could-not-be-deactivated", "The price list could not be deactivated."),
         ),
       );
     },
@@ -653,34 +702,37 @@ function EditPriceListPage({
   const title = record?.name
     ? record.name
     : kind === "CUSTOMER"
-      ? "Edit customer prices"
-      : "Edit price list";
+      ? t("pricing.edit-customer-prices", "Edit customer prices")
+      : t("pricing.edit-price-list", "Edit price list");
   const rangeCount = record ? priceListRangeCount(record) : 0;
   const productCount = record ? priceListProductCount(record) : 0;
   const breakCount = record ? priceListBreakCount(record) : 0;
   const subtitle = record
-    ? `${rangeCount} range${rangeCount === 1 ? "" : "s"} · ${productCount} product${productCount === 1 ? "" : "s"} · ${breakCount} quantity break${breakCount === 1 ? "" : "s"}${
-        kind === "CUSTOMER" ? ` · ${priceListCustomerLabel(record)}` : ""
-      }`
-    : "Loading price list record";
+    ? [
+      tn("pricing.range-count", rangeCount, { one: "{count} range", other: "{count} ranges" }),
+      tn("pricing.product-count", productCount, { one: "{count} product", other: "{count} products" }),
+      tn("pricing.quantity-break-count", breakCount, { one: "{count} quantity break", other: "{count} quantity breaks" }),
+      ...(kind === "CUSTOMER" ? [priceListCustomerLabel(record)] : []),
+    ].join(" · ")
+    : t("pricing.loading-price-list-record", "Loading price list record");
 
   if (listQuery.isPending) {
     return (
       <>
         <PageHeader
           title={
-            kind === "CUSTOMER" ? "Edit customer prices" : "Edit price list"
+            kind === "CUSTOMER" ? t("pricing.edit-customer-prices", "Edit customer prices") : t("pricing.edit-price-list", "Edit price list")
           }
-          subtitle="Loading price list record"
+          subtitle={t("pricing.loading-price-list-record", "Loading price list record")}
           breadcrumbs={[
-            { label: "Sales" },
+            { label: t("common.sales", "Sales") },
             { label: listLabel, to: listPath },
-            { label: "Edit" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading price list</strong>
-          Reading the price list master.
+          <strong>{t("pricing.loading-price-list", "Loading price list")}</strong>
+          {t("pricing.reading-the-price-list-master", "Reading the price list master.")}
         </div>
       </>
     );
@@ -691,28 +743,28 @@ function EditPriceListPage({
       <>
         <PageHeader
           title={
-            kind === "CUSTOMER" ? "Edit customer prices" : "Edit price list"
+            kind === "CUSTOMER" ? t("pricing.edit-customer-prices", "Edit customer prices") : t("pricing.edit-price-list", "Edit price list")
           }
-          subtitle="The price list could not be loaded"
+          subtitle={t("pricing.the-price-list-could-not-be-loaded", "The price list could not be loaded")}
           breadcrumbs={[
-            { label: "Sales" },
+            { label: t("common.sales", "Sales") },
             { label: listLabel, to: listPath },
-            { label: "Edit" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <Panel aria-labelledby="price-list-load-error">
-          <PanelHead title="Price list" id="price-list-load-error" meta="!" />
+          <PanelHead title={t("pricing.price-list", "Price list")} id="price-list-load-error" meta="!" />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 listQuery.error,
-                "The price list could not be loaded.",
+                t("pricing.the-price-list-could-not-be-loaded-2", "The price list could not be loaded."),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void listQuery.refetch()}>Retry</Button>
+              <Button onClick={() => void listQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
               <Link className="btn" to={listPath}>
-                Back to {listLabel}
+                {t("pricing.back-to-list-label", "Back to {listLabel}", { listLabel })}
               </Link>
             </div>
           </PanelBody>
@@ -727,7 +779,7 @@ function EditPriceListPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "Sales" },
+          { label: t("common.sales", "Sales") },
           { label: listLabel, to: listPath },
           { label: title },
         ]}
@@ -735,7 +787,7 @@ function EditPriceListPage({
         actions={
           <>
             <Link className="btn" to={listPath}>
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -744,7 +796,7 @@ function EditPriceListPage({
                 form={`${idPrefix}-form`}
                 disabled={save.isPending}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span
@@ -755,7 +807,7 @@ function EditPriceListPage({
                     : "price-list-read-only"
                 }
               >
-                Read only · sales:pricing:edit required
+                {t("pricing.read-only-sales-pricing-edit-required", "Read only · sales:pricing:edit required")}
               </span>
             )}
           </>
@@ -783,7 +835,7 @@ function EditPriceListPage({
         >
           {conflictError}
           <div className="form-actions">
-            <Button onClick={() => void reloadRecord()}>Reload record</Button>
+            <Button onClick={() => void reloadRecord()}>{t("common.reload-record", "Reload record")}</Button>
           </div>
         </div>
       ) : null}
@@ -797,19 +849,22 @@ function EditPriceListPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="price-list-identity">Identity</h2>
+                <h2 id="price-list-identity">{t("common.identity", "Identity")}</h2>
                 <span className="panel-meta">
                   {kind === "CUSTOMER"
-                    ? "Customer price structure"
-                    : "Price list master"}
+                    ? t("pricing.customer-price-structure", "Customer price structure")
+                    : t("pricing.price-list-master", "Price list master")}
                 </span>
               </div>
               <div className="form-grid">
                 {kind === "CUSTOMER" ? (
                   <Field
-                    label="Customer"
+                    label={t("common.customer", "Customer")}
                     htmlFor={`${idPrefix}-customer`}
-                    hint="Customer is fixed on this price structure"
+                    hint={t(
+                      "pricing.customer-is-fixed-on-this-price-structure",
+                      "Customer is fixed on this price structure",
+                    )}
                   >
                     <Input
                       id={`${idPrefix}-customer`}
@@ -821,12 +876,15 @@ function EditPriceListPage({
                   </Field>
                 ) : null}
                 <Field
-                  label="Name"
+                  label={t("common.name", "Name")}
                   htmlFor={`${idPrefix}-name`}
                   required={kind === "GENERAL"}
                   hint={
                     kind === "CUSTOMER"
-                      ? "Optional · Leave blank to auto-name from the customer code"
+                      ? t(
+                        "pricing.optional-leave-blank-to-auto-name-from",
+                        "Optional · Leave blank to auto-name from the customer code",
+                      )
                       : undefined
                   }
                   error={errors.name?.message}
@@ -839,9 +897,12 @@ function EditPriceListPage({
                   />
                 </Field>
                 <Field
-                  label="Active"
+                  label={t("common.active", "Active")}
                   htmlFor={`${idPrefix}-active`}
-                  hint="Inactive lists never resolve for new lines"
+                  hint={t(
+                    "pricing.inactive-lists-never-resolve-for-new-lines",
+                    "Inactive lists never resolve for new lines",
+                  )}
                 >
                   <label
                     className="check-control"
@@ -853,7 +914,7 @@ function EditPriceListPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "On" : "Off"}</span>
+                    <span>{isActive ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
               </div>
@@ -866,8 +927,8 @@ function EditPriceListPage({
           >
             <div className="form-section-head">
               <span className="ordinal">02</span>
-              <h2 id="price-list-ranges">Effective ranges</h2>
-              <span className="panel-meta">Dates · Products · Breaks</span>
+              <h2 id="price-list-ranges">{t("pricing.effective-ranges", "Effective ranges")}</h2>
+              <span className="panel-meta">{t("pricing.dates-products-breaks", "Dates · Products · Breaks")}</span>
             </div>
             <PriceListRangesSection
               priceListId={priceListId}
@@ -887,37 +948,37 @@ function EditPriceListPage({
           className="rail"
           aria-label={
             kind === "CUSTOMER"
-              ? "Customer price structure rail"
-              : "Price list record rail"
+              ? t("pricing.customer-price-structure-rail", "Customer price structure rail")
+              : t("pricing.price-list-record-rail", "Price list record rail")
           }
         >
           <Panel aria-labelledby="price-list-status-title">
             <PanelHead
-              title="Status"
+              title={t("common.status", "Status")}
               id="price-list-status-title"
-              meta="Pricing"
+              meta={t("pricing.pricing", "Pricing")}
             />
             <PanelBody>
               <p className="rail-status">
                 <StatusPill tone={record?.is_active ? "default" : "muted"}>
-                  {record?.is_active ? "Active" : "Inactive"}
+                  {record?.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                 </StatusPill>
               </p>
               <dl>
                 {kind === "CUSTOMER" ? (
                   <div className="kv">
-                    <dt>Customer</dt>
-                    <dd>{customerDisplay || "New"}</dd>
+                    <dt>{t("common.customer", "Customer")}</dt>
+                    <dd>{customerDisplay || t("common.new", "New")}</dd>
                   </div>
                 ) : null}
                 <div className="kv">
-                  <dt>Ranges</dt>
+                  <dt>{t("pricing.ranges", "Ranges")}</dt>
                   <dd>
                     {String(record ? record.ranges.length : 0).padStart(2, "0")}
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>Products</dt>
+                  <dt>{t("common.products", "Products")}</dt>
                   <dd>
                     {String(record ? priceListProductCount(record) : 0).padStart(
                       2,
@@ -926,7 +987,7 @@ function EditPriceListPage({
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>Quantity breaks</dt>
+                  <dt>{t("pricing.quantity-breaks", "Quantity breaks")}</dt>
                   <dd>
                     {String(record ? priceListBreakCount(record) : 0).padStart(
                       2,
@@ -936,7 +997,7 @@ function EditPriceListPage({
                 </div>
                 {record?.ranges.length ? (
                   <div className="kv">
-                    <dt>Periods</dt>
+                    <dt>{t("pricing.periods", "Periods")}</dt>
                     <dd>
                       {record.ranges
                         .map((range) =>
@@ -953,14 +1014,16 @@ function EditPriceListPage({
           {canEdit && record?.is_active ? (
             <Panel aria-labelledby="price-list-danger-title">
               <PanelHead
-                title="Danger zone"
+                title={t("common.danger-zone", "Danger zone")}
                 id="price-list-danger-title"
-                meta="Audited"
+                meta={t("common.audited", "Audited")}
               />
               <div className="danger-zone">
                 <p>
-                  Deactivation stops this list resolving for new lines. Order
-                  lines keep their prices.
+                  {t(
+                    "pricing.deactivation-stops-this-list-resolving-for-new",
+                    "Deactivation stops this list resolving for new lines. Order lines keep their prices.",
+                  )}
                 </p>
                 <Button
                   variant="danger"
@@ -970,7 +1033,7 @@ function EditPriceListPage({
                     setDeactivateOpen(true);
                   }}
                 >
-                  Deactivate
+                  {t("common.action-deactivate", "Deactivate")}
                 </Button>
               </div>
             </Panel>
@@ -989,15 +1052,15 @@ function EditPriceListPage({
         open={deactivateOpen}
         title={
           kind === "CUSTOMER"
-            ? "Deactivate customer prices"
-            : "Deactivate price list"
+            ? t("pricing.deactivate-customer-prices", "Deactivate customer prices")
+            : t("pricing.deactivate-price-list", "Deactivate price list")
         }
         description={
           record
-            ? `${record.name}. Order lines keep their prices.`
+            ? t("pricing.confirm-deactivate-price-list", "{name}. Order lines keep their prices.", { name: record.name })
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

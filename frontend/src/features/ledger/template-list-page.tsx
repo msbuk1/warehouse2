@@ -9,6 +9,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import type { JournalTemplateOut } from "./api";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import {
@@ -33,13 +34,13 @@ export function TemplateListPage({ canEdit }: TemplateListPageProps) {
     mutationFn: (template: JournalTemplateOut) =>
       deactivateJournalTemplateAndInvalidate(queryClient, template.id),
     onSuccess: () => {
-      showToast("Template deactivated.");
+      showToast(t("ledger.template-deactivated", "Template deactivated."));
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The template could not be deactivated."),
+        apiErrorMessage(error, t("ledger.the-template-could-not-be-deactivated", "The template could not be deactivated.")),
       );
     },
   });
@@ -47,7 +48,7 @@ export function TemplateListPage({ canEdit }: TemplateListPageProps) {
   const columns: DataTableColumn<JournalTemplateOut>[] = [
     {
       key: "name",
-      header: "Template",
+      header: t("ledger.template", "Template"),
       render: (row) => (
         <Link
           className="row-link"
@@ -60,27 +61,27 @@ export function TemplateListPage({ canEdit }: TemplateListPageProps) {
     },
     {
       key: "description",
-      header: "Description",
+      header: t("common.description", "Description"),
       render: (row) => row.description ?? "—",
     },
     {
       key: "lines",
-      header: "Lines",
+      header: t("common.lines", "Lines"),
       numeric: true,
       render: (row) => String(row.lines.length).padStart(2, "0"),
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -88,7 +89,7 @@ export function TemplateListPage({ canEdit }: TemplateListPageProps) {
             to="/finance/templates/$templateId"
             params={{ templateId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -99,7 +100,7 @@ export function TemplateListPage({ canEdit }: TemplateListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              Deactivate
+              {t("common.action-deactivate", "Deactivate")}
             </button>
           ) : null}
         </span>
@@ -110,45 +111,51 @@ export function TemplateListPage({ canEdit }: TemplateListPageProps) {
   return (
     <>
       <PageHeader
-        title="Templates"
-        subtitle="Reusable journal lines · No accounting effect · Deactivated, never deleted"
-        breadcrumbs={[{ label: "Finance" }, { label: "Templates" }]}
+        title={t("ledger.templates", "Templates")}
+        subtitle={t(
+          "ledger.reusable-journal-lines-no-accounting-effect-deactivated",
+          "Reusable journal lines · No accounting effect · Deactivated, never deleted",
+        )}
+        breadcrumbs={[{ label: t("ledger.finance", "Finance") }, { label: t("ledger.templates", "Templates") }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/finance/templates/new">
-              New template
+              {t("common.new-template", "New template")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="template-list-read-only">
-              Read only · accounting:template:edit required
+              {t(
+                "ledger.read-only-accounting-template-edit-required",
+                "Read only · accounting:template:edit required",
+              )}
             </span>
           )
         }
       />
       <Panel aria-labelledby="templates-title">
         <PanelHead
-          title="Journal templates"
+          title={t("ledger.journal-templates", "Journal templates")}
           id="templates-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading templates</strong>
-            Reading the journal templates.
+            <strong>{t("ledger.loading-templates-2", "Loading templates")}</strong>
+            {t("ledger.reading-the-journal-templates", "Reading the journal templates.")}
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The template list could not be loaded.",
+                t("ledger.the-template-list-could-not-be-loaded", "The template list could not be loaded."),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -158,21 +165,27 @@ export function TemplateListPage({ canEdit }: TemplateListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Journal templates with name, description, line count and active status."
-            emptyTitle="No templates"
-            emptyMessage="No journal templates have been created yet."
+            caption={t(
+              "ledger.journal-templates-with-name-description-line-count",
+              "Journal templates with name, description, line count and active status.",
+            )}
+            emptyTitle={t("ledger.no-templates", "No templates")}
+            emptyMessage={t(
+              "ledger.no-journal-templates-have-been-created-yet",
+              "No journal templates have been created yet.",
+            )}
           />
         )}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="Deactivate template"
+        title={t("ledger.deactivate-template", "Deactivate template")}
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.name}. The template is deactivated, not deleted, and stops appearing for new schedules.`
+            ? t("ledger.confirm-deactivate-template-in-list", "{name}. The template is deactivated, not deleted, and stops appearing for new schedules.", { name: pendingDeactivate.name })
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

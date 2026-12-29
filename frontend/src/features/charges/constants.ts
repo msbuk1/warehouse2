@@ -1,4 +1,5 @@
 import { sourceLabel } from "@/features/ledger/constants";
+import { t } from "@/lib/labels";
 
 /**
  * Charge definition vocabulary (feature 06C, X-28). Values mirror the
@@ -12,14 +13,14 @@ export type ChargeAppliesPer = "ORDER" | "SHIPMENT" | "RECEIPT";
 export type ChargeAccountRole = "PURCHASE_EXPENSE" | "FREIGHT_IN" | "SALES_REVENUE";
 
 export const CHARGE_SIDES: { value: ChargeSide; label: string }[] = [
-  { value: "SALES", label: "Sales" },
-  { value: "PURCHASE", label: "Purchase" },
+  { value: "SALES", label: t("common.sales", "Sales") },
+  { value: "PURCHASE", label: t("charges.purchase", "Purchase") },
 ];
 
 export const CHARGE_BASES: { value: ChargeBasis; label: string }[] = [
-  { value: "FLAT", label: "Flat" },
-  { value: "WEIGHT", label: "Weight" },
-  { value: "VOLUME", label: "Volume" },
+  { value: "FLAT", label: t("charges.flat", "Flat") },
+  { value: "WEIGHT", label: t("charges.weight", "Weight") },
+  { value: "VOLUME", label: t("charges.volume", "Volume") },
 ];
 
 export const APPLIES_PER_BY_SIDE: Record<ChargeSide, ChargeAppliesPer[]> = {
@@ -45,7 +46,7 @@ export const TRANSACTION_TYPE_BY_SIDE: Record<ChargeSide, string> = {
 /** Display phrase for a charge effective-account source (GLD-03 shape). */
 export function chargeSourceLabel(source: string | null | undefined): string {
   if (source === "RULE_CHARGE_DEFINITION") {
-    return "Set here";
+    return t("charges.set-here", "Set here");
   }
   return sourceLabel(source);
 }

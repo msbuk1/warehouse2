@@ -5,6 +5,8 @@ import type { InspectorColumn, InspectorValue } from "./api";
 import { shownText } from "./format";
 import { recordPage } from "./record-links";
 
+import { t } from "@/lib/labels";
+
 /**
  * A link to a record's page, or plain text if it has none. It opens in a new
  * tab while the page has unsaved changes, so following it loses nothing.
@@ -33,7 +35,7 @@ export function RecordLink({
       rel={newTab ? "noopener noreferrer" : undefined}
     >
       {children}
-      {newTab ? <span className="sr-only"> (opens in a new tab)</span> : null}
+      {newTab ? <span className="sr-only"> {t("inspector.opens-in-a-new-tab", "(opens in a new tab)")}</span> : null}
     </Link>
   );
 }
@@ -56,7 +58,7 @@ export function LinkedValue({
   const { link } = value;
   const text = shownText(column, value, table);
   if (text === null) {
-    return <span className="inspector-empty">Empty</span>;
+    return <span className="inspector-empty">{t("inspector.empty", "Empty")}</span>;
   }
   return link?.can_open ? (
     <RecordLink

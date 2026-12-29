@@ -6,6 +6,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { formatMoneyGBP } from "@/features/ledger/format";
 import { formatQuantity } from "@/features/inventory/format";
+import { t } from "@/lib/labels";
 import type { SupplierPerformanceRowOut } from "./api";
 import { cleanExportParams, formatRatePercent } from "./format";
 import {
@@ -55,7 +56,7 @@ export function SupplierPerformancePage({
   const columns: DataTableColumn<SupplierPerformanceRowOut>[] = [
     {
       key: "supplier",
-      header: "Supplier",
+      header: t("common.supplier", "Supplier"),
       render: (row) => (
         <>
           {row.supplier_code ? <span className="sku">{row.supplier_code}</span> : null}{" "}
@@ -65,56 +66,56 @@ export function SupplierPerformancePage({
     },
     {
       key: "fill",
-      header: "Fill rate",
+      header: t("reporting.fill-rate", "Fill rate"),
       numeric: true,
       render: (row) => formatRatePercent(row.fill_rate),
     },
     {
       key: "ordered",
-      header: "Ordered",
+      header: t("common.ordered", "Ordered"),
       numeric: true,
       render: (row) => formatQuantity(row.ordered_quantity),
     },
     {
       key: "received",
-      header: "Received",
+      header: t("common.received", "Received"),
       numeric: true,
       render: (row) => formatQuantity(row.received_quantity),
     },
     {
       key: "on_time",
-      header: "On-time rate",
+      header: t("reporting.on-time-rate", "On-time rate"),
       numeric: true,
       render: (row) => formatRatePercent(row.on_time_rate),
     },
     {
       key: "on_time_lines",
-      header: "On-time lines",
+      header: t("reporting.on-time-lines", "On-time lines"),
       numeric: true,
       render: (row) =>
         `${row.on_time_receipt_lines} / ${row.receipt_lines_with_expected_date}`,
     },
     {
       key: "variance",
-      header: "Price variance",
+      header: t("reporting.price-variance", "Price variance"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.price_variance_total),
     },
     {
       key: "variance_lines",
-      header: "Variance lines",
+      header: t("reporting.variance-lines", "Variance lines"),
       numeric: true,
       render: (row) => String(row.variance_line_count),
     },
     {
       key: "return_rate",
-      header: "Return rate",
+      header: t("reporting.return-rate", "Return rate"),
       numeric: true,
       render: (row) => formatRatePercent(row.return_rate),
     },
     {
       key: "returned",
-      header: "Returned",
+      header: t("reporting.returned", "Returned"),
       numeric: true,
       render: (row) => formatQuantity(row.returned_quantity),
     },
@@ -122,16 +123,27 @@ export function SupplierPerformancePage({
 
   return (
     <ReportShell
-      title="Supplier performance"
+      title={t("reporting.supplier-performance", "Supplier performance")}
       subtitle={
         data?.meta.from_date && data?.meta.to_date
-          ? `${data.meta.from_date} to ${data.meta.to_date} · Derived read-only`
-          : "Derived from posted receipts, invoices and returns"
+          ? t(
+            "reporting.from-date-to-to-date-derived-read-only",
+            "{fromDate} to {toDate} · Derived read-only",
+            { fromDate: data.meta.from_date, toDate: data.meta.to_date },
+          )
+          : t(
+            "reporting.derived-from-posted-receipts-invoices-and-returns",
+            "Derived from posted receipts, invoices and returns",
+          )
       }
       printSummary={
         data
-          ? `${data.meta.from_date ?? "All dates"} to ${data.meta.to_date ?? "all dates"} · ${data.pagination.total} suppliers`
-          : "Loading"
+          ? t(
+            "reporting.from-date-to-to-date-total-suppliers",
+            "{fromDate} to {toDate} · {total} suppliers",
+            { fromDate: data.meta.from_date ?? t("reporting.all-dates-2", "All dates"), toDate: data.meta.to_date ?? t("reporting.all-dates", "all dates"), total: data.pagination.total },
+          )
+          : t("common.loading", "Loading")
       }
       exportRequest={
         canExport
@@ -145,10 +157,10 @@ export function SupplierPerformancePage({
           : null
       }
       paramsPanel={
-        <Panel aria-label="Supplier performance parameters">
+        <Panel aria-label={t("reporting.supplier-performance-parameters", "Supplier performance parameters")}>
           <form
             className="filter-bar"
-            aria-label="Supplier performance parameters"
+            aria-label={t("reporting.supplier-performance-parameters", "Supplier performance parameters")}
             onSubmit={(event) => {
               event.preventDefault();
               apply();
@@ -156,13 +168,13 @@ export function SupplierPerformancePage({
           >
             <DateField
               id="supplier-perf-from"
-              label="From"
+              label={t("common.from", "From")}
               value={fromInput}
               onChange={setFromInput}
             />
             <DateField
               id="supplier-perf-to"
-              label="To"
+              label={t("common.to", "To")}
               value={toInput}
               onChange={setToInput}
             />
@@ -173,16 +185,22 @@ export function SupplierPerformancePage({
     >
       <Panel aria-labelledby="supplier-performance-title">
         <PanelHead
-          title="Supplier performance"
+          title={t("reporting.supplier-performance", "Supplier performance")}
           id="supplier-performance-title"
-          meta={data ? `${data.pagination.total} suppliers` : "Loading"}
+          meta={data ? t("reporting.total-suppliers", "{total} suppliers", { total: data.pagination.total }) : t("common.loading", "Loading")}
         />
         {query.isPending ? (
-          <ReportLoading label="Deriving supplier rates from posted documents." />
+          <ReportLoading label={t(
+            "reporting.deriving-supplier-rates-from-posted-documents",
+            "Deriving supplier rates from posted documents.",
+          )} />
         ) : query.isError ? (
           <ReportError
             error={query.error}
-            fallback="The supplier performance report could not be loaded."
+            fallback={t(
+              "reporting.the-supplier-performance-report-could-not-be",
+              "The supplier performance report could not be loaded.",
+            )}
             onRetry={() => void query.refetch()}
           />
         ) : data ? (
@@ -193,7 +211,7 @@ export function SupplierPerformancePage({
               </p>
               {data.meta.population_current_only ? (
                 <p className="cell-sub" data-testid="supplier-perf-population">
-                  Current master population only
+                  {t("reporting.current-master-population-only", "Current master population only")}
                 </p>
               ) : null}
             </PanelBody>
@@ -201,9 +219,15 @@ export function SupplierPerformancePage({
               columns={columns}
               rows={data.data}
               getRowKey={(row) => row.supplier_id}
-              caption="Supplier performance with fill rate, ordered and received quantities, on-time rate, price variance and return rate."
-              emptyTitle="No supplier activity"
-              emptyMessage="No posted receipts, invoices or returns in this window."
+              caption={t(
+                "reporting.supplier-performance-with-fill-rate-ordered-and",
+                "Supplier performance with fill rate, ordered and received quantities, on-time rate, price variance and return rate.",
+              )}
+              emptyTitle={t("reporting.no-supplier-activity", "No supplier activity")}
+              emptyMessage={t(
+                "reporting.no-posted-receipts-invoices-or-returns-in",
+                "No posted receipts, invoices or returns in this window.",
+              )}
             />
             <PanelFoot>
               <Pagination
@@ -213,7 +237,7 @@ export function SupplierPerformancePage({
                 onPageChange={(page) =>
                   onSearchChange({ ...search, page })
                 }
-                unit="suppliers"
+                unit={t("reporting.suppliers", "suppliers")}
               />
             </PanelFoot>
           </>

@@ -13,6 +13,7 @@ import { Panel, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import { deactivateCustomer, type CustomerOut } from "./api";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { customersQueryOptions } from "./queries";
@@ -53,13 +54,13 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["partners", "customers"] });
       void queryClient.invalidateQueries({ queryKey: ["partners", "customer"] });
-      showToast("Customer deactivated. History remains.");
+      showToast(t("partners.customer-deactivated-history-remains", "Customer deactivated. History remains."));
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The customer could not be deactivated."),
+        apiErrorMessage(error, t("partners.the-customer-could-not-be-deactivated", "The customer could not be deactivated.")),
       );
     },
   });
@@ -67,12 +68,12 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
   const columns: DataTableColumn<CustomerOut>[] = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: (row) => (
         <Link
           className="row-link"
@@ -85,37 +86,37 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
     },
     {
       key: "creditLimit",
-      header: "Credit limit",
+      header: t("partners.credit-limit", "Credit limit"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.credit_limit),
     },
     {
       key: "creditHold",
-      header: "Credit hold",
+      header: t("partners.credit-hold", "Credit hold"),
       render: (row) =>
         row.credit_hold ? (
-          <StatusPill tone="muted">On hold</StatusPill>
+          <StatusPill tone="muted">{t("partners.on-hold", "On hold")}</StatusPill>
         ) : (
           "—"
         ),
     },
     {
       key: "currency",
-      header: "Currency",
+      header: t("common.currency", "Currency"),
       render: (row) => row.currency,
     },
     {
       key: "active",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -123,7 +124,7 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
             to="/master-data/customers/$customerId"
             params={{ customerId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -134,7 +135,7 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              Deactivate
+              {t("common.action-deactivate", "Deactivate")}
             </button>
           ) : null}
         </span>
@@ -147,30 +148,36 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
   return (
     <>
       <PageHeader
-        title="Customers"
-        subtitle="Customer master · Credit limits and holds"
-        breadcrumbs={[{ label: "Master data" }, { label: "Customers" }]}
+        title={t("partners.customers", "Customers")}
+        subtitle={t(
+          "partners.customer-master-credit-limits-and-holds",
+          "Customer master · Credit limits and holds",
+        )}
+        breadcrumbs={[{ label: t("common.master-data-2", "Master data") }, { label: t("partners.customers", "Customers") }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/master-data/customers/new">
-              New customer
+              {t("partners.new-customer", "New customer")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="customer-list-read-only">
-              Read only · partners:customer:edit required
+              {t(
+                "partners.read-only-partners-customer-edit-required",
+                "Read only · partners:customer:edit required",
+              )}
             </span>
           )
         }
       />
       <Panel aria-labelledby="customers-title">
         <PanelHead
-          title="Customer master"
+          title={t("partners.customer-master", "Customer master")}
           id="customers-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Customer filters"
+          aria-label={t("partners.customer-filters", "Customer filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -186,17 +193,17 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="customer-search">Search</label>
+            <label htmlFor="customer-search">{t("common.search", "Search")}</label>
             <Input
               id="customer-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search code or name"
+              placeholder={t("common.search-code-or-name", "Search code or name")}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="customer-status">Status</label>
+            <label htmlFor="customer-status">{t("common.status", "Status")}</label>
             <Select
               id="customer-status"
               value={statusInput}
@@ -206,13 +213,13 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
                 )
               }
             >
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="all">{t("common.all", "All")}</option>
+              <option value="active">{t("common.active", "Active")}</option>
+              <option value="inactive">{t("common.inactive", "Inactive")}</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -221,26 +228,26 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading customers</strong>
-            Reading the customer master.
+            <strong>{t("partners.loading-customers", "Loading customers")}</strong>
+            {t("partners.reading-the-customer-master", "Reading the customer master.")}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
               {" "}
-              {apiErrorMessage(query.error, "The customer list could not be loaded.")}
+              {apiErrorMessage(query.error, t("common.the-customer-list-could-not-be-loaded", "The customer list could not be loaded."))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -250,12 +257,15 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Customers with code, name, credit limit, credit hold, currency and active status."
-            emptyTitle={filterActive ? "No matching customers" : "No customers"}
+            caption={t(
+              "partners.customers-with-code-name-credit-limit-credit",
+              "Customers with code, name, credit limit, credit hold, currency and active status.",
+            )}
+            emptyTitle={filterActive ? t("partners.no-matching-customers", "No matching customers") : t("partners.no-customers", "No customers")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No customers have been created yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t("partners.no-customers-have-been-created-yet", "No customers have been created yet.")
             }
           />
         )}
@@ -266,20 +276,24 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="customers"
+              unit={t("partners.customers-2", "customers")}
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="Deactivate customer"
+        title={t("partners.deactivate-customer", "Deactivate customer")}
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. History remains.`
+            ? t(
+              "partners.pending-deactivate-pending-deactivate2-history-remains",
+              "{pendingDeactivate} · {pendingDeactivate2}. History remains.",
+              { pendingDeactivate: pendingDeactivate.code, pendingDeactivate2: pendingDeactivate.name },
+            )
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

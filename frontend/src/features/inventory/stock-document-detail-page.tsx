@@ -27,6 +27,7 @@ import {
   reverseStockDocumentAndInvalidate,
   stockDocumentQueryOptions,
 } from "./queries";
+import { t, tx } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface StockDocumentDetailPageProps {
@@ -136,13 +137,16 @@ export function StockDocumentDetailPage({
   const reverse = useMutation({
     mutationFn: () => reverseStockDocumentAndInvalidate(queryClient, documentId),
     onSuccess: () => {
-      showToast("Stock document reversed.");
+      showToast(t("inventory.stock-document-reversed", "Stock document reversed."));
       setReverseOpen(false);
       setReverseError(null);
     },
     onError: (error) => {
       setReverseError(
-        apiErrorMessage(error, "The stock document could not be reversed."),
+        apiErrorMessage(error, t(
+          "inventory.the-stock-document-could-not-be-reversed",
+          "The stock document could not be reversed.",
+        )),
       );
     },
   });
@@ -172,17 +176,17 @@ export function StockDocumentDetailPage({
     return (
       <>
         <PageHeader
-          title="Stock document"
-          subtitle="Loading stock document"
+          title={t("inventory.stock-document", "Stock document")}
+          subtitle={t("inventory.loading-stock-document", "Loading stock document")}
           breadcrumbs={[
-            { label: "Inventory" },
-            { label: "Movements", to: "/inventory/movements" },
-            { label: "Document" },
+            { label: t("common.inventory", "Inventory") },
+            { label: t("inventory.movements", "Movements"), to: "/inventory/movements" },
+            { label: t("common.document", "Document") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading stock document</strong>
-          Reading the posted stock document.
+          <strong>{t("inventory.loading-stock-document", "Loading stock document")}</strong>
+          {t("inventory.reading-the-posted-stock-document", "Reading the posted stock document.")}
         </div>
       </>
     );
@@ -192,32 +196,35 @@ export function StockDocumentDetailPage({
     return (
       <>
         <PageHeader
-          title="Stock document"
-          subtitle="The stock document could not be loaded"
+          title={t("inventory.stock-document", "Stock document")}
+          subtitle={t("inventory.the-stock-document-could-not-be-loaded", "The stock document could not be loaded")}
           breadcrumbs={[
-            { label: "Inventory" },
-            { label: "Movements", to: "/inventory/movements" },
-            { label: "Document" },
+            { label: t("common.inventory", "Inventory") },
+            { label: t("inventory.movements", "Movements"), to: "/inventory/movements" },
+            { label: t("common.document", "Document") },
           ]}
         />
         <Panel aria-labelledby="stock-document-load-error">
-          <PanelHead title="Stock document" id="stock-document-load-error" meta="" />
+          <PanelHead title={t("inventory.stock-document", "Stock document")} id="stock-document-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The stock document could not be loaded.",
+                t(
+                  "inventory.the-stock-document-could-not-be-loaded-2",
+                  "The stock document could not be loaded.",
+                ),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
               <Link className="btn" to="/inventory/movements">
-                Back to movements
+                {t("inventory.back-to-movements", "Back to movements")}
               </Link>
             </div>
           </PanelBody>
@@ -234,26 +241,26 @@ export function StockDocumentDetailPage({
       : null;
 
   const metaCells: { label: string; value: string }[] = [
-    { label: "Document", value: document.document_number },
-    { label: "Type", value: sentenceCase(document.document_type) },
-    { label: "Status", value: sentenceCase(document.status) },
+    { label: t("common.document", "Document"), value: document.document_number },
+    { label: t("common.type", "Type"), value: sentenceCase(document.document_type) },
+    { label: t("common.status", "Status"), value: sentenceCase(document.status) },
     {
-      label: "Warehouse",
+      label: t("common.warehouse", "Warehouse"),
       value:
         warehouseById.get(document.warehouse_id) ??
         (warehousesQuery.isPending ? "…" : "—"),
     },
     {
-      label: "Source",
+      label: t("common.source", "Source"),
       value: document.source_type
         ? `${sentenceCase(document.source_type)}${document.source_document_number ? ` · ${document.source_document_number}` : ""}`
         : "—",
     },
-    { label: "Created", value: formatTimestamp(document.created_at) },
-    { label: "Created by", value: document.created_by },
+    { label: t("common.created", "Created"), value: formatTimestamp(document.created_at) },
+    { label: t("inventory.created-by", "Created by"), value: document.created_by },
   ];
   if (document.reason) {
-    metaCells.push({ label: "Reason", value: document.reason });
+    metaCells.push({ label: t("common.reason", "Reason"), value: document.reason });
   }
 
   return (
@@ -261,10 +268,14 @@ export function StockDocumentDetailPage({
       <PageHeader
         documentRail
         title={document.document_number}
-        subtitle={`${sentenceCase(document.document_type)} · Posted on entry · Corrections by reversal`}
+        subtitle={t(
+          "inventory.document-type-posted-on-entry-corrections-by-reversal",
+          "{documentType} · Posted on entry · Corrections by reversal",
+          { documentType: sentenceCase(document.document_type) },
+        )}
         breadcrumbs={[
-          { label: "Inventory" },
-          { label: "Movements", to: "/inventory/movements" },
+          { label: t("common.inventory", "Inventory") },
+          { label: t("inventory.movements", "Movements"), to: "/inventory/movements" },
           { label: document.document_number },
         ]}
         actions={
@@ -282,7 +293,7 @@ export function StockDocumentDetailPage({
         <div className="stack">
           <Panel aria-labelledby="stock-document-meta-title">
             <PanelHead
-              title="Document"
+              title={t("common.document", "Document")}
               id="stock-document-meta-title"
               meta={sentenceCase(document.document_type)}
             />
@@ -295,14 +306,14 @@ export function StockDocumentDetailPage({
               ))}
               {document.journal_entry_id ? (
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">Journal</span>
+                  <span className="doc-meta-label">{t("common.journal", "Journal")}</span>
                   <span className="doc-meta-value">
                     <Link
                       className="row-link"
                       to="/finance/journals/$journalId"
                       params={{ journalId: document.journal_entry_id }}
                     >
-                      View journal
+                      {t("inventory.view-journal", "View journal")}
                     </Link>
                   </span>
                 </div>
@@ -312,28 +323,34 @@ export function StockDocumentDetailPage({
 
           <Panel aria-labelledby="stock-document-lines-title">
             <PanelHead
-              title="Lines"
+              title={t("common.lines", "Lines")}
               id="stock-document-lines-title"
-              meta={`${String(document.lines.length).padStart(2, "0")} lines`}
+              meta={t(
+                "common.count-lines",
+                "{count} lines",
+                { count: String(document.lines.length).padStart(2, "0") },
+              )}
             />
             <div className="table-scroll">
               <table className="data-table doc-table doc-table-auto">
                 <caption className="sr-only">
-                  Stock document lines with product, locations, quantity,
-                  unit cost and dimensions.
+                  {t(
+                    "inventory.stock-document-lines-with-product-locations-quantity",
+                    "Stock document lines with product, locations, quantity, unit cost and dimensions.",
+                  )}
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Product</th>
-                    <th scope="col">Lot</th>
-                    <th scope="col">Location</th>
+                    <th scope="col">{t("common.product", "Product")}</th>
+                    <th scope="col">{t("common.lot", "Lot")}</th>
+                    <th scope="col">{t("common.location", "Location")}</th>
                     <th scope="col" className="num">
-                      {isAdjust ? "Counted qty" : "Quantity"}
+                      {isAdjust ? t("inventory.counted-qty", "Counted qty") : t("common.quantity", "Quantity")}
                     </th>
                     <th scope="col" className="num">
-                      Unit cost
+                      {t("common.unit-cost", "Unit cost")}
                     </th>
-                    <th scope="col">Dimensions</th>
+                    <th scope="col">{t("common.dimensions", "Dimensions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -406,19 +423,18 @@ export function StockDocumentDetailPage({
             <div className="doc-summary">
               <div className="doc-summary-left">
                 <p className="doc-summary-note">
-                  <strong>
+                  {tx("inventory.count-lines-posted-on-entry-corrections-by", "{count} lines · Posted on entry · Corrections by reversal", { count: <strong>
                     {String(document.lines.length).padStart(2, "0")}
-                  </strong>{" "}
-                  lines · Posted on entry · Corrections by reversal
+                  </strong> })}
                 </p>
               </div>
             </div>
           </Panel>
         </div>
 
-        <aside className="rail" aria-label="Stock document status">
+        <aside className="rail" aria-label={t("inventory.stock-document-status", "Stock document status")}>
           <Panel aria-labelledby="stock-document-status-title">
-            <PanelHead title="Status" id="stock-document-status-title" meta="Stock" />
+            <PanelHead title={t("common.status", "Status")} id="stock-document-status-title" meta={t("inventory.stock", "Stock")} />
             <PanelBody>
               <p className="rail-status">
                 <StatusPill
@@ -430,26 +446,26 @@ export function StockDocumentDetailPage({
               </p>
               <dl>
                 <div className="kv">
-                  <dt>Posted</dt>
+                  <dt>{t("common.posted", "Posted")}</dt>
                   <dd>{formatDate(document.created_at)}</dd>
                 </div>
                 {document.reverses_id ? (
                   <div className="kv">
-                    <dt>Reverses</dt>
+                    <dt>{t("inventory.reverses", "Reverses")}</dt>
                     <dd>
                       <Link
                         className="row-link"
                         to="/inventory/documents/$documentId"
                         params={{ documentId: document.reverses_id }}
                       >
-                        View original document
+                        {t("inventory.view-original-document", "View original document")}
                       </Link>
                     </dd>
                   </div>
                 ) : null}
                 {document.status === "REVERSED" ? (
                   <div className="kv">
-                    <dt>Reversed by</dt>
+                    <dt>{t("inventory.reversed-by", "Reversed by")}</dt>
                     <dd>
                       {document.reversed_by_id ? (
                         <Link
@@ -457,7 +473,7 @@ export function StockDocumentDetailPage({
                           to="/inventory/documents/$documentId"
                           params={{ documentId: document.reversed_by_id }}
                         >
-                          {reversedByLabel ?? "View reversal document"}
+                          {reversedByLabel ?? t("inventory.view-reversal-document", "View reversal document")}
                         </Link>
                       ) : (
                         "—"
@@ -467,14 +483,14 @@ export function StockDocumentDetailPage({
                 ) : null}
                 {document.journal_entry_id ? (
                   <div className="kv">
-                    <dt>Journal</dt>
+                    <dt>{t("common.journal", "Journal")}</dt>
                     <dd>
                       <Link
                         className="row-link"
                         to="/finance/journals/$journalId"
                         params={{ journalId: document.journal_entry_id }}
                       >
-                        View journal
+                        {t("inventory.view-journal", "View journal")}
                       </Link>
                     </dd>
                   </div>
@@ -489,7 +505,7 @@ export function StockDocumentDetailPage({
                     setReverseOpen(true);
                   }}
                 >
-                  Reverse
+                  {t("common.action-reverse", "Reverse")}
                 </Button>
               ) : null}
             </PanelBody>
@@ -499,9 +515,9 @@ export function StockDocumentDetailPage({
 
       <ConfirmDialog
         open={reverseOpen}
-        title="Reverse stock document"
-        description={`${document.document_number}. A linked reversing document is posted and this document becomes reversed. It cannot be reversed again.`}
-        confirmLabel="Reverse"
+        title={t("inventory.reverse-stock-document", "Reverse stock document")}
+        description={t("inventory.confirm-reverse-document", "{document}. A linked reversing document is posted and this document becomes reversed. It cannot be reversed again.", { document: document.document_number })}
+        confirmLabel={t("common.action-reverse", "Reverse")}
         busy={reverse.isPending}
         error={reverseError}
         onConfirm={() => reverse.mutate()}

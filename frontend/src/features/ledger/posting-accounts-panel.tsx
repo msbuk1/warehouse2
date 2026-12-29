@@ -25,6 +25,7 @@ import {
   type EffectiveAccountOut,
 } from "./api";
 import { apiErrorMessage } from "./errors";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export type PostingAccountsKind =
@@ -65,15 +66,15 @@ interface PostingRow {
 const accountPickerColumns: EntityPickerColumn<AccountOut>[] = [
   {
     key: "code",
-    header: "Code",
+    header: t("common.code", "Code"),
     render: (row) => <span className="sku">{row.code}</span>,
   },
-  { key: "name", header: "Name", render: (row) => row.name },
-  { key: "type", header: "Type", render: (row) => sentenceCase(row.account_type) },
+  { key: "name", header: t("common.name", "Name"), render: (row) => row.name },
+  { key: "type", header: t("common.type", "Type"), render: (row) => sentenceCase(row.account_type) },
   {
     key: "control",
-    header: "Control",
-    render: (row) => (row.is_control ? "Yes" : "No"),
+    header: t("ledger.control", "Control"),
+    render: (row) => (row.is_control ? t("common.yes", "Yes") : t("common.no", "No")),
   },
 ];
 
@@ -172,7 +173,7 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
   const changeAccount = useMutation({
     mutationFn: (input: { account: AccountOut; role: AccountRole }) => {
       if (!recordId) {
-        throw new Error("No posting account role selected.");
+        throw new Error(t("ledger.no-posting-account-role-selected", "No posting account role selected."));
       }
       return createDeterminationRuleAndInvalidate(
         queryClient,
@@ -180,13 +181,13 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
       );
     },
     onSuccess: (_created, variables) => {
-      showToast("Posting account updated.");
+      showToast(t("ledger.posting-account-updated", "Posting account updated."));
       setPanelError(null);
       setSavedRole(variables.role);
     },
     onError: (error) => {
       setPanelError(
-        apiErrorMessage(error, "The posting account could not be saved."),
+        apiErrorMessage(error, t("ledger.the-posting-account-could-not-be-saved", "The posting account could not be saved.")),
       );
       setSavedRole(null);
     },
@@ -207,30 +208,33 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
   const columns: DataTableColumn<PostingRow>[] = [
     {
       key: "role",
-      header: "Role",
+      header: t("common.role", "Role"),
       render: (row) => <span className="sku">{sentenceCase(row.role)}</span>,
     },
     {
       key: "account",
-      header: "Effective account",
+      header: t("ledger.effective-account", "Effective account"),
       render: (row) => {
         if (row.pending) {
-          return "Loading…";
+          return t("common.loading-2", "Loading…");
         }
         if (row.error) {
           return apiErrorMessage(
             row.error,
-            "The effective account could not be loaded.",
+            t(
+              "ledger.the-effective-account-could-not-be-loaded",
+              "The effective account could not be loaded.",
+            ),
           );
         }
         return row.result?.code
           ? `${row.result.code} — ${row.result.name ?? ""}`
-          : "Not set";
+          : t("common.not-set", "Not set");
       },
     },
     {
       key: "source",
-      header: "Source",
+      header: t("common.source", "Source"),
       render: (row) => {
         if (row.pending || row.error) {
           return "—";
@@ -240,7 +244,7 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
     },
     {
       key: "action",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) =>
         canChange ? (
           <button
@@ -253,7 +257,7 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
               setPickerRole(row.role);
             }}
           >
-            Change
+            {t("ledger.action-change", "Change")}
           </button>
         ) : (
           "—"
@@ -275,20 +279,26 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
     >
       <div className="form-section-head">
         {ordinal ? <span className="ordinal">{ordinal}</span> : null}
-        <h2 id={headingId}>Posting accounts</h2>
-        <span className="panel-meta">GL determination</span>
+        <h2 id={headingId}>{t("ledger.posting-accounts", "Posting accounts")}</h2>
+        <span className="panel-meta">{t("ledger.gl-determination", "GL determination")}</span>
       </div>
       {!recordId ? (
         <div className="panel-body">
           <div className="empty-state">
-            <strong>Save first</strong>
-            Posting accounts become available once this record exists.
+            <strong>{t("ledger.save-first", "Save first")}</strong>
+            {t(
+              "ledger.posting-accounts-become-available-once-this-record",
+              "Posting accounts become available once this record exists.",
+            )}
           </div>
         </div>
       ) : !canView ? (
         <div className="panel-body">
           <div className="empty-state" data-testid="posting-accounts-scope">
-            Posting accounts require accounting:determination:view.
+            {t(
+              "ledger.posting-accounts-require-accounting-determination-view",
+              "Posting accounts require accounting:determination:view.",
+            )}
           </div>
         </div>
       ) : (
@@ -306,35 +316,46 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
           ) : null}
           {changeAccount.isPending ? (
             <div className="panel-body">
-              <p className="cell-sub">Saving…</p>
+              <p className="cell-sub">{t("common.saving", "Saving…")}</p>
             </div>
           ) : null}
           <DataTable
             columns={columns}
             rows={rows}
             getRowKey={(row) => row.role}
-            caption="Effective posting account and source for each account role on this record."
-            emptyTitle="No posting accounts"
-            emptyMessage="No roles apply to this record."
+            caption={t(
+              "ledger.effective-posting-account-and-source-for-each",
+              "Effective posting account and source for each account role on this record.",
+            )}
+            emptyTitle={t("ledger.no-posting-accounts", "No posting accounts")}
+            emptyMessage={t("ledger.no-roles-apply-to-this-record", "No roles apply to this record.")}
           />
           {kind === "vatCode" ? (
             <div className="panel-body">
               <p className="cell-sub">
-                From VAT code · The output and input accounts are set on this
-                VAT code in the accounts section above.
+                {t(
+                  "ledger.from-vat-code-the-output-and-input",
+                  "From VAT code · The output and input accounts are set on this VAT code in the accounts section above.",
+                )}
               </p>
             </div>
           ) : !canEdit ? (
             <div className="panel-body">
               <p className="cell-sub">
-                Read only · accounting:determination:edit required to change
-                these accounts.
+                {t(
+                  "ledger.read-only-accounting-determination-edit-required-to",
+                  "Read only · accounting:determination:edit required to change these accounts.",
+                )}
               </p>
             </div>
           ) : savedRole ? (
             <div className="panel-body">
               <p className="cell-sub" data-testid="posting-accounts-saved">
-                {sentenceCase(savedRole)} updated for this record.
+                {t(
+                  "ledger.saved-role-updated-for-this-record",
+                  "{savedRole} updated for this record.",
+                  { savedRole: sentenceCase(savedRole) },
+                )}
               </p>
             </div>
           ) : null}
@@ -343,16 +364,18 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
 
       <EntityPicker
         open={pickerRole !== null}
-        title={`Select ${pickerRole ?? ""} account`}
-        searchLabel="Search accounts"
-        searchPlaceholder="Search code or name"
-        caption={`Accounts eligible for role ${pickerRole ?? ""}${
-          pickerMetadata
-            ? ` (${pickerMetadata.accountTypes.join(" or ")}, ${
-                pickerMetadata.requiresControl ? "control" : "non-control"
+        title={t(
+          "ledger.select-picker-role-account",
+          "Select {pickerRole} account",
+          { pickerRole: pickerRole ?? "" },
+        )}
+        searchLabel={t("common.search-accounts", "Search accounts")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t("ledger.accounts-eligible-for-role-picker-role-account-types-active", "Accounts eligible for role {pickerRole}{accountTypes}, active and not header accounts.", { pickerRole: pickerRole ?? "", accountTypes: pickerMetadata
+            ? ` (${pickerMetadata.accountTypes.join(t("common.or-between", " or "))}, ${
+                pickerMetadata.requiresControl ? t("ledger.control-2", "control") : t("ledger.non-control", "non-control")
               })`
-            : ""
-        }, active and not header accounts.`}
+            : "" })}
         records={pickerAccounts}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name} ${row.account_type}`}
@@ -360,11 +383,11 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
         loading={accountsQuery.isPending}
         error={
           accountsQuery.isError
-            ? "The chart of accounts could not be loaded."
+            ? t("common.the-chart-of-accounts-could-not-be", "The chart of accounts could not be loaded.")
             : undefined
         }
         addedKeys={pickerCurrentAccountId ? [pickerCurrentAccountId] : []}
-        emptyMessage="No eligible accounts"
+        emptyMessage={t("common.no-eligible-accounts", "No eligible accounts")}
         onSelect={(row) => {
           setPanelError(null);
           if (pickerRole) {

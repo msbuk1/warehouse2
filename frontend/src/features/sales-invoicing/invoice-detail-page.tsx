@@ -44,6 +44,7 @@ import {
   voidSalesInvoiceAndInvalidate,
   writeOffsQueryOptions,
 } from "./queries";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface InvoiceDetailPageProps {
@@ -162,10 +163,10 @@ export function InvoiceDetailPage({
     try {
       const blob = await generateSalesInvoicePdf(invoice.id);
       downloadPdfBlob(blob, `${invoice.document_number}.pdf`);
-      showToast("PDF saved to attachments.");
+      showToast(t("sales-invoicing.pdf-saved-to-attachments", "PDF saved to attachments."));
       void queryClient.invalidateQueries({ queryKey: ["attachments"] });
     } catch (error) {
-      setPdfError(apiErrorMessage(error, "The PDF could not be generated."));
+      setPdfError(apiErrorMessage(error, t("sales-invoicing.the-pdf-could-not-be-generated", "The PDF could not be generated.")));
     } finally {
       setPdfBusy(false);
     }
@@ -183,9 +184,12 @@ export function InvoiceDetailPage({
     try {
       await voidSalesInvoiceAndInvalidate(queryClient, invoice.id, {});
       setVoidOpen(false);
-      showToast("Sales invoice voided.");
+      showToast(t("sales-invoicing.sales-invoice-voided", "Sales invoice voided."));
     } catch (error) {
-      setVoidError(apiErrorMessage(error, "The sales invoice could not be voided."));
+      setVoidError(apiErrorMessage(error, t(
+        "sales-invoicing.the-sales-invoice-could-not-be-voided",
+        "The sales invoice could not be voided.",
+      )));
     } finally {
       setVoidBusy(false);
     }
@@ -232,9 +236,9 @@ export function InvoiceDetailPage({
         reason_text: woText.trim(),
       });
       setWriteoffOpen(false);
-      showToast("Write-off posted.");
+      showToast(t("sales-invoicing.write-off-posted", "Write-off posted."));
     } catch (error) {
-      setWoError(apiErrorMessage(error, "The write-off could not be posted."));
+      setWoError(apiErrorMessage(error, t("sales-invoicing.the-write-off-could-not-be-posted", "The write-off could not be posted.")));
     } finally {
       setWoBusy(false);
     }
@@ -257,9 +261,9 @@ export function InvoiceDetailPage({
         {},
       );
       setReverseTarget(null);
-      showToast("Write-off reversed.");
+      showToast(t("sales-invoicing.write-off-reversed", "Write-off reversed."));
     } catch (error) {
-      setReverseError(apiErrorMessage(error, "The write-off could not be reversed."));
+      setReverseError(apiErrorMessage(error, t("sales-invoicing.the-write-off-could-not-be-reversed", "The write-off could not be reversed.")));
     } finally {
       setReverseBusy(false);
     }
@@ -269,13 +273,13 @@ export function InvoiceDetailPage({
     return (
       <>
         <PageHeader
-          title="Sales invoice"
-          subtitle="Loading sales invoice"
-          breadcrumbs={[{ label: "Sales" }, { label: "Sales invoices", to: "/sales/sales-invoices" }, { label: "Document" }]}
+          title={t("sales-invoicing.sales-invoice", "Sales invoice")}
+          subtitle={t("sales-invoicing.loading-sales-invoice", "Loading sales invoice")}
+          breadcrumbs={[{ label: t("common.sales", "Sales") }, { label: t("sales-invoicing.sales-invoices", "Sales invoices"), to: "/sales/sales-invoices" }, { label: t("common.document", "Document") }]}
         />
         <div className="empty-state">
-          <strong>Loading sales invoice</strong>
-          Reading the invoice.
+          <strong>{t("sales-invoicing.loading-sales-invoice", "Loading sales invoice")}</strong>
+          {t("sales-invoicing.reading-the-invoice", "Reading the invoice.")}
         </div>
       </>
     );
@@ -285,25 +289,31 @@ export function InvoiceDetailPage({
     return (
       <>
         <PageHeader
-          title="Sales invoice"
-          subtitle="The sales invoice could not be loaded"
-          breadcrumbs={[{ label: "Sales" }, { label: "Sales invoices", to: "/sales/sales-invoices" }, { label: "Document" }]}
+          title={t("sales-invoicing.sales-invoice", "Sales invoice")}
+          subtitle={t(
+            "sales-invoicing.the-sales-invoice-could-not-be-loaded",
+            "The sales invoice could not be loaded",
+          )}
+          breadcrumbs={[{ label: t("common.sales", "Sales") }, { label: t("sales-invoicing.sales-invoices", "Sales invoices"), to: "/sales/sales-invoices" }, { label: t("common.document", "Document") }]}
         />
         <Panel aria-labelledby="invoice-load-error-title">
-          <PanelHead title="Sales invoice" id="invoice-load-error-title" meta="" />
+          <PanelHead title={t("sales-invoicing.sales-invoice", "Sales invoice")} id="invoice-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              {apiErrorMessage(detailQuery.error, "The sales invoice could not be loaded.")}
+              {apiErrorMessage(detailQuery.error, t(
+                "sales-invoicing.the-sales-invoice-could-not-be-loaded-2",
+                "The sales invoice could not be loaded.",
+              ))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void detailQuery.refetch()}>Retry</Button>
+              <Button onClick={() => void detailQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(detailQuery.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
               <Link className="btn" to="/sales/sales-invoices">
-                Back to sales invoices
+                {t("sales-invoicing.back-to-sales-invoices", "Back to sales invoices")}
               </Link>
             </div>
           </PanelBody>
@@ -327,12 +337,12 @@ export function InvoiceDetailPage({
   const lineColumns: DataTableColumn<SalesInvoiceLineOut>[] = [
     {
       key: "line",
-      header: "Line",
+      header: t("common.line", "Line"),
       render: (row) => String(row.line_number).padStart(2, "0"),
     },
     {
       key: "sku",
-      header: "SKU",
+      header: t("common.sku", "SKU"),
       render: (row) => (
         <span>
           <span className="sku">{row.product_sku}</span>
@@ -342,7 +352,7 @@ export function InvoiceDetailPage({
     },
     {
       key: "soLine",
-      header: "SO line",
+      header: t("sales-invoicing.so-line", "SO line"),
       render: (row) => {
         const n = soLineNumberById.get(row.sales_order_line_id);
         return n !== undefined ? String(n).padStart(2, "0") : "—";
@@ -350,10 +360,10 @@ export function InvoiceDetailPage({
     },
     {
       key: "shipment",
-      header: "Shipment",
+      header: t("sales-invoicing.shipment", "Shipment"),
       render: (row) => {
         if (!row.shipment_line_id) {
-          return row.is_stock_line ? "—" : "Non-stock — no shipment";
+          return row.is_stock_line ? "—" : t("sales-invoicing.non-stock-no-shipment", "Non-stock — no shipment");
         }
         const label = invoice.shipment_ids
           .map((id) => shipmentLabel(id))
@@ -363,43 +373,43 @@ export function InvoiceDetailPage({
     },
     {
       key: "quantity",
-      header: "Qty, this document",
+      header: t("sales-invoicing.qty-this-document", "Qty, this document"),
       numeric: true,
       render: (row) => `${formatQuantity(row.quantity)} ${row.uom_code}`,
     },
     {
       key: "price",
-      header: "Unit price",
+      header: t("common.unit-price", "Unit price"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.unit_price),
     },
     {
       key: "discount",
-      header: "Disc %",
+      header: t("common.disc", "Disc %"),
       numeric: true,
       render: (row) => trimDecimalZeros(row.discount_percent),
     },
     {
       key: "vatRate",
-      header: "VAT %",
+      header: t("sales-invoicing.vat-2", "VAT %"),
       numeric: true,
       render: (row) => trimDecimalZeros(row.vat_rate_pct),
     },
     {
       key: "net",
-      header: "Net",
+      header: t("sales-invoicing.net", "Net"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.net_amount),
     },
     {
       key: "vat",
-      header: "VAT",
+      header: t("common.vat", "VAT"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.vat_amount),
     },
     {
       key: "gross",
-      header: "Gross",
+      header: t("sales-invoicing.gross", "Gross"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.gross_amount),
     },
@@ -408,7 +418,7 @@ export function InvoiceDetailPage({
   const chargeColumns: DataTableColumn<SalesInvoiceChargeOut>[] = [
     {
       key: "definition",
-      header: "Charge",
+      header: t("common.charge", "Charge"),
       render: (row) => (
         <span>
           {row.definition_name ?? row.definition_code}
@@ -418,26 +428,26 @@ export function InvoiceDetailPage({
     },
     {
       key: "source",
-      header: "Source",
+      header: t("common.source", "Source"),
       render: (row) => chargeSourceLabel(row),
     },
-    { key: "basis", header: "Basis", render: (row) => sentenceCase(row.basis) },
-    { key: "appliesPer", header: "Applies per", render: (row) => sentenceCase(row.applies_per) },
+    { key: "basis", header: t("common.basis", "Basis"), render: (row) => sentenceCase(row.basis) },
+    { key: "appliesPer", header: t("common.applies-per", "Applies per"), render: (row) => sentenceCase(row.applies_per) },
     {
       key: "amount",
-      header: "Net",
+      header: t("sales-invoicing.net", "Net"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.effective_amount),
     },
     {
       key: "vat",
-      header: "VAT",
+      header: t("common.vat", "VAT"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.vat_amount),
     },
     {
       key: "gross",
-      header: "Gross",
+      header: t("sales-invoicing.gross", "Gross"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.gross_amount),
     },
@@ -447,7 +457,7 @@ export function InvoiceDetailPage({
   const receiptAllocationColumns: DataTableColumn<SalesInvoiceReceiptAllocationOut>[] = [
     {
       key: "receipt",
-      header: "Receipt #",
+      header: t("sales-invoicing.receipt", "Receipt #"),
       render: (row) => {
         if (!row.source_document_number) return "—";
         return row.source_payment_id ? (
@@ -465,12 +475,12 @@ export function InvoiceDetailPage({
     },
     {
       key: "source",
-      header: "Source",
-      render: (row) => (row.source_type === "PARTY_CREDIT" ? "Customer credit" : "Cash"),
+      header: t("common.source", "Source"),
+      render: (row) => (row.source_type === "PARTY_CREDIT" ? t("sales-invoicing.customer-credit", "Customer credit") : t("common.cash", "Cash")),
     },
     {
       key: "amount",
-      header: "Amount",
+      header: t("common.amount", "Amount"),
       numeric: true,
       render: (row) => (
         <span data-testid={`invoice-receipt-amount-${row.id}`}>{formatMoneyGBP(row.amount)}</span>
@@ -478,7 +488,7 @@ export function InvoiceDetailPage({
     },
     {
       key: "unallocated",
-      header: "Unallocated",
+      header: t("sales-invoicing.unallocated", "Unallocated"),
       numeric: true,
       render: (row) =>
         row.receipt_unallocated_amount === null ? (
@@ -491,14 +501,14 @@ export function InvoiceDetailPage({
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.status === "ACTIVE" ? "default" : "danger"}>{row.status}</StatusPill>
       ),
     },
   ];
 
-  const docKind = isCreditNote ? "Credit note" : "Sales invoice";
+  const docKind = isCreditNote ? t("sales-invoicing.credit-note-2", "Credit note") : t("sales-invoicing.sales-invoice", "Sales invoice");
   const customerLabelText = [invoice.customer_code, invoice.customer_name]
     .filter(Boolean)
     .join(" · ");
@@ -517,9 +527,9 @@ export function InvoiceDetailPage({
           .filter(Boolean)
           .join(" · ")}
         breadcrumbs={[
-          { label: "Sales" },
+          { label: t("common.sales", "Sales") },
           {
-            label: isCreditNote ? "Credit notes" : "Sales invoices",
+            label: isCreditNote ? t("sales-invoicing.credit-notes", "Credit notes") : t("sales-invoicing.sales-invoices", "Sales invoices"),
             to: isCreditNote ? "/sales/credit-notes" : "/sales/sales-invoices",
           },
           { label: invoice.document_number },
@@ -532,7 +542,7 @@ export function InvoiceDetailPage({
               </StatusPill>
             </span>
             <Link className="btn" to={isCreditNote ? "/sales/credit-notes" : "/sales/sales-invoices"}>
-              Back
+              {t("common.back", "Back")}
             </Link>
             {!isCreditNote && canCredit && !isVoid ? (
               <Link
@@ -540,12 +550,12 @@ export function InvoiceDetailPage({
                 to="/sales/credit-notes/new"
                 search={{ originalInvoiceId: invoice.id }}
               >
-                Credit note
+                {t("sales-invoicing.credit-note-2", "Credit note")}
               </Link>
             ) : null}
             {canWriteoffNow ? (
               <Button type="button" onClick={openWriteoff} data-testid="invoice-writeoff-open">
-                Write off
+                {t("sales-invoicing.write-off", "Write off")}
               </Button>
             ) : null}
             {!isVoid ? (
@@ -555,10 +565,10 @@ export function InvoiceDetailPage({
                 onClick={() => void handleInvoicePdf()}
               >
                 {pdfBusy
-                  ? "Generating…"
+                  ? t("common.action-generating", "Generating…")
                   : isCreditNote
-                    ? "Credit note PDF"
-                    : "Invoice PDF"}
+                    ? t("sales-invoicing.credit-note-pdf", "Credit note PDF")
+                    : t("sales-invoicing.invoice-pdf", "Invoice PDF")}
               </Button>
             ) : null}
             {canVoidNow ? (
@@ -570,7 +580,7 @@ export function InvoiceDetailPage({
                   setVoidOpen(true);
                 }}
               >
-                Void
+                {t("sales-invoicing.action-void", "Void")}
               </Button>
             ) : null}
           </>
@@ -585,42 +595,48 @@ export function InvoiceDetailPage({
 
       {isVoid ? (
         <div className="error-state" role="alert" data-testid="invoice-void-notice">
-          This document has been voided
-          {invoice.voided_by ? ` by ${invoice.voided_by}` : ""}
-          {invoice.voided_at ? ` on ${formatTimestamp(invoice.voided_at)}.` : "."} It is
-          excluded from VAT and aging.
-          {invoice.void_reason ? ` Reason: ${invoice.void_reason}` : ""}
+          {t("sales-invoicing.this-document-has-been-voided-voided-by-voided-at", "This document has been voided{voidedBy}{voidedAt} It is excluded from VAT and aging.", { voidedBy: invoice.voided_by ? ` ${t("sales-invoicing.by-voided-by", "by {voidedBy}", { voidedBy: invoice.voided_by })}` : "", voidedAt: invoice.voided_at ? ` ${t(
+            "sales-invoicing.on-voided-at",
+            "on {voidedAt}.",
+            { voidedAt: formatTimestamp(invoice.voided_at) },
+          )}` : "." })}
+          {invoice.void_reason ? ` ${t(
+            "sales-invoicing.reason-void-reason",
+            "Reason: {voidReason}",
+            { voidReason: invoice.void_reason },
+          )}` : ""}
         </div>
       ) : null}
 
       {isCreditNote ? (
         <Panel aria-labelledby="credit-split-title">
-          <PanelHead title="Credit application" id="credit-split-title" meta="Applied first" />
+          <PanelHead title={t("sales-invoicing.credit-application", "Credit application")} id="credit-split-title" meta={t("sales-invoicing.applied-first", "Applied first")} />
           <PanelBody>
             <dl>
               <div className="kv">
-                <dt>Applied to original invoice</dt>
+                <dt>{t("sales-invoicing.applied-to-original-invoice", "Applied to original invoice")}</dt>
                 <dd data-testid="credit-note-applied-amount">
                   {formatMoneyGBP(invoice.applied_amount)}
                 </dd>
               </div>
               <div className="kv">
-                <dt>Excess to customer credit</dt>
+                <dt>{t("sales-invoicing.excess-to-customer-credit", "Excess to customer credit")}</dt>
                 <dd data-testid="credit-note-unapplied-amount">
                   {formatMoneyGBP(invoice.unapplied_amount)}
                 </dd>
               </div>
               <div className="kv">
-                <dt>Credit note total</dt>
+                <dt>{t("sales-invoicing.credit-note-total", "Credit note total")}</dt>
                 <dd data-testid="credit-note-grand-total">
                   {formatMoneyGBP(invoice.grand_total)}
                 </dd>
               </div>
             </dl>
             <p className="doc-summary-note">
-              The credit reduces the original invoice balance first. Any excess
-              is held as unapplied customer credit on the account until it is
-              applied to an invoice.
+              {t(
+                "sales-invoicing.the-credit-reduces-the-original-invoice-balance",
+                "The credit reduces the original invoice balance first. Any excess is held as unapplied customer credit on the account until it is applied to an invoice.",
+              )}
             </p>
           </PanelBody>
         </Panel>
@@ -629,14 +645,14 @@ export function InvoiceDetailPage({
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="invoice-meta-title">
-            <PanelHead title="Document" id="invoice-meta-title" meta={invoice.currency_code} />
+            <PanelHead title={t("common.document", "Document")} id="invoice-meta-title" meta={invoice.currency_code} />
             <div className="doc-meta-grid">
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Customer</span>
+                <span className="doc-meta-label">{t("common.customer", "Customer")}</span>
                 <span className="doc-meta-value">{customerLabelText || "—"}</span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Sales order</span>
+                <span className="doc-meta-label">{t("common.sales-order", "Sales order")}</span>
                 <span className="doc-meta-value">
                   {soNumber ? (
                     <Link
@@ -652,10 +668,10 @@ export function InvoiceDetailPage({
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Shipments</span>
+                <span className="doc-meta-label">{t("sales-invoicing.shipments", "Shipments")}</span>
                 <span className="doc-meta-value" data-testid="invoice-shipments">
                   {invoice.shipment_ids.length === 0
-                    ? "— non-stock only"
+                    ? t("sales-invoicing.non-stock-only", "— non-stock only")
                     : invoice.shipment_ids.map((id, index) => {
                         const label = shipmentLabel(id);
                         return label ? (
@@ -670,13 +686,13 @@ export function InvoiceDetailPage({
                             </Link>
                           </span>
                         ) : (
-                          <span key={id}>{index > 0 ? " · " : ""}dispatched</span>
+                          <span key={id}>{index > 0 ? t("sales-invoicing.dispatched", "· dispatched") : t("sales-invoicing.dispatched-2", "dispatched")}</span>
                         );
                       })}
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">AR control account</span>
+                <span className="doc-meta-label">{t("sales-invoicing.ar-control-account", "AR control account")}</span>
                 <span className="doc-meta-value" data-testid="invoice-ar-control">
                   {arControl
                     ? `${arControl.code} · ${arControl.name}`
@@ -684,21 +700,21 @@ export function InvoiceDetailPage({
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Document date, tax point</span>
+                <span className="doc-meta-label">{t("sales-invoicing.document-date-tax-point", "Document date, tax point")}</span>
                 <span className="doc-meta-value">{invoice.document_date}</span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Accounting date</span>
+                <span className="doc-meta-label">{t("common.accounting-date", "Accounting date")}</span>
                 <span className="doc-meta-value">{invoice.accounting_date}</span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Due date</span>
+                <span className="doc-meta-label">{t("common.due-date", "Due date")}</span>
                 <span className="doc-meta-value" data-testid="invoice-due-date">
                   {invoice.due_date}
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Posting journal</span>
+                <span className="doc-meta-label">{t("sales-invoicing.posting-journal", "Posting journal")}</span>
                 <span className="doc-meta-value" data-testid="invoice-journal">
                   {invoice.journal_entry_id ? (
                     journalQuery.data ? (
@@ -710,7 +726,7 @@ export function InvoiceDetailPage({
                         {journalQuery.data.journal_number}
                       </Link>
                     ) : (
-                      "Posted"
+                      t("common.posted", "Posted")
                     )
                   ) : (
                     "—"
@@ -719,7 +735,7 @@ export function InvoiceDetailPage({
               </div>
               {isCreditNote ? (
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">Original invoice</span>
+                  <span className="doc-meta-label">{t("sales-invoicing.original-invoice", "Original invoice")}</span>
                   <span className="doc-meta-value">
                     {invoice.original_invoice_id ? (
                       originalQuery.data?.data ? (
@@ -741,7 +757,7 @@ export function InvoiceDetailPage({
               ) : null}
               {invoice.reversal_journal_entry_id ? (
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">Reversal journal</span>
+                  <span className="doc-meta-label">{t("sales-invoicing.reversal-journal", "Reversal journal")}</span>
                   <span className="doc-meta-value">
                     {reversalJournalQuery.data ? (
                       <Link
@@ -752,7 +768,7 @@ export function InvoiceDetailPage({
                         {reversalJournalQuery.data.journal_number}
                       </Link>
                     ) : (
-                      "Posted"
+                      t("common.posted", "Posted")
                     )}
                   </span>
                 </div>
@@ -762,52 +778,61 @@ export function InvoiceDetailPage({
 
           <Panel aria-labelledby="invoice-lines-title">
             <PanelHead
-              title={isCreditNote ? "Credit note lines" : "Invoice lines"}
+              title={isCreditNote ? t("sales-invoicing.credit-note-lines", "Credit note lines") : t("sales-invoicing.invoice-lines", "Invoice lines")}
               id="invoice-lines-title"
-              meta={`${String(invoice.lines.length).padStart(2, "0")} lines`}
+              meta={t(
+                "common.count-lines",
+                "{count} lines",
+                { count: String(invoice.lines.length).padStart(2, "0") },
+              )}
             />
             <DataTable
               columns={lineColumns}
               rows={invoice.lines}
               getRowKey={(row) => row.id}
-              caption="Invoice lines with SKU, description, sales order line, shipment reference, quantities, price, discount, VAT and amounts."
-              emptyTitle="No lines"
-              emptyMessage="This document has no lines."
+              caption={t(
+                "sales-invoicing.invoice-lines-with-sku-description-sales-order",
+                "Invoice lines with SKU, description, sales order line, shipment reference, quantities, price, discount, VAT and amounts.",
+              )}
+              emptyTitle={t("common.no-lines", "No lines")}
+              emptyMessage={t("sales-invoicing.this-document-has-no-lines", "This document has no lines.")}
             />
             <div className="doc-summary">
               <div className="doc-summary-left">
                 <p className="doc-summary-note">
-                  Quantity is this document only; the sales order line carries
-                  cumulative invoiced quantity.
+                  {t(
+                    "sales-invoicing.quantity-is-this-document-only-the-sales",
+                    "Quantity is this document only; the sales order line carries cumulative invoiced quantity.",
+                  )}
                 </p>
               </div>
               <div className="doc-totals">
                 <dl className="totals-list">
                   <div className="totals-row">
-                    <dt>Line net</dt>
+                    <dt>{t("sales-invoicing.line-net", "Line net")}</dt>
                     <dd>{formatMoneyGBP(invoice.line_net_total)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>Line VAT</dt>
+                    <dt>{t("sales-invoicing.line-vat", "Line VAT")}</dt>
                     <dd>{formatMoneyGBP(invoice.line_vat_total)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>Charges net</dt>
+                    <dt>{t("common.charges-net", "Charges net")}</dt>
                     <dd>{formatMoneyGBP(invoice.charge_net_total)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>Charges VAT</dt>
+                    <dt>{t("sales-invoicing.charges-vat", "Charges VAT")}</dt>
                     <dd>{formatMoneyGBP(invoice.charge_vat_total)}</dd>
                   </div>
                   <div className="totals-row is-total">
-                    <dt>{isCreditNote ? "Credit total" : "Gross total"}</dt>
+                    <dt>{isCreditNote ? t("sales-invoicing.credit-total", "Credit total") : t("sales-invoicing.gross-total", "Gross total")}</dt>
                     <dd data-testid="invoice-grand-total">
                       {formatMoneyGBP(invoice.grand_total)}
                     </dd>
                   </div>
                   {!isCreditNote ? (
                     <div className="totals-row is-total">
-                      <dt>Open balance</dt>
+                      <dt>{t("common.open-balance", "Open balance")}</dt>
                       <dd data-testid="invoice-open-balance">
                         {formatMoneyGBP(invoice.open_balance)}
                       </dd>
@@ -820,38 +845,50 @@ export function InvoiceDetailPage({
 
           {invoice.charges.length > 0 ? (
             <Panel aria-labelledby="invoice-charges-title">
-              <PanelHead title="Charges" id="invoice-charges-title" meta="Copied · With source" />
+              <PanelHead title={t("common.charges", "Charges")} id="invoice-charges-title" meta={t("sales-invoicing.copied-with-source", "Copied · With source")} />
               <DataTable
                 columns={chargeColumns}
                 rows={invoice.charges}
                 getRowKey={(row) => row.id}
-                caption="Charges copied from the order once or from the shipment, with source, net, VAT and gross."
-                emptyTitle="No charges"
-                emptyMessage="No charges were copied onto this document."
+                caption={t(
+                  "sales-invoicing.charges-copied-from-the-order-once-or",
+                  "Charges copied from the order once or from the shipment, with source, net, VAT and gross.",
+                )}
+                emptyTitle={t("common.no-charges", "No charges")}
+                emptyMessage={t(
+                  "sales-invoicing.no-charges-were-copied-onto-this-document",
+                  "No charges were copied onto this document.",
+                )}
               />
             </Panel>
           ) : null}
 
           {!isCreditNote ? (
             <Panel aria-labelledby="invoice-receipts-title">
-              <PanelHead title="Receipts received" id="invoice-receipts-title" meta="Allocations" />
+              <PanelHead title={t("sales-invoicing.receipts-received", "Receipts received")} id="invoice-receipts-title" meta={t("common.allocations", "Allocations")} />
               <PanelBody>
                 {receiptAllocations.length === 0 ? (
                   <div className="empty-state">
-                    <strong>No receipt allocations</strong>
-                    No customer receipt has been allocated to this invoice yet.
+                    <strong>{t("sales-invoicing.no-receipt-allocations", "No receipt allocations")}</strong>
+                    {t(
+                      "sales-invoicing.no-customer-receipt-has-been-allocated-to",
+                      "No customer receipt has been allocated to this invoice yet.",
+                    )}
                   </div>
                 ) : (
                   <DataTable
                     columns={receiptAllocationColumns}
                     rows={receiptAllocations}
                     getRowKey={(row) => row.id}
-                    caption="Customer receipt allocations against this invoice, including credit-funded receipts, with the funding receipt, amount allocated and receipt balance still unallocated."
+                    caption={t(
+                      "sales-invoicing.customer-receipt-allocations-against-this-invoice-including",
+                      "Customer receipt allocations against this invoice, including credit-funded receipts, with the funding receipt, amount allocated and receipt balance still unallocated.",
+                    )}
                   />
                 )}
                 {appliedCreditNotes.length > 0 ? (
                   <p className="doc-summary-note" data-testid="invoice-applied-credits">
-                    Credit applied:{" "}
+                    {t("sales-invoicing.credit-applied", "Credit applied:")}{" "}
                     {appliedCreditNotes.map((row) => (
                       <span key={row.id}>
                         <Link
@@ -870,28 +907,28 @@ export function InvoiceDetailPage({
           ) : null}
 
           <Panel aria-labelledby="invoice-writeoffs-title">
-            <PanelHead title="Write-offs" id="invoice-writeoffs-title" meta="Journal reconciled" />
+            <PanelHead title={t("sales-invoicing.write-offs", "Write-offs")} id="invoice-writeoffs-title" meta={t("sales-invoicing.journal-reconciled", "Journal reconciled")} />
             {writeOffsQuery.isPending ? (
               <div className="empty-state">
-                <strong>Loading write-offs</strong>
+                <strong>{t("sales-invoicing.loading-write-offs", "Loading write-offs")}</strong>
               </div>
             ) : (
               <DataTable
                 columns={[
                   {
                     key: "amount",
-                    header: "Amount",
+                    header: t("common.amount", "Amount"),
                     numeric: true,
                     render: (row) => formatMoneyGBP(row.amount),
                   },
                   {
                     key: "reason",
-                    header: "Reason",
+                    header: t("common.reason", "Reason"),
                     render: (row) => `${row.reason_code} — ${row.reason_text}`,
                   },
                   {
                     key: "status",
-                    header: "Status",
+                    header: t("common.status", "Status"),
                     render: (row) => (
                       <StatusPill tone={row.status === "ACTIVE" ? "warning" : "danger"}>
                         {row.status}
@@ -900,32 +937,36 @@ export function InvoiceDetailPage({
                   },
                   {
                     key: "journal",
-                    header: "Journal",
+                    header: t("common.journal", "Journal"),
                     render: (row) => (
                       <Link
                         className="row-link"
                         to="/finance/journals/$journalId"
                         params={{ journalId: row.journal_entry_id }}
                       >
-                        Posted
+                        {t("common.posted", "Posted")}
                       </Link>
                     ),
                   },
                   {
                     key: "actions",
-                    header: "Actions",
+                    header: t("common.actions", "Actions"),
                     render: (row) =>
                       canWriteoff && row.status === "ACTIVE" ? (
                         <button
                           type="button"
                           className="row-action"
-                          aria-label={`Reverse write-off of ${formatMoneyGBP(row.amount)}`}
+                          aria-label={t(
+                            "sales-invoicing.reverse-write-off-of-amount",
+                            "Reverse write-off of {amount}",
+                            { amount: formatMoneyGBP(row.amount) },
+                          )}
                           onClick={() => {
                             setReverseError(null);
                             setReverseTarget(row);
                           }}
                         >
-                          Reverse
+                          {t("common.action-reverse", "Reverse")}
                         </button>
                       ) : (
                         "—"
@@ -934,9 +975,15 @@ export function InvoiceDetailPage({
                 ]}
                 rows={writeOffs}
                 getRowKey={(row) => row.id}
-                caption="Write-off allocations against this invoice with reason, status and journal."
-                emptyTitle="No write-offs"
-                emptyMessage="No part of this invoice has been written off."
+                caption={t(
+                  "sales-invoicing.write-off-allocations-against-this-invoice-with",
+                  "Write-off allocations against this invoice with reason, status and journal.",
+                )}
+                emptyTitle={t("sales-invoicing.no-write-offs", "No write-offs")}
+                emptyMessage={t(
+                  "sales-invoicing.no-part-of-this-invoice-has-been",
+                  "No part of this invoice has been written off.",
+                )}
               />
             )}
           </Panel>
@@ -954,22 +1001,22 @@ export function InvoiceDetailPage({
           />
         </div>
 
-        <aside className="rail" aria-label="Invoice rail">
+        <aside className="rail" aria-label={t("sales-invoicing.invoice-rail", "Invoice rail")}>
           <Panel aria-labelledby="invoice-rail-title">
-            <PanelHead title="Document" id="invoice-rail-title" meta="AR" />
+            <PanelHead title={t("common.document", "Document")} id="invoice-rail-title" meta={t("sales-invoicing.ar", "AR")} />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>Status</dt>
+                  <dt>{t("common.status", "Status")}</dt>
                   <dd>{invoiceStatusLabel(invoice.status)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Currency</dt>
+                  <dt>{t("common.currency", "Currency")}</dt>
                   <dd>{invoice.currency_code}</dd>
                 </div>
                 {!isCreditNote ? (
                   <div className="kv">
-                    <dt>Open balance</dt>
+                    <dt>{t("common.open-balance", "Open balance")}</dt>
                     <dd data-testid="invoice-open-balance-rail">
                       {formatMoneyGBP(invoice.open_balance)}
                     </dd>
@@ -977,46 +1024,48 @@ export function InvoiceDetailPage({
                 ) : (
                   <>
                     <div className="kv">
-                      <dt>Applied to original</dt>
+                      <dt>{t("sales-invoicing.applied-to-original", "Applied to original")}</dt>
                       <dd>{formatMoneyGBP(invoice.applied_amount)}</dd>
                     </div>
                     <div className="kv">
-                      <dt>To customer credit</dt>
+                      <dt>{t("sales-invoicing.to-customer-credit", "To customer credit")}</dt>
                       <dd>{formatMoneyGBP(invoice.unapplied_amount)}</dd>
                     </div>
                   </>
                 )}
                 <div className="kv">
-                  <dt>AR control</dt>
+                  <dt>{t("sales-invoicing.ar-control", "AR control")}</dt>
                   <dd>{arControl ? `${arControl.code} · ${arControl.name}` : "—"}</dd>
                 </div>
               </dl>
               <p className="checks-note">
-                Issuing posted Dr AR / Cr revenue and VAT. This document never
-                posts COGS again.
+                {t(
+                  "sales-invoicing.issuing-posted-dr-ar-cr-revenue-and",
+                  "Issuing posted Dr AR / Cr revenue and VAT. This document never posts COGS again.",
+                )}
               </p>
             </PanelBody>
           </Panel>
           <Panel aria-labelledby="invoice-audit-title">
-            <PanelHead title="Audit trail" id="invoice-audit-title" meta="Events" />
+            <PanelHead title={t("common.audit-trail", "Audit trail")} id="invoice-audit-title" meta={t("common.events", "Events")} />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>Created</dt>
+                  <dt>{t("common.created", "Created")}</dt>
                   <dd>
                     {formatTimestamp(invoice.created_at)} · {invoice.created_by}
                   </dd>
                 </div>
                 {isVoid ? (
                   <div className="kv">
-                    <dt>Voided</dt>
+                    <dt>{t("sales-invoicing.voided", "Voided")}</dt>
                     <dd>
                       {formatTimestamp(invoice.voided_at)} · {invoice.voided_by ?? "—"}
                     </dd>
                   </div>
                 ) : null}
                 <div className="kv">
-                  <dt>Updated</dt>
+                  <dt>{t("common.updated", "Updated")}</dt>
                   <dd>{formatTimestamp(invoice.updated_at)}</dd>
                 </div>
               </dl>
@@ -1027,10 +1076,14 @@ export function InvoiceDetailPage({
 
       <ConfirmDialog
         open={voidOpen}
-        title="Void sales invoice"
-        description={`${invoice.document_number} · ${formatMoneyGBP(invoice.grand_total)}. Voiding posts a reversal journal and excludes the document from VAT and aging. A live allocation blocks the void.`}
-        confirmLabel="Void"
-        busyLabel="Voiding…"
+        title={t("sales-invoicing.void-sales-invoice", "Void sales invoice")}
+        description={t(
+          "sales-invoicing.document-number-grand-total-voiding-posts-a-reversal-journal",
+          "{documentNumber} · {grandTotal}. Voiding posts a reversal journal and excludes the document from VAT and aging. A live allocation blocks the void.",
+          { documentNumber: invoice.document_number, grandTotal: formatMoneyGBP(invoice.grand_total) },
+        )}
+        confirmLabel={t("sales-invoicing.action-void", "Void")}
+        busyLabel={t("sales-invoicing.action-voiding", "Voiding…")}
         busy={voidBusy}
         error={voidError}
         onConfirm={() => void handleVoidConfirm()}
@@ -1044,14 +1097,18 @@ export function InvoiceDetailPage({
 
       <ConfirmDialog
         open={reverseTarget !== null}
-        title="Reverse write-off"
+        title={t("sales-invoicing.reverse-write-off", "Reverse write-off")}
         description={
           reverseTarget
-            ? `${formatMoneyGBP(reverseTarget.amount)} · ${reverseTarget.reason_code}. Reversing posts a linked reversal, removes the allocation and reopens the invoice.`
+            ? t(
+              "sales-invoicing.amount-reason-code-reversing-posts-a-linked-reversal",
+              "{amount} · {reasonCode}. Reversing posts a linked reversal, removes the allocation and reopens the invoice.",
+              { amount: formatMoneyGBP(reverseTarget.amount), reasonCode: reverseTarget.reason_code },
+            )
             : ""
         }
-        confirmLabel="Reverse"
-        busyLabel="Reversing…"
+        confirmLabel={t("common.action-reverse", "Reverse")}
+        busyLabel={t("sales-invoicing.action-reversing", "Reversing…")}
         busy={reverseBusy}
         error={reverseError}
         onConfirm={() => void handleReverseConfirm()}
@@ -1076,21 +1133,26 @@ export function InvoiceDetailPage({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">Write-off</span>
+            <span className="dialog-eyebrow">{t("sales-invoicing.write-off-2", "Write-off")}</span>
             <h2 id={woTitleId} className="dialog-title">
-              Write off invoice balance
+              {t("sales-invoicing.write-off-invoice-balance", "Write off invoice balance")}
             </h2>
             <p className="dialog-sub">
-              {invoice.document_number} · Open {formatMoneyGBP(invoice.open_balance)}
+              {invoice.document_number} · {t(
+                "sales-invoicing.open-open-balance",
+                "Open {openBalance}",
+                { openBalance: formatMoneyGBP(invoice.open_balance) },
+              )}
             </p>
             <p className="dialog-sub">
-              Posts Dr write-off expense / Cr AR. A full write-off marks the invoice
-              written off; a partial write-off keeps the invoice open. No VAT
-              relief is claimed.
+              {t(
+                "sales-invoicing.posts-dr-write-off-expense-cr-ar",
+                "Posts Dr write-off expense / Cr AR. A full write-off marks the invoice written off; a partial write-off keeps the invoice open. No VAT relief is claimed.",
+              )}
             </p>
           </div>
           <IconButton
-            label="Close write-off dialog"
+            label={t("sales-invoicing.close-write-off-dialog", "Close write-off dialog")}
             size="sm"
             onClick={() => {
               if (!woBusy) setWriteoffOpen(false);
@@ -1106,10 +1168,10 @@ export function InvoiceDetailPage({
             </div>
           ) : null}
           <div className="field">
-            <label htmlFor={woAmountId}>Amount *</label>
+            <label htmlFor={woAmountId}>{t("sales-invoicing.amount", "Amount *")}</label>
             <Input
               id={woAmountId}
-              aria-label="Write-off amount"
+              aria-label={t("sales-invoicing.write-off-amount", "Write-off amount")}
               inputMode="decimal"
               style={{ textAlign: "right" }}
               value={woAmount}
@@ -1119,41 +1181,44 @@ export function InvoiceDetailPage({
               onChange={(event) => setWoAmount(event.target.value)}
             />
             {woAmount.trim() !== "" && !woAmountValid ? (
-              <p className="field-error">Amount must be &gt; 0 with at most 2 decimals</p>
+              <p className="field-error">{t("sales-invoicing.amount-must-be-0-with-at-most", "Amount must be > 0 with at most 2 decimals")}</p>
             ) : (
-              <p className="field-hint">Cannot exceed the open balance</p>
+              <p className="field-hint">{t("sales-invoicing.cannot-exceed-the-open-balance", "Cannot exceed the open balance")}</p>
             )}
           </div>
           <div className="field">
-            <label htmlFor={woCodeId}>Reason code *</label>
+            <label htmlFor={woCodeId}>{t("sales-invoicing.reason-code", "Reason code *")}</label>
             <Input
               id={woCodeId}
-              aria-label="Write-off reason code"
+              aria-label={t("sales-invoicing.write-off-reason-code", "Write-off reason code")}
               value={woCode}
               autoComplete="off"
               maxLength={50}
               disabled={woBusy}
-              placeholder="e.g. BAD_DEBT"
+              placeholder={t("sales-invoicing.e-g-bad-debt", "e.g. BAD_DEBT")}
               aria-invalid={woCode.trim() === "" ? true : undefined}
               onChange={(event) => setWoCode(event.target.value)}
             />
           </div>
           <div className="field">
-            <label htmlFor={woTextId}>Reason text *</label>
+            <label htmlFor={woTextId}>{t("sales-invoicing.reason-text", "Reason text *")}</label>
             <Input
               id={woTextId}
-              aria-label="Write-off reason text"
+              aria-label={t("sales-invoicing.write-off-reason-text", "Write-off reason text")}
               value={woText}
               autoComplete="off"
               maxLength={500}
               disabled={woBusy}
-              placeholder="Why this balance is written off"
+              placeholder={t("sales-invoicing.why-this-balance-is-written-off", "Why this balance is written off")}
               aria-invalid={woText.trim() === "" ? true : undefined}
               onChange={(event) => setWoText(event.target.value)}
             />
             {woCode.trim() === "" || woText.trim() === "" ? (
               <p className="field-error" data-testid="writeoff-reason-required">
-                Reason code and reason text are both required
+                {t(
+                  "sales-invoicing.reason-code-and-reason-text-are-both",
+                  "Reason code and reason text are both required",
+                )}
               </p>
             ) : null}
           </div>
@@ -1166,7 +1231,7 @@ export function InvoiceDetailPage({
             }}
             disabled={woBusy}
           >
-            Cancel
+            {t("common.action-cancel", "Cancel")}
           </Button>
           <Button
             variant="primary"
@@ -1174,7 +1239,7 @@ export function InvoiceDetailPage({
             data-testid="writeoff-submit"
             onClick={() => void handleWriteoffConfirm()}
           >
-            {woBusy ? "Posting…" : "Post write-off"}
+            {woBusy ? t("common.action-posting", "Posting…") : t("sales-invoicing.post-write-off", "Post write-off")}
           </Button>
         </div>
       </Dialog>

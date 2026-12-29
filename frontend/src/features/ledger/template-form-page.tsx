@@ -10,6 +10,7 @@ import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { StatusDot } from "@/components/ui/status-dot";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { JournalLineEditor } from "./journal-line-editor";
 import {
@@ -98,12 +99,12 @@ export function TemplateFormPage({
       return createJournalTemplateAndInvalidate(queryClient, input);
     },
     onSuccess: () => {
-      showToast(editing ? "Template saved." : "Template created.");
+      showToast(editing ? t("ledger.template-saved", "Template saved.") : t("common.template-created", "Template created."));
       void navigate({ to: "/finance/templates" });
     },
     onError: (error) => {
       setFormError(
-        apiErrorMessage(error, "The template could not be saved."),
+        apiErrorMessage(error, t("common.the-template-could-not-be-saved", "The template could not be saved.")),
       );
     },
   });
@@ -112,13 +113,13 @@ export function TemplateFormPage({
     mutationFn: () =>
       deactivateJournalTemplateAndInvalidate(queryClient, templateId ?? ""),
     onSuccess: () => {
-      showToast("Template deactivated.");
+      showToast(t("ledger.template-deactivated", "Template deactivated."));
       setPendingDeactivate(false);
       void navigate({ to: "/finance/templates" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The template could not be deactivated."),
+        apiErrorMessage(error, t("ledger.the-template-could-not-be-deactivated", "The template could not be deactivated.")),
       );
     },
   });
@@ -138,17 +139,17 @@ export function TemplateFormPage({
     return (
       <>
         <PageHeader
-          title="Edit template"
-          subtitle="Loading template"
+          title={t("ledger.edit-template", "Edit template")}
+          subtitle={t("ledger.loading-template-2", "Loading template")}
           breadcrumbs={[
-            { label: "Finance" },
-            { label: "Templates", to: "/finance/templates" },
-            { label: "Edit" },
+            { label: t("ledger.finance", "Finance") },
+            { label: t("ledger.templates", "Templates"), to: "/finance/templates" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading template</strong>
-          Reading the journal template.
+          <strong>{t("ledger.loading-template-2", "Loading template")}</strong>
+          {t("ledger.reading-the-journal-template", "Reading the journal template.")}
         </div>
       </>
     );
@@ -158,34 +159,34 @@ export function TemplateFormPage({
     return (
       <>
         <PageHeader
-          title="Edit template"
-          subtitle="The template could not be loaded"
+          title={t("ledger.edit-template", "Edit template")}
+          subtitle={t("ledger.the-template-could-not-be-loaded-2", "The template could not be loaded")}
           breadcrumbs={[
-            { label: "Finance" },
-            { label: "Templates", to: "/finance/templates" },
-            { label: "Edit" },
+            { label: t("ledger.finance", "Finance") },
+            { label: t("ledger.templates", "Templates"), to: "/finance/templates" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <Panel aria-labelledby="template-load-error">
-          <PanelHead title="Template" id="template-load-error" meta="" />
+          <PanelHead title={t("ledger.template", "Template")} id="template-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 templateQuery.error,
-                "The template could not be loaded.",
+                t("ledger.the-template-could-not-be-loaded", "The template could not be loaded."),
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void templateQuery.refetch()}>
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
               {isUnauthenticated(templateQuery.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
               <Link className="btn" to="/finance/templates">
-                Back to templates
+                {t("ledger.back-to-templates", "Back to templates")}
               </Link>
             </div>
           </PanelBody>
@@ -194,24 +195,27 @@ export function TemplateFormPage({
     );
   }
 
-  const title = editing ? (template?.name ?? "Edit template") : "New template";
+  const title = editing ? (template?.name ?? t("ledger.edit-template", "Edit template")) : t("common.new-template", "New template");
 
   return (
     <>
       <PageHeader
         documentRail
         title={title}
-        subtitle="No accounting effect · Lines must balance · Deactivated, never deleted"
+        subtitle={t(
+          "ledger.no-accounting-effect-lines-must-balance-deactivated",
+          "No accounting effect · Lines must balance · Deactivated, never deleted",
+        )}
         breadcrumbs={[
-          { label: "Finance" },
-          { label: "Templates", to: "/finance/templates" },
+          { label: t("ledger.finance", "Finance") },
+          { label: t("ledger.templates", "Templates"), to: "/finance/templates" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/finance/templates">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -222,11 +226,14 @@ export function TemplateFormPage({
                   save.mutate();
                 }}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="template-read-only">
-                Read only · accounting:template:edit required
+                {t(
+                  "ledger.read-only-accounting-template-edit-required",
+                  "Read only · accounting:template:edit required",
+                )}
               </span>
             )}
           </>
@@ -240,37 +247,37 @@ export function TemplateFormPage({
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="template-meta-title">
-            <PanelHead title="Template" id="template-meta-title" meta="Lines only" />
+            <PanelHead title={t("ledger.template", "Template")} id="template-meta-title" meta={t("ledger.lines-only", "Lines only")} />
             <div className="doc-meta-grid">
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Name *</span>
+                <span className="doc-meta-label">{t("ledger.name", "Name *")}</span>
                 <Input
                   id="template-name"
-                  aria-label="Template name"
+                  aria-label={t("ledger.template-name", "Template name")}
                   value={name}
                   autoComplete="off"
                   disabled={!canEdit}
-                  placeholder="e.g. Monthly rent accrual"
+                  placeholder={t("ledger.e-g-monthly-rent-accrual", "e.g. Monthly rent accrual")}
                   aria-invalid={nameValid ? undefined : true}
                   onChange={(event) => setName(event.target.value)}
                 />
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Description</span>
+                <span className="doc-meta-label">{t("common.description", "Description")}</span>
                 <Input
                   id="template-description"
-                  aria-label="Template description"
+                  aria-label={t("ledger.template-description", "Template description")}
                   value={description}
                   autoComplete="off"
                   disabled={!canEdit}
-                  placeholder="Optional"
+                  placeholder={t("common.optional", "Optional")}
                   onChange={(event) => setDescription(event.target.value)}
                 />
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Effect</span>
+                <span className="doc-meta-label">{t("ledger.effect", "Effect")}</span>
                 <span className="doc-meta-value is-dim">
-                  None until a journal posts it
+                  {t("ledger.none-until-a-journal-posts-it", "None until a journal posts it")}
                 </span>
               </div>
             </div>
@@ -278,9 +285,9 @@ export function TemplateFormPage({
 
           <Panel aria-labelledby="template-lines-title">
             <PanelHead
-              title="Lines"
+              title={t("common.lines", "Lines")}
               id="template-lines-title"
-              meta={`${String(lines.length).padStart(2, "0")} lines`}
+              meta={t("common.count-lines", "{count} lines", { count: String(lines.length).padStart(2, "0") })}
             />
             <JournalLineEditor
               lines={lines}
@@ -294,12 +301,12 @@ export function TemplateFormPage({
           </Panel>
         </div>
 
-        <aside className="rail" aria-label="Template checks">
+        <aside className="rail" aria-label={t("ledger.template-checks", "Template checks")}>
           <Panel aria-labelledby="template-checks-title">
             <PanelHead
-              title="Checks"
+              title={t("common.checks", "Checks")}
               id="template-checks-title"
-              meta="Before saving"
+              meta={t("ledger.before-saving", "Before saving")}
             />
             <PanelBody>
               <ul className="checks-list">
@@ -315,20 +322,22 @@ export function TemplateFormPage({
                 ))}
                 <li className={nameValid ? "check-ok" : "check-warn"}>
                   <StatusDot tone={nameValid ? "bright" : "faint"} />
-                  <span className="check-label">Name</span>
+                  <span className="check-label">{t("common.name", "Name")}</span>
                   <span className="check-value">
-                    {nameValid ? "Yes" : "No"}
+                    {nameValid ? t("common.yes", "Yes") : t("common.no", "No")}
                   </span>
                 </li>
               </ul>
               <p className="checks-note">
-                A template has no accounting effect and no schedule. System,
-                header and control accounts are rejected by the server.
+                {t(
+                  "ledger.a-template-has-no-accounting-effect-and",
+                  "A template has no accounting effect and no schedule. System, header and control accounts are rejected by the server.",
+                )}
               </p>
               {template ? (
                 <p className="rail-status">
                   <StatusPill tone={template.is_active ? "default" : "muted"}>
-                    {template.is_active ? "Active" : "Inactive"}
+                    {template.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                 </p>
               ) : null}
@@ -343,7 +352,7 @@ export function TemplateFormPage({
                     setPendingDeactivate(true);
                   }}
                 >
-                  Deactivate
+                  {t("common.action-deactivate", "Deactivate")}
                 </Button>
               ) : null}
             </PanelFoot>
@@ -353,13 +362,13 @@ export function TemplateFormPage({
 
       <ConfirmDialog
         open={pendingDeactivate}
-        title="Deactivate template"
+        title={t("ledger.deactivate-template", "Deactivate template")}
         description={
           template
-            ? `${template.name}. The template is deactivated, not deleted.`
+            ? t("ledger.confirm-deactivate-template", "{name}. The template is deactivated, not deleted.", { name: template.name })
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

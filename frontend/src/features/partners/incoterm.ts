@@ -1,5 +1,7 @@
 import type { IncotermValues } from "./api";
 
+import { t } from "@/lib/labels";
+
 export const NO_INCOTERM: IncotermValues = {
   incoterm_code: null,
   incoterm_version: null,
@@ -26,5 +28,9 @@ export function cleanIncoterm(value: IncotermValues): IncotermValues {
 export function incotermLabel(value: IncotermValues): string {
   if (!value.incoterm_code) return "";
   const place = value.incoterm_location?.trim();
-  return `${value.incoterm_code}${place ? ` ${place}` : ""} (Incoterms ${value.incoterm_version ?? ""})`;
+  return t(
+    "partners.incoterm-code-place-incoterms-incoterm-version",
+    "{incotermCode}{place} (Incoterms {incotermVersion})",
+    { incotermCode: value.incoterm_code, place: place ? ` ${place}` : "", incotermVersion: value.incoterm_version ?? "" },
+  );
 }

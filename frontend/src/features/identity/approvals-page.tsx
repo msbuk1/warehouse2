@@ -22,6 +22,7 @@ import {
 } from "@/features/identity/queries";
 import { isReauthenticationRequired } from "@/features/identity/errors";
 import { ReauthDialog } from "@/features/identity/reauth-dialog";
+import { t } from "@/lib/labels";
 import { codeLabel } from "@/lib/wording";
 
 const STATUS_TONE: Record<ApprovalRecord["status"], StatusPillTone> = {
@@ -62,7 +63,7 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
   const decide = useMutation({
     mutationFn: () => {
       if (!selected) {
-        throw new Error("No approval selected.");
+        throw new Error(t("identity.no-approval-selected", "No approval selected."));
       }
       return decideApproval(selected.id, decision, reason.trim());
     },
@@ -71,21 +72,21 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
       setReason("");
       setError(null);
       void queryClient.invalidateQueries({ queryKey: identityKeys.approvals(status, inbox) });
-      showToast("Approval decision recorded.");
+      showToast(t("identity.approval-decision-recorded", "Approval decision recorded."));
     },
     onError: (cause) => {
       if (isReauthenticationRequired(cause)) {
         setReauthOpen(true);
         return;
       }
-      setError(cause instanceof ApiError ? cause.message : "The decision failed.");
+      setError(cause instanceof ApiError ? cause.message : t("identity.the-decision-failed", "The decision failed."));
     },
   });
 
   const columns: DataTableColumn<ApprovalRecord>[] = [
     {
       key: "document",
-      header: "Document",
+      header: t("common.document", "Document"),
       render: (row) => (
         <>
           <span className="sku">{row.document_id}</span>{" "}
@@ -95,19 +96,19 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
     },
     {
       key: "value",
-      header: "Value",
+      header: t("common.value", "Value"),
       numeric: true,
       render: (row) => money(row.value),
     },
     {
       key: "threshold",
-      header: "Threshold",
+      header: t("identity.threshold", "Threshold"),
       numeric: true,
       render: (row) => money(row.threshold),
     },
     {
       key: "requested",
-      header: "Requested by",
+      header: t("common.requested-by", "Requested by"),
       render: (row) => (
         <>
           {row.requested_by}
@@ -118,19 +119,19 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
     },
     {
       key: "reason",
-      header: "Reason",
+      header: t("common.reason", "Reason"),
       render: (row) => row.reason ?? "—",
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={STATUS_TONE[row.status]}>{row.status}</StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) =>
         canDecide && row.status === "PENDING" ? (
           <span className="row-actions">
@@ -144,7 +145,7 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
                 setError(null);
               }}
             >
-              Decide
+              {t("identity.action-decide", "Decide")}
             </button>
           </span>
         ) : (
@@ -158,26 +159,29 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
   return (
     <>
       <PageHeader
-        title="Approval inbox"
-        subtitle="Separate records · No document status is changed here"
-        breadcrumbs={[{ label: "System" }, { label: "Approvals" }]}
+        title={t("identity.approval-inbox", "Approval inbox")}
+        subtitle={t(
+          "identity.separate-records-no-document-status-is-changed",
+          "Separate records · No document status is changed here",
+        )}
+        breadcrumbs={[{ label: t("common.system", "System") }, { label: t("identity.approvals", "Approvals") }]}
         actions={
           <Select
-            aria-label="Approval status"
+            aria-label={t("identity.approval-status", "Approval status")}
             value={status}
             onChange={(event) => setStatus(event.target.value)}
           >
-            <option value="PENDING">Pending</option>
-            <option value="APPROVED">Approved</option>
-            <option value="REJECTED">Rejected</option>
+            <option value="PENDING">{t("identity.pending", "Pending")}</option>
+            <option value="APPROVED">{t("common.approved", "Approved")}</option>
+            <option value="REJECTED">{t("identity.rejected", "Rejected")}</option>
           </Select>
         }
       />
       <Panel aria-labelledby="approvals-title">
         <PanelHead
-          title="Approvals"
+          title={t("identity.approvals", "Approvals")}
           id="approvals-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
           actions={
             <label className="check-row">
               <input
@@ -185,40 +189,46 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
                 checked={inbox}
                 onChange={(event) => setInbox(event.target.checked)}
               />
-              <span>Only actionable by me</span>
+              <span>{t("identity.only-actionable-by-me", "Only actionable by me")}</span>
             </label>
           }
         />
         <PanelBody>
           {query.isPending ? (
             <div className="empty-state" role="status">
-              <strong>Loading approvals</strong>
-              Reading the approval inbox.
+              <strong>{t("identity.loading-approvals", "Loading approvals")}</strong>
+              {t("identity.reading-the-approval-inbox", "Reading the approval inbox.")}
             </div>
           ) : query.isError ? (
             <div>
               <div className="error-state" role="alert">
                 {query.error instanceof ApiError
                   ? query.error.message
-                  : "The approval inbox could not be loaded."}
+                  : t("identity.the-approval-inbox-could-not-be-loaded", "The approval inbox could not be loaded.")}
               </div>
               <div className="form-actions">
-                <Button onClick={() => void query.refetch()}>Retry</Button>
+                <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               </div>
             </div>
           ) : query.data.data.length === 0 ? (
             <div className="empty-state">
-              <strong>No approvals</strong>
-              Nothing matches the current filter. New requests appear here.
+              <strong>{t("identity.no-approvals", "No approvals")}</strong>
+              {t(
+                "identity.nothing-matches-the-current-filter-new-requests",
+                "Nothing matches the current filter. New requests appear here.",
+              )}
             </div>
           ) : (
             <DataTable
               columns={columns}
               rows={query.data.data}
               getRowKey={(row) => row.id}
-              caption="Approval records with document, value, threshold, requester, status and decision."
-              emptyTitle="No approvals"
-              emptyMessage="Nothing matches the current filter."
+              caption={t(
+                "identity.approval-records-with-document-value-threshold-requester",
+                "Approval records with document, value, threshold, requester, status and decision.",
+              )}
+              emptyTitle={t("identity.no-approvals", "No approvals")}
+              emptyMessage={t("identity.nothing-matches-the-current-filter", "Nothing matches the current filter.")}
             />
           )}
         </PanelBody>
@@ -232,14 +242,17 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">Approval</span>
+            <span className="dialog-eyebrow">{t("common.approval", "Approval")}</span>
             <h2 className="dialog-title" id="decision-title">
               {selected?.document_id}
             </h2>
             <p className="dialog-sub">
               {codeLabel(selected?.document_type)} ·{" "}
-              {selected ? money(selected.value) : ""} · Threshold{" "}
-              {selected ? money(selected.threshold) : ""}
+              {selected ? money(selected.value) : ""} · {t(
+                "identity.threshold-threshold",
+                "Threshold {threshold}",
+                { threshold: selected ? money(selected.threshold) : "" },
+              )}
             </p>
           </div>
         </div>
@@ -249,7 +262,7 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
               {error}
             </p>
           ) : null}
-          <Field label="Decision" htmlFor="decision-value" required>
+          <Field label={t("identity.decision", "Decision")} htmlFor="decision-value" required>
             <Select
               id="decision-value"
               value={decision}
@@ -257,11 +270,11 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
                 setDecision(event.target.value as "APPROVED" | "REJECTED")
               }
             >
-              <option value="APPROVED">Approve</option>
-              <option value="REJECTED">Reject</option>
+              <option value="APPROVED">{t("identity.approve", "Approve")}</option>
+              <option value="REJECTED">{t("identity.reject", "Reject")}</option>
             </Select>
           </Field>
-          <Field label="Reason" htmlFor="decision-reason" required>
+          <Field label={t("common.reason", "Reason")} htmlFor="decision-reason" required>
             <Textarea
               ref={reasonRef}
               id="decision-reason"
@@ -271,17 +284,20 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
             />
           </Field>
           <p className="auth-hint">
-            The approval record changes. The document status does not.
+            {t(
+              "identity.the-approval-record-changes-the-document-status",
+              "The approval record changes. The document status does not.",
+            )}
           </p>
         </div>
         <div className="dialog-foot">
-          <Button onClick={() => setSelected(null)}>Cancel</Button>
+          <Button onClick={() => setSelected(null)}>{t("common.action-cancel", "Cancel")}</Button>
           <Button
             variant="primary"
             disabled={decide.isPending || reason.trim().length < 3}
             onClick={() => decide.mutate()}
           >
-            {decide.isPending ? "Saving…" : "Record decision"}
+            {decide.isPending ? t("common.action-saving", "Saving…") : t("identity.record-decision", "Record decision")}
           </Button>
         </div>
       </Dialog>
@@ -289,7 +305,10 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
       <ReauthDialog
         open={reauthOpen}
         onClose={() => setReauthOpen(false)}
-        onAuthenticated={() => showToast("Re-authenticated. Record the decision again.")}
+        onAuthenticated={() => showToast(t(
+          "common.re-authenticated-record-the-decision-again",
+          "Re-authenticated. Record the decision again.",
+        ))}
       />
     </>
   );

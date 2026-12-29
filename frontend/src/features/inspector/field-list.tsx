@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 
 import type { InspectorField } from "./api";
 import { shownText } from "./format";
@@ -12,19 +13,19 @@ import { LinkedValue } from "./linked-value";
 
 const KIND_LABELS: Record<InspectorField["kind"], string> = {
   id: "ID",
-  text: "Text",
-  integer: "Whole number",
-  money: "Amount",
-  quantity: "Quantity",
-  measurement: "Measurement",
-  rate: "Exchange rate",
-  boolean: "Yes or no",
-  date: "Date",
-  timestamp: "Date and time",
+  text: t("inspector.text", "Text"),
+  integer: t("inspector.whole-number", "Whole number"),
+  money: t("common.amount", "Amount"),
+  quantity: t("common.quantity", "Quantity"),
+  measurement: t("inspector.measurement", "Measurement"),
+  rate: t("inspector.exchange-rate", "Exchange rate"),
+  boolean: t("inspector.yes-or-no", "Yes or no"),
+  date: t("common.date", "Date"),
+  timestamp: t("inspector.date-and-time", "Date and time"),
   status: "Status",
 };
 
-const ACCESS_LABELS = { hidden: "Hidden", no_permission: "No permission" };
+const ACCESS_LABELS = { hidden: t("inspector.hidden", "Hidden"), no_permission: t("inspector.no-permission", "No permission") };
 
 /** What the panel shows in place of a value the user may not see. */
 function withheldText(field: InspectorField): string | null {
@@ -68,9 +69,12 @@ export function FieldList({
   const copy = async (field: InspectorField, text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      showToast(`${field.label} copied.`);
+      showToast(t("inspector.label-copied", "{label} copied.", { label: field.label }));
     } catch {
-      showToast("The value could not be copied. Select the text and copy it instead.");
+      showToast(t(
+        "inspector.the-value-could-not-be-copied-select",
+        "The value could not be copied. Select the text and copy it instead.",
+      ));
     }
   };
 
@@ -79,8 +83,8 @@ export function FieldList({
       <div className="inspector-filter">
         <Input
           type="search"
-          aria-label="Search fields and values"
-          placeholder="Search fields and values"
+          aria-label={t("inspector.search-fields-and-values", "Search fields and values")}
+          placeholder={t("inspector.search-fields-and-values", "Search fields and values")}
           value={find}
           onChange={(event) => setFind(event.target.value)}
         />
@@ -90,18 +94,22 @@ export function FieldList({
             checked={hideEmpty}
             onChange={(event) => setHideEmpty(event.target.checked)}
           />
-          <span>Hide empty fields</span>
+          <span>{t("inspector.hide-empty-fields", "Hide empty fields")}</span>
         </label>
         <span role="status">
           {shown.length === fields.length
-            ? `${fields.length} fields`
-            : `${shown.length} of ${fields.length} fields`}
+            ? t("inspector.fields-fields", "{fields} fields", { fields: fields.length })
+            : t(
+              "inspector.shown-of-fields-fields",
+              "{shown} of {fields} fields",
+              { shown: shown.length, fields: fields.length },
+            )}
         </span>
       </div>
-      <div className="inspector-body" tabIndex={0} role="region" aria-label="Fields">
+      <div className="inspector-body" tabIndex={0} role="region" aria-label={t("common.fields", "Fields")}>
         {shown.length === 0 ? (
           <div className="inspector-message">
-            <EmptyState title="No fields match">Change the search to see more.</EmptyState>
+            <EmptyState title={t("inspector.no-fields-match", "No fields match")}>{t("inspector.change-the-search-to-see-more", "Change the search to see more.")}</EmptyState>
           </div>
         ) : (
           <ul className="inspector-fields">
@@ -135,7 +143,7 @@ export function FieldList({
                   {text !== null ? (
                     <IconButton
                       size="sm"
-                      label={`Copy ${field.label}`}
+                      label={t("inspector.copy-label", "Copy {label}", { label: field.label })}
                       onClick={() => void copy(field, text)}
                     >
                       <Copy aria-hidden="true" />

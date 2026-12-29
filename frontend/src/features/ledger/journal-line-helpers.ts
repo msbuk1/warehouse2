@@ -15,6 +15,8 @@ import type {
   TemplateLineOut,
 } from "./api";
 
+import { t } from "@/lib/labels";
+
 /**
  * Draft-line state and validation shared by the journal line editor.
  * Mirrors the journal entry screen exactly: at least two lines, one-sided
@@ -195,30 +197,34 @@ export function assessDraftLines(
 
   const checks: LineSetCheck[] = [
     {
-      label: "Balanced",
+      label: t("ledger.balanced", "Balanced"),
       value: isBalanced
-        ? "Balanced"
-        : `Diff ${formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit))}`,
+        ? t("ledger.balanced", "Balanced")
+        : t(
+          "ledger.diff-total-debit",
+          "Diff {totalDebit}",
+          { totalDebit: formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit)) },
+        ),
       ok: isBalanced,
     },
     {
-      label: "Two or more lines",
+      label: t("ledger.two-or-more-lines", "Two or more lines"),
       value: String(lines.length).padStart(2, "0"),
       ok: lines.length >= 2,
     },
     {
-      label: "One-sided lines",
-      value: everyLineOneSided ? "Yes" : "No",
+      label: t("ledger.one-sided-lines", "One-sided lines"),
+      value: everyLineOneSided ? t("common.yes", "Yes") : t("common.no", "No"),
       ok: everyLineOneSided,
     },
     {
-      label: "Accounts postable",
-      value: accountsPostable ? "Yes" : "No",
+      label: t("ledger.accounts-postable", "Accounts postable"),
+      value: accountsPostable ? t("common.yes", "Yes") : t("common.no", "No"),
       ok: accountsPostable,
     },
     {
-      label: "Amounts valid",
-      value: amountsValid ? "Yes" : "No",
+      label: t("ledger.amounts-valid", "Amounts valid"),
+      value: amountsValid ? t("common.yes", "Yes") : t("common.no", "No"),
       ok: amountsValid,
     },
   ];

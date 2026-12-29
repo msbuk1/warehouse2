@@ -31,6 +31,7 @@ import {
   deactivateDeterminationRuleAndInvalidate,
   determinationRulesQueryOptions,
 } from "./queries";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface DeterminationListPageProps {
@@ -49,20 +50,20 @@ function scopeLabel(
   const add = (kind: string, id: string | null) => {
     if (id) {
       parts.push(
-        `${kind} ${labels.get(id) ?? (mastersPending ? "…" : "unknown")}`,
+        `${kind} ${labels.get(id) ?? (mastersPending ? "…" : t("ledger.scope-unknown", "unknown"))}`,
       );
     }
   };
-  add("Product", rule.product_id);
-  add("Category", rule.product_category_id);
-  add("Warehouse", rule.warehouse_id);
-  add("Supplier", rule.supplier_id);
-  add("Customer", rule.customer_id);
-  add("Group", rule.customer_group_id);
+  add(t("ledger.scope-product", "Product"), rule.product_id);
+  add(t("ledger.scope-category", "Category"), rule.product_category_id);
+  add(t("ledger.scope-warehouse", "Warehouse"), rule.warehouse_id);
+  add(t("ledger.scope-supplier", "Supplier"), rule.supplier_id);
+  add(t("ledger.scope-customer", "Customer"), rule.customer_id);
+  add(t("ledger.scope-group", "Group"), rule.customer_group_id);
   if (rule.country) {
-    parts.push(`Country ${rule.country}`);
+    parts.push(t("ledger.country-code", "Country {code}", { code: rule.country }));
   }
-  return parts.length > 0 ? parts.join(" · ") : "Company default";
+  return parts.length > 0 ? parts.join(" · ") : t("common.company-default", "Company default");
 }
 
 export function DeterminationListPage({
@@ -148,13 +149,13 @@ export function DeterminationListPage({
     mutationFn: (rule: DeterminationRuleOut) =>
       deactivateDeterminationRuleAndInvalidate(queryClient, rule.id),
     onSuccess: () => {
-      showToast("Determination rule deactivated.");
+      showToast(t("ledger.determination-rule-deactivated", "Determination rule deactivated."));
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The rule could not be deactivated."),
+        apiErrorMessage(error, t("ledger.the-rule-could-not-be-deactivated", "The rule could not be deactivated.")),
       );
     },
   });
@@ -162,7 +163,7 @@ export function DeterminationListPage({
   const columns: DataTableColumn<DeterminationRuleOut>[] = [
     {
       key: "role",
-      header: "Role",
+      header: t("common.role", "Role"),
       render: (row) => (
         <Link
           className="row-link"
@@ -175,43 +176,47 @@ export function DeterminationListPage({
     },
     {
       key: "transactionType",
-      header: "Transaction type",
+      header: t("ledger.transaction-type", "Transaction type"),
       render: (row) => sentenceCase(row.transaction_type),
     },
     {
       key: "scope",
-      header: "Scope",
+      header: t("common.scope", "Scope"),
       render: (row) => scopeLabel(row, dimensionLabels, mastersPending),
     },
     {
       key: "account",
-      header: "Account",
+      header: t("common.account", "Account"),
       render: (row) => `${row.account_code} — ${row.account_name}`,
     },
     {
       key: "priority",
-      header: "Priority",
+      header: t("ledger.priority", "Priority"),
       numeric: true,
       render: (row) => String(row.priority),
     },
     {
       key: "validity",
-      header: "Validity",
+      header: t("ledger.validity", "Validity"),
       render: (row) =>
-        `${formatDate(row.valid_from)} to ${row.valid_to ? formatDate(row.valid_to) : "open"}`,
+        t(
+          "ledger.valid-from-to-valid-to",
+          "{validFrom} to {validTo}",
+          { validFrom: formatDate(row.valid_from), validTo: row.valid_to ? formatDate(row.valid_to) : t("ledger.open", "open") },
+        ),
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -219,7 +224,7 @@ export function DeterminationListPage({
             to="/finance/determination/$ruleId"
             params={{ ruleId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -230,7 +235,7 @@ export function DeterminationListPage({
                 setPendingDeactivate(row);
               }}
             >
-              Deactivate
+              {t("common.action-deactivate", "Deactivate")}
             </button>
           ) : null}
         </span>
@@ -246,23 +251,29 @@ export function DeterminationListPage({
   return (
     <>
       <PageHeader
-        title="Account determination"
-        subtitle="GL account rules · Most specific active rule wins · Ambiguous rules are rejected"
-        breadcrumbs={[{ label: "Finance" }, { label: "Account determination" }]}
+        title={t("ledger.account-determination", "Account determination")}
+        subtitle={t(
+          "ledger.gl-account-rules-most-specific-active-rule",
+          "GL account rules · Most specific active rule wins · Ambiguous rules are rejected",
+        )}
+        breadcrumbs={[{ label: t("ledger.finance", "Finance") }, { label: t("ledger.account-determination", "Account determination") }]}
         actions={
           <>
             {canSimulate ? (
               <Link className="btn" to="/finance/simulate">
-                Simulate posting
+                {t("ledger.simulate-posting", "Simulate posting")}
               </Link>
             ) : null}
             {canEdit ? (
               <Link className="btn btn-primary" to="/finance/determination/new">
-                New rule
+                {t("ledger.new-rule", "New rule")}
               </Link>
             ) : (
               <span className="cell-sub" data-testid="determination-list-read-only">
-                Read only · accounting:determination:edit required
+                {t(
+                  "ledger.read-only-accounting-determination-edit-required",
+                  "Read only · accounting:determination:edit required",
+                )}
               </span>
             )}
           </>
@@ -270,13 +281,13 @@ export function DeterminationListPage({
       />
       <Panel aria-labelledby="determination-title">
         <PanelHead
-          title="Determination rules"
+          title={t("ledger.determination-rules", "Determination rules")}
           id="determination-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Determination rule filters"
+          aria-label={t("ledger.determination-rule-filters", "Determination rule filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setApplied({
@@ -292,13 +303,13 @@ export function DeterminationListPage({
           }}
         >
           <div className="filter-field">
-            <label htmlFor="determination-filter-role">Role</label>
+            <label htmlFor="determination-filter-role">{t("common.role", "Role")}</label>
             <Select
               id="determination-filter-role"
               value={roleInput}
               onChange={(event) => setRoleInput(event.target.value)}
             >
-              <option value="">All roles</option>
+              <option value="">{t("ledger.all-roles", "All roles")}</option>
               {ACCOUNT_ROLES.map((role) => (
                 <option key={role} value={role}>
                   {sentenceCase(role)}
@@ -307,13 +318,13 @@ export function DeterminationListPage({
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="determination-filter-type">Transaction type</label>
+            <label htmlFor="determination-filter-type">{t("ledger.transaction-type", "Transaction type")}</label>
             <Select
               id="determination-filter-type"
               value={typeInput}
               onChange={(event) => setTypeInput(event.target.value)}
             >
-              <option value="">All types</option>
+              <option value="">{t("ledger.all-types", "All types")}</option>
               {DETERMINATION_TRANSACTION_TYPES.map((entry) => (
                 <option key={entry} value={entry}>
                   {sentenceCase(entry)}
@@ -322,7 +333,7 @@ export function DeterminationListPage({
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="determination-filter-status">Status</label>
+            <label htmlFor="determination-filter-status">{t("common.status", "Status")}</label>
             <Select
               id="determination-filter-status"
               value={statusInput}
@@ -330,13 +341,13 @@ export function DeterminationListPage({
                 setStatusInput(event.target.value as StatusFilter)
               }
             >
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="all">{t("common.all", "All")}</option>
+              <option value="active">{t("common.active", "Active")}</option>
+              <option value="inactive">{t("common.inactive", "Inactive")}</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setRoleInput("");
@@ -345,28 +356,28 @@ export function DeterminationListPage({
                 setApplied({ role: "", transactionType: "", isActive: undefined });
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading rules</strong>
-            Reading the account determination rules.
+            <strong>{t("ledger.loading-rules", "Loading rules")}</strong>
+            {t("ledger.reading-the-account-determination-rules", "Reading the account determination rules.")}
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The rule list could not be loaded.",
+                t("ledger.the-rule-list-could-not-be-loaded", "The rule list could not be loaded."),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -376,25 +387,35 @@ export function DeterminationListPage({
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Account determination rules with role, transaction type, scope, account, priority, validity and status."
-            emptyTitle={filterActive ? "No matching rules" : "No rules"}
+            caption={t(
+              "ledger.account-determination-rules-with-role-transaction-type",
+              "Account determination rules with role, transaction type, scope, account, priority, validity and status.",
+            )}
+            emptyTitle={filterActive ? t("ledger.no-matching-rules", "No matching rules") : t("ledger.no-rules", "No rules")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No determination rules have been created yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t(
+                  "ledger.no-determination-rules-have-been-created-yet",
+                  "No determination rules have been created yet.",
+                )
             }
           />
         )}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="Deactivate rule"
+        title={t("ledger.deactivate-rule", "Deactivate rule")}
         description={
           pendingDeactivate
-            ? `${sentenceCase(pendingDeactivate.role)} · ${pendingDeactivate.account_code} — ${pendingDeactivate.account_name}. The rule is deactivated, not deleted, and stops resolving new postings.`
+            ? t(
+              "ledger.role-account-code-account-name-the-rule-is-deactivated",
+              "{role} · {accountCode} — {accountName}. The rule is deactivated, not deleted, and stops resolving new postings.",
+              { role: sentenceCase(pendingDeactivate.role), accountCode: pendingDeactivate.account_code, accountName: pendingDeactivate.account_name },
+            )
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

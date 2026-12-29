@@ -1,4 +1,5 @@
 import type { StatusPillTone } from "@/components/ui/status-pill";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 /**
@@ -33,10 +34,10 @@ export function paymentRunStatusLabel(status: string, label?: string | null): st
 }
 
 export const PAYMENT_RUN_STATUS_FILTER_OPTIONS = [
-  { value: "", label: "All" },
-  { value: "PROPOSED", label: "Proposed" },
-  { value: "CONFIRMED", label: "Confirmed" },
-  { value: "CANCELLED", label: "Cancelled" },
+  { value: "", label: t("common.all", "All") },
+  { value: "PROPOSED", label: t("payment-runs.proposed", "Proposed") },
+  { value: "CONFIRMED", label: t("payment-runs.confirmed", "Confirmed") },
+  { value: "CANCELLED", label: t("common.cancelled", "Cancelled") },
 ];
 
 export function humaniseCode(value: string): string {
@@ -44,14 +45,14 @@ export function humaniseCode(value: string): string {
 }
 
 const EXCEPTION_LABELS: Record<string, string> = {
-  INACTIVE_SUPPLIER: "Inactive supplier",
-  MISSING_BANK_DETAILS: "Missing bank details",
-  MISSING_DUE_DATE: "Missing due date",
-  UNSUPPORTED_CURRENCY: "Unsupported currency",
-  USER_EXCLUDED: "Excluded by user",
-  UNAPPLIED_DEBIT_NOTE: "Unapplied debit note",
-  UNAPPLIED_CREDIT: "Unapplied credit",
-  ZERO_NET_SUPPLIER: "Zero-net supplier",
+  INACTIVE_SUPPLIER: t("payment-runs.inactive-supplier", "Inactive supplier"),
+  MISSING_BANK_DETAILS: t("payment-runs.missing-bank-details", "Missing bank details"),
+  MISSING_DUE_DATE: t("payment-runs.missing-due-date", "Missing due date"),
+  UNSUPPORTED_CURRENCY: t("payment-runs.unsupported-currency", "Unsupported currency"),
+  USER_EXCLUDED: t("payment-runs.excluded-by-user", "Excluded by user"),
+  UNAPPLIED_DEBIT_NOTE: t("payment-runs.unapplied-debit-note", "Unapplied debit note"),
+  UNAPPLIED_CREDIT: t("payment-runs.unapplied-credit", "Unapplied credit"),
+  ZERO_NET_SUPPLIER: t("payment-runs.zero-net-supplier", "Zero-net supplier"),
 };
 
 export function exceptionTypeLabel(exceptionType: string): string {
@@ -59,9 +60,9 @@ export function exceptionTypeLabel(exceptionType: string): string {
 }
 
 const ALLOCATION_SOURCE_LABELS: Record<string, string> = {
-  CASH: "Cash",
-  PARTY_CREDIT: "Supplier credit",
-  DEBIT_NOTE: "Debit note",
+  CASH: t("common.cash", "Cash"),
+  PARTY_CREDIT: t("payment-runs.supplier-credit", "Supplier credit"),
+  DEBIT_NOTE: t("payment-runs.debit-note", "Debit note"),
 };
 
 export function allocationSourceLabel(sourceType: string): string {
@@ -69,12 +70,12 @@ export function allocationSourceLabel(sourceType: string): string {
 }
 
 const STALE_REASON_LABELS: Record<string, string> = {
-  invoice_missing: "Invoice missing",
-  invoice_void: "Invoice void",
-  supplier_inactive: "Supplier inactive",
-  open_balance_changed: "Open balance changed",
-  plan_split_changed: "Plan split changed",
-  supplier_totals_changed: "Supplier totals changed",
+  invoice_missing: t("payment-runs.invoice-missing", "Invoice missing"),
+  invoice_void: t("payment-runs.invoice-void", "Invoice void"),
+  supplier_inactive: t("payment-runs.supplier-inactive", "Supplier inactive"),
+  open_balance_changed: t("payment-runs.open-balance-changed", "Open balance changed"),
+  plan_split_changed: t("payment-runs.plan-split-changed", "Plan split changed"),
+  supplier_totals_changed: t("payment-runs.supplier-totals-changed", "Supplier totals changed"),
 };
 
 export function staleReasonLabel(reason: string): string {

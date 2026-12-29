@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { ACCOUNT_ROLES_BY_SIDE, APPLIES_PER_BY_SIDE } from "./constants";
 
+import { t } from "@/lib/labels";
+
 const RATE_PATTERN = /^\d+(\.\d{1,4})?$/;
 
 /**
@@ -16,33 +18,39 @@ export const chargeDefinitionSchema = z
     code: z
       .string()
       .trim()
-      .min(1, "Code is required.")
-      .max(30, "Code must be 30 characters or fewer."),
+      .min(1, t("common.code-is-required", "Code is required."))
+      .max(30, t("common.code-must-be-30-characters-or-fewer", "Code must be 30 characters or fewer.")),
     description: z
       .string()
       .trim()
-      .max(500, "Description must be 500 characters or fewer."),
-    side: z.enum(["SALES", "PURCHASE"], { message: "Side is required." }),
+      .max(500, t(
+        "charges.description-must-be-500-characters-or-fewer",
+        "Description must be 500 characters or fewer.",
+      )),
+    side: z.enum(["SALES", "PURCHASE"], { message: t("charges.side-is-required", "Side is required.") }),
     basis: z.enum(["FLAT", "WEIGHT", "VOLUME"], {
-      message: "Basis is required.",
+      message: t("charges.basis-is-required", "Basis is required."),
     }),
     appliesPer: z.enum(["ORDER", "SHIPMENT", "RECEIPT"], {
-      message: "Applies per is required.",
+      message: t("charges.applies-per-is-required", "Applies per is required."),
     }),
     accountRole: z.enum(["PURCHASE_EXPENSE", "FREIGHT_IN", "SALES_REVENUE"], {
-      message: "Account role is required.",
+      message: t("charges.account-role-is-required", "Account role is required."),
     }),
     rate: z.string().superRefine((value, ctx) => {
       const text = value.trim();
       if (!text) {
-        ctx.addIssue({ code: "custom", message: "Rate is required." });
+        ctx.addIssue({ code: "custom", message: t("charges.rate-is-required", "Rate is required.") });
         return;
       }
       if (!RATE_PATTERN.test(text)) {
         ctx.addIssue({
           code: "custom",
           message:
-            "Rate must be 0 or more, with at most 4 decimal places.",
+            t(
+              "charges.rate-must-be-0-or-more-with",
+              "Rate must be 0 or more, with at most 4 decimal places.",
+            ),
         });
       }
     }),
@@ -58,8 +66,14 @@ export const chargeDefinitionSchema = z
         path: ["appliesPer"],
         message:
           values.side === "SALES"
-            ? "A sales charge applies per order or shipment."
-            : "A purchase charge applies per order or receipt.",
+            ? t(
+              "charges.a-sales-charge-applies-per-order-or",
+              "A sales charge applies per order or shipment.",
+            )
+            : t(
+              "charges.a-purchase-charge-applies-per-order-or",
+              "A purchase charge applies per order or receipt.",
+            ),
       });
     }
     if (!ACCOUNT_ROLES_BY_SIDE[values.side].includes(values.accountRole)) {
@@ -68,8 +82,14 @@ export const chargeDefinitionSchema = z
         path: ["accountRole"],
         message:
           values.side === "SALES"
-            ? "A sales charge uses the sales revenue role."
-            : "A purchase charge uses the purchase expense or freight in role.",
+            ? t(
+              "charges.a-sales-charge-uses-the-sales-revenue",
+              "A sales charge uses the sales revenue role.",
+            )
+            : t(
+              "charges.a-purchase-charge-uses-the-purchase-expense",
+              "A purchase charge uses the purchase expense or freight in role.",
+            ),
       });
     }
     if (
@@ -80,7 +100,7 @@ export const chargeDefinitionSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["validTo"],
-        message: "Valid to must not be before valid from.",
+        message: t("charges.valid-to-must-not-be-before-valid", "Valid to must not be before valid from."),
       });
     }
   });

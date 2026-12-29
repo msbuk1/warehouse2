@@ -37,6 +37,7 @@ import {
   type VatCodeFormValues,
   type VatRateFormValues,
 } from "./schemas";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface VatCodeFormPageProps {
@@ -187,7 +188,7 @@ export function VatCodeFormPage({
     onSuccess: (saved) => {
       void queryClient.invalidateQueries({ queryKey: ["ledger", "vat-codes"] });
       void queryClient.invalidateQueries({ queryKey: ["ledger", "vat-code"] });
-      showToast(editing ? "VAT code updated." : "VAT code created.");
+      showToast(editing ? t("ledger.vat-code-updated", "VAT code updated.") : t("ledger.vat-code-created", "VAT code created."));
       if (editing) {
         void navigate({ to: "/finance/vat-codes" });
       } else {
@@ -201,7 +202,7 @@ export function VatCodeFormPage({
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "code") {
-          const message = apiErrorMessage(error, "The code already exists.");
+          const message = apiErrorMessage(error, t("common.the-code-already-exists", "The code already exists."));
           setError("code", { type: "server", message });
           setFormError(message);
           return;
@@ -209,19 +210,22 @@ export function VatCodeFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "The VAT code changed since this form was loaded.",
+            t(
+              "ledger.the-vat-code-changed-since-this-form",
+              "The VAT code changed since this form was loaded.",
+            ),
           ),
         );
         return;
       }
-      setFormError(apiErrorMessage(error, "The VAT code could not be saved."));
+      setFormError(apiErrorMessage(error, t("ledger.the-vat-code-could-not-be-saved", "The VAT code could not be saved.")));
     },
   });
 
   const addRate = useMutation({
     mutationFn: (values: VatRateFormValues) => {
       if (!vatCodeId) {
-        throw new Error("No VAT code selected.");
+        throw new Error(t("ledger.no-vat-code-selected", "No VAT code selected."));
       }
       return createVatRate(vatCodeId, {
         rate_pct: values.ratePct.trim(),
@@ -232,12 +236,12 @@ export function VatCodeFormPage({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["ledger", "vat-codes"] });
       void queryClient.invalidateQueries({ queryKey: ["ledger", "vat-code"] });
-      showToast("VAT rate added.");
+      showToast(t("ledger.vat-rate-added", "VAT rate added."));
       resetRate(EMPTY_RATE);
     },
     onError: (error) => {
       setFormError(
-        apiErrorMessage(error, "The VAT rate could not be added."),
+        apiErrorMessage(error, t("ledger.the-vat-rate-could-not-be-added", "The VAT rate could not be added.")),
       );
     },
   });
@@ -268,25 +272,28 @@ export function VatCodeFormPage({
     }
   };
 
-  const title = editing ? (vatCode?.code ?? "Edit VAT code") : "New VAT code";
+  const title = editing ? (vatCode?.code ?? t("ledger.edit-vat-code", "Edit VAT code")) : t("ledger.new-vat-code", "New VAT code");
   const subtitle = editing
-    ? `${vatCode?.name ?? "VAT master"} · ${vatCode?.category ?? ""}`
-    : "Create a VAT code and its effective-dated rates";
+    ? `${vatCode?.name ?? t("ledger.vat-master", "VAT master")} · ${vatCode?.category ?? ""}`
+    : t(
+      "ledger.create-a-vat-code-and-its-effective",
+      "Create a VAT code and its effective-dated rates",
+    );
 
   const pickerColumns = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row: AccountOut) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: (row: AccountOut) => row.name,
     },
     {
       key: "type",
-      header: "Type",
+      header: t("common.type", "Type"),
       render: (row: AccountOut) => sentenceCase(row.account_type),
     },
   ];
@@ -294,19 +301,19 @@ export function VatCodeFormPage({
   const rateColumns: DataTableColumn<VatRateOut>[] = [
     {
       key: "rate",
-      header: "Rate %",
+      header: t("ledger.rate", "Rate %"),
       numeric: true,
       render: (row) => `${row.rate_pct}%`,
     },
     {
       key: "validFrom",
-      header: "Valid from",
+      header: t("common.valid-from", "Valid from"),
       render: (row) => formatDate(row.valid_from),
     },
     {
       key: "validTo",
-      header: "Valid to",
-      render: (row) => (row.valid_to ? formatDate(row.valid_to) : "Open"),
+      header: t("common.valid-to", "Valid to"),
+      render: (row) => (row.valid_to ? formatDate(row.valid_to) : t("common.open", "Open")),
     },
   ];
 
@@ -321,17 +328,17 @@ export function VatCodeFormPage({
     return (
       <>
         <PageHeader
-          title="Edit VAT code"
-          subtitle="Loading VAT code record"
+          title={t("ledger.edit-vat-code", "Edit VAT code")}
+          subtitle={t("ledger.loading-vat-code-record", "Loading VAT code record")}
           breadcrumbs={[
-            { label: "Finance" },
-            { label: "VAT codes", to: "/finance/vat-codes" },
-            { label: "Edit" },
+            { label: t("ledger.finance", "Finance") },
+            { label: t("ledger.vat-codes", "VAT codes"), to: "/finance/vat-codes" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading VAT code</strong>
-          Reading the VAT code master.
+          <strong>{t("ledger.loading-vat-code", "Loading VAT code")}</strong>
+          {t("ledger.reading-the-vat-code-master", "Reading the VAT code master.")}
         </div>
       </>
     );
@@ -341,29 +348,29 @@ export function VatCodeFormPage({
     return (
       <>
         <PageHeader
-          title="Edit VAT code"
-          subtitle="The VAT code could not be loaded"
+          title={t("ledger.edit-vat-code", "Edit VAT code")}
+          subtitle={t("ledger.the-vat-code-could-not-be-loaded", "The VAT code could not be loaded")}
           breadcrumbs={[
-            { label: "Finance" },
-            { label: "VAT codes", to: "/finance/vat-codes" },
-            { label: "Edit" },
+            { label: t("ledger.finance", "Finance") },
+            { label: t("ledger.vat-codes", "VAT codes"), to: "/finance/vat-codes" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <Panel aria-labelledby="vat-load-error">
-          <PanelHead title="VAT code" id="vat-load-error" meta="" />
+          <PanelHead title={t("common.vat-code", "VAT code")} id="vat-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 vatCodeQuery.error,
-                "The VAT code could not be loaded.",
+                t("ledger.the-vat-code-could-not-be-loaded-2", "The VAT code could not be loaded."),
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void vatCodeQuery.refetch()}>
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
               <Link className="btn" to="/finance/vat-codes">
-                Back to VAT codes
+                {t("ledger.back-to-vat-codes", "Back to VAT codes")}
               </Link>
             </div>
           </PanelBody>
@@ -378,15 +385,15 @@ export function VatCodeFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "Finance" },
-          { label: "VAT codes", to: "/finance/vat-codes" },
+          { label: t("ledger.finance", "Finance") },
+          { label: t("ledger.vat-codes", "VAT codes"), to: "/finance/vat-codes" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/finance/vat-codes">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -395,11 +402,11 @@ export function VatCodeFormPage({
                 form="vat-code-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="vat-read-only">
-                Read only · accounting:vat:edit required
+                {t("ledger.read-only-accounting-vat-edit-required", "Read only · accounting:vat:edit required")}
               </span>
             )}
           </>
@@ -422,7 +429,7 @@ export function VatCodeFormPage({
                 {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    Reload record
+                    {t("common.reload-record", "Reload record")}
                   </Button>
                 </div>
               </div>
@@ -431,15 +438,15 @@ export function VatCodeFormPage({
             <section className="form-section" aria-labelledby="vat-identity">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="vat-identity">Identity</h2>
-                <span className="panel-meta">Static category</span>
+                <h2 id="vat-identity">{t("common.identity", "Identity")}</h2>
+                <span className="panel-meta">{t("ledger.static-category", "Static category")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Code"
+                  label={t("common.code", "Code")}
                   htmlFor="vat-code"
                   required
-                  hint={editing ? "Code is immutable" : "e.g. STD, RED, ZERO"}
+                  hint={editing ? t("common.code-is-immutable", "Code is immutable") : t("ledger.e-g-std-red-zero", "e.g. STD, RED, ZERO")}
                   error={errors.code?.message}
                 >
                   <Input
@@ -451,7 +458,7 @@ export function VatCodeFormPage({
                   />
                 </Field>
                 <Field
-                  label="Name"
+                  label={t("common.name", "Name")}
                   htmlFor="vat-name"
                   required
                   error={errors.name?.message}
@@ -464,7 +471,7 @@ export function VatCodeFormPage({
                   />
                 </Field>
                 <Field
-                  label="Category"
+                  label={t("common.category", "Category")}
                   htmlFor="vat-category"
                   required
                   error={errors.category?.message}
@@ -482,10 +489,13 @@ export function VatCodeFormPage({
                   </Select>
                 </Field>
                 <Field
-                  label="Applies to"
+                  label={t("ledger.applies-to", "Applies to")}
                   htmlFor="vat-applies-to"
                   required
-                  hint="Which document directions this code may be used on"
+                  hint={t(
+                    "ledger.which-document-directions-this-code-may-be",
+                    "Which document directions this code may be used on",
+                  )}
                   error={errors.appliesTo?.message}
                 >
                   <Select
@@ -501,9 +511,12 @@ export function VatCodeFormPage({
                   </Select>
                 </Field>
                 <Field
-                  label="Active"
+                  label={t("common.active", "Active")}
                   htmlFor="vat-active"
-                  hint="Inactive codes cannot be used on new documents"
+                  hint={t(
+                    "ledger.inactive-codes-cannot-be-used-on-new",
+                    "Inactive codes cannot be used on new documents",
+                  )}
                 >
                   <label className="check-control" htmlFor="vat-active">
                     <input
@@ -512,7 +525,7 @@ export function VatCodeFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "On" : "Off"}</span>
+                    <span>{isActive ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
               </div>
@@ -521,13 +534,13 @@ export function VatCodeFormPage({
             <section className="form-section" aria-labelledby="vat-accounts">
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="vat-accounts">Accounts</h2>
-                <span className="panel-meta">Optional determination</span>
+                <h2 id="vat-accounts">{t("ledger.accounts", "Accounts")}</h2>
+                <span className="panel-meta">{t("ledger.optional-determination", "Optional determination")}</span>
               </div>
               <div className="form-grid">
                 <LookupField
                   id="vat-output-account"
-                  label="Output account"
+                  label={t("ledger.output-account", "Output account")}
                   value={
                     outputAccountId
                       ? accountValue(outputAccountId)
@@ -535,18 +548,18 @@ export function VatCodeFormPage({
                         ? "Loading…"
                         : ""
                   }
-                  placeholder="No output account"
+                  placeholder={t("ledger.no-output-account", "No output account")}
                   disabled={!canEdit}
-                  hint="Liability account credited on sales"
+                  hint={t("ledger.liability-account-credited-on-sales", "Liability account credited on sales")}
                   onBrowse={() => setPickerField("outputAccountId")}
                   onClear={() =>
                     setValue("outputAccountId", "", { shouldValidate: true })
                   }
-                  browseLabel="Browse output accounts"
+                  browseLabel={t("ledger.browse-output-accounts", "Browse output accounts")}
                 />
                 <LookupField
                   id="vat-input-account"
-                  label="Input account"
+                  label={t("ledger.input-account", "Input account")}
                   value={
                     inputAccountId
                       ? accountValue(inputAccountId)
@@ -554,14 +567,14 @@ export function VatCodeFormPage({
                         ? "Loading…"
                         : ""
                   }
-                  placeholder="No input account"
+                  placeholder={t("ledger.no-input-account", "No input account")}
                   disabled={!canEdit}
-                  hint="Asset account debited on purchases"
+                  hint={t("ledger.asset-account-debited-on-purchases", "Asset account debited on purchases")}
                   onBrowse={() => setPickerField("inputAccountId")}
                   onClear={() =>
                     setValue("inputAccountId", "", { shouldValidate: true })
                   }
-                  browseLabel="Browse input accounts"
+                  browseLabel={t("ledger.browse-input-accounts", "Browse input accounts")}
                 />
               </div>
             </section>
@@ -570,25 +583,25 @@ export function VatCodeFormPage({
               <section className="form-section" aria-labelledby="vat-rates">
                 <div className="form-section-head">
                   <span className="ordinal">03</span>
-                  <h2 id="vat-rates">Rates</h2>
-                  <span className="panel-meta">Effective-dated</span>
+                  <h2 id="vat-rates">{t("ledger.rates", "Rates")}</h2>
+                  <span className="panel-meta">{t("ledger.effective-dated", "Effective-dated")}</span>
                 </div>
                 <DataTable
                   columns={rateColumns}
                   rows={vatCode?.rates ?? []}
                   getRowKey={(row) => row.id}
-                  caption="Effective-dated VAT rates for this code."
-                  emptyTitle="No rates"
-                  emptyMessage="No rates have been set for this code."
+                  caption={t("ledger.effective-dated-vat-rates-for-this-code", "Effective-dated VAT rates for this code.")}
+                  emptyTitle={t("ledger.no-rates", "No rates")}
+                  emptyMessage={t("ledger.no-rates-have-been-set-for-this", "No rates have been set for this code.")}
                 />
                 {canEdit ? (
                   <form onSubmit={onRateSubmit} noValidate>
                     <div className="form-grid">
                       <Field
-                        label="Rate %"
+                        label={t("ledger.rate", "Rate %")}
                         htmlFor="vat-rate-pct"
                         required
-                        hint="e.g. 20 or 5"
+                        hint={t("ledger.e-g-20-or-5", "e.g. 20 or 5")}
                         error={rateErrors.ratePct?.message}
                       >
                         <Input
@@ -600,9 +613,9 @@ export function VatCodeFormPage({
                         />
                       </Field>
                       <Field
-                        label="Valid from"
+                        label={t("common.valid-from", "Valid from")}
                         htmlFor="vat-rate-from"
-                        hint="Leave blank for open start"
+                        hint={t("ledger.leave-blank-for-open-start", "Leave blank for open start")}
                         error={rateErrors.validFrom?.message}
                       >
                         <Input
@@ -613,9 +626,9 @@ export function VatCodeFormPage({
                         />
                       </Field>
                       <Field
-                        label="Valid to"
+                        label={t("common.valid-to", "Valid to")}
                         htmlFor="vat-rate-to"
-                        hint="Leave blank for open end"
+                        hint={t("ledger.leave-blank-for-open-end", "Leave blank for open end")}
                         error={rateErrors.validTo?.message}
                       >
                         <Input
@@ -632,7 +645,7 @@ export function VatCodeFormPage({
                         type="submit"
                         disabled={addRate.isPending}
                       >
-                        {addRate.isPending ? "Adding…" : "Add rate"}
+                        {addRate.isPending ? t("common.action-adding", "Adding…") : t("ledger.add-rate", "Add rate")}
                       </Button>
                     </div>
                   </form>
@@ -649,30 +662,30 @@ export function VatCodeFormPage({
             />
           </div>
 
-          <aside className="rail" aria-label="VAT code record rail">
+          <aside className="rail" aria-label={t("ledger.vat-code-record-rail", "VAT code record rail")}>
             <Panel aria-labelledby="vat-status-title">
-              <PanelHead title="Status" id="vat-status-title" meta="Ledger" />
+              <PanelHead title={t("common.status", "Status")} id="vat-status-title" meta={t("ledger.ledger", "Ledger")} />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "Active" : "Inactive"}
+                    {isActive ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>Applies to</dt>
-                    <dd>{sentenceCase(vatCode?.applies_to) ?? "Both"}</dd>
+                    <dt>{t("ledger.applies-to", "Applies to")}</dt>
+                    <dd>{sentenceCase(vatCode?.applies_to) ?? t("ledger.both", "Both")}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Output account</dt>
+                    <dt>{t("ledger.output-account", "Output account")}</dt>
                     <dd>{accountValue(outputAccountId) || "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Input account</dt>
+                    <dt>{t("ledger.input-account", "Input account")}</dt>
                     <dd>{accountValue(inputAccountId) || "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Rates</dt>
+                    <dt>{t("ledger.rates", "Rates")}</dt>
                     <dd>{String(vatCode?.rates.length ?? 0).padStart(2, "0")}</dd>
                   </div>
                 </dl>
@@ -684,10 +697,13 @@ export function VatCodeFormPage({
 
       <EntityPicker
         open={pickerField !== null}
-        title="Select account"
-        searchLabel="Search accounts"
-        searchPlaceholder="Search code or name"
-        caption="Active accounts that can be used for VAT determination."
+        title={t("ledger.select-account", "Select account")}
+        searchLabel={t("common.search-accounts", "Search accounts")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t(
+          "ledger.active-accounts-that-can-be-used-for",
+          "Active accounts that can be used for VAT determination.",
+        )}
         records={pickerAccounts}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name}`}
@@ -695,11 +711,11 @@ export function VatCodeFormPage({
         loading={accountsQuery.isPending}
         error={
           accountsQuery.isError
-            ? "The chart of accounts could not be loaded."
+            ? t("common.the-chart-of-accounts-could-not-be", "The chart of accounts could not be loaded.")
             : undefined
         }
         addedKeys={pickerValue ? [pickerValue] : []}
-        emptyMessage="No postable accounts"
+        emptyMessage={t("ledger.no-postable-accounts", "No postable accounts")}
         onSelect={(row) => {
           if (pickerField) {
             setValue(pickerField, row.id, { shouldValidate: true });

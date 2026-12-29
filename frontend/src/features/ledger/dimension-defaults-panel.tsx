@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import { requiredForLabel } from "./constants";
 import type { DimensionOut, DimensionOwnerType } from "./api";
 import { apiErrorMessage } from "./errors";
@@ -101,7 +102,7 @@ export function DimensionDefaultsPanel({
   const save = useMutation({
     mutationFn: () => {
       if (!ownerId) {
-        throw new Error("No master record selected.");
+        throw new Error(t("ledger.no-master-record-selected", "No master record selected."));
       }
       return saveDimensionDefaultsAndInvalidate(queryClient, {
         owner_type: ownerType,
@@ -115,12 +116,15 @@ export function DimensionDefaultsPanel({
     onSuccess: () => {
       setPanelError(null);
       setSaved(true);
-      showToast("Dimension defaults saved.");
+      showToast(t("ledger.dimension-defaults-saved", "Dimension defaults saved."));
     },
     onError: (error) => {
       setSaved(false);
       setPanelError(
-        apiErrorMessage(error, "The dimension defaults could not be saved."),
+        apiErrorMessage(error, t(
+          "ledger.the-dimension-defaults-could-not-be-saved",
+          "The dimension defaults could not be saved.",
+        )),
       );
     },
   });
@@ -143,20 +147,26 @@ export function DimensionDefaultsPanel({
     >
       <div className="form-section-head">
         {ordinal ? <span className="ordinal">{ordinal}</span> : null}
-        <h2 id={headingId}>Default dimensions</h2>
-        <span className="panel-meta">Master defaults</span>
+        <h2 id={headingId}>{t("ledger.default-dimensions", "Default dimensions")}</h2>
+        <span className="panel-meta">{t("ledger.master-defaults", "Master defaults")}</span>
       </div>
       {!ownerId ? (
         <div className="panel-body">
           <div className="empty-state" data-testid="dimension-defaults-save-first">
-            <strong>Save first</strong>
-            Dimension defaults become available once this record exists.
+            <strong>{t("ledger.save-first", "Save first")}</strong>
+            {t(
+              "ledger.dimension-defaults-become-available-once-this-record",
+              "Dimension defaults become available once this record exists.",
+            )}
           </div>
         </div>
       ) : loadError ? (
         <div className="panel-body">
           <div className="error-state" role="alert">
-            {apiErrorMessage(loadError, "The dimension defaults could not be loaded.")}
+            {apiErrorMessage(loadError, t(
+              "ledger.the-dimension-defaults-could-not-be-loaded",
+              "The dimension defaults could not be loaded.",
+            ))}
           </div>
           <div className="form-actions">
             <Button
@@ -166,19 +176,22 @@ export function DimensionDefaultsPanel({
                 void defaultsQuery.refetch();
               }}
             >
-              Retry
+              {t("common.action-retry", "Retry")}
             </Button>
           </div>
         </div>
       ) : loading ? (
         <div className="panel-body">
-          <p className="cell-sub">Loading dimensions…</p>
+          <p className="cell-sub">{t("ledger.loading-dimensions-2", "Loading dimensions…")}</p>
         </div>
       ) : activeDimensions.length === 0 ? (
         <div className="panel-body">
           <div className="empty-state">
-            <strong>No active dimensions</strong>
-            Add a dimension in finance to set defaults here.
+            <strong>{t("ledger.no-active-dimensions", "No active dimensions")}</strong>
+            {t(
+              "ledger.add-a-dimension-in-finance-to-set",
+              "Add a dimension in finance to set defaults here.",
+            )}
           </div>
         </div>
       ) : (
@@ -197,8 +210,10 @@ export function DimensionDefaultsPanel({
           {!canEdit ? (
             <div className="panel-body">
               <p className="cell-sub">
-                Read only · Edit permission required to change dimension
-                defaults.
+                {t(
+                  "ledger.read-only-edit-permission-required-to-change",
+                  "Read only · Edit permission required to change dimension defaults.",
+                )}
               </p>
             </div>
           ) : null}
@@ -219,12 +234,20 @@ export function DimensionDefaultsPanel({
                   hint={
                     dimension.required_for === "NONE"
                       ? undefined
-                      : `Required for: ${requiredForLabel(dimension.required_for).toLowerCase()}`
+                      : t(
+                        "ledger.required-for-required-for",
+                        "Required for: {requiredFor}",
+                        { requiredFor: requiredForLabel(dimension.required_for).toLowerCase() },
+                      )
                   }
                 >
                   <Select
                     id={selectId}
-                    aria-label={`Default ${dimension.name} (${dimension.code})`}
+                    aria-label={t(
+                      "ledger.default-dimension-dimension2",
+                      "Default {dimension} ({dimension2})",
+                      { dimension: dimension.name, dimension2: dimension.code },
+                    )}
                     disabled={!canEdit || save.isPending}
                     value={current}
                     onChange={(event) => {
@@ -235,10 +258,14 @@ export function DimensionDefaultsPanel({
                       }));
                     }}
                   >
-                    <option value="">Not set</option>
+                    <option value="">{t("common.not-set", "Not set")}</option>
                     {currentInactive ? (
                       <option value={currentInactive.id}>
-                        {currentInactive.code} · {currentInactive.name} (inactive)
+                        {currentInactive.code} · {t(
+                          "ledger.current-inactive-inactive",
+                          "{currentInactive} (inactive)",
+                          { currentInactive: currentInactive.name },
+                        )}
                       </option>
                     ) : null}
                     {activeValues.map((row) => (
@@ -264,12 +291,12 @@ export function DimensionDefaultsPanel({
                     save.mutate();
                   }}
                 >
-                  {save.isPending ? "Saving…" : "Save defaults"}
+                  {save.isPending ? t("common.action-saving", "Saving…") : t("ledger.save-defaults", "Save defaults")}
                 </Button>
               ) : null}
               {saved ? (
                 <span className="cell-sub" data-testid="dimension-defaults-saved">
-                  Dimension defaults saved.
+                  {t("ledger.dimension-defaults-saved", "Dimension defaults saved.")}
                 </span>
               ) : null}
             </div>

@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/entity-picker";
 import type { CustomerDeliveryAddressOut } from "@/features/partners/api";
 import { customerDeliveryAddressesQueryOptions } from "@/features/partners/queries";
+import { t } from "@/lib/labels";
 import { apiErrorMessage } from "./errors";
 
 const PAGE_SIZE = 50;
@@ -15,19 +16,19 @@ const SEARCH_DELAY_MS = 250;
 const COLUMNS: EntityPickerColumn<CustomerDeliveryAddressOut>[] = [
   {
     key: "name",
-    header: "Name",
+    header: t("common.name", "Name"),
     render: (row) => (
       <>
         {row.name}
-        {row.is_default ? <span className="cell-sub">Default</span> : null}
+        {row.is_default ? <span className="cell-sub">{t("common.default", "Default")}</span> : null}
       </>
     ),
   },
-  { key: "town", header: "Town", render: (row) => row.city ?? "—" },
-  { key: "postcode", header: "Postcode", render: (row) => row.postcode ?? "—" },
+  { key: "town", header: t("sales.town", "Town"), render: (row) => row.city ?? "—" },
+  { key: "postcode", header: t("common.postcode", "Postcode"), render: (row) => row.postcode ?? "—" },
   {
     key: "line1",
-    header: "Address line 1",
+    header: t("common.address-line-1", "Address line 1"),
     secondary: true,
     render: (row) => row.address_line1 ?? "—",
   },
@@ -75,10 +76,13 @@ export function DeliveryAddressPicker({
   return (
     <EntityPicker
       open={open}
-      title="Select delivery address"
-      searchLabel="Search delivery addresses"
-      searchPlaceholder="Search code, name, town or postcode"
-      caption="The customer's active delivery addresses, the default first."
+      title={t("sales.select-delivery-address", "Select delivery address")}
+      searchLabel={t("sales.search-delivery-addresses", "Search delivery addresses")}
+      searchPlaceholder={t("sales.search-code-name-town-or-postcode", "Search code, name, town or postcode")}
+      caption={t(
+        "sales.the-customers-active-delivery-addresses-the-default",
+        "The customer's active delivery addresses, the default first.",
+      )}
       records={searching ? [] : (query.data?.data ?? [])}
       getKey={(row) => row.id}
       getSearchText={(row) => row.name}
@@ -88,16 +92,23 @@ export function DeliveryAddressPicker({
         query.isError
           ? apiErrorMessage(
               query.error,
-              "The delivery addresses could not be loaded.",
+              t(
+                "sales.the-delivery-addresses-could-not-be-loaded",
+                "The delivery addresses could not be loaded.",
+              ),
             )
           : undefined
       }
-      emptyMessage="No matching delivery addresses"
+      emptyMessage={t("sales.no-matching-delivery-addresses", "No matching delivery addresses")}
       addedKeys={selectedId ? [selectedId] : []}
       onSearchChange={setTyped}
       capNote={
         !searching && total > PAGE_SIZE
-          ? `Showing ${PAGE_SIZE} of ${total}. Search to narrow the list.`
+          ? t(
+            "sales.showing-page-size-of-total-search-to-narrow",
+            "Showing {pageSize} of {total}. Search to narrow the list.",
+            { pageSize: PAGE_SIZE, total },
+          )
           : undefined
       }
       onSelect={onSelect}

@@ -1,5 +1,6 @@
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { t } from "@/lib/labels";
 
 import { extractPlaceholders } from "./api";
 
@@ -24,7 +25,7 @@ export function QueryParameters({
           key={name}
           label={`:${name}`}
           htmlFor={`qw-param-${name}`}
-          hint="Value used in the query"
+          hint={t("query-writer.value-used-in-the-query", "Value used in the query")}
         >
           <Input
             id={`qw-param-${name}`}

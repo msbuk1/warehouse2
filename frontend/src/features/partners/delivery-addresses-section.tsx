@@ -6,6 +6,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Pagination } from "@/components/ui/pagination";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import {
   createCustomerDeliveryAddress,
   updateCustomerDeliveryAddress,
@@ -30,7 +31,7 @@ function addressSummary(address: CustomerDeliveryAddressOut): string {
   return (
     [address.address_line1, address.city, address.postcode]
       .filter(Boolean)
-      .join(", ") || "No address entered"
+      .join(", ") || t("partners.no-address-entered", "No address entered")
   );
 }
 
@@ -103,12 +104,15 @@ export function DeliveryAddressesSection({
       void refresh();
       setDialogOpen(false);
       showToast(
-        editing ? "Delivery address updated." : "Delivery address added.",
+        editing ? t("partners.delivery-address-updated", "Delivery address updated.") : t("partners.delivery-address-added", "Delivery address added."),
       );
     },
     onError: (error) => {
       setSaveError(
-        apiErrorMessage(error, "The delivery address could not be saved."),
+        apiErrorMessage(error, t(
+          "partners.the-delivery-address-could-not-be-saved",
+          "The delivery address could not be saved.",
+        )),
       );
     },
   });
@@ -117,11 +121,18 @@ export function DeliveryAddressesSection({
     mutationFn: (address: CustomerDeliveryAddressOut) =>
       updateCustomerDeliveryAddress(address, { is_default: true }),
     onSuccess: (address) => {
-      showToast(`${address.name} is now the default delivery address.`);
+      showToast(t(
+        "partners.address-is-now-the-default-delivery-address",
+        "{address} is now the default delivery address.",
+        { address: address.name },
+      ));
     },
     onError: (error) => {
       setDefaultError(
-        apiErrorMessage(error, "The default address could not be changed."),
+        apiErrorMessage(error, t(
+          "partners.the-default-address-could-not-be-changed",
+          "The default address could not be changed.",
+        )),
       );
     },
     onSettled: () => void refresh(),
@@ -136,32 +147,32 @@ export function DeliveryAddressesSection({
   const columns: DataTableColumn<CustomerDeliveryAddressOut>[] = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
-    { key: "name", header: "Name", render: (row) => row.name },
+    { key: "name", header: t("common.name", "Name"), render: (row) => row.name },
     {
       key: "address",
-      header: "Address",
+      header: t("partners.address", "Address"),
       render: (row) => (
         <>
           {addressSummary(row)}
           {row.same_as_billing ? (
-            <span className="cell-sub">Same as billing</span>
+            <span className="cell-sub">{t("partners.same-as-billing", "Same as billing")}</span>
           ) : null}
         </>
       ),
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill
           tone={
             row.is_default ? "success" : row.is_active ? "default" : "muted"
           }
         >
-          {row.is_default ? "Default" : row.is_active ? "Active" : "Inactive"}
+          {row.is_default ? t("common.default", "Default") : row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
@@ -169,29 +180,29 @@ export function DeliveryAddressesSection({
   if (canEdit) {
     columns.push({
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <button
             type="button"
             className="row-action"
-            aria-label={`Edit ${row.name}`}
+            aria-label={t("partners.edit-row", "Edit {row}", { row: row.name })}
             onClick={() => openDialog(row)}
           >
-            Edit
+            {t("common.action-edit", "Edit")}
           </button>
           {row.is_active && !row.is_default ? (
             <button
               type="button"
               className="row-action"
-              aria-label={`Make ${row.name} the default`}
+              aria-label={t("partners.make-row-the-default", "Make {row} the default", { row: row.name })}
               disabled={makeDefault.isPending}
               onClick={() => {
                 setDefaultError(null);
                 makeDefault.mutate(row);
               }}
             >
-              Make default
+              {t("partners.make-default", "Make default")}
             </button>
           ) : null}
         </span>
@@ -208,15 +219,17 @@ export function DeliveryAddressesSection({
     >
       <div className="form-section-head">
         <span className="ordinal">{ordinal}</span>
-        <h2 id="customer-delivery-addresses">Delivery addresses</h2>
-        <span className="panel-meta">New orders start with the default</span>
+        <h2 id="customer-delivery-addresses">{t("partners.delivery-addresses", "Delivery addresses")}</h2>
+        <span className="panel-meta">{t("partners.new-orders-start-with-the-default", "New orders start with the default")}</span>
       </div>
       {!customer ? (
         <div className="panel-body">
           <div className="empty-state">
-            <strong>Save the customer first</strong>
-            New customers start with one delivery address that is the same as
-            billing. You can add more once the customer exists.
+            <strong>{t("partners.save-the-customer-first", "Save the customer first")}</strong>
+            {t(
+              "partners.new-customers-start-with-one-delivery-address",
+              "New customers start with one delivery address that is the same as billing. You can add more once the customer exists.",
+            )}
           </div>
         </div>
       ) : (
@@ -230,19 +243,22 @@ export function DeliveryAddressesSection({
           ) : null}
           {query.isPending ? (
             <div className="panel-body">
-              <div className="empty-state">Loading delivery addresses…</div>
+              <div className="empty-state">{t("partners.loading-delivery-addresses", "Loading delivery addresses…")}</div>
             </div>
           ) : query.isError ? (
             <div className="panel-body">
               <div className="error-state" role="alert">
                 {apiErrorMessage(
                   query.error,
-                  "The delivery addresses could not be loaded.",
+                  t(
+                    "partners.the-delivery-addresses-could-not-be-loaded",
+                    "The delivery addresses could not be loaded.",
+                  ),
                 )}
               </div>
               <div className="form-actions">
                 <Button type="button" onClick={() => void query.refetch()}>
-                  Retry
+                  {t("common.action-retry", "Retry")}
                 </Button>
               </div>
             </div>
@@ -251,9 +267,12 @@ export function DeliveryAddressesSection({
               columns={columns}
               rows={query.data.data}
               getRowKey={(row) => row.id}
-              caption="Delivery addresses with code, name, address and status."
-              emptyTitle="No delivery addresses"
-              emptyMessage="Add an address to use it on sales orders."
+              caption={t(
+                "partners.delivery-addresses-with-code-name-address-and",
+                "Delivery addresses with code, name, address and status.",
+              )}
+              emptyTitle={t("partners.no-delivery-addresses", "No delivery addresses")}
+              emptyMessage={t("partners.add-an-address-to-use-it-on", "Add an address to use it on sales orders.")}
             />
           )}
           {total > PAGE_SIZE ? (
@@ -262,13 +281,13 @@ export function DeliveryAddressesSection({
               pageSize={PAGE_SIZE}
               total={total}
               onPageChange={setPage}
-              unit="addresses"
+              unit={t("partners.addresses", "addresses")}
             />
           ) : null}
           {canEdit ? (
             <div className="panel-body">
               <Button type="button" onClick={() => openDialog(null)}>
-                Add delivery address
+                {t("partners.add-delivery-address", "Add delivery address")}
               </Button>
             </div>
           ) : null}

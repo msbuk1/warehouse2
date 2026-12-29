@@ -43,6 +43,7 @@ import {
   paymentQueryOptions,
   paymentsQueryOptions,
 } from "./payment-queries";
+import { t, tx } from "@/lib/labels";
 import { plainCase, sentenceCase } from "@/lib/wording";
 
 export interface PurchaseInvoiceDetailPageProps {
@@ -69,12 +70,16 @@ function accountLabel(
 }
 
 function chargeSourceLabel(charge: PurchaseInvoiceChargeOut): string {
-  if (charge.source_receipt_charge_id) return "From goods receipt";
+  if (charge.source_receipt_charge_id) return t("purchasing.from-goods-receipt", "From goods receipt");
   if (charge.source_purchase_order_charge_id || charge.source_charge_id) {
-    return "From purchase order";
+    return t("purchasing.from-purchase-order", "From purchase order");
   }
   return charge.source_fulfilment_type
-    ? `From ${plainCase(charge.source_fulfilment_type.replaceAll("_", " "), false)}`
+    ? t(
+      "purchasing.from-plain-case",
+      "From {plainCase}",
+      { plainCase: plainCase(charge.source_fulfilment_type.replaceAll("_", " "), false) },
+    )
     : "—";
 }
 
@@ -180,10 +185,13 @@ export function PurchaseInvoiceDetailPage({
       });
       setVoidOpen(false);
       setVoidReason("");
-      showToast("Purchase invoice voided.");
+      showToast(t("purchasing.purchase-invoice-voided", "Purchase invoice voided."));
     } catch (error) {
       setVoidError(
-        apiErrorMessage(error, "The purchase invoice could not be voided."),
+        apiErrorMessage(error, t(
+          "purchasing.the-purchase-invoice-could-not-be-voided",
+          "The purchase invoice could not be voided.",
+        )),
       );
     } finally {
       setVoidBusy(false);
@@ -194,17 +202,17 @@ export function PurchaseInvoiceDetailPage({
     return (
       <>
         <PageHeader
-          title="Purchase invoice"
-          subtitle="Loading purchase invoice"
+          title={t("purchasing.purchase-invoice", "Purchase invoice")}
+          subtitle={t("purchasing.loading-purchase-invoice", "Loading purchase invoice")}
           breadcrumbs={[
-            { label: "Purchasing" },
-            { label: "Purchase invoices", to: "/purchasing/purchase-invoices" },
-            { label: "Document" },
+            { label: t("purchasing.purchasing", "Purchasing") },
+            { label: t("purchasing.purchase-invoices", "Purchase invoices"), to: "/purchasing/purchase-invoices" },
+            { label: t("common.document", "Document") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading purchase invoice</strong>
-          Reading the invoice.
+          <strong>{t("purchasing.loading-purchase-invoice", "Loading purchase invoice")}</strong>
+          {t("purchasing.reading-the-invoice", "Reading the invoice.")}
         </div>
       </>
     );
@@ -214,32 +222,38 @@ export function PurchaseInvoiceDetailPage({
     return (
       <>
         <PageHeader
-          title="Purchase invoice"
-          subtitle="The purchase invoice could not be loaded"
+          title={t("purchasing.purchase-invoice", "Purchase invoice")}
+          subtitle={t(
+            "purchasing.the-purchase-invoice-could-not-be-loaded",
+            "The purchase invoice could not be loaded",
+          )}
           breadcrumbs={[
-            { label: "Purchasing" },
-            { label: "Purchase invoices", to: "/purchasing/purchase-invoices" },
-            { label: "Document" },
+            { label: t("purchasing.purchasing", "Purchasing") },
+            { label: t("purchasing.purchase-invoices", "Purchase invoices"), to: "/purchasing/purchase-invoices" },
+            { label: t("common.document", "Document") },
           ]}
         />
         <Panel aria-labelledby="invoice-load-error-title">
-          <PanelHead title="Purchase invoice" id="invoice-load-error-title" meta="" />
+          <PanelHead title={t("purchasing.purchase-invoice", "Purchase invoice")} id="invoice-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 detailQuery.error,
-                "The purchase invoice could not be loaded.",
+                t(
+                  "purchasing.the-purchase-invoice-could-not-be-loaded-2",
+                  "The purchase invoice could not be loaded.",
+                ),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void detailQuery.refetch()}>Retry</Button>
+              <Button onClick={() => void detailQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(detailQuery.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
               <Link className="btn" to="/purchasing/purchase-invoices">
-                Back to purchase invoices
+                {t("purchasing.back-to-purchase-invoices", "Back to purchase invoices")}
               </Link>
             </div>
           </PanelBody>
@@ -260,73 +274,73 @@ export function PurchaseInvoiceDetailPage({
   const lineColumns: DataTableColumn<PurchaseInvoiceLineOut>[] = [
     {
       key: "sku",
-      header: "SKU",
+      header: t("common.sku", "SKU"),
       render: (row) => <span className="sku">{row.product_sku}</span>,
     },
     {
       key: "description",
-      header: "Description",
+      header: t("common.description", "Description"),
       render: (row) => (
         <>
           {row.product_description}
           <span className="cell-sub">
             {row.product_type_code}
-            {row.is_stock_line ? "" : " · No stock line"}
+            {row.is_stock_line ? "" : ` · ${t("purchasing.no-stock-line", "No stock line")}`}
           </span>
         </>
       ),
     },
     {
       key: "quantity",
-      header: "Invoiced qty",
+      header: t("purchasing.invoiced-qty", "Invoiced qty"),
       numeric: true,
       render: (row) => `${formatQuantity(row.quantity)} ${row.uom_code}`,
     },
     {
       key: "invoicedCost",
-      header: "Invoiced cost",
+      header: t("purchasing.invoiced-cost", "Invoiced cost"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.unit_cost),
     },
     {
       key: "expectedCost",
-      header: "Expected cost",
+      header: t("purchasing.expected-cost", "Expected cost"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.expected_unit_cost),
     },
     {
       key: "priceVariance",
-      header: "Price variance",
+      header: t("purchasing.price-variance", "Price variance"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.price_variance_amount),
     },
     {
       key: "vatRate",
-      header: "VAT rate",
+      header: t("purchasing.vat-rate", "VAT rate"),
       numeric: true,
       render: (row) => `${formatQuantity(row.vat_rate_pct)}%`,
     },
     {
       key: "net",
-      header: "Net",
+      header: t("purchasing.net", "Net"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.net_amount),
     },
     {
       key: "vat",
-      header: "VAT",
+      header: t("common.vat", "VAT"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.vat_amount),
     },
     {
       key: "gross",
-      header: "Gross",
+      header: t("purchasing.gross", "Gross"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.gross_amount),
     },
     {
       key: "match",
-      header: "Match",
+      header: t("purchasing.match", "Match"),
       render: (row) => (
         <StatusPill tone={matchResultTone(row.match_result)} done={row.match_result === "MATCHED"}>
           {matchResultLabel(row.match_result)}
@@ -335,10 +349,10 @@ export function PurchaseInvoiceDetailPage({
     },
     {
       key: "expenseAccount",
-      header: "Expense account",
+      header: t("purchasing.expense-account", "Expense account"),
       render: (row) =>
         row.is_stock_line
-          ? "— GRNI"
+          ? t("purchasing.grni", "— GRNI")
           : accountLabel(row.purchase_expense_account_id, accountById),
     },
   ];
@@ -346,33 +360,33 @@ export function PurchaseInvoiceDetailPage({
   const chargeColumns: DataTableColumn<PurchaseInvoiceChargeOut>[] = [
     {
       key: "definition",
-      header: "Charge",
+      header: t("common.charge", "Charge"),
       render: (row) =>
         `${row.definition_code}${row.definition_name ? ` · ${row.definition_name}` : ""}`,
     },
     {
       key: "source",
-      header: "Source",
+      header: t("common.source", "Source"),
       render: (row) => chargeSourceLabel(row),
     },
     {
       key: "basis",
-      header: "Basis",
+      header: t("common.basis", "Basis"),
       render: (row) => `${row.basis} · ${row.applies_per}`,
     },
     {
       key: "amount",
-      header: "Amount",
+      header: t("common.amount", "Amount"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.amount),
     },
     {
       key: "override",
-      header: "Override",
+      header: t("purchasing.override", "Override"),
       render: (row) =>
         row.is_overridden ? (
           <>
-            Overridden
+            {t("purchasing.overridden", "Overridden")}
             {row.override_reason ? (
               <span className="cell-sub">{row.override_reason}</span>
             ) : null}
@@ -383,25 +397,25 @@ export function PurchaseInvoiceDetailPage({
     },
     {
       key: "effective",
-      header: "Effective",
+      header: t("purchasing.effective", "Effective"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.effective_amount),
     },
     {
       key: "vat",
-      header: "VAT",
+      header: t("common.vat", "VAT"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.vat_amount),
     },
     {
       key: "gross",
-      header: "Gross",
+      header: t("purchasing.gross", "Gross"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.gross_amount),
     },
     {
       key: "account",
-      header: "Account",
+      header: t("common.account", "Account"),
       render: (row) => accountLabel(row.resolved_account_id, accountById),
     },
   ];
@@ -409,42 +423,42 @@ export function PurchaseInvoiceDetailPage({
   const matchLineColumns: DataTableColumn<PurchaseInvoiceMatchLineOut>[] = [
     {
       key: "line",
-      header: "Line",
+      header: t("common.line", "Line"),
       numeric: true,
       render: (row) => String(row.line_number),
     },
     {
       key: "sku",
-      header: "SKU",
+      header: t("common.sku", "SKU"),
       render: (row) => <span className="sku">{row.product_sku}</span>,
     },
     {
       key: "quantity",
-      header: "Qty",
+      header: t("common.qty", "Qty"),
       numeric: true,
       render: (row) => formatQuantity(row.quantity),
     },
     {
       key: "invoicedCost",
-      header: "Invoiced cost",
+      header: t("purchasing.invoiced-cost", "Invoiced cost"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.unit_cost),
     },
     {
       key: "expectedCost",
-      header: "Expected cost",
+      header: t("purchasing.expected-cost", "Expected cost"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.expected_unit_cost),
     },
     {
       key: "variance",
-      header: "Variance",
+      header: t("common.variance", "Variance"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.price_variance_amount),
     },
     {
       key: "result",
-      header: "Result",
+      header: t("purchasing.result", "Result"),
       render: (row) => (
         <StatusPill tone={matchResultTone(row.match_result)} done={row.match_result === "MATCHED"}>
           {matchResultLabel(row.match_result)}
@@ -456,7 +470,7 @@ export function PurchaseInvoiceDetailPage({
   const paymentColumns: DataTableColumn<InvoicePaymentRow>[] = [
     {
       key: "payment",
-      header: "Payment #",
+      header: t("purchasing.payment", "Payment #"),
       render: (row) => (
         <Link
           className="row-link"
@@ -469,21 +483,21 @@ export function PurchaseInvoiceDetailPage({
     },
     {
       key: "source",
-      header: "Source",
+      header: t("common.source", "Source"),
       render: (row) =>
         row.allocation.source_type === "PARTY_CREDIT"
-          ? "Supplier credit"
-          : "Cash",
+          ? t("purchasing.supplier-credit", "Supplier credit")
+          : t("common.cash", "Cash"),
     },
     {
       key: "amount",
-      header: "Amount",
+      header: t("common.amount", "Amount"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.allocation.amount),
     },
     {
       key: "status",
-      header: "Allocation",
+      header: t("purchasing.allocation", "Allocation"),
       render: (row) => (
         <StatusPill tone={row.allocation.status === "ACTIVE" ? "default" : "danger"}>
           {row.allocation.status}
@@ -492,7 +506,7 @@ export function PurchaseInvoiceDetailPage({
     },
     {
       key: "paymentStatus",
-      header: "Payment status",
+      header: t("purchasing.payment-status", "Payment status"),
       render: (row) => (
         <StatusPill
           tone={row.payment.status === "POSTED" ? "default" : "danger"}
@@ -509,14 +523,14 @@ export function PurchaseInvoiceDetailPage({
         documentRail
         title={invoice.document_number}
         subtitle={[
-          "Purchase invoice",
+          t("purchasing.purchase-invoice", "Purchase invoice"),
           invoiceStatusLabel(invoice.status),
           invoice.purchase_order_number ?? "—",
           invoice.invoice_reference,
         ].join(" · ")}
         breadcrumbs={[
-          { label: "Purchasing" },
-          { label: "Purchase invoices", to: "/purchasing/purchase-invoices" },
+          { label: t("purchasing.purchasing", "Purchasing") },
+          { label: t("purchasing.purchase-invoices", "Purchase invoices"), to: "/purchasing/purchase-invoices" },
           { label: invoice.document_number },
         ]}
         actions={
@@ -527,7 +541,7 @@ export function PurchaseInvoiceDetailPage({
               </StatusPill>
             </span>
             <Link className="btn" to="/purchasing/purchase-invoices">
-              Back
+              {t("common.back", "Back")}
             </Link>
             {!isVoid && canReturnGoods ? (
               <Link
@@ -535,7 +549,7 @@ export function PurchaseInvoiceDetailPage({
                 to="/purchasing/purchase-returns/new"
                 search={{ purchaseInvoiceId: invoice.id }}
               >
-                Return goods
+                {t("purchasing.return-goods", "Return goods")}
               </Link>
             ) : null}
             {!isVoid && canVoid && invoice.status === "RECORDED" ? (
@@ -547,7 +561,7 @@ export function PurchaseInvoiceDetailPage({
                   setVoidOpen(true);
                 }}
               >
-                Void
+                {t("purchasing.action-void", "Void")}
               </Button>
             ) : null}
           </>
@@ -555,24 +569,29 @@ export function PurchaseInvoiceDetailPage({
       />
       {isVoid ? (
         <div className="error-state" role="alert" data-testid="invoice-void-notice">
-          This purchase invoice has been voided
-          {invoice.voided_by ? ` by ${invoice.voided_by}` : ""}
-          {invoice.voided_at ? ` on ${formatTimestamp(invoice.voided_at)}.` : "."}
-          {" "}The original numbers below remain visible. The supplier reference
-          is free to reissue.
-          {invoice.void_reason ? ` Reason: ${invoice.void_reason}` : ""}
+          {t(
+            "purchasing.this-purchase-invoice-has-been-voided-voided-by",
+            "This purchase invoice has been voided{voidedBy}{voidedAt} The original numbers below remain visible. The supplier reference is free to reissue.",
+            { voidedBy: invoice.voided_by ? ` ${t("purchasing.by-voided-by", "by {voidedBy}", { voidedBy: invoice.voided_by })}` : "", voidedAt: invoice.voided_at ? ` ${t("purchasing.on-voided-at", "on {voidedAt}.", { voidedAt: formatTimestamp(invoice.voided_at) })}` : "." },
+          )}
+          {invoice.void_reason ? ` ${t("purchasing.reason-void-reason", "Reason: {voidReason}", { voidReason: invoice.void_reason })}` : ""}
         </div>
       ) : null}
       {invoice.is_late ? (
         <div className="error-state" role="alert" data-testid="invoice-late-notice">
-          Late invoice — document date {invoice.document_date} is preserved;
-          posted in accounting period {invoice.accounting_date}.
+          {t(
+            "purchasing.late-invoice-document-date-document-date-is-preserved",
+            "Late invoice — document date {documentDate} is preserved; posted in accounting period {accountingDate}.",
+            { documentDate: invoice.document_date, accountingDate: invoice.accounting_date },
+          )}
         </div>
       ) : null}
       {overallMatch === "PRICE_VARIANCE" && !isVoid ? (
         <div className="error-state" role="alert" data-testid="invoice-variance-notice">
-          Price variance flagged by the three-way match — posting was not
-          blocked. The difference posted to purchase price variance.
+          {t(
+            "purchasing.price-variance-flagged-by-the-three-way",
+            "Price variance flagged by the three-way match — posting was not blocked. The difference posted to purchase price variance.",
+          )}
         </div>
       ) : null}
 
@@ -580,13 +599,13 @@ export function PurchaseInvoiceDetailPage({
         <div className="stack">
           <Panel aria-labelledby="invoice-match-title">
             <PanelHead
-              title="Three-way match"
+              title={t("purchasing.three-way-match", "Three-way match")}
               id="invoice-match-title"
-              meta={matchQuery.isPending ? "Loading" : matchResultLabel(overallMatch)}
+              meta={matchQuery.isPending ? t("common.loading", "Loading") : matchResultLabel(overallMatch)}
             />
             <PanelBody>
               <p className="doc-summary-note" data-testid="invoice-match-overall">
-                Overall result:{" "}
+                {t("purchasing.overall-result", "Overall result:")}{" "}
                 <StatusPill
                   tone={matchResultTone(overallMatch)}
                   done={overallMatch === "MATCHED"}
@@ -594,21 +613,33 @@ export function PurchaseInvoiceDetailPage({
                   {matchResultLabel(overallMatch)}
                 </StatusPill>{" "}
                 {overallMatch === "PRICE_VARIANCE"
-                  ? "— flagged, not blocking. Variances post to PPV."
+                  ? t(
+                    "purchasing.flagged-not-blocking-variances-post-to-ppv",
+                    "— flagged, not blocking. Variances post to PPV.",
+                  )
                   : overallMatch === "MATCHED"
-                    ? "— invoiced costs agree with the receipt costs within tolerance."
+                    ? t(
+                      "purchasing.invoiced-costs-agree-with-the-receipt-costs",
+                      "— invoiced costs agree with the receipt costs within tolerance.",
+                    )
                     : ""}
               </p>
               {matchQuery.isError ? (
                 <p className="doc-summary-note">
-                  Match detail unavailable — per-line results below come from
-                  the invoice lines.
+                  {t(
+                    "purchasing.match-detail-unavailable-per-line-results-below",
+                    "Match detail unavailable — per-line results below come from the invoice lines.",
+                  )}
                 </p>
               ) : null}
               <p className="doc-summary-note">
                 {varianceLines.length > 0
-                  ? `${varianceLines.length} line(s) with variance`
-                  : "No line variances"}
+                  ? t(
+                    "purchasing.variance-lines-line-s-with-variance",
+                    "{varianceLines} line(s) with variance",
+                    { varianceLines: varianceLines.length },
+                  )
+                  : t("purchasing.no-line-variances", "No line variances")}
               </p>
             </PanelBody>
             {matchLines.length > 0 ? (
@@ -616,55 +647,71 @@ export function PurchaseInvoiceDetailPage({
                 columns={matchLineColumns}
                 rows={matchLines}
                 getRowKey={(row) => row.id}
-                caption="Per-line three-way match results with invoiced and expected costs."
-                emptyTitle="No match lines"
-                emptyMessage="This invoice has no match lines."
+                caption={t(
+                  "purchasing.per-line-three-way-match-results-with",
+                  "Per-line three-way match results with invoiced and expected costs.",
+                )}
+                emptyTitle={t("purchasing.no-match-lines", "No match lines")}
+                emptyMessage={t("purchasing.this-invoice-has-no-match-lines", "This invoice has no match lines.")}
               />
             ) : null}
           </Panel>
 
           <Panel aria-labelledby="invoice-detail-lines-title">
             <PanelHead
-              title="Invoice lines"
+              title={t("purchasing.invoice-lines", "Invoice lines")}
               id="invoice-detail-lines-title"
-              meta={`${String(invoice.lines.length).padStart(2, "0")} lines`}
+              meta={t(
+                "common.count-lines",
+                "{count} lines",
+                { count: String(invoice.lines.length).padStart(2, "0") },
+              )}
             />
             <DataTable
               columns={lineColumns}
               rows={invoice.lines}
               getRowKey={(row) => row.id}
-              caption="Invoiced lines with quantities, invoiced and expected costs, VAT, match results and expense accounts."
-              emptyTitle="No invoice lines"
-              emptyMessage="This invoice has no lines."
+              caption={t(
+                "purchasing.invoiced-lines-with-quantities-invoiced-and-expected",
+                "Invoiced lines with quantities, invoiced and expected costs, VAT, match results and expense accounts.",
+              )}
+              emptyTitle={t("purchasing.no-invoice-lines", "No invoice lines")}
+              emptyMessage={t("purchasing.this-invoice-has-no-lines", "This invoice has no lines.")}
             />
             <div className="doc-summary">
               <div className="doc-summary-left">
                 <p className="doc-summary-note">
                   {invoice.lines.some((line) => !line.is_stock_line)
-                    ? "Non-stock lines post to the purchase expense account shown; stock lines clear GRNI."
-                    : "Stock lines clear GRNI at receipt cost; the cost difference posts to PPV."}
+                    ? t(
+                      "purchasing.non-stock-lines-post-to-the-purchase",
+                      "Non-stock lines post to the purchase expense account shown; stock lines clear GRNI.",
+                    )
+                    : t(
+                      "purchasing.stock-lines-clear-grni-at-receipt-cost",
+                      "Stock lines clear GRNI at receipt cost; the cost difference posts to PPV.",
+                    )}
                 </p>
               </div>
               <div className="doc-totals">
                 <dl className="totals-list">
                   <div className="totals-row">
-                    <dt>Lines net</dt>
+                    <dt>{t("purchasing.lines-net", "Lines net")}</dt>
                     <dd>{formatMoneyGBP(invoice.line_net_total)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>Lines VAT</dt>
+                    <dt>{t("purchasing.lines-vat", "Lines VAT")}</dt>
                     <dd>{formatMoneyGBP(invoice.line_vat_total)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>Charges net</dt>
+                    <dt>{t("common.charges-net", "Charges net")}</dt>
                     <dd>{formatMoneyGBP(invoice.charge_net_total)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>Charges VAT</dt>
+                    <dt>{t("purchasing.charges-vat", "Charges VAT")}</dt>
                     <dd>{formatMoneyGBP(invoice.charge_vat_total)}</dd>
                   </div>
                   <div className="totals-row is-total">
-                    <dt>Total</dt>
+                    <dt>{t("common.total", "Total")}</dt>
                     <dd data-testid="invoice-grand-total">
                       {formatMoneyGBP(invoice.grand_total)}
                     </dd>
@@ -676,33 +723,44 @@ export function PurchaseInvoiceDetailPage({
 
           <Panel aria-labelledby="invoice-detail-charges-title">
             <PanelHead
-              title="Charges"
+              title={t("common.charges", "Charges")}
               id="invoice-detail-charges-title"
               meta={
                 invoice.charges.length > 0
-                  ? `${invoice.charges.length} copied · Posted to expense`
-                  : "None copied"
+                  ? t(
+                    "purchasing.charges-copied-posted-to-expense",
+                    "{charges} copied · Posted to expense",
+                    { charges: invoice.charges.length },
+                  )
+                  : t("purchasing.none-copied", "None copied")
               }
             />
             <DataTable
               columns={chargeColumns}
               rows={invoice.charges}
               getRowKey={(row) => row.id}
-              caption="Charges copied from the purchase order or goods receipts and posted to expense, with any override."
-              emptyTitle="No charges"
-              emptyMessage="This invoice copied no charges."
+              caption={t(
+                "purchasing.charges-copied-from-the-purchase-order-or",
+                "Charges copied from the purchase order or goods receipts and posted to expense, with any override.",
+              )}
+              emptyTitle={t("common.no-charges", "No charges")}
+              emptyMessage={t("purchasing.this-invoice-copied-no-charges", "This invoice copied no charges.")}
             />
           </Panel>
 
           <Panel aria-labelledby="invoice-payments-title">
             <PanelHead
-              title="Payments allocated"
+              title={t("purchasing.payments-allocated", "Payments allocated")}
               id="invoice-payments-title"
               meta={
                 canViewPayments
                   ? supplierPaymentsQuery.isPending
-                    ? "Loading"
-                    : `${invoicePaymentRows.length} allocations`
+                    ? t("common.loading", "Loading")
+                    : t(
+                      "purchasing.invoice-payment-rows-allocations",
+                      "{invoicePaymentRows} allocations",
+                      { invoicePaymentRows: invoicePaymentRows.length },
+                    )
                   : "P2P"
               }
             />
@@ -710,49 +768,53 @@ export function PurchaseInvoiceDetailPage({
               <>
                 <PanelBody>
                   <p className="doc-summary-note" data-testid="invoice-open-balance">
-                    Open balance{" "}
-                    <strong>
+                    {tx("purchasing.open-balance-grand-total-of-grand-total2-allocated-invoice-a", "Open balance {grandTotal} of {grandTotal2} · Allocated {invoiceAllocatedTotal}{value}", { grandTotal: <strong>
                       {formatMoneyGBP(
                         openBalance(invoice.grand_total, invoiceAllocatedTotal),
                       )}
-                    </strong>{" "}
-                    of {formatMoneyGBP(invoice.grand_total)} · Allocated{" "}
-                    {formatMoneyGBP(invoiceAllocatedTotal)}
-                    {invoice.status === "PAID"
-                      ? " · Settled in full"
+                    </strong>, grandTotal2: formatMoneyGBP(invoice.grand_total), invoiceAllocatedTotal: formatMoneyGBP(invoiceAllocatedTotal), value: invoice.status === "PAID"
+                      ? ` · ${t("purchasing.settled-in-full", "Settled in full")}`
                       : invoice.status === "PARTIALLY_PAID"
-                        ? " · Partly paid"
-                        : ""}
+                        ? ` · ${t("purchasing.partly-paid", "Partly paid")}`
+                        : "" })}
                   </p>
                 </PanelBody>
                 <DataTable
                   columns={paymentColumns}
                   rows={invoicePaymentRows}
                   getRowKey={(row) => row.allocation.id}
-                  caption="Payments allocated to this invoice with source, amount and live or reversed state."
-                  emptyTitle="No payments allocated"
-                  emptyMessage="No payment or supplier credit has settled this invoice yet."
+                  caption={t(
+                    "purchasing.payments-allocated-to-this-invoice-with-source",
+                    "Payments allocated to this invoice with source, amount and live or reversed state.",
+                  )}
+                  emptyTitle={t("purchasing.no-payments-allocated", "No payments allocated")}
+                  emptyMessage={t(
+                    "purchasing.no-payment-or-supplier-credit-has-settled",
+                    "No payment or supplier credit has settled this invoice yet.",
+                  )}
                 />
               </>
             ) : (
               <PanelBody>
                 <p className="doc-summary-note">
-                  Payment allocations need purchasing:payment:view. Open
-                  balance {formatMoneyGBP(invoice.grand_total)} before any
-                  allocation.
+                  {t(
+                    "purchasing.payment-allocations-need-purchasing-payment-view-open",
+                    "Payment allocations need purchasing:payment:view. Open balance {grandTotal} before any allocation.",
+                    { grandTotal: formatMoneyGBP(invoice.grand_total) },
+                  )}
                 </p>
               </PanelBody>
             )}
           </Panel>
         </div>
 
-        <aside className="rail" aria-label="Purchase invoice rail">
+        <aside className="rail" aria-label={t("purchasing.purchase-invoice-rail", "Purchase invoice rail")}>
           <Panel aria-labelledby="invoice-detail-meta-title">
-            <PanelHead title="Invoice" id="invoice-detail-meta-title" meta="P2P" />
+            <PanelHead title={t("common.invoice-2", "Invoice")} id="invoice-detail-meta-title" meta="P2P" />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>Purchase order</dt>
+                  <dt>{t("common.purchase-order", "Purchase order")}</dt>
                   <dd>
                     <Link
                       className="row-link"
@@ -764,13 +826,13 @@ export function PurchaseInvoiceDetailPage({
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>Supplier</dt>
+                  <dt>{t("common.supplier", "Supplier")}</dt>
                   <dd>
                     {supplier ? `${supplier.code} · ${supplier.name}` : "—"}
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>Warehouse</dt>
+                  <dt>{t("common.warehouse", "Warehouse")}</dt>
                   <dd>
                     {warehouse
                       ? `${warehouse.code}${warehouse.name ? ` · ${warehouse.name}` : ""}`
@@ -778,68 +840,68 @@ export function PurchaseInvoiceDetailPage({
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>Supplier reference</dt>
+                  <dt>{t("purchasing.supplier-reference", "Supplier reference")}</dt>
                   <dd>{invoice.invoice_reference}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Document date</dt>
+                  <dt>{t("common.document-date", "Document date")}</dt>
                   <dd>{invoice.document_date}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Accounting date</dt>
+                  <dt>{t("common.accounting-date", "Accounting date")}</dt>
                   <dd>
                     {invoice.accounting_date}
                     {invoice.is_late ? (
-                      <span className="cell-sub"> Late</span>
+                      <span className="cell-sub"> {t("purchasing.late", "Late")}</span>
                     ) : null}
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>Late</dt>
-                  <dd>{invoice.is_late ? "Late" : "—"}</dd>
+                  <dt>{t("purchasing.late", "Late")}</dt>
+                  <dd>{invoice.is_late ? t("purchasing.late", "Late") : "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Currency</dt>
+                  <dt>{t("common.currency", "Currency")}</dt>
                   <dd>{invoice.currency_code}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Status</dt>
+                  <dt>{t("common.status", "Status")}</dt>
                   <dd>{invoiceStatusLabel(invoice.status)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Match</dt>
+                  <dt>{t("purchasing.match", "Match")}</dt>
                   <dd>{matchResultLabel(overallMatch)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Journal</dt>
+                  <dt>{t("common.journal", "Journal")}</dt>
                   <dd>
                     {invoice.journal_entry_id
-                      ? (journal?.journal_number ?? "Posted")
+                      ? (journal?.journal_number ?? t("common.posted", "Posted"))
                       : "—"}
                   </dd>
                 </div>
                 {invoice.reversal_journal_entry_id ? (
                   <div className="kv">
-                    <dt>Reversal journal</dt>
-                    <dd>Posted</dd>
+                    <dt>{t("purchasing.reversal-journal", "Reversal journal")}</dt>
+                    <dd>{t("common.posted", "Posted")}</dd>
                   </div>
                 ) : null}
               </dl>
             </PanelBody>
           </Panel>
           <Panel aria-labelledby="invoice-detail-audit-title">
-            <PanelHead title="Audit trail" id="invoice-detail-audit-title" meta="Events" />
+            <PanelHead title={t("common.audit-trail", "Audit trail")} id="invoice-detail-audit-title" meta={t("common.events", "Events")} />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>Created</dt>
+                  <dt>{t("common.created", "Created")}</dt>
                   <dd>
                     {formatTimestamp(invoice.created_at)} · {invoice.created_by}
                   </dd>
                 </div>
                 {isVoid ? (
                   <div className="kv">
-                    <dt>Voided</dt>
+                    <dt>{t("purchasing.voided", "Voided")}</dt>
                     <dd>
                       {formatTimestamp(invoice.voided_at)} ·{" "}
                       {invoice.voided_by ?? "—"}
@@ -847,7 +909,7 @@ export function PurchaseInvoiceDetailPage({
                   </div>
                 ) : null}
                 <div className="kv">
-                  <dt>Updated</dt>
+                  <dt>{t("common.updated", "Updated")}</dt>
                   <dd>{formatTimestamp(invoice.updated_at)}</dd>
                 </div>
               </dl>
@@ -869,21 +931,22 @@ export function PurchaseInvoiceDetailPage({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">Confirm</span>
+            <span className="dialog-eyebrow">{t("common.confirm", "Confirm")}</span>
             <h2 id={voidTitleId} className="dialog-title">
-              Void purchase invoice
+              {t("purchasing.void-purchase-invoice", "Void purchase invoice")}
             </h2>
             <p className="dialog-sub">
               {invoice.document_number} · {invoice.invoice_reference}
             </p>
             <p className="dialog-sub">
-              The journal posted with this invoice will be reversed and the
-              purchase order invoiced quantities restored. The original
-              numbers stay visible. This cannot be undone here.
+              {t(
+                "purchasing.the-journal-posted-with-this-invoice-will",
+                "The journal posted with this invoice will be reversed and the purchase order invoiced quantities restored. The original numbers stay visible. This cannot be undone here.",
+              )}
             </p>
           </div>
           <IconButton
-            label="Close void dialog"
+            label={t("purchasing.close-void-dialog", "Close void dialog")}
             size="sm"
             onClick={() => {
               if (!voidBusy) setVoidOpen(false);
@@ -899,14 +962,14 @@ export function PurchaseInvoiceDetailPage({
             </div>
           ) : null}
           <div className="field">
-            <label htmlFor={voidReasonId}>Reason (optional)</label>
+            <label htmlFor={voidReasonId}>{t("purchasing.reason-optional", "Reason (optional)")}</label>
             <Input
               id={voidReasonId}
               value={voidReason}
               autoComplete="off"
               maxLength={500}
               disabled={voidBusy}
-              placeholder="e.g. Wrong supplier reference"
+              placeholder={t("purchasing.e-g-wrong-supplier-reference", "e.g. Wrong supplier reference")}
               onChange={(event) => setVoidReason(event.target.value)}
             />
           </div>
@@ -919,14 +982,14 @@ export function PurchaseInvoiceDetailPage({
             }}
             disabled={voidBusy}
           >
-            Cancel
+            {t("common.action-cancel", "Cancel")}
           </Button>
           <Button
             variant="danger"
             disabled={voidBusy}
             onClick={() => void handleVoidConfirm()}
           >
-            {voidBusy ? "Voiding…" : "Void invoice"}
+            {voidBusy ? t("purchasing.action-voiding", "Voiding…") : t("purchasing.void-invoice", "Void invoice")}
           </Button>
         </div>
       </Dialog>

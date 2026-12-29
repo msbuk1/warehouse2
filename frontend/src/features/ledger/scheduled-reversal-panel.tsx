@@ -14,6 +14,7 @@ import {
   cancelScheduledReversalAndInvalidate,
   journalScheduledReversalQueryOptions,
 } from "./queries";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface ScheduledReversalPanelProps {
@@ -52,7 +53,7 @@ export function ScheduledReversalPanel({
         reason,
       ),
     onSuccess: () => {
-      showToast("Scheduled reversal cancelled.");
+      showToast(t("ledger.scheduled-reversal-cancelled", "Scheduled reversal cancelled."));
       setCancelOpen(false);
       setCancelError(null);
     },
@@ -60,7 +61,10 @@ export function ScheduledReversalPanel({
       setCancelError(
         apiErrorMessage(
           error,
-          "The scheduled reversal could not be cancelled.",
+          t(
+            "ledger.the-scheduled-reversal-could-not-be-cancelled",
+            "The scheduled reversal could not be cancelled.",
+          ),
         ),
       );
     },
@@ -77,7 +81,7 @@ export function ScheduledReversalPanel({
     return (
       <Panel aria-labelledby="scheduled-reversal-error-title">
         <PanelHead
-          title="Scheduled reversal"
+          title={t("ledger.scheduled-reversal", "Scheduled reversal")}
           id="scheduled-reversal-error-title"
           meta=""
         />
@@ -85,11 +89,14 @@ export function ScheduledReversalPanel({
           <div className="error-state" role="alert">
             {apiErrorMessage(
               query.error,
-              "The scheduled reversal could not be loaded.",
+              t(
+                "ledger.the-scheduled-reversal-could-not-be-loaded",
+                "The scheduled reversal could not be loaded.",
+              ),
             )}
           </div>
           <div className="form-actions">
-            <Button onClick={() => void query.refetch()}>Retry</Button>
+            <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
           </div>
         </PanelBody>
       </Panel>
@@ -104,7 +111,7 @@ export function ScheduledReversalPanel({
     <>
       <Panel aria-labelledby="scheduled-reversal-title">
         <PanelHead
-          title="Scheduled reversal"
+          title={t("ledger.scheduled-reversal", "Scheduled reversal")}
           id="scheduled-reversal-title"
           meta={sentenceCase(reversal.status) ?? undefined}
         />
@@ -119,29 +126,29 @@ export function ScheduledReversalPanel({
           </p>
           <dl>
             <div className="kv">
-              <dt>Due date</dt>
+              <dt>{t("common.due-date", "Due date")}</dt>
               <dd>{formatDate(reversal.due_date)}</dd>
             </div>
             <div className="kv">
-              <dt>Status</dt>
+              <dt>{t("common.status", "Status")}</dt>
               <dd>{sentenceCase(reversal.status)}</dd>
             </div>
             <div className="kv">
-              <dt>Original journal</dt>
+              <dt>{t("ledger.original-journal", "Original journal")}</dt>
               <dd>
                 {reversal.original_journal_number ?? reversal.original_journal_id}
               </dd>
             </div>
             {reversal.status === "POSTED" && reversal.posted_journal_id ? (
               <div className="kv">
-                <dt>Posted journal</dt>
+                <dt>{t("ledger.posted-journal", "Posted journal")}</dt>
                 <dd>
                   <Link
                     className="row-link"
                     to="/finance/journals/$journalId"
                     params={{ journalId: reversal.posted_journal_id }}
                   >
-                    View posted journal
+                    {t("ledger.view-posted-journal", "View posted journal")}
                   </Link>
                 </dd>
               </div>
@@ -149,9 +156,10 @@ export function ScheduledReversalPanel({
           </dl>
           {reversal.status === "EXCEPTION" ? (
             <p className="checks-note">
-              The reversal could not post because its period is closed. The
-              original journal remains posted. Reopen the period so the
-              reversal can post, or cancel it with a reason.
+              {t(
+                "ledger.the-reversal-could-not-post-because-its",
+                "The reversal could not post because its period is closed. The original journal remains posted. Reopen the period so the reversal can post, or cancel it with a reason.",
+              )}
             </p>
           ) : null}
           {reversal.status === "EXCEPTION" && canCancel ? (
@@ -163,7 +171,7 @@ export function ScheduledReversalPanel({
                 setCancelOpen(true);
               }}
             >
-              Cancel reversal
+              {t("ledger.cancel-reversal", "Cancel reversal")}
             </Button>
           ) : null}
         </PanelBody>
@@ -171,10 +179,17 @@ export function ScheduledReversalPanel({
 
       <ReasonDialog
         open={cancelOpen}
-        title="Cancel scheduled reversal"
-        subject={`Due ${formatDate(reversal.due_date)}. The original journal remains posted.`}
-        note="Reopen the period instead if the reversal should still post."
-        confirmLabel="Cancel reversal"
+        title={t("ledger.cancel-scheduled-reversal", "Cancel scheduled reversal")}
+        subject={t(
+          "ledger.due-due-date-the-original-journal-remains-posted",
+          "Due {dueDate}. The original journal remains posted.",
+          { dueDate: formatDate(reversal.due_date) },
+        )}
+        note={t(
+          "ledger.reopen-the-period-instead-if-the-reversal",
+          "Reopen the period instead if the reversal should still post.",
+        )}
+        confirmLabel={t("ledger.cancel-reversal", "Cancel reversal")}
         busy={cancel.isPending}
         error={cancelError}
         onConfirm={(reason) => cancel.mutate(reason)}

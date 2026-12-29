@@ -25,6 +25,7 @@ import type { BalanceOut } from "./api";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { formatQuantity, subtractDecimalStrings } from "./format";
 import { balancesQueryOptions, valuationQueryOptions } from "./queries";
+import { t, tn } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface StockBalancesPageProps {
@@ -131,17 +132,17 @@ export function StockBalancesPage({
   const columns: DataTableColumn<BalanceOut>[] = [
     {
       key: "sku",
-      header: "SKU",
+      header: t("common.sku", "SKU"),
       render: (row) => <span className="sku">{row.sku}</span>,
     },
     {
       key: "product",
-      header: "Product",
+      header: t("common.product", "Product"),
       render: (row) => row.product_name,
     },
     {
       key: "warehouse",
-      header: "Warehouse",
+      header: t("common.warehouse", "Warehouse"),
       render: (row) => {
         const warehouse = warehouses.find((item) => item.id === row.warehouse_id);
         return warehouse
@@ -151,7 +152,7 @@ export function StockBalancesPage({
     },
     {
       key: "location",
-      header: "Location",
+      header: t("common.location", "Location"),
       render: (row: BalanceOut) => {
         const location: LocationRecord | undefined = allLocations.find(
           (item) => item.id === row.location_id,
@@ -174,19 +175,19 @@ export function StockBalancesPage({
     },
     {
       key: "onHand",
-      header: "On hand",
+      header: t("inventory.on-hand", "On hand"),
       numeric: true,
       render: (row) => formatQuantity(row.on_hand),
     },
     {
       key: "allocated",
-      header: "Allocated",
+      header: t("common.allocated", "Allocated"),
       numeric: true,
       render: (row) => formatQuantity(row.allocated),
     },
     {
       key: "available",
-      header: "Available",
+      header: t("inventory.available", "Available"),
       numeric: true,
       render: (row) =>
         formatQuantity(subtractDecimalStrings(row.on_hand, row.allocated)),
@@ -206,78 +207,83 @@ export function StockBalancesPage({
   return (
     <>
       <PageHeader
-        title="Stock"
-        subtitle="On hand · Allocated · Available · Valued at WAC"
-        breadcrumbs={[{ label: "Inventory" }, { label: "Stock" }]}
+        title={t("inventory.stock", "Stock")}
+        subtitle={t(
+          "inventory.on-hand-allocated-available-valued-at-wac",
+          "On hand · Allocated · Available · Valued at WAC",
+        )}
+        breadcrumbs={[{ label: t("common.inventory", "Inventory") }, { label: t("inventory.stock", "Stock") }]}
         actions={
           canPost || canAdjust ? (
             <Link className="btn btn-primary" to="/inventory/movements/new">
-              New movement
+              {t("inventory.new-movement", "New movement")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="stock-read-only">
-              Read only · inventory:stock:post or inventory:stock:adjust required
+              {t(
+                "inventory.read-only-inventory-stock-post-or-inventory",
+                "Read only · inventory:stock:post or inventory:stock:adjust required",
+              )}
             </span>
           )
         }
       />
       <KpiStrip
-        label="Stock valuation summary"
+        label={t("inventory.stock-valuation-summary", "Stock valuation summary")}
         items={[
           {
             index: "01",
-            label: "Stock value",
+            label: t("inventory.stock-value", "Stock value"),
             value: valuation.isPending
-              ? "Loading"
+              ? t("inventory.loading", "Loading")
               : formatMoneyGBP(valuation.data?.total),
-            meta: applied.warehouseId ? "Selected warehouse · At WAC" : "All warehouses · At WAC",
+            meta: applied.warehouseId ? t("inventory.selected-warehouse-at-wac", "Selected warehouse · At WAC") : t("inventory.all-warehouses-at-wac", "All warehouses · At WAC"),
             tone: "primary",
           },
           {
             index: "02",
-            label: "Negative stock",
+            label: t("inventory.negative-stock", "Negative stock"),
             value: valuation.isPending
               ? "—"
               : String(negativeRows.length).padStart(2, "0"),
             meta:
               negativeRows.length > 0
-                ? "Rows below zero · Included in value"
-                : "No rows below zero",
+                ? t("inventory.rows-below-zero-included-in-value", "Rows below zero · Included in value")
+                : t("inventory.no-rows-below-zero", "No rows below zero"),
             tone: "warn",
           },
           {
             index: "03",
-            label: "Valued rows",
+            label: t("inventory.valued-rows", "Valued rows"),
             value: valuation.isPending
               ? "—"
               : String(valuation.data?.rows.length ?? 0),
-            meta: "Product × location rows",
+            meta: t("inventory.product-location-rows", "Product × location rows"),
             tone: "info",
           },
           {
             index: "04",
-            label: "On hand",
+            label: t("inventory.on-hand", "On hand"),
             value: valuation.isPending ? "—" : formatQuantity(onHandTotal),
-            meta: "Total quantity across rows",
+            meta: t("inventory.total-quantity-across-rows", "Total quantity across rows"),
             tone: "success",
           },
         ]}
       />
       {negativeRows.length > 0 ? (
         <div className="error-state" role="alert" data-testid="stock-negative-callout">
-          {negativeRows.length} negative-stock{" "}
-          {negativeRows.length === 1 ? "row" : "rows"} included in the valuation.
+          {tn("inventory.count-negative-stock-rows-included-in-the", negativeRows.length, { one: "{count} negative-stock row included in the valuation.", other: "{count} negative-stock rows included in the valuation." })}
         </div>
       ) : null}
       <Panel aria-labelledby="stock-balances-title">
         <PanelHead
-          title="Stock on hand"
+          title={t("inventory.stock-on-hand", "Stock on hand")}
           id="stock-balances-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Stock balance filters"
+          aria-label={t("inventory.stock-balance-filters", "Stock balance filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -291,7 +297,7 @@ export function StockBalancesPage({
         >
           <LookupField
             id="stock-filter-product"
-            label="Product"
+            label={t("common.product", "Product")}
             value={
               selectedProduct
                 ? productLabel(selectedProduct)
@@ -299,13 +305,13 @@ export function StockBalancesPage({
                   ? "Loading…"
                   : ""
             }
-            placeholder="All products"
+            placeholder={t("common.all-products", "All products")}
             onBrowse={() => setProductPickerOpen(true)}
             onClear={() => setProductInput("")}
             className="filter-field"
           />
           <div className="filter-field">
-            <label htmlFor="stock-filter-warehouse">Warehouse</label>
+            <label htmlFor="stock-filter-warehouse">{t("common.warehouse", "Warehouse")}</label>
             <Select
               id="stock-filter-warehouse"
               value={warehouseInput}
@@ -314,7 +320,7 @@ export function StockBalancesPage({
                 setLocationInput("");
               }}
             >
-              <option value="">All</option>
+              <option value="">{t("common.all", "All")}</option>
               {warehouses.map((warehouse) => (
                 <option key={warehouse.id} value={warehouse.id}>
                   {warehouse.code} · {warehouse.name}
@@ -323,13 +329,13 @@ export function StockBalancesPage({
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="stock-filter-location">Location</label>
+            <label htmlFor="stock-filter-location">{t("common.location", "Location")}</label>
             <Select
               id="stock-filter-location"
               value={locationInput}
               onChange={(event) => setLocationInput(event.target.value)}
             >
-              <option value="">All</option>
+              <option value="">{t("common.all", "All")}</option>
               {scopedLocations.map((location) => (
                 <option key={location.id} value={location.id}>
                   {location.code}
@@ -340,7 +346,7 @@ export function StockBalancesPage({
           </div>
           <div className="filter-field">
             <span className="mini-label" id="stock-filter-negative-label">
-              Negative only
+              {t("inventory.negative-only", "Negative only")}
             </span>
             <label
               className="check-control"
@@ -353,11 +359,11 @@ export function StockBalancesPage({
                 checked={negativeInput}
                 onChange={(event) => setNegativeInput(event.target.checked)}
               />
-              <span>{negativeInput ? "On" : "Off"}</span>
+              <span>{negativeInput ? t("common.on", "On") : t("common.off", "Off")}</span>
             </label>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setProductInput("");
@@ -368,25 +374,28 @@ export function StockBalancesPage({
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading stock</strong>
-            Reading stock balances and the valuation.
+            <strong>{t("inventory.loading-stock", "Loading stock")}</strong>
+            {t(
+              "inventory.reading-stock-balances-and-the-valuation",
+              "Reading stock balances and the valuation.",
+            )}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              {apiErrorMessage(query.error, "The stock balances could not be loaded.")}
+              {apiErrorMessage(query.error, t("inventory.the-stock-balances-could-not-be-loaded", "The stock balances could not be loaded."))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -398,12 +407,15 @@ export function StockBalancesPage({
             getRowKey={(row) =>
               `${row.product_id}:${row.warehouse_id}:${row.location_id}`
             }
-            caption="Stock balances with SKU, product, warehouse, location, on hand, allocated and available quantities."
-            emptyTitle={filterActive ? "No matching stock" : "No stock"}
+            caption={t(
+              "inventory.stock-balances-with-sku-product-warehouse-location",
+              "Stock balances with SKU, product, warehouse, location, on hand, allocated and available quantities.",
+            )}
+            emptyTitle={filterActive ? t("inventory.no-matching-stock", "No matching stock") : t("inventory.no-stock", "No stock")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No stock has been posted yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t("inventory.no-stock-has-been-posted-yet", "No stock has been posted yet.")
             }
           />
         )}
@@ -414,7 +426,7 @@ export function StockBalancesPage({
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="balance rows"
+              unit={t("inventory.balance-rows", "balance rows")}
             />
           </PanelFoot>
         ) : null}
@@ -422,31 +434,31 @@ export function StockBalancesPage({
 
       <EntityPicker
         open={productPickerOpen}
-        title="Select product"
-        searchLabel="Search products"
-        searchPlaceholder="Search SKU or description"
-        caption="All products that can be filtered on."
+        title={t("common.select-product", "Select product")}
+        searchLabel={t("common.search-products", "Search products")}
+        searchPlaceholder={t("common.search-sku-or-description", "Search SKU or description")}
+        caption={t("inventory.all-products-that-can-be-filtered-on", "All products that can be filtered on.")}
         records={products}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.sku} ${row.description}`}
         columns={[
           {
             key: "sku",
-            header: "SKU",
+            header: t("common.sku", "SKU"),
             render: (row: ProductRecord) => <span className="sku">{row.sku}</span>,
           },
           {
             key: "description",
-            header: "Description",
+            header: t("common.description", "Description"),
             render: (row: ProductRecord) => row.description,
           },
         ]}
         loading={productsQuery.isPending}
         error={
-          productsQuery.isError ? "The product list could not be loaded." : undefined
+          productsQuery.isError ? t("common.the-product-list-could-not-be-loaded", "The product list could not be loaded.") : undefined
         }
         addedKeys={productInput ? [productInput] : []}
-        emptyMessage="No products"
+        emptyMessage={t("common.no-products", "No products")}
         onSelect={(row) => setProductInput(row.id)}
         onClose={() => setProductPickerOpen(false)}
       />

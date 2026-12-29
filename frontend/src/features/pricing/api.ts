@@ -5,6 +5,7 @@ import {
   apiRequestWithMeta,
   type ApiResult,
 } from "@/lib/api/client";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 /**
@@ -305,15 +306,15 @@ function deleteRecord<T>(
 export function pricingSourceLabel(source: PricingSource | string): string {
   switch (source) {
     case "LINE_OVERRIDE":
-      return "Line override";
+      return t("pricing.line-override", "Line override");
     case "CUSTOMER_PRICE":
-      return "Customer price";
+      return t("pricing.customer-price", "Customer price");
     case "HEADER_PRICE_LIST":
-      return "Header price list";
+      return t("pricing.header-price-list", "Header price list");
     case "GROUP_DEFAULT_PRICE_LIST":
-      return "Group default list";
+      return t("pricing.group-default-list", "Group default list");
     case "RETAIL_PRICE":
-      return "Retail price";
+      return t("pricing.retail-price", "Retail price");
     default:
       return sentenceCase(source);
   }
@@ -344,15 +345,15 @@ export function rangePeriodLabel(
   validTo: string | null,
 ): string {
   if (!validFrom && !validTo) {
-    return "Always";
+    return t("pricing.always", "Always");
   }
   if (validFrom && validTo) {
     return `${validFrom} — ${validTo}`;
   }
   if (validFrom) {
-    return `From ${validFrom}`;
+    return t("pricing.from-valid-from", "From {validFrom}", { validFrom });
   }
-  return `To ${validTo}`;
+  return t("pricing.to-valid-to", "To {validTo}", { validTo });
 }
 
 export function priceListRangeCount(
@@ -411,17 +412,17 @@ export function priceListProductLabel(
   const parts = [product.product_code, product.product_name].filter(
     (part): part is string => Boolean(part && part.trim()),
   );
-  return parts.length > 0 ? parts.join(" · ") : "Product";
+  return parts.length > 0 ? parts.join(" · ") : t("common.product", "Product");
 }
 
 export function scopeLabel(scope: DiscountScopeType): string {
   if (scope === "PRODUCT") {
-    return "Product";
+    return t("common.product", "Product");
   }
   if (scope === "TYPE") {
-    return "Type";
+    return t("common.type", "Type");
   }
-  return "Category";
+  return t("common.category", "Category");
 }
 
 export function discountTargetLabel(discount: DiscountOut): string {
@@ -429,16 +430,16 @@ export function discountTargetLabel(discount: DiscountOut): string {
     return namedLabel(
       discount.product_code,
       discount.product_name,
-      "Product",
+      t("common.product", "Product"),
     );
   }
   if (discount.scope_type === "TYPE") {
     return (
       discount.product_type_name ??
-      namedLabel(null, null, "Product type")
+      namedLabel(null, null, t("pricing.product-type", "Product type"))
     );
   }
-  return discount.category_name ?? namedLabel(null, null, "Category");
+  return discount.category_name ?? namedLabel(null, null, t("common.category", "Category"));
 }
 
 // ---------------------------------------------------------------------------

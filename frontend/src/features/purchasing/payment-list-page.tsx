@@ -13,6 +13,7 @@ import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { formatMoneyGBP } from "@/features/ledger/format";
 import { paymentMethodsQueryOptions, suppliersQueryOptions } from "@/features/partners/queries";
+import { t } from "@/lib/labels";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import type { PaymentListOut } from "./payment-api";
 import {
@@ -87,12 +88,12 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
   const columns: DataTableColumn<PaymentListOut>[] = [
     {
       key: "documentNumber",
-      header: "Payment #",
+      header: t("purchasing.payment", "Payment #"),
       render: (row) => <span className="sku">{row.document_number}</span>,
     },
     {
       key: "supplier",
-      header: "Supplier",
+      header: t("common.supplier", "Supplier"),
       render: (row) => {
         const supplier = row.supplier_id ? supplierById.get(row.supplier_id) : undefined;
         return supplier ? `${supplier.code} · ${supplier.name}` : "—";
@@ -100,7 +101,7 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
     },
     {
       key: "method",
-      header: "Method",
+      header: t("purchasing.method", "Method"),
       render: (row) => {
         const method = methodById.get(row.payment_method_id);
         return method ? `${method.code} · ${method.name}` : "—";
@@ -108,7 +109,7 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={paymentStatusTone(row.status)}>
           {paymentStatusLabel(row.status)}
@@ -117,18 +118,18 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
     },
     {
       key: "documentDate",
-      header: "Bank date",
+      header: t("purchasing.bank-date", "Bank date"),
       render: (row) => row.document_date,
     },
     {
       key: "accountingDate",
-      header: "Accounting date",
+      header: t("common.accounting-date", "Accounting date"),
       render: (row) => (
         <>
           {row.accounting_date}
           {row.is_late ? (
             <span className="cell-sub" data-testid={`payment-late-${row.id}`}>
-              Late
+              {t("purchasing.late", "Late")}
             </span>
           ) : null}
         </>
@@ -136,33 +137,37 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
     },
     {
       key: "amount",
-      header: "Amount",
+      header: t("common.amount", "Amount"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.amount),
     },
     {
       key: "allocated",
-      header: "Allocated",
+      header: t("common.allocated", "Allocated"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.allocated_amount),
     },
     {
       key: "unallocated",
-      header: "To credit",
+      header: t("purchasing.to-credit", "To credit"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.unallocated_amount),
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("common.actions", "Actions"),
       render: (row) => (
         <Link
           className="row-action"
           to="/purchasing/supplier-payments/$paymentId"
           params={{ paymentId: row.id }}
-          aria-label={`Open ${row.document_number}`}
+          aria-label={t(
+            "common.open-document-number",
+            "Open {documentNumber}",
+            { documentNumber: row.document_number },
+          )}
         >
-          Open
+          {t("common.open", "Open")}
         </Link>
       ),
     },
@@ -173,26 +178,29 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
   return (
     <>
       <PageHeader
-        title="Supplier payments"
-        subtitle="Purchase to pay · Money out to suppliers with allocations"
-        breadcrumbs={[{ label: "Banking" }, { label: "Supplier payments" }]}
+        title={t("purchasing.supplier-payments", "Supplier payments")}
+        subtitle={t(
+          "purchasing.purchase-to-pay-money-out-to-suppliers",
+          "Purchase to pay · Money out to suppliers with allocations",
+        )}
+        breadcrumbs={[{ label: t("common.banking", "Banking") }, { label: t("purchasing.supplier-payments", "Supplier payments") }]}
         actions={
           canCreate ? (
             <Link className="btn btn-primary" to="/purchasing/supplier-payments/new">
-              New payment
+              {t("purchasing.new-payment", "New payment")}
             </Link>
           ) : null
         }
       />
       <Panel aria-labelledby="payment-list-title">
         <PanelHead
-          title="Supplier payment worklist"
+          title={t("purchasing.supplier-payment-worklist", "Supplier payment worklist")}
           id="payment-list-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Supplier payment filters"
+          aria-label={t("purchasing.supplier-payment-filters", "Supplier payment filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -208,7 +216,7 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
         >
           <div className="filter-field filter-search">
             <label className="sr-only" htmlFor="payment-list-search">
-              Search supplier payments
+              {t("purchasing.search-supplier-payments", "Search supplier payments")}
             </label>
             <span className="search-combo">
               <span className="search-lead" aria-hidden="true">
@@ -217,21 +225,21 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
               <Input
                 id="payment-list-search"
                 type="search"
-                placeholder="Search payment number"
+                placeholder={t("purchasing.search-payment-number", "Search payment number")}
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
               />
             </span>
           </div>
           <div className="filter-field">
-            <label htmlFor="payment-list-supplier">Supplier</label>
+            <label htmlFor="payment-list-supplier">{t("common.supplier", "Supplier")}</label>
             <Select
               id="payment-list-supplier"
-              aria-label="Supplier"
+              aria-label={t("common.supplier", "Supplier")}
               value={supplierInput}
               onChange={(event) => setSupplierInput(event.target.value)}
             >
-              <option value="">All suppliers</option>
+              <option value="">{t("common.all-suppliers", "All suppliers")}</option>
               {(suppliersQuery.data?.data ?? []).map((supplier) => (
                 <option key={supplier.id} value={supplier.id}>
                   {supplier.code} · {supplier.name}
@@ -240,10 +248,10 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="payment-list-status">Status</label>
+            <label htmlFor="payment-list-status">{t("common.status", "Status")}</label>
             <Select
               id="payment-list-status"
-              aria-label="Payment status"
+              aria-label={t("purchasing.payment-status", "Payment status")}
               value={statusInput}
               onChange={(event) => setStatusInput(event.target.value)}
             >
@@ -255,40 +263,40 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="payment-list-prepayment">Prepayment</label>
+            <label htmlFor="payment-list-prepayment">{t("purchasing.prepayment", "Prepayment")}</label>
             <Select
               id="payment-list-prepayment"
-              aria-label="Prepayment flag"
+              aria-label={t("purchasing.prepayment-flag", "Prepayment flag")}
               value={prepaymentInput}
               onChange={(event) => setPrepaymentInput(event.target.value)}
             >
-              <option value="">All</option>
-              <option value="false">Not prepayment</option>
-              <option value="true">Prepayment</option>
+              <option value="">{t("common.all", "All")}</option>
+              <option value="false">{t("purchasing.not-prepayment", "Not prepayment")}</option>
+              <option value="true">{t("purchasing.prepayment", "Prepayment")}</option>
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="payment-list-date-from">From</label>
+            <label htmlFor="payment-list-date-from">{t("common.from", "From")}</label>
             <Input
               id="payment-list-date-from"
-              aria-label="Bank date from"
+              aria-label={t("purchasing.bank-date-from", "Bank date from")}
               type="date"
               value={dateFromInput}
               onChange={(event) => setDateFromInput(event.target.value)}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="payment-list-date-to">To</label>
+            <label htmlFor="payment-list-date-to">{t("common.to", "To")}</label>
             <Input
               id="payment-list-date-to"
-              aria-label="Bank date to"
+              aria-label={t("purchasing.bank-date-to", "Bank date to")}
               type="date"
               value={dateToInput}
               onChange={(event) => setDateToInput(event.target.value)}
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -301,25 +309,28 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading supplier payments</strong>
-            Reading the payment worklist.
+            <strong>{t("purchasing.loading-supplier-payments", "Loading supplier payments")}</strong>
+            {t("purchasing.reading-the-payment-worklist", "Reading the payment worklist.")}
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              {apiErrorMessage(query.error, "The supplier payment list could not be loaded.")}
+              {apiErrorMessage(query.error, t(
+                "purchasing.the-supplier-payment-list-could-not-be",
+                "The supplier payment list could not be loaded.",
+              ))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -329,12 +340,18 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Supplier payments with supplier, payment method, status, bank and accounting dates and allocated and credit amounts."
-            emptyTitle={filterActive ? "No matching payments" : "No supplier payments"}
+            caption={t(
+              "purchasing.supplier-payments-with-supplier-payment-method-status",
+              "Supplier payments with supplier, payment method, status, bank and accounting dates and allocated and credit amounts.",
+            )}
+            emptyTitle={filterActive ? t("purchasing.no-matching-payments", "No matching payments") : t("purchasing.no-supplier-payments", "No supplier payments")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No supplier payments have been posted yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t(
+                  "purchasing.no-supplier-payments-have-been-posted-yet",
+                  "No supplier payments have been posted yet.",
+                )
             }
           />
         )}
@@ -345,7 +362,7 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="supplier payments"
+              unit={t("purchasing.supplier-payments-2", "supplier payments")}
             />
           </PanelFoot>
         ) : null}

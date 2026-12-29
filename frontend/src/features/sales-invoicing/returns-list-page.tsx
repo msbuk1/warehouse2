@@ -13,6 +13,7 @@ import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { customersQueryOptions } from "@/features/partners/queries";
 import { salesOrdersQueryOptions } from "@/features/sales/queries";
+import { t } from "@/lib/labels";
 import type { SalesReturnListOut } from "./api";
 import {
   RETURN_PAGE_SIZE,
@@ -59,27 +60,27 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
   const columns: DataTableColumn<SalesReturnListOut>[] = [
     {
       key: "documentNumber",
-      header: "RMA #",
+      header: t("sales-invoicing.rma", "RMA #"),
       render: (row) => <span className="sku">{row.document_number}</span>,
     },
-    { key: "rmaReference", header: "RMA reference", render: (row) => row.rma_reference },
+    { key: "rmaReference", header: t("sales-invoicing.rma-reference", "RMA reference"), render: (row) => row.rma_reference },
     {
       key: "salesOrder",
-      header: "Sales order",
+      header: t("common.sales-order", "Sales order"),
       render: (row) => orderNumberById.get(row.sales_order_id) ?? "—",
     },
     {
       key: "customer",
-      header: "Customer",
+      header: t("common.customer", "Customer"),
       render: (row) => {
         const customer = customerById.get(row.customer_id);
         return customer ? `${customer.code} · ${customer.name}` : "—";
       },
     },
-    { key: "reason", header: "Reason code", render: (row) => row.reason_code },
+    { key: "reason", header: t("sales-invoicing.reason-code-2", "Reason code"), render: (row) => row.reason_code },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={returnStatusTone(row.status)}>
           {returnStatusLabel(row.status)}
@@ -88,35 +89,39 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
     },
     {
       key: "stock",
-      header: "Stock",
+      header: t("sales-invoicing.stock", "Stock"),
       render: (row) =>
         row.stock_document_id ? (
-          <span data-testid={`return-stock-done-${row.id}`}>Stock ✓</span>
+          <span data-testid={`return-stock-done-${row.id}`}>{t("sales-invoicing.stock-2", "Stock ✓")}</span>
         ) : (
-          <span>Stock …</span>
+          <span>{t("sales-invoicing.stock-3", "Stock …")}</span>
         ),
     },
     {
       key: "credit",
-      header: "Credit",
+      header: t("common.credit", "Credit"),
       render: (row) =>
         row.credit_note_id ? (
-          <span data-testid={`return-credit-done-${row.id}`}>Credit ✓</span>
+          <span data-testid={`return-credit-done-${row.id}`}>{t("sales-invoicing.credit", "Credit ✓")}</span>
         ) : (
-          <span>Credit …</span>
+          <span>{t("sales-invoicing.credit-2", "Credit …")}</span>
         ),
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("common.actions", "Actions"),
       render: (row) => (
         <Link
           className="row-link"
           to="/sales/sales-returns/$salesReturnId"
           params={{ salesReturnId: row.id }}
-          aria-label={`Open ${row.document_number}`}
+          aria-label={t(
+            "common.open-document-number",
+            "Open {documentNumber}",
+            { documentNumber: row.document_number },
+          )}
         >
-          Open
+          {t("common.open", "Open")}
         </Link>
       ),
     },
@@ -127,26 +132,29 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
   return (
     <>
       <PageHeader
-        title="Sales returns"
-        subtitle="Order to cash · RMAs with stock and credit recorded separately"
-        breadcrumbs={[{ label: "Sales" }, { label: "Sales returns" }]}
+        title={t("sales-invoicing.sales-returns", "Sales returns")}
+        subtitle={t(
+          "sales-invoicing.order-to-cash-rmas-with-stock-and",
+          "Order to cash · RMAs with stock and credit recorded separately",
+        )}
+        breadcrumbs={[{ label: t("common.sales", "Sales") }, { label: t("sales-invoicing.sales-returns", "Sales returns") }]}
         actions={
           canCreate ? (
             <Link className="btn btn-primary" to="/sales/sales-returns/new">
-              New RMA
+              {t("sales-invoicing.new-rma", "New RMA")}
             </Link>
           ) : null
         }
       />
       <Panel aria-labelledby="sales-return-list-title">
         <PanelHead
-          title="RMA worklist"
+          title={t("sales-invoicing.rma-worklist", "RMA worklist")}
           id="sales-return-list-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Sales return filters"
+          aria-label={t("sales-invoicing.sales-return-filters", "Sales return filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -155,7 +163,7 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
         >
           <div className="filter-field filter-search">
             <label className="sr-only" htmlFor="return-list-search">
-              Search sales returns
+              {t("sales-invoicing.search-sales-returns", "Search sales returns")}
             </label>
             <span className="search-combo">
               <span className="search-lead" aria-hidden="true">
@@ -164,17 +172,17 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
               <Input
                 id="return-list-search"
                 type="search"
-                placeholder="Search RMA number or reference"
+                placeholder={t("sales-invoicing.search-rma-number-or-reference", "Search RMA number or reference")}
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
               />
             </span>
           </div>
           <div className="filter-field">
-            <label htmlFor="return-list-status">Status</label>
+            <label htmlFor="return-list-status">{t("common.status", "Status")}</label>
             <Select
               id="return-list-status"
-              aria-label="Return status"
+              aria-label={t("sales-invoicing.return-status", "Return status")}
               value={statusInput}
               onChange={(event) => setStatusInput(event.target.value)}
             >
@@ -186,7 +194,7 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -195,25 +203,28 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading sales returns</strong>
-            Reading the RMA worklist.
+            <strong>{t("sales-invoicing.loading-sales-returns", "Loading sales returns")}</strong>
+            {t("sales-invoicing.reading-the-rma-worklist", "Reading the RMA worklist.")}
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              {apiErrorMessage(query.error, "The sales return list could not be loaded.")}
+              {apiErrorMessage(query.error, t(
+                "sales-invoicing.the-sales-return-list-could-not-be",
+                "The sales return list could not be loaded.",
+              ))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -223,12 +234,15 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Sales returns with RMA number and reference, sales order, customer, reason code, status and stock and credit completion states."
-            emptyTitle={filterActive ? "No matching returns" : "No sales returns"}
+            caption={t(
+              "sales-invoicing.sales-returns-with-rma-number-and-reference",
+              "Sales returns with RMA number and reference, sales order, customer, reason code, status and stock and credit completion states.",
+            )}
+            emptyTitle={filterActive ? t("sales-invoicing.no-matching-returns", "No matching returns") : t("sales-invoicing.no-sales-returns", "No sales returns")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "Open RMAs appear here."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t("sales-invoicing.open-rmas-appear-here", "Open RMAs appear here.")
             }
           />
         )}
@@ -239,7 +253,7 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="sales returns"
+              unit={t("sales-invoicing.sales-returns-2", "sales returns")}
             />
           </PanelFoot>
         ) : null}

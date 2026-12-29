@@ -12,6 +12,7 @@ import { Panel, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import { deactivateCustomerGroup, type CustomerGroupOut } from "./api";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { customerGroupsQueryOptions } from "./queries";
@@ -56,13 +57,19 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
       void queryClient.invalidateQueries({
         queryKey: ["partners", "customer-group"],
       });
-      showToast("Customer group deactivated. Customers keep their link.");
+      showToast(t(
+        "partners.customer-group-deactivated-customers-keep-their-link",
+        "Customer group deactivated. Customers keep their link.",
+      ));
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The customer group could not be deactivated."),
+        apiErrorMessage(error, t(
+          "partners.the-customer-group-could-not-be-deactivated",
+          "The customer group could not be deactivated.",
+        )),
       );
     },
   });
@@ -70,12 +77,12 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
   const columns: DataTableColumn<CustomerGroupOut>[] = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: (row) => (
         <Link
           className="row-link"
@@ -88,16 +95,16 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
     },
     {
       key: "active",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -105,7 +112,7 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
             to="/master-data/customer-groups/$customerGroupId"
             params={{ customerGroupId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -116,7 +123,7 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              Deactivate
+              {t("common.action-deactivate", "Deactivate")}
             </button>
           ) : null}
         </span>
@@ -129,33 +136,36 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
   return (
     <>
       <PageHeader
-        title="Customer groups"
-        subtitle="Groups · Codes · Active state"
-        breadcrumbs={[{ label: "Master data" }, { label: "Customer groups" }]}
+        title={t("partners.customer-groups", "Customer groups")}
+        subtitle={t("partners.groups-codes-active-state", "Groups · Codes · Active state")}
+        breadcrumbs={[{ label: t("common.master-data-2", "Master data") }, { label: t("partners.customer-groups", "Customer groups") }]}
         actions={
           canEdit ? (
             <Link
               className="btn btn-primary"
               to="/master-data/customer-groups/new"
             >
-              New group
+              {t("partners.new-group", "New group")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="customer-group-list-read-only">
-              Read only · partners:customer-group:edit required
+              {t(
+                "partners.read-only-partners-customer-group-edit-required",
+                "Read only · partners:customer-group:edit required",
+              )}
             </span>
           )
         }
       />
       <Panel aria-labelledby="customer-groups-title">
         <PanelHead
-          title="Customer group master"
+          title={t("partners.customer-group-master", "Customer group master")}
           id="customer-groups-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Customer group filters"
+          aria-label={t("partners.customer-group-filters", "Customer group filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -171,17 +181,17 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="customer-group-search">Search</label>
+            <label htmlFor="customer-group-search">{t("common.search", "Search")}</label>
             <Input
               id="customer-group-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search code or name"
+              placeholder={t("common.search-code-or-name", "Search code or name")}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="customer-group-status">Status</label>
+            <label htmlFor="customer-group-status">{t("common.status", "Status")}</label>
             <Select
               id="customer-group-status"
               value={statusInput}
@@ -191,13 +201,13 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
                 )
               }
             >
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="all">{t("common.all", "All")}</option>
+              <option value="active">{t("common.active", "Active")}</option>
+              <option value="inactive">{t("common.inactive", "Inactive")}</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -206,14 +216,14 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading customer groups</strong>
-            Reading the customer group master.
+            <strong>{t("partners.loading-customer-groups", "Loading customer groups")}</strong>
+            {t("partners.reading-the-customer-group-master", "Reading the customer group master.")}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
@@ -221,14 +231,17 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
               {" "}
               {apiErrorMessage(
                 query.error,
-                "The customer group list could not be loaded.",
+                t(
+                  "partners.the-customer-group-list-could-not-be",
+                  "The customer group list could not be loaded.",
+                ),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -238,12 +251,18 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Customer groups with code, name and active status."
-            emptyTitle={filterActive ? "No matching groups" : "No customer groups"}
+            caption={t(
+              "partners.customer-groups-with-code-name-and-active",
+              "Customer groups with code, name and active status.",
+            )}
+            emptyTitle={filterActive ? t("partners.no-matching-groups", "No matching groups") : t("partners.no-customer-groups", "No customer groups")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No customer groups have been created yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t(
+                  "partners.no-customer-groups-have-been-created-yet",
+                  "No customer groups have been created yet.",
+                )
             }
           />
         )}
@@ -254,20 +273,24 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="groups"
+              unit={t("partners.groups", "groups")}
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="Deactivate customer group"
+        title={t("partners.deactivate-customer-group", "Deactivate customer group")}
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. Customers keep their link; new records cannot pick it.`
+            ? t(
+              "partners.pending-deactivate-pending-deactivate2-customers-keep-their",
+              "{pendingDeactivate} · {pendingDeactivate2}. Customers keep their link; new records cannot pick it.",
+              { pendingDeactivate: pendingDeactivate.code, pendingDeactivate2: pendingDeactivate.name },
+            )
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

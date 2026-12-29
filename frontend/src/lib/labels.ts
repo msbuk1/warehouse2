@@ -13,8 +13,11 @@ import { readCookie, writeCookie } from "./theme";
  */
 export const DEFAULT_LANGUAGE = "en";
 
-/** How long to wait for the label text before starting in built-in English. */
-const LOAD_TIMEOUT_MS = 4000;
+/** How long to wait for the label text before starting without it. */
+const LOAD_TIMEOUT_MS = 1000;
+
+/** The text last received on this device, for when the server is slow or away. */
+const COPY_KEY = "label-text";
 
 const LANGUAGE_COOKIE = "language";
 
@@ -87,24 +90,56 @@ export function tx(key: string, english: string, values: Record<string, ReactNod
   );
 }
 
-/** Loads the text for a language. Any failure leaves built-in English in place. */
+type LabelTexts = { language: string; texts: Record<string, string> };
+
+function show(body: Partial<LabelTexts>): boolean {
+  // An answer without texts must not leave the screens blank.
+  if (!body.language || !body.texts) return false;
+  plurals = new Intl.PluralRules(body.language);
+  texts = body.texts;
+  language = body.language;
+  document.documentElement.lang = language === DEFAULT_LANGUAGE ? "en-GB" : language;
+  return true;
+}
+
+function showCopy(wanted: string): void {
+  try {
+    const copy = JSON.parse(localStorage.getItem(COPY_KEY) ?? "{}") as Partial<LabelTexts & { wanted: string }>;
+    if (copy.wanted === wanted) show(copy);
+  } catch {
+    // Built-in English is always there.
+  }
+}
+
+function keepCopy(wanted: string, body: LabelTexts): void {
+  try {
+    localStorage.setItem(COPY_KEY, JSON.stringify({ wanted, language: body.language, texts: body.texts }));
+  } catch {
+    // Storage is full or switched off. The next start asks the server again.
+  }
+}
+
+/**
+ * Loads the text for a language. When the server fails or is slow, the copy
+ * from last time is shown, or built-in English when there is none.
+ */
 async function loadLabels(wanted: string): Promise<void> {
   try {
     const response = await fetch(`/api/v1/labels/text/${encodeURIComponent(wanted)}`, {
       credentials: "same-origin",
       signal: AbortSignal.timeout(LOAD_TIMEOUT_MS),
     });
-    if (!response.ok) return;
-    const body = (await response.json()) as Partial<{ language: string; texts: Record<string, string> }>;
-    // An answer without texts must not leave the screens blank.
-    if (!body.language || !body.texts) return;
-    plurals = new Intl.PluralRules(body.language);
-    texts = body.texts;
-    language = body.language;
-    document.documentElement.lang = language === DEFAULT_LANGUAGE ? "en-GB" : language;
+    if (response.ok) {
+      const body = (await response.json()) as LabelTexts;
+      if (show(body)) {
+        keepCopy(wanted, body);
+        return;
+      }
+    }
   } catch {
-    // Built-in English is always there.
+    // Too slow, no connection, or not an answer we can read.
   }
+  showCopy(wanted);
 }
 
 // Many screens read their labels as soon as they are imported, so every file

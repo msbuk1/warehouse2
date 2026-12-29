@@ -348,18 +348,16 @@ Features 01–22, 24–25, 27, 28, 30, 40 and 41 are implemented. Feature 38 is 
     `backend/app/domains/partners/incoterms.py`, `backend/app/domains/warehouse/`
     goods-in fields; screens under `frontend/src/features/supplier-items/` and
     `frontend/src/features/partners/delivery-terms-page.tsx`).
-  - **38 Modern interface, themes and custom labels — Stage 1 done, Stage 2 started**
+  - **38 Modern interface, themes and custom labels — Stage 1 done, Stage 2 built**
     — four themes (standard and colour-blind, light and dark), comfy/compact spacing,
     plain wording on every screen with `frontend/scripts/plain-wording.mjs --check`,
-    user menu and User profile page. Stage 2 slices 1 and 2: `label_language`
+    user menu and User profile page. Stage 2: `label_language`
     and `label_text` hold a company's own on-screen text by language and key, with
     `app_user.language` and the `labels:manage` permission; the server resolves company
-    text, shipped translations and English. The menu, shared
-    components, sign-in and User profile use labels, and administrators reword or
-    translate them at `/system/labels`
+    text, shipped translations and English. Every screen
+    uses labels, and administrators reword or translate them at `/system/labels`
     (`backend/app/domains/labels/`, `frontend/src/lib/labels.ts`; ADR-0054).
-    Remaining: moving the other screens' labels into the
-    store, and Stage 3 XLIFF export/import.
+    Remaining: Stage 3 XLIFF export/import.
   - Alembic head is `20261229_0074` (latest: 0074 custom labels; 0068–0073 supplier
     items, invoice order links, delivery terms/goods-in, purchase price source and
     printed supplier details; earlier examples: 0064 inspector setting, 0058 replaces
@@ -371,8 +369,7 @@ Features 01–22, 24–25, 27, 28, 30, 40 and 41 are implemented. Feature 38 is 
     `WAREHOUSE2_REPORTING_DATABASE_URL`).
 - **Next:** remaining before go-live: 23 (bulk master data import), 26 (budgets),
   48 (BYO LLM plumbing and read-only AI assistant — v1, two slices), and feature 38
-  Stage 2 remainder + Stage 3 (custom labels screens/store migration, translation
-  files); 00 go-live remains last. Feature 48 design was grilled and decided on
+  Stage 3 (translation files); 00 go-live remains last. Feature 48 design was grilled and decided on
   2026-12-29 (`plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md`;
   research in `docs/03-integrations/chatbot/llm-agent-best-practices.md`). All decision
   gates (DEC-01…DEC-33) are now recorded (ADR-0032…0045 closed the remaining ones,

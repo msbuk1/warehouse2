@@ -18,6 +18,7 @@ import {
   productsQueryOptions,
   warehousesQueryOptions,
 } from "@/features/master-data/queries";
+import { t } from "@/lib/labels";
 import type { MovementFormType } from "./api";
 import { apiErrorMessage } from "./errors";
 import {
@@ -65,11 +66,11 @@ function blankLine(): DraftLine {
 }
 
 const TYPE_OPTIONS = [
-  { value: "IN", label: "In" },
-  { value: "OUT", label: "Out" },
-  { value: "MOVE", label: "Move" },
-  { value: "ADJUST", label: "Adjust" },
-  { value: "TRANSFER", label: "Transfer" },
+  { value: "IN", label: t("inventory.in", "In") },
+  { value: "OUT", label: t("inventory.out", "Out") },
+  { value: "MOVE", label: t("inventory.move", "Move") },
+  { value: "ADJUST", label: t("inventory.adjust", "Adjust") },
+  { value: "TRANSFER", label: t("inventory.transfer", "Transfer") },
 ];
 
 interface MovementCheck {
@@ -222,39 +223,39 @@ export function MovementEntryPage({
 
   const checks: MovementCheck[] = [
     {
-      label: "Permission",
-      value: typePermitted ? (isAdjust ? "Adjust" : "Post") : "Denied",
+      label: t("common.permission", "Permission"),
+      value: typePermitted ? (isAdjust ? t("inventory.adjust", "Adjust") : t("inventory.post", "Post")) : t("common.denied", "Denied"),
       ok: typePermitted,
     },
     {
-      label: "Warehouse",
-      value: warehouseId ? "Set" : "Not set",
+      label: t("common.warehouse", "Warehouse"),
+      value: warehouseId ? t("common.set", "Set") : t("common.not-set", "Not set"),
       ok: Boolean(warehouseId),
     },
     {
-      label: "Lines complete",
-      value: lines.every(lineComplete) ? "Yes" : "No",
+      label: t("inventory.lines-complete", "Lines complete"),
+      value: lines.every(lineComplete) ? t("common.yes", "Yes") : t("common.no", "No"),
       ok: lines.every(lineComplete),
     },
     ...(isMoveLike
       ? [
           {
-            label: "Locations differ",
-            value: locationsDiffer ? "Yes" : "No",
+            label: t("inventory.locations-differ", "Locations differ"),
+            value: locationsDiffer ? t("common.yes", "Yes") : t("common.no", "No"),
             ok: locationsDiffer,
           } satisfies MovementCheck,
         ]
       : []),
     {
-      label: isAdjust ? "Counted qty valid" : "Quantities valid",
-      value: quantitiesValid ? "Yes" : "No",
+      label: isAdjust ? t("inventory.counted-qty-valid", "Counted qty valid") : t("inventory.quantities-valid", "Quantities valid"),
+      value: quantitiesValid ? t("common.yes", "Yes") : t("common.no", "No"),
       ok: quantitiesValid,
     },
     ...(movementType === "IN"
       ? [
           {
-            label: "Unit costs",
-            value: unitCostsValid ? "Set" : "Missing",
+            label: t("inventory.unit-costs", "Unit costs"),
+            value: unitCostsValid ? t("common.set", "Set") : t("inventory.missing", "Missing"),
             ok: unitCostsValid,
           } satisfies MovementCheck,
         ]
@@ -263,8 +264,8 @@ export function MovementEntryPage({
     (anyLotTracked || anySerialTracked || anyExpiryTracked)
       ? [
           {
-            label: "Lot data",
-            value: lotDataValid ? "Set" : "Missing",
+            label: t("inventory.lot-data", "Lot data"),
+            value: lotDataValid ? t("common.set", "Set") : t("inventory.missing", "Missing"),
             ok: lotDataValid,
           } satisfies MovementCheck,
         ]
@@ -272,8 +273,8 @@ export function MovementEntryPage({
     ...(isAdjust
       ? [
           {
-            label: "Reason",
-            value: reason.trim() ? "Set" : "Required",
+            label: t("common.reason", "Reason"),
+            value: reason.trim() ? t("common.set", "Set") : t("common.required", "Required"),
             ok: reason.trim() !== "",
           } satisfies MovementCheck,
         ]
@@ -310,7 +311,7 @@ export function MovementEntryPage({
       const parsed = movementFormSchema.safeParse(candidate);
       if (!parsed.success) {
         throw new Error(
-          parsed.error.issues[0]?.message ?? "The movement is incomplete.",
+          parsed.error.issues[0]?.message ?? t("inventory.the-movement-is-incomplete", "The movement is incomplete."),
         );
       }
       if (isAdjust) {
@@ -369,7 +370,7 @@ export function MovementEntryPage({
       });
     },
     onSuccess: (created) => {
-      showToast("Stock document posted.");
+      showToast(t("inventory.stock-document-posted", "Stock document posted."));
       void navigate({
         to: "/inventory/documents/$documentId",
         params: { documentId: created.id },
@@ -377,7 +378,7 @@ export function MovementEntryPage({
     },
     onError: (error) => {
       setFormError(
-        apiErrorMessage(error, "The stock document could not be posted."),
+        apiErrorMessage(error, t("inventory.the-stock-document-could-not-be-posted", "The stock document could not be posted.")),
       );
     },
   });
@@ -423,7 +424,7 @@ export function MovementEntryPage({
         onChange={(event) => updateLine(index, { [field]: event.target.value })}
       >
         <option value="">
-          {warehouse ? "Select location" : "Select warehouse first"}
+          {warehouse ? t("common.select-location", "Select location") : t("inventory.select-warehouse-first", "Select warehouse first")}
         </option>
         {locationOptions(warehouse).map((location) => (
           <option key={location.id} value={location.id}>
@@ -439,17 +440,17 @@ export function MovementEntryPage({
     <>
       <PageHeader
         documentRail
-        title="New movement"
-        subtitle="Posts on entry · There is no draft state"
+        title={t("inventory.new-movement", "New movement")}
+        subtitle={t("inventory.posts-on-entry-there-is-no-draft", "Posts on entry · There is no draft state")}
         breadcrumbs={[
-          { label: "Inventory" },
-          { label: "Movements", to: "/inventory/movements" },
-          { label: "New movement" },
+          { label: t("common.inventory", "Inventory") },
+          { label: t("inventory.movements", "Movements"), to: "/inventory/movements" },
+          { label: t("inventory.new-movement", "New movement") },
         ]}
         unsaved={isDirty}
         actions={
           <Link className="btn" to="/inventory/movements">
-            Cancel
+            {t("common.cancel", "Cancel")}
           </Link>
         }
       />
@@ -462,19 +463,25 @@ export function MovementEntryPage({
         <div className="error-state" role="alert">
           {" "}
           {isAdjust
-            ? "inventory:stock:adjust is required to post an adjustment."
-            : "inventory:stock:post is required to post a movement."}
+            ? t(
+              "inventory.inventory-stock-adjust-is-required-to-post",
+              "inventory:stock:adjust is required to post an adjustment.",
+            )
+            : t(
+              "inventory.inventory-stock-post-is-required-to-post",
+              "inventory:stock:post is required to post a movement.",
+            )}
         </div>
       ) : null}
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="stock-movement-meta-title">
-            <PanelHead title="Movement" id="stock-movement-meta-title" meta="Entry" />
+            <PanelHead title={t("inventory.movement", "Movement")} id="stock-movement-meta-title" meta={t("common.entry", "Entry")} />
             <div className="doc-meta-grid">
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Type</span>
+                <span className="doc-meta-label">{t("common.type", "Type")}</span>
                 <SegmentedControl
-                  label="Movement type"
+                  label={t("inventory.movement-type", "Movement type")}
                   options={TYPE_OPTIONS}
                   value={movementType}
                   onChange={(value) =>
@@ -484,15 +491,15 @@ export function MovementEntryPage({
               </div>
               <div className="doc-meta-cell">
                 <label className="doc-meta-label" htmlFor="stock-warehouse">
-                  Warehouse
+                  {t("common.warehouse", "Warehouse")}
                 </label>
                 <Select
                   id="stock-warehouse"
-                  aria-label="Warehouse"
+                  aria-label={t("common.warehouse", "Warehouse")}
                   value={warehouseId}
                   onChange={(event) => setWarehouseId(event.target.value)}
                 >
-                  <option value="">Select warehouse</option>
+                  <option value="">{t("common.select-warehouse", "Select warehouse")}</option>
                   {warehouses.map((warehouse) => (
                     <option key={warehouse.id} value={warehouse.id}>
                       {warehouse.code} · {warehouse.name}
@@ -503,15 +510,15 @@ export function MovementEntryPage({
               {isAdjust ? (
                 <div className="doc-meta-cell">
                   <label className="doc-meta-label" htmlFor="stock-reason">
-                    Reason *
+                    {t("common.reason-2", "Reason *")}
                   </label>
                   <Input
                     id="stock-reason"
-                    aria-label="Adjustment reason"
+                    aria-label={t("inventory.adjustment-reason", "Adjustment reason")}
                     value={reason}
                     autoComplete="off"
                     maxLength={255}
-                    placeholder="Required for an adjustment"
+                    placeholder={t("inventory.required-for-an-adjustment", "Required for an adjustment")}
                     aria-invalid={reason.trim() === "" ? true : undefined}
                     onChange={(event) => setReason(event.target.value)}
                   />
@@ -519,7 +526,7 @@ export function MovementEntryPage({
               ) : null}
               {canCapacityOverride && !isAdjust ? (
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">Capacity</span>
+                  <span className="doc-meta-label">{t("inventory.capacity", "Capacity")}</span>
                   <label
                     className="check-control"
                     htmlFor="stock-capacity-override"
@@ -532,7 +539,7 @@ export function MovementEntryPage({
                         setCapacityOverride(event.target.checked)
                       }
                     />
-                    <span>Override location capacity</span>
+                    <span>{t("inventory.override-location-capacity", "Override location capacity")}</span>
                   </label>
                 </div>
               ) : null}
@@ -541,43 +548,45 @@ export function MovementEntryPage({
 
           <Panel aria-labelledby="stock-movement-lines-title">
             <PanelHead
-              title="Lines"
+              title={t("common.lines", "Lines")}
               id="stock-movement-lines-title"
-              meta={`${String(lines.length).padStart(2, "0")} lines`}
+              meta={t("common.count-lines", "{count} lines", { count: String(lines.length).padStart(2, "0") })}
             />
             <div className="table-scroll">
               <table className="data-table doc-table doc-edit-table entry-lines-table">
                 <caption className="sr-only">
-                  Stock movement lines with product, locations, quantity and
-                  unit cost.
+                  {t(
+                    "inventory.stock-movement-lines-with-product-locations-quantity",
+                    "Stock movement lines with product, locations, quantity and unit cost.",
+                  )}
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Product</th>
+                    <th scope="col">{t("common.product", "Product")}</th>
                     {isMoveLike ? (
                       <>
-                        <th scope="col">Source location</th>
+                        <th scope="col">{t("inventory.source-location", "Source location")}</th>
                         {isTransfer ? (
-                          <th scope="col">Destination warehouse</th>
+                          <th scope="col">{t("inventory.destination-warehouse", "Destination warehouse")}</th>
                         ) : null}
-                        <th scope="col">Destination location</th>
+                        <th scope="col">{t("inventory.destination-location", "Destination location")}</th>
                       </>
                     ) : (
-                      <th scope="col">Location</th>
+                      <th scope="col">{t("common.location", "Location")}</th>
                     )}
-                    {showLotColumn ? <th scope="col">Lot</th> : null}
-                    {showSerialColumn ? <th scope="col">Serial</th> : null}
-                    {showExpiryColumn ? <th scope="col">Expiry</th> : null}
+                    {showLotColumn ? <th scope="col">{t("common.lot", "Lot")}</th> : null}
+                    {showSerialColumn ? <th scope="col">{t("common.serial", "Serial")}</th> : null}
+                    {showExpiryColumn ? <th scope="col">{t("common.expiry", "Expiry")}</th> : null}
                     <th scope="col" className="num">
-                      {isAdjust ? "Counted qty" : "Quantity"}
+                      {isAdjust ? t("inventory.counted-qty", "Counted qty") : t("common.quantity", "Quantity")}
                     </th>
                     {movementType === "IN" ? (
                       <th scope="col" className="num">
-                        Unit cost
+                        {t("common.unit-cost", "Unit cost")}
                       </th>
                     ) : null}
                     <th scope="col" className="col-remove">
-                      Line
+                      {t("common.line", "Line")}
                     </th>
                   </tr>
                 </thead>
@@ -595,7 +604,7 @@ export function MovementEntryPage({
                           <div className="lookup-control">
                             <Input
                               id={`stock-line-${index}-product`}
-                              aria-label={`Product for line ${index + 1}`}
+                              aria-label={t("inventory.product-for-line-index", "Product for line {index}", { index: index + 1 })}
                               readOnly
                               value={
                                 product
@@ -604,16 +613,20 @@ export function MovementEntryPage({
                                     ? "Loading…"
                                     : ""
                               }
-                              placeholder="Select product"
+                              placeholder={t("common.select-product", "Select product")}
                               onClick={() => setPickerLineIndex(index)}
                             />
                             <Button
                               type="button"
                               size="sm"
-                              aria-label={`Browse product for line ${index + 1}`}
+                              aria-label={t(
+                                "common.browse-product-for-line-index",
+                                "Browse product for line {index}",
+                                { index: index + 1 },
+                              )}
                               onClick={() => setPickerLineIndex(index)}
                             >
-                              Browse
+                              {t("common.action-browse", "Browse")}
                             </Button>
                           </div>
                         </td>
@@ -625,14 +638,22 @@ export function MovementEntryPage({
                                 index,
                                 "sourceLocationId",
                                 warehouseId,
-                                `Source location for line ${index + 1}`,
+                                t(
+                                  "inventory.source-location-for-line-index",
+                                  "Source location for line {index}",
+                                  { index: index + 1 },
+                                ),
                               )}
                             </td>
                             {isTransfer ? (
                               <td>
                                 <Select
                                   id={`stock-line-${index}-destination-warehouse`}
-                                  aria-label={`Destination warehouse for line ${index + 1}`}
+                                  aria-label={t(
+                                    "inventory.destination-warehouse-for-line-index",
+                                    "Destination warehouse for line {index}",
+                                    { index: index + 1 },
+                                  )}
                                   value={line.destinationWarehouseId}
                                   onChange={(event) =>
                                     updateLine(index, {
@@ -642,7 +663,7 @@ export function MovementEntryPage({
                                     })
                                   }
                                 >
-                                  <option value="">Select warehouse</option>
+                                  <option value="">{t("common.select-warehouse", "Select warehouse")}</option>
                                   {warehouses.map((warehouse) => (
                                     <option
                                       key={warehouse.id}
@@ -662,7 +683,11 @@ export function MovementEntryPage({
                                 isTransfer
                                   ? line.destinationWarehouseId
                                   : warehouseId,
-                                `Destination location for line ${index + 1}`,
+                                t(
+                                  "inventory.destination-location-for-line-index",
+                                  "Destination location for line {index}",
+                                  { index: index + 1 },
+                                ),
                               )}
                             </td>
                           </>
@@ -673,7 +698,7 @@ export function MovementEntryPage({
                               index,
                               "locationId",
                               warehouseId,
-                              `Location for line ${index + 1}`,
+                              t("inventory.location-for-line-index", "Location for line {index}", { index: index + 1 }),
                             )}
                           </td>
                         )}
@@ -682,11 +707,11 @@ export function MovementEntryPage({
                             {product?.lot_tracked ? (
                               <Input
                                 id={`stock-line-${index}-lot-number`}
-                                aria-label={`Lot number for line ${index + 1}`}
+                                aria-label={t("inventory.lot-number-for-line-index", "Lot number for line {index}", { index: index + 1 })}
                                 value={line.lotNumber}
                                 autoComplete="off"
                                 maxLength={100}
-                                placeholder="Lot number"
+                                placeholder={t("common.lot-number", "Lot number")}
                                 aria-invalid={
                                   line.lotNumber.trim() === ""
                                     ? true
@@ -708,11 +733,15 @@ export function MovementEntryPage({
                             {product?.serial_tracked ? (
                               <Input
                                 id={`stock-line-${index}-serial-number`}
-                                aria-label={`Serial number for line ${index + 1}`}
+                                aria-label={t(
+                                  "inventory.serial-number-for-line-index",
+                                  "Serial number for line {index}",
+                                  { index: index + 1 },
+                                )}
                                 value={line.serialNumber}
                                 autoComplete="off"
                                 maxLength={100}
-                                placeholder="Serial number"
+                                placeholder={t("common.serial-number", "Serial number")}
                                 aria-invalid={
                                   line.serialNumber.trim() === ""
                                     ? true
@@ -734,7 +763,7 @@ export function MovementEntryPage({
                             {product?.expiry_tracked ? (
                               <Input
                                 id={`stock-line-${index}-expiry-date`}
-                                aria-label={`Expiry date for line ${index + 1}`}
+                                aria-label={t("inventory.expiry-date-for-line-index", "Expiry date for line {index}", { index: index + 1 })}
                                 type="date"
                                 value={line.expiryDate}
                                 aria-invalid={
@@ -756,8 +785,12 @@ export function MovementEntryPage({
                             id={`stock-line-${index}-quantity`}
                             aria-label={
                               isAdjust
-                                ? `Counted quantity for line ${index + 1}`
-                                : `Quantity for line ${index + 1}`
+                                ? t(
+                                  "inventory.counted-quantity-for-line-index",
+                                  "Counted quantity for line {index}",
+                                  { index: index + 1 },
+                                )
+                                : t("common.quantity-for-line-index", "Quantity for line {index}", { index: index + 1 })
                             }
                             inputMode="decimal"
                             style={{ textAlign: "right" }}
@@ -776,7 +809,7 @@ export function MovementEntryPage({
                           <td className="num">
                             <Input
                               id={`stock-line-${index}-unit-cost`}
-                              aria-label={`Unit cost for line ${index + 1}`}
+                              aria-label={t("inventory.unit-cost-for-line-index", "Unit cost for line {index}", { index: index + 1 })}
                               inputMode="decimal"
                               style={{ textAlign: "right" }}
                               value={line.unitCost}
@@ -800,7 +833,7 @@ export function MovementEntryPage({
                           <Button
                             type="button"
                             size="sm"
-                            aria-label={`Remove line ${index + 1}`}
+                            aria-label={t("common.remove-line-index", "Remove line {index}", { index: index + 1 })}
                             disabled={lines.length <= 1}
                             onClick={() =>
                               setLines((current) =>
@@ -823,11 +856,14 @@ export function MovementEntryPage({
                   type="button"
                   onClick={() => setLines((current) => [...current, blankLine()])}
                 >
-                  Add line
+                  {t("common.add-line", "Add line")}
                 </Button>
                 {movementType === "IN" ? (
                   <p className="doc-summary-note">
-                    Unit cost is the receipt cost · Blends WAC
+                    {t(
+                      "inventory.unit-cost-is-the-receipt-cost-blends",
+                      "Unit cost is the receipt cost · Blends WAC",
+                    )}
                   </p>
                 ) : null}
               </div>
@@ -835,12 +871,12 @@ export function MovementEntryPage({
           </Panel>
         </div>
 
-        <aside className="rail" aria-label="Movement checks">
+        <aside className="rail" aria-label={t("inventory.movement-checks", "Movement checks")}>
           <Panel aria-labelledby="stock-movement-checks-title">
             <PanelHead
-              title="Checks"
+              title={t("common.checks", "Checks")}
               id="stock-movement-checks-title"
-              meta="Before posting"
+              meta={t("common.before-posting", "Before posting")}
             />
             <PanelBody>
               <ul className="checks-list">
@@ -856,7 +892,10 @@ export function MovementEntryPage({
                 ))}
               </ul>
               <p className="checks-note">
-                A stock document posts on entry. There is no draft state.
+                {t(
+                  "inventory.a-stock-document-posts-on-entry-there",
+                  "A stock document posts on entry. There is no draft state.",
+                )}
               </p>
             </PanelBody>
             <PanelFoot>
@@ -869,7 +908,7 @@ export function MovementEntryPage({
                   save.mutate();
                 }}
               >
-                {save.isPending ? "Posting…" : "Post"}
+                {save.isPending ? t("common.action-posting", "Posting…") : t("inventory.action-post", "Post")}
               </Button>
             </PanelFoot>
           </Panel>
@@ -878,35 +917,35 @@ export function MovementEntryPage({
 
       <EntityPicker
         open={pickerLineIndex !== null}
-        title="Select product"
-        searchLabel="Search products"
-        searchPlaceholder="Search SKU or description"
-        caption="Active products that can be moved."
+        title={t("common.select-product", "Select product")}
+        searchLabel={t("common.search-products", "Search products")}
+        searchPlaceholder={t("common.search-sku-or-description", "Search SKU or description")}
+        caption={t("inventory.active-products-that-can-be-moved", "Active products that can be moved.")}
         records={products}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.sku} ${row.description}`}
         columns={[
           {
             key: "sku",
-            header: "SKU",
+            header: t("common.sku", "SKU"),
             render: (row: ProductRecord) => <span className="sku">{row.sku}</span>,
           },
           {
             key: "description",
-            header: "Description",
+            header: t("common.description", "Description"),
             render: (row: ProductRecord) => row.description,
           },
         ]}
         loading={productsQuery.isPending}
         error={
-          productsQuery.isError ? "The product list could not be loaded." : undefined
+          productsQuery.isError ? t("common.the-product-list-could-not-be-loaded", "The product list could not be loaded.") : undefined
         }
         addedKeys={
           pickerLineIndex !== null && lines[pickerLineIndex]?.productId
             ? [lines[pickerLineIndex].productId]
             : []
         }
-        emptyMessage="No active products"
+        emptyMessage={t("common.no-active-products", "No active products")}
         onSelect={(row) => {
           if (pickerLineIndex !== null) {
             updateLine(pickerLineIndex, { productId: row.id });

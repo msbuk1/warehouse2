@@ -7,6 +7,7 @@ import {
   sumDecimalStrings,
 } from "@/features/ledger/format";
 import { subtractDecimalStrings } from "@/features/inventory/format";
+import { t } from "@/lib/labels";
 import { codeLabel, sentenceCase } from "@/lib/wording";
 
 /**
@@ -43,9 +44,9 @@ export function shipmentStatusTone(status: string): StatusPillTone {
 }
 
 export const SHIPMENT_STATUS_FILTERS = [
-  { value: "", label: "All" },
-  { value: "PACKED", label: "Packed" },
-  { value: "DISPATCHED", label: "Dispatched" },
+  { value: "", label: t("common.all", "All") },
+  { value: "PACKED", label: t("fulfilment.packed", "Packed") },
+  { value: "DISPATCHED", label: t("fulfilment.dispatched", "Dispatched") },
 ];
 
 /**

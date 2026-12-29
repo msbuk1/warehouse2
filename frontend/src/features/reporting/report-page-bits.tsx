@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiErrorMessage } from "@/features/ledger/errors";
+import { t } from "@/lib/labels";
 
 export interface ReportSearchProps<Search> {
   search: Search;
@@ -15,7 +16,7 @@ export interface ReportSearchProps<Search> {
 export function ReportLoading({ label }: { label: string }) {
   return (
     <div className="empty-state" role="status">
-      <strong>Loading report</strong>
+      <strong>{t("reporting.loading-report", "Loading report")}</strong>
       {label}
     </div>
   );
@@ -36,7 +37,7 @@ export function ReportError({
         {apiErrorMessage(error, fallback)}
       </div>
       <div className="form-actions">
-        <Button onClick={() => void onRetry()}>Retry</Button>
+        <Button onClick={() => void onRetry()}>{t("common.action-retry", "Retry")}</Button>
       </div>
     </div>
   );
@@ -105,7 +106,7 @@ export function ToggleField({
           checked={checked}
           onChange={(event) => onChange(event.target.checked)}
         />
-        <span>{checked ? "On" : "Off"}</span>
+        <span>{checked ? t("common.on", "On") : t("common.off", "Off")}</span>
       </label>
     </div>
   );
@@ -146,7 +147,7 @@ export function NumberField({
 /** APPLY/RUN + RESET actions closing a report parameter form. */
 export function ParamActions({
   onReset,
-  runLabel = "Run",
+  runLabel = t("common.run", "Run"),
 }: {
   onReset: () => void;
   runLabel?: string;
@@ -157,7 +158,7 @@ export function ParamActions({
         {runLabel}
       </Button>
       <Button type="button" onClick={onReset}>
-        Reset
+        {t("common.action-reset", "Reset")}
       </Button>
     </div>
   );

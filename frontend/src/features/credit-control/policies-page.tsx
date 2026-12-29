@@ -15,6 +15,7 @@ import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import {
   activateReminderPolicy,
   createMessageTemplate,
@@ -78,36 +79,42 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
   const createPolicy = useMutation({
     mutationFn: (name: string) => createReminderPolicy(name),
     onSuccess: (policy) => {
-      showToast("Reminder policy created inactive. Add steps, then activate it.");
+      showToast(t(
+        "credit-control.reminder-policy-created-inactive-add-steps-then",
+        "Reminder policy created inactive. Add steps, then activate it.",
+      ));
       setNewPolicyName("");
       setSelectedPolicyId(policy.id);
       invalidate();
     },
     onError: (error) =>
-      setPageError(apiErrorMessage(error, "The policy could not be created.")),
+      setPageError(apiErrorMessage(error, t("credit-control.the-policy-could-not-be-created", "The policy could not be created."))),
   });
 
   const renamePolicy = useMutation({
     mutationFn: (input: { id: string; name: string }) =>
       patchReminderPolicy(input.id, input.name),
     onSuccess: () => {
-      showToast("Policy renamed.");
+      showToast(t("credit-control.policy-renamed", "Policy renamed."));
       setRename(null);
       invalidate();
     },
     onError: (error) =>
-      setPageError(apiErrorMessage(error, "The policy could not be renamed.")),
+      setPageError(apiErrorMessage(error, t("credit-control.the-policy-could-not-be-renamed", "The policy could not be renamed."))),
   });
 
   const activate = useMutation({
     mutationFn: (id: string) => activateReminderPolicy(id),
     onSuccess: () => {
-      showToast("Reminder policy activated. Other policies were deactivated.");
+      showToast(t(
+        "credit-control.reminder-policy-activated-other-policies-were-deactivated",
+        "Reminder policy activated. Other policies were deactivated.",
+      ));
       setActivateTarget(null);
       invalidate();
     },
     onError: (error) =>
-      setPageError(apiErrorMessage(error, "The policy could not be activated.")),
+      setPageError(apiErrorMessage(error, t("credit-control.the-policy-could-not-be-activated", "The policy could not be activated."))),
   });
 
   // Step editor dialog -------------------------------------------------------
@@ -140,7 +147,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
 
   const saveStep = useMutation({
     mutationFn: async () => {
-      if (!selectedPolicy) throw new Error("No policy selected.");
+      if (!selectedPolicy) throw new Error(t("credit-control.no-policy-selected", "No policy selected."));
       const days = Number(stepDays);
       const interval = Number(stepInterval);
       if (editingStep) {
@@ -159,27 +166,30 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
       });
     },
     onSuccess: () => {
-      showToast(editingStep ? "Step updated." : "Step added.");
+      showToast(editingStep ? t("credit-control.step-updated", "Step updated.") : t("credit-control.step-added", "Step added."));
       setStepOpen(false);
       invalidate();
     },
     onError: (error) =>
-      setStepError(apiErrorMessage(error, "The step could not be saved.")),
+      setStepError(apiErrorMessage(error, t("credit-control.the-step-could-not-be-saved", "The step could not be saved."))),
   });
 
   const submitStep = () => {
     const days = Number(stepDays);
     const interval = Number(stepInterval);
     if (!Number.isInteger(days) || days <= 0) {
-      setStepError("Days overdue must be a positive whole number.");
+      setStepError(t(
+        "credit-control.days-overdue-must-be-a-positive-whole",
+        "Days overdue must be a positive whole number.",
+      ));
       return;
     }
     if (!Number.isInteger(interval) || interval < 1) {
-      setStepError("Interval days must be at least 1.");
+      setStepError(t("credit-control.interval-days-must-be-at-least-1", "Interval days must be at least 1."));
       return;
     }
     if (!stepTemplateId) {
-      setStepError("Select a message template.");
+      setStepError(t("credit-control.select-a-message-template", "Select a message template."));
       return;
     }
     setStepError(null);
@@ -194,14 +204,17 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
       // deleted (204); surface whichever happened, plainly.
       showToast(
         result
-          ? "Step is referenced by a reminder, so it was deactivated instead of deleted."
-          : "Step deleted.",
+          ? t(
+            "credit-control.step-is-referenced-by-a-reminder-so",
+            "Step is referenced by a reminder, so it was deactivated instead of deleted.",
+          )
+          : t("credit-control.step-deleted", "Step deleted."),
       );
       setDeleteTarget(null);
       invalidate();
     },
     onError: (error) =>
-      setPageError(apiErrorMessage(error, "The step could not be deleted.")),
+      setPageError(apiErrorMessage(error, t("credit-control.the-step-could-not-be-deleted", "The step could not be deleted."))),
   });
 
   // Template dialog ------------------------------------------------------------
@@ -250,26 +263,26 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
       });
     },
     onSuccess: () => {
-      showToast(editingTemplate ? "Template updated." : "Template created.");
+      showToast(editingTemplate ? t("credit-control.template-updated", "Template updated.") : t("common.template-created", "Template created."));
       setTemplateOpen(false);
       invalidate();
     },
     // Unknown {{tokens}} arrive as a 422 whose message is shown inline.
     onError: (error) =>
-      setTplError(apiErrorMessage(error, "The template could not be saved.")),
+      setTplError(apiErrorMessage(error, t("common.the-template-could-not-be-saved", "The template could not be saved."))),
   });
 
   const submitTemplate = () => {
     if (!editingTemplate && !tplCode.trim()) {
-      setTplError("Code is required.");
+      setTplError(t("common.code-is-required", "Code is required."));
       return;
     }
     if (!tplSubject.trim()) {
-      setTplError("Subject is required.");
+      setTplError(t("credit-control.subject-is-required", "Subject is required."));
       return;
     }
     if (!tplBody.trim()) {
-      setTplError("Body is required.");
+      setTplError(t("credit-control.body-is-required", "Body is required."));
       return;
     }
     setTplError(null);
@@ -279,7 +292,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
   const policyColumns: DataTableColumn<ReminderPolicyOut>[] = [
     {
       key: "name",
-      header: "Policy",
+      header: t("credit-control.policy", "Policy"),
       render: (row) => (
         <button
           type="button"
@@ -297,22 +310,22 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "steps",
-      header: "Steps",
+      header: t("credit-control.steps", "Steps"),
       numeric: true,
       render: (row) => String(row.steps.length),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           {!row.is_active && canManage ? (
@@ -322,7 +335,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
               data-testid={`policy-activate-${row.id}`}
               onClick={() => setActivateTarget(row)}
             >
-              Activate
+              {t("common.action-activate", "Activate")}
             </button>
           ) : null}
           <button
@@ -334,7 +347,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
               setRename(null);
             }}
           >
-            Steps
+            {t("credit-control.action-steps", "Steps")}
           </button>
         </span>
       ),
@@ -344,27 +357,27 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
   const stepColumns: DataTableColumn<ReminderPolicyStepOut>[] = [
     {
       key: "days",
-      header: "Days overdue",
+      header: t("credit-control.days-overdue", "Days overdue"),
       numeric: true,
       render: (row) => String(row.days_overdue),
     },
     {
       key: "interval",
-      header: "Interval days",
+      header: t("credit-control.interval-days", "Interval days"),
       numeric: true,
       render: (row) => String(row.interval_days),
     },
     {
       key: "template",
-      header: "Template",
+      header: t("credit-control.template", "Template"),
       render: (row) => templateById.get(row.template_id)?.code ?? row.template_id,
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
@@ -372,7 +385,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
       ? [
           {
             key: "actions",
-            header: "Action",
+            header: t("common.action", "Action"),
             render: (row: ReminderPolicyStepOut) => (
               <span className="row-actions">
                 <button
@@ -381,7 +394,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
                   data-testid={`step-edit-${row.id}`}
                   onClick={() => openEditStep(row)}
                 >
-                  Edit
+                  {t("common.action-edit", "Edit")}
                 </button>
                 <button
                   type="button"
@@ -389,7 +402,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
                   data-testid={`step-delete-${row.id}`}
                   onClick={() => setDeleteTarget(row)}
                 >
-                  Delete
+                  {t("common.action-delete", "Delete")}
                 </button>
               </span>
             ),
@@ -401,16 +414,16 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
   const templateColumns: DataTableColumn<MessageTemplateOut>[] = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
-    { key: "subject", header: "Subject", render: (row) => row.subject },
+    { key: "subject", header: t("credit-control.subject", "Subject"), render: (row) => row.subject },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
@@ -418,7 +431,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
       ? [
           {
             key: "actions",
-            header: "Action",
+            header: t("common.action", "Action"),
             render: (row: MessageTemplateOut) => (
               <span className="row-actions">
                 <button
@@ -427,7 +440,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
                   data-testid={`template-edit-${row.id}`}
                   onClick={() => openEditTemplate(row)}
                 >
-                  Edit
+                  {t("common.action-edit", "Edit")}
                 </button>
               </span>
             ),
@@ -441,16 +454,19 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
   return (
     <>
       <PageHeader
-        title="Reminder policies"
-        subtitle="Policies, ordered steps and message templates"
+        title={t("credit-control.reminder-policies", "Reminder policies")}
+        subtitle={t(
+          "credit-control.policies-ordered-steps-and-message-templates",
+          "Policies, ordered steps and message templates",
+        )}
         breadcrumbs={[
-          { label: "Sales" },
-          { label: "Credit control", to: "/sales/credit-control" },
-          { label: "Policies" },
+          { label: t("common.sales", "Sales") },
+          { label: t("credit-control.credit-control", "Credit control"), to: "/sales/credit-control" },
+          { label: t("credit-control.policies", "Policies") },
         ]}
         actions={
           <Link className="btn" to="/sales/credit-control">
-            Back to suggestions
+            {t("credit-control.back-to-suggestions", "Back to suggestions")}
           </Link>
         }
       />
@@ -462,10 +478,10 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
       ) : null}
       {loadError ? (
         <Panel aria-labelledby="policies-load-error">
-          <PanelHead title="Policies" id="policies-load-error" meta="!" />
+          <PanelHead title={t("credit-control.policies", "Policies")} id="policies-load-error" meta="!" />
           <PanelBody>
             <div className="error-state" role="alert">
-              {apiErrorMessage(loadError, "Policies could not be loaded.")}
+              {apiErrorMessage(loadError, t("credit-control.policies-could-not-be-loaded", "Policies could not be loaded."))}
             </div>
             <div className="form-actions">
               <Button
@@ -474,11 +490,11 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
                   void templatesQuery.refetch();
                 }}
               >
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
               {isUnauthenticated(loadError) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -488,26 +504,26 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
 
       <Panel aria-labelledby="policies-title">
         <PanelHead
-          title="Reminder policies"
+          title={t("credit-control.reminder-policies", "Reminder policies")}
           id="policies-title"
-          meta={`${policies.length} policies`}
+          meta={t("credit-control.policies-policies", "{policies} policies", { policies: policies.length })}
         />
         {canManage ? (
           <form
             className="filter-bar"
-            aria-label="New reminder policy"
+            aria-label={t("credit-control.new-reminder-policy", "New reminder policy")}
             onSubmit={(event) => {
               event.preventDefault();
               if (newPolicyName.trim()) createPolicy.mutate(newPolicyName.trim());
             }}
           >
             <div className="filter-field filter-search">
-              <label htmlFor="policy-new-name">New policy name</label>
+              <label htmlFor="policy-new-name">{t("credit-control.new-policy-name", "New policy name")}</label>
               <Input
                 id="policy-new-name"
                 data-testid="policy-new-name"
                 value={newPolicyName}
-                placeholder="e.g. Standard chase"
+                placeholder={t("credit-control.e-g-standard-chase", "e.g. Standard chase")}
                 disabled={createPolicy.isPending}
                 onChange={(e) => setNewPolicyName(e.target.value)}
               />
@@ -519,14 +535,17 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
                 data-testid="policy-create"
                 disabled={createPolicy.isPending || !newPolicyName.trim()}
               >
-                {createPolicy.isPending ? "Creating…" : "New policy"}
+                {createPolicy.isPending ? t("common.action-creating", "Creating…") : t("credit-control.new-policy", "New policy")}
               </Button>
             </div>
           </form>
         ) : (
           <PanelBody>
             <span className="cell-sub">
-              Read only · sales:creditcontrol:manage required to change policies
+              {t(
+                "credit-control.read-only-sales-creditcontrol-manage-required-to",
+                "Read only · sales:creditcontrol:manage required to change policies",
+              )}
             </span>
           </PanelBody>
         )}
@@ -534,19 +553,29 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
           columns={policyColumns}
           rows={policies}
           getRowKey={(row) => row.id}
-          caption="Reminder policies with active status and step counts. Selecting a policy opens its steps below."
-          emptyTitle="No policies"
-          emptyMessage="No reminder policies have been created yet."
+          caption={t(
+            "credit-control.reminder-policies-with-active-status-and-step",
+            "Reminder policies with active status and step counts. Selecting a policy opens its steps below.",
+          )}
+          emptyTitle={t("credit-control.no-policies", "No policies")}
+          emptyMessage={t(
+            "credit-control.no-reminder-policies-have-been-created-yet",
+            "No reminder policies have been created yet.",
+          )}
         />
       </Panel>
 
       {selectedPolicy ? (
         <Panel aria-labelledby="policy-steps-title">
           <PanelHead
-            title={`Steps · ${selectedPolicy.name}`}
+            title={t(
+              "credit-control.steps-selected-policy",
+              "Steps · {selectedPolicy}",
+              { selectedPolicy: selectedPolicy.name },
+            )}
             id="policy-steps-title"
             meta={
-              selectedPolicy.is_active ? "Active policy" : "Inactive policy"
+              selectedPolicy.is_active ? t("credit-control.active-policy", "Active policy") : t("credit-control.inactive-policy", "Inactive policy")
             }
             actions={
               canManage ? (
@@ -555,7 +584,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
                   data-testid="step-add-open"
                   onClick={openNewStep}
                 >
-                  Add step
+                  {t("credit-control.add-step", "Add step")}
                 </Button>
               ) : undefined
             }
@@ -563,7 +592,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
           {canManage ? (
             <form
               className="filter-bar"
-              aria-label="Rename selected policy"
+              aria-label={t("credit-control.rename-selected-policy", "Rename selected policy")}
               onSubmit={(event) => {
                 event.preventDefault();
                 const name = (rename ?? selectedPolicy.name).trim();
@@ -572,7 +601,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
               }}
             >
               <div className="filter-field filter-search">
-                <label htmlFor="policy-rename">Policy name</label>
+                <label htmlFor="policy-rename">{t("credit-control.policy-name", "Policy name")}</label>
                 <Input
                   id="policy-rename"
                   data-testid="policy-rename"
@@ -587,7 +616,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
                   data-testid="policy-rename-save"
                   disabled={renamePolicy.isPending}
                 >
-                  {renamePolicy.isPending ? "Saving…" : "Save name"}
+                  {renamePolicy.isPending ? t("common.action-saving", "Saving…") : t("credit-control.save-name", "Save name")}
                 </Button>
               </div>
             </form>
@@ -596,18 +625,28 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
             columns={stepColumns}
             rows={selectedPolicy.steps}
             getRowKey={(row) => row.id}
-            caption="Ordered steps of the selected policy with days overdue, interval, template and active flag."
-            emptyTitle="No steps"
-            emptyMessage="This policy has no steps yet. Add a step to start chasing."
+            caption={t(
+              "credit-control.ordered-steps-of-the-selected-policy-with",
+              "Ordered steps of the selected policy with days overdue, interval, template and active flag.",
+            )}
+            emptyTitle={t("credit-control.no-steps", "No steps")}
+            emptyMessage={t(
+              "credit-control.this-policy-has-no-steps-yet-add",
+              "This policy has no steps yet. Add a step to start chasing.",
+            )}
           />
         </Panel>
       ) : null}
 
       <Panel aria-labelledby="templates-title">
         <PanelHead
-          title="Message templates"
+          title={t("credit-control.message-templates", "Message templates")}
           id="templates-title"
-          meta={`${templates.length} templates`}
+          meta={t(
+            "credit-control.templates-templates",
+            "{templates} templates",
+            { templates: templates.length },
+          )}
           actions={
             canManage ? (
               <Button
@@ -616,7 +655,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
                 data-testid="template-new-open"
                 onClick={openNewTemplate}
               >
-                New template
+                {t("common.new-template", "New template")}
               </Button>
             ) : undefined
           }
@@ -625,9 +664,15 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
           columns={templateColumns}
           rows={templates}
           getRowKey={(row) => row.id}
-          caption="Message templates with code, subject and active status."
-          emptyTitle="No templates"
-          emptyMessage="No message templates have been created yet."
+          caption={t(
+            "credit-control.message-templates-with-code-subject-and-active",
+            "Message templates with code, subject and active status.",
+          )}
+          emptyTitle={t("credit-control.no-templates", "No templates")}
+          emptyMessage={t(
+            "credit-control.no-message-templates-have-been-created-yet",
+            "No message templates have been created yet.",
+          )}
         />
       </Panel>
 
@@ -641,13 +686,13 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">Policy step</span>
+            <span className="dialog-eyebrow">{t("credit-control.policy-step", "Policy step")}</span>
             <h2 id={stepTitleId} className="dialog-title">
-              {editingStep ? "Edit step" : "Add step"}
+              {editingStep ? t("credit-control.edit-step", "Edit step") : t("credit-control.add-step", "Add step")}
             </h2>
           </div>
           <IconButton
-            label="Close step dialog"
+            label={t("credit-control.close-step-dialog", "Close step dialog")}
             size="sm"
             onClick={() => {
               if (!saveStep.isPending) setStepOpen(false);
@@ -663,7 +708,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
             </div>
           ) : null}
           <div className="field">
-            <label htmlFor="step-days">Days overdue *</label>
+            <label htmlFor="step-days">{t("credit-control.days-overdue-2", "Days overdue *")}</label>
             <Input
               id="step-days"
               data-testid="step-days"
@@ -675,7 +720,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
             />
           </div>
           <div className="field">
-            <label htmlFor="step-interval">Interval days *</label>
+            <label htmlFor="step-interval">{t("credit-control.interval-days-2", "Interval days *")}</label>
             <Input
               id="step-interval"
               data-testid="step-interval"
@@ -687,7 +732,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
             />
           </div>
           <div className="field">
-            <label htmlFor="step-template">Message template *</label>
+            <label htmlFor="step-template">{t("credit-control.message-template", "Message template *")}</label>
             <Select
               id="step-template"
               data-testid="step-template"
@@ -695,7 +740,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
               disabled={saveStep.isPending}
               onChange={(e) => setStepTemplateId(e.target.value)}
             >
-              <option value="">Select a template</option>
+              <option value="">{t("credit-control.select-a-template", "Select a template")}</option>
               {templates.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.code}
@@ -704,7 +749,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
             </Select>
           </div>
           <div className="field">
-            <label htmlFor="step-active">Active</label>
+            <label htmlFor="step-active">{t("common.active", "Active")}</label>
             <label className="check-control" htmlFor="step-active">
               <input
                 id="step-active"
@@ -714,13 +759,13 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
                 disabled={saveStep.isPending}
                 onChange={(e) => setStepActive(e.target.checked)}
               />
-              <span>{stepActive ? "On" : "Off"}</span>
+              <span>{stepActive ? t("common.on", "On") : t("common.off", "Off")}</span>
             </label>
           </div>
         </div>
         <div className="dialog-foot">
           <Button onClick={() => setStepOpen(false)} disabled={saveStep.isPending}>
-            Cancel
+            {t("common.action-cancel", "Cancel")}
           </Button>
           <Button
             variant="primary"
@@ -728,7 +773,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
             disabled={saveStep.isPending}
             onClick={submitStep}
           >
-            {saveStep.isPending ? "Saving…" : "Save step"}
+            {saveStep.isPending ? t("common.action-saving", "Saving…") : t("credit-control.save-step", "Save step")}
           </Button>
         </div>
       </Dialog>
@@ -743,13 +788,13 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">Message template</span>
+            <span className="dialog-eyebrow">{t("credit-control.message-template-2", "Message template")}</span>
             <h2 id={templateTitleId} className="dialog-title">
-              {editingTemplate ? "Edit template" : "New template"}
+              {editingTemplate ? t("credit-control.edit-template", "Edit template") : t("common.new-template", "New template")}
             </h2>
           </div>
           <IconButton
-            label="Close template dialog"
+            label={t("credit-control.close-template-dialog", "Close template dialog")}
             size="sm"
             onClick={() => {
               if (!saveTemplate.isPending) setTemplateOpen(false);
@@ -769,21 +814,21 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
             </div>
           ) : null}
           <div className="field">
-            <label htmlFor="template-code">Code *</label>
+            <label htmlFor="template-code">{t("credit-control.code", "Code *")}</label>
             <Input
               id="template-code"
               data-testid="template-code"
               value={tplCode}
               disabled={saveTemplate.isPending || editingTemplate !== null}
-              placeholder="e.g. REMINDER_1"
+              placeholder={t("credit-control.e-g-reminder-1", "e.g. REMINDER_1")}
               onChange={(e) => setTplCode(e.target.value)}
             />
             {editingTemplate ? (
-              <p className="field-hint">Code is immutable after creation.</p>
+              <p className="field-hint">{t("credit-control.code-is-immutable-after-creation", "Code is immutable after creation.")}</p>
             ) : null}
           </div>
           <div className="field">
-            <label htmlFor="template-subject">Subject *</label>
+            <label htmlFor="template-subject">{t("credit-control.subject-2", "Subject *")}</label>
             <Input
               id="template-subject"
               data-testid="template-subject"
@@ -793,7 +838,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
             />
           </div>
           <div className="field">
-            <label htmlFor="template-body">Body *</label>
+            <label htmlFor="template-body">{t("credit-control.body", "Body *")}</label>
             <Textarea
               id="template-body"
               data-testid="template-body"
@@ -804,7 +849,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
             <p className="field-hint">{TEMPLATE_TOKEN_HINT}</p>
           </div>
           <div className="field">
-            <label htmlFor="template-active">Active</label>
+            <label htmlFor="template-active">{t("common.active", "Active")}</label>
             <label className="check-control" htmlFor="template-active">
               <input
                 id="template-active"
@@ -814,7 +859,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
                 disabled={saveTemplate.isPending}
                 onChange={(e) => setTplActive(e.target.checked)}
               />
-              <span>{tplActive ? "On" : "Off"}</span>
+              <span>{tplActive ? t("common.on", "On") : t("common.off", "Off")}</span>
             </label>
           </div>
         </div>
@@ -823,7 +868,7 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
             onClick={() => setTemplateOpen(false)}
             disabled={saveTemplate.isPending}
           >
-            Cancel
+            {t("common.action-cancel", "Cancel")}
           </Button>
           <Button
             variant="primary"
@@ -831,21 +876,21 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
             disabled={saveTemplate.isPending}
             onClick={submitTemplate}
           >
-            {saveTemplate.isPending ? "Saving…" : "Save template"}
+            {saveTemplate.isPending ? t("common.action-saving", "Saving…") : t("credit-control.save-template", "Save template")}
           </Button>
         </div>
       </Dialog>
 
       <ConfirmDialog
         open={activateTarget !== null}
-        title="Activate policy"
+        title={t("credit-control.activate-policy", "Activate policy")}
         description={
           activateTarget
-            ? `${activateTarget.name}. Activating this policy deactivates any other active policy.`
+            ? t("credit-control.confirm-activate-policy", "{name}. Activating this policy deactivates any other active policy.", { name: activateTarget.name })
             : ""
         }
-        confirmLabel="Activate"
-        busyLabel="Activating…"
+        confirmLabel={t("common.action-activate", "Activate")}
+        busyLabel={t("credit-control.action-activating", "Activating…")}
         busy={activate.isPending}
         onConfirm={() => {
           if (activateTarget) activate.mutate(activateTarget.id);
@@ -857,14 +902,18 @@ export function PoliciesPage({ canManage }: PoliciesPageProps) {
 
       <ConfirmDialog
         open={deleteTarget !== null}
-        title="Delete step"
+        title={t("credit-control.delete-step", "Delete step")}
         description={
           deleteTarget
-            ? `Step at ${deleteTarget.days_overdue} days overdue. If a reminder references it, the server deactivates it instead of deleting it.`
+            ? t(
+              "credit-control.step-at-days-overdue-days-overdue-if-a",
+              "Step at {daysOverdue} days overdue. If a reminder references it, the server deactivates it instead of deleting it.",
+              { daysOverdue: deleteTarget.days_overdue },
+            )
             : ""
         }
-        confirmLabel="Delete"
-        busyLabel="Deleting…"
+        confirmLabel={t("common.action-delete", "Delete")}
+        busyLabel={t("credit-control.action-deleting", "Deleting…")}
         busy={deleteStep.isPending}
         onConfirm={() => {
           if (deleteTarget) deleteStep.mutate(deleteTarget.id);

@@ -20,6 +20,7 @@ import {
 } from "@/features/ledger/format";
 import { bankAccountsQueryOptions } from "@/features/banking/queries";
 import { paymentMethodsQueryOptions, suppliersQueryOptions } from "@/features/partners/queries";
+import { t } from "@/lib/labels";
 import { apiErrorMessage } from "./errors";
 import {
   invoiceStatusLabel,
@@ -269,39 +270,39 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
   });
 
   const checks: PaymentCheck[] = [
-    { label: "Permission", value: canCreate ? "Create" : "Denied", ok: canCreate },
+    { label: t("common.permission", "Permission"), value: canCreate ? t("common.create", "Create") : t("common.denied", "Denied"), ok: canCreate },
     {
-      label: "Supplier",
-      value: supplierId ? "Set" : "Not set",
+      label: t("common.supplier", "Supplier"),
+      value: supplierId ? t("common.set", "Set") : t("common.not-set", "Not set"),
       ok: Boolean(supplierId),
     },
     {
-      label: "Payment method",
-      value: paymentMethodId ? "Set" : "Not set",
+      label: t("common.payment-method", "Payment method"),
+      value: paymentMethodId ? t("common.set", "Set") : t("common.not-set", "Not set"),
       ok: Boolean(paymentMethodId),
     },
     {
-      label: "Amount",
-      value: amountValid ? formatMoneyGBP(amount.trim()) : "Invalid",
+      label: t("common.amount", "Amount"),
+      value: amountValid ? formatMoneyGBP(amount.trim()) : t("purchasing.invalid", "Invalid"),
       ok: amountValid,
     },
     {
-      label: "Document date",
-      value: documentDate || "Not set",
+      label: t("common.document-date", "Document date"),
+      value: documentDate || t("common.not-set", "Not set"),
       ok: /^\d{4}-\d{2}-\d{2}$/.test(documentDate),
     },
     {
-      label: "Allocations",
-      value: allocationsValid && !cashOverAmount ? "Valid" : "Invalid",
+      label: t("common.allocations", "Allocations"),
+      value: allocationsValid && !cashOverAmount ? t("purchasing.valid", "Valid") : t("purchasing.invalid", "Invalid"),
       ok: allocationsValid && !cashOverAmount,
     },
     {
-      label: "Prepayment bound",
+      label: t("purchasing.prepayment-bound", "Prepayment bound"),
       value: isPrepayment
-        ? "Prepayment flagged"
+        ? t("purchasing.prepayment-flagged", "Prepayment flagged")
         : overBound
-          ? `Above ${formatMoneyGBP(bound)}`
-          : "Within bound",
+          ? t("purchasing.above-bound", "Above {bound}", { bound: formatMoneyGBP(bound) })
+          : t("purchasing.within-bound", "Within bound"),
       ok: !overBound,
     },
   ];
@@ -341,13 +342,16 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
     setPosting(true);
     try {
       const created = await createPaymentAndInvalidate(queryClient, buildPayload());
-      showToast("Supplier payment posted.");
+      showToast(t("purchasing.supplier-payment-posted", "Supplier payment posted."));
       void navigate({
         to: "/purchasing/supplier-payments/$paymentId",
         params: { paymentId: created.data.id },
       });
     } catch (error) {
-      setFormError(apiErrorMessage(error, "The supplier payment could not be posted."));
+      setFormError(apiErrorMessage(error, t(
+        "purchasing.the-supplier-payment-could-not-be-posted",
+        "The supplier payment could not be posted.",
+      )));
     } finally {
       setPosting(false);
     }
@@ -359,25 +363,30 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
     const origin = credit.source_payment_id
       ? (paymentNumberById.get(credit.source_payment_id) ?? null)
       : null;
-    return `${formatMoneyGBP(credit.remaining_amount)} left${
-      origin ? ` · From ${origin}` : ""
-    } · ${credit.created_at.slice(0, 10)}`;
+    return t(
+      "purchasing.remaining-amount-left-origin-created-at",
+      "{remainingAmount} left{origin} · {createdAt}",
+      { remainingAmount: formatMoneyGBP(credit.remaining_amount), origin: origin ? ` · ${t("purchasing.from-origin", "From {origin}", { origin })}` : "", createdAt: credit.created_at.slice(0, 10) },
+    );
   };
 
   return (
     <>
       <PageHeader
         documentRail
-        title="New supplier payment"
-        subtitle="Posts on entry · Dr AP / Cr bank, allocations settle invoices"
+        title={t("purchasing.new-supplier-payment", "New supplier payment")}
+        subtitle={t(
+          "purchasing.posts-on-entry-dr-ap-cr-bank",
+          "Posts on entry · Dr AP / Cr bank, allocations settle invoices",
+        )}
         breadcrumbs={[
-          { label: "Banking" },
-          { label: "Supplier payments", to: "/purchasing/supplier-payments" },
-          { label: "New payment" },
+          { label: t("common.banking", "Banking") },
+          { label: t("purchasing.supplier-payments", "Supplier payments"), to: "/purchasing/supplier-payments" },
+          { label: t("purchasing.new-payment", "New payment") },
         ]}
         actions={
           <Link className="btn" to="/purchasing/supplier-payments">
-            Cancel
+            {t("common.cancel", "Cancel")}
           </Link>
         }
       />
@@ -388,20 +397,23 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
       ) : null}
       {!canCreate ? (
         <div className="error-state" role="alert">
-          purchasing:payment:create is required to post a supplier payment.
+          {t(
+            "purchasing.purchasing-payment-create-is-required-to-post",
+            "purchasing:payment:create is required to post a supplier payment.",
+          )}
         </div>
       ) : null}
 
       <Panel aria-labelledby="payment-entry-meta-title">
-        <PanelHead title="Supplier payment" id="payment-entry-meta-title" meta="Entry" />
+        <PanelHead title={t("purchasing.supplier-payment", "Supplier payment")} id="payment-entry-meta-title" meta={t("common.entry", "Entry")} />
         <div className="doc-meta-grid">
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="payment-supplier">
-              Supplier *
+              {t("purchasing.supplier-2", "Supplier *")}
             </label>
             <Select
               id="payment-supplier"
-              aria-label="Supplier"
+              aria-label={t("common.supplier", "Supplier")}
               value={supplierId}
               disabled={!canCreate}
               onChange={(event) => {
@@ -418,7 +430,7 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
               }}
             >
               <option value="">
-                {suppliersQuery.isPending ? "Loading suppliers" : "Select supplier"}
+                {suppliersQuery.isPending ? t("purchasing.loading-suppliers", "Loading suppliers") : t("common.select-supplier", "Select supplier")}
               </option>
               {(suppliersQuery.data?.data ?? []).map((supplier) => (
                 <option key={supplier.id} value={supplier.id}>
@@ -429,17 +441,17 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="payment-method">
-              Payment method *
+              {t("purchasing.payment-method", "Payment method *")}
             </label>
             <Select
               id="payment-method"
-              aria-label="Payment method"
+              aria-label={t("common.payment-method", "Payment method")}
               value={paymentMethodId}
               disabled={!canCreate}
               onChange={(event) => setPaymentMethodId(event.target.value)}
             >
               <option value="">
-                {methodsQuery.isPending ? "Loading methods" : "Select method"}
+                {methodsQuery.isPending ? t("purchasing.loading-methods", "Loading methods") : t("purchasing.select-method", "Select method")}
               </option>
               {activeMethods.map((method) => (
                 <option key={method.id} value={method.id}>
@@ -450,11 +462,11 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="payment-bank-account">
-              Bank account
+              {t("common.bank-account", "Bank account")}
             </label>
             <Select
               id="payment-bank-account"
-              aria-label="Bank account"
+              aria-label={t("common.bank-account", "Bank account")}
               data-testid="payment-bank-account"
               value={bankAccountId}
               disabled={!canCreate}
@@ -462,8 +474,11 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
             >
               <option value="">
                 {bankAccountsQuery.isPending
-                  ? "Loading bank accounts"
-                  : "Fallback (supplier default / determination)"}
+                  ? t("common.loading-bank-accounts", "Loading bank accounts")
+                  : t(
+                    "purchasing.fallback-supplier-default-determination",
+                    "Fallback (supplier default / determination)",
+                  )}
               </option>
               {(bankAccountsQuery.data?.data ?? []).map((account) => (
                 <option key={account.id} value={account.id}>
@@ -472,16 +487,19 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
               ))}
             </Select>
             <p className="field-hint">
-              Pre-filled from the supplier default; blank uses the server fallback
+              {t(
+                "purchasing.pre-filled-from-the-supplier-default-blank",
+                "Pre-filled from the supplier default; blank uses the server fallback",
+              )}
             </p>
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="payment-amount">
-              Amount (cash paid) *
+              {t("purchasing.amount-cash-paid", "Amount (cash paid) *")}
             </label>
             <Input
               id="payment-amount"
-              aria-label="Payment amount"
+              aria-label={t("purchasing.payment-amount", "Payment amount")}
               inputMode="decimal"
               style={{ textAlign: "right" }}
               value={amount}
@@ -492,54 +510,61 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
               onChange={(event) => setAmount(event.target.value)}
             />
             {amount.trim() !== "" && !amountValid ? (
-              <p className="field-error">Amount must be &gt; 0 with at most 2 decimals</p>
+              <p className="field-error">{t("purchasing.amount-must-be-0-with-at-most", "Amount must be > 0 with at most 2 decimals")}</p>
             ) : overBound ? (
               <p className="field-error" data-testid="payment-over-bound">
-                Above open AP {formatMoneyGBP(totalOpenAp)} plus held credit{" "}
-                {formatMoneyGBP(heldCreditTotal)} — tick prepayment below to post it
-                as supplier credit
+                {t(
+                  "purchasing.above-open-ap-total-open-ap-plus-held-credit",
+                  "Above open AP {totalOpenAp} plus held credit {heldCreditTotal} — tick prepayment below to post it as supplier credit",
+                  { totalOpenAp: formatMoneyGBP(totalOpenAp), heldCreditTotal: formatMoneyGBP(heldCreditTotal) },
+                )}
               </p>
             ) : (
               <p className="field-hint">
-                Open AP {formatMoneyGBP(totalOpenAp)} · Held credit{" "}
-                {formatMoneyGBP(heldCreditTotal)}
+                {t(
+                  "purchasing.open-ap-total-open-ap-held-credit-held-credit-total",
+                  "Open AP {totalOpenAp} · Held credit {heldCreditTotal}",
+                  { totalOpenAp: formatMoneyGBP(totalOpenAp), heldCreditTotal: formatMoneyGBP(heldCreditTotal) },
+                )}
               </p>
             )}
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="payment-document-date">
-              Bank / document date *
+              {t("purchasing.bank-document-date-2", "Bank / document date *")}
             </label>
             <Input
               id="payment-document-date"
-              aria-label="Bank document date"
+              aria-label={t("purchasing.bank-document-date-3", "Bank document date")}
               type="date"
               value={documentDate}
               disabled={!canCreate}
               onChange={(event) => setDocumentDate(event.target.value)}
             />
             <p className="field-hint">
-              Accounting date follows the cash cutoff on posting; the bank date
-              is preserved
+              {t(
+                "purchasing.accounting-date-follows-the-cash-cutoff-on",
+                "Accounting date follows the cash cutoff on posting; the bank date is preserved",
+              )}
             </p>
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="payment-reference">
-              Reference
+              {t("common.reference", "Reference")}
             </label>
             <Input
               id="payment-reference"
-              aria-label="Payment reference"
+              aria-label={t("purchasing.payment-reference", "Payment reference")}
               autoComplete="off"
               maxLength={100}
               value={reference}
-              placeholder="e.g. BACS run 12"
+              placeholder={t("purchasing.e-g-bacs-run-12", "e.g. BACS run 12")}
               disabled={!canCreate}
               onChange={(event) => setReference(event.target.value)}
             />
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">Prepayment</span>
+            <span className="doc-meta-label">{t("purchasing.prepayment", "Prepayment")}</span>
             <label className="check-control" htmlFor="payment-prepayment">
               <input
                 id="payment-prepayment"
@@ -548,11 +573,13 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
                 disabled={!canCreate}
                 onChange={(event) => setIsPrepayment(event.target.checked)}
               />
-              <span>{isPrepayment ? "On" : "Off"}</span>
+              <span>{isPrepayment ? t("common.on", "On") : t("common.off", "Off")}</span>
             </label>
             <p className="field-hint">
-              On = this payment may exceed open AP plus held credit and is held
-              as supplier credit on the account
+              {t(
+                "purchasing.on-this-payment-may-exceed-open-ap",
+                "On = this payment may exceed open AP plus held credit and is held as supplier credit on the account",
+              )}
             </p>
           </div>
         </div>
@@ -560,21 +587,37 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
           <p className="doc-summary-note" data-testid="payment-remainder-credit">
             {amountValid
               ? isPositiveDecimal(remainder) && compareDecimalStrings(remainder, "0") > 0
-                ? `Cash allocated ${formatMoneyGBP(cashAllocated)} of ${formatMoneyGBP(amount.trim())}. The unallocated remainder ${formatMoneyGBP(remainder)} will be held as supplier credit on the account — it is not expense until applied to an invoice.`
-                : `Cash allocated ${formatMoneyGBP(cashAllocated)} of ${formatMoneyGBP(amount.trim())}. Nothing remains unallocated.`
-              : "Enter a payment amount, then allocate it below. Any unallocated cash remainder is held as supplier credit on the account."}
+                ? t(
+                  "purchasing.cash-allocated-cash-allocated-of-amount-the-unallocated",
+                  "Cash allocated {cashAllocated} of {amount}. The unallocated remainder {remainder} will be held as supplier credit on the account — it is not expense until applied to an invoice.",
+                  { cashAllocated: formatMoneyGBP(cashAllocated), amount: formatMoneyGBP(amount.trim()), remainder: formatMoneyGBP(remainder) },
+                )
+                : t(
+                  "purchasing.cash-allocated-cash-allocated-of-amount-nothing-remains",
+                  "Cash allocated {cashAllocated} of {amount}. Nothing remains unallocated.",
+                  { cashAllocated: formatMoneyGBP(cashAllocated), amount: formatMoneyGBP(amount.trim()) },
+                )
+              : t(
+                "purchasing.enter-a-payment-amount-then-allocate-it",
+                "Enter a payment amount, then allocate it below. Any unallocated cash remainder is held as supplier credit on the account.",
+              )}
           </p>
           {cashOverAmount ? (
             <p className="doc-summary-note" data-testid="payment-cash-over">
-              Cash allocations {formatMoneyGBP(cashAllocated)} exceed the
-              payment amount {formatMoneyGBP(amount.trim())}.
+              {t(
+                "purchasing.cash-allocations-cash-allocated-exceed-the-payment-amount",
+                "Cash allocations {cashAllocated} exceed the payment amount {amount}.",
+                { cashAllocated: formatMoneyGBP(cashAllocated), amount: formatMoneyGBP(amount.trim()) },
+              )}
             </p>
           ) : null}
           {overBound ? (
             <p className="doc-summary-note" data-testid="payment-prepayment-warning">
-              This amount exceeds open AP plus held credit (
-              {formatMoneyGBP(bound)}). Without the prepayment flag the server
-              rejects it.
+              {t(
+                "purchasing.this-amount-exceeds-open-ap-plus-held",
+                "This amount exceeds open AP plus held credit ({bound}). Without the prepayment flag the server rejects it.",
+                { bound: formatMoneyGBP(bound) },
+              )}
             </p>
           ) : null}
         </PanelBody>
@@ -584,63 +627,78 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
         <div className="stack">
           <Panel aria-labelledby="payment-entry-allocations-title">
             <PanelHead
-              title="Allocate to open invoices"
+              title={t("purchasing.allocate-to-open-invoices", "Allocate to open invoices")}
               id="payment-entry-allocations-title"
               meta={
                 supplierId
-                  ? `${String(openInvoices.length).padStart(2, "0")} open invoices`
-                  : "No supplier selected"
+                  ? t(
+                    "purchasing.count-open-invoices",
+                    "{count} open invoices",
+                    { count: String(openInvoices.length).padStart(2, "0") },
+                  )
+                  : t("purchasing.no-supplier-selected", "No supplier selected")
               }
             />
             {!supplierId ? (
               <div className="empty-state">
-                <strong>No supplier selected</strong>
-                Select a supplier to see their open invoices and held credit.
+                <strong>{t("purchasing.no-supplier-selected", "No supplier selected")}</strong>
+                {t(
+                  "purchasing.select-a-supplier-to-see-their-open",
+                  "Select a supplier to see their open invoices and held credit.",
+                )}
               </div>
             ) : invoicesQuery.isPending || priorPaymentsQuery.isPending ? (
               <div className="empty-state">
-                <strong>Loading open invoices</strong>
-                Reading recorded and partly paid invoices with live balances.
+                <strong>{t("purchasing.loading-open-invoices", "Loading open invoices")}</strong>
+                {t(
+                  "purchasing.reading-recorded-and-partly-paid-invoices-with",
+                  "Reading recorded and partly paid invoices with live balances.",
+                )}
               </div>
             ) : invoicesQuery.isError ? (
               <PanelBody>
                 <div className="error-state" role="alert">
                   {apiErrorMessage(
                     invoicesQuery.error,
-                    "The supplier invoices could not be loaded.",
+                    t(
+                      "purchasing.the-supplier-invoices-could-not-be-loaded",
+                      "The supplier invoices could not be loaded.",
+                    ),
                   )}
                 </div>
                 <div className="form-actions">
-                  <Button onClick={() => void invoicesQuery.refetch()}>Retry</Button>
+                  <Button onClick={() => void invoicesQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
                 </div>
               </PanelBody>
             ) : openInvoices.length === 0 ? (
               <div className="empty-state">
-                <strong>No open invoices</strong>
-                This supplier has no recorded or partly paid invoices. A payment
-                now posts entirely as supplier credit (tick prepayment if it
-                exceeds any held credit row).
+                <strong>{t("common.no-open-invoices", "No open invoices")}</strong>
+                {t(
+                  "purchasing.this-supplier-has-no-recorded-or-partly",
+                  "This supplier has no recorded or partly paid invoices. A payment now posts entirely as supplier credit (tick prepayment if it exceeds any held credit row).",
+                )}
               </div>
             ) : (
               <div className="table-scroll">
                 <table className="data-table doc-table doc-edit-table">
                   <caption className="sr-only">
-                    Open supplier invoices with grand totals, amounts already
-                    allocated, open balances, allocation source and the amount
-                    to allocate now.
+                    {t(
+                      "purchasing.open-supplier-invoices-with-grand-totals-amounts",
+                      "Open supplier invoices with grand totals, amounts already allocated, open balances, allocation source and the amount to allocate now.",
+                    )}
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">Invoice #</th>
-                      <th scope="col">Supplier ref</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Document date</th>
-                      <th scope="col" className="num">Total</th>
-                      <th scope="col" className="num">Paid so far</th>
-                      <th scope="col" className="num">Open balance</th>
-                      <th scope="col">Source</th>
-                      <th scope="col">Held credit</th>
-                      <th scope="col" className="num">Allocate</th>
+                      <th scope="col">{t("common.invoice", "Invoice #")}</th>
+                      <th scope="col">{t("purchasing.supplier-ref", "Supplier ref")}</th>
+                      <th scope="col">{t("common.status", "Status")}</th>
+                      <th scope="col">{t("common.document-date", "Document date")}</th>
+                      <th scope="col" className="num">{t("common.total", "Total")}</th>
+                      <th scope="col" className="num">{t("purchasing.paid-so-far", "Paid so far")}</th>
+                      <th scope="col" className="num">{t("common.open-balance", "Open balance")}</th>
+                      <th scope="col">{t("common.source", "Source")}</th>
+                      <th scope="col">{t("purchasing.held-credit", "Held credit")}</th>
+                      <th scope="col" className="num">{t("common.allocate", "Allocate")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -692,7 +750,11 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
                           <td>
                             <Select
                               id={`payment-alloc-${index}-source`}
-                              aria-label={`Allocation source for ${invoice.document_number}`}
+                              aria-label={t(
+                                "purchasing.allocation-source-for-document-number",
+                                "Allocation source for {documentNumber}",
+                                { documentNumber: invoice.document_number },
+                              )}
                               value={draft.source}
                               disabled={!canCreate}
                               onChange={(event) =>
@@ -701,9 +763,9 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
                                 })
                               }
                             >
-                              <option value="CASH">Cash</option>
+                              <option value="CASH">{t("common.cash", "Cash")}</option>
                               <option value="PARTY_CREDIT" disabled={openCredits.length === 0}>
-                                Supplier credit
+                                {t("purchasing.supplier-credit", "Supplier credit")}
                               </option>
                             </Select>
                           </td>
@@ -711,7 +773,11 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
                             {draft.source === "PARTY_CREDIT" ? (
                               <Select
                                 id={`payment-alloc-${index}-credit`}
-                                aria-label={`Held credit row for ${invoice.document_number}`}
+                                aria-label={t(
+                                  "purchasing.held-credit-row-for-document-number",
+                                  "Held credit row for {documentNumber}",
+                                  { documentNumber: invoice.document_number },
+                                )}
                                 value={draft.partyCreditId}
                                 disabled={!canCreate}
                                 aria-invalid={creditMissing ? true : undefined}
@@ -723,8 +789,8 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
                               >
                                 <option value="">
                                   {openCredits.length === 0
-                                    ? "No held credit"
-                                    : "Select credit row"}
+                                    ? t("purchasing.no-held-credit", "No held credit")
+                                    : t("purchasing.select-credit-row", "Select credit row")}
                                 </option>
                                 {openCredits.map((credit) => (
                                   <option key={credit.id} value={credit.id}>
@@ -733,13 +799,17 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
                                 ))}
                               </Select>
                             ) : (
-                              <span className="field-hint">From this payment</span>
+                              <span className="field-hint">{t("purchasing.from-this-payment", "From this payment")}</span>
                             )}
                           </td>
                           <td className="num">
                             <Input
                               id={`payment-alloc-${index}-amount`}
-                              aria-label={`Allocation amount for ${invoice.document_number}`}
+                              aria-label={t(
+                                "purchasing.allocation-amount-for-document-number",
+                                "Allocation amount for {documentNumber}",
+                                { documentNumber: invoice.document_number },
+                              )}
                               inputMode="decimal"
                               style={{ textAlign: "right" }}
                               value={draft.amount}
@@ -753,17 +823,24 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
                             />
                             {entered && amountInvalid ? (
                               <p className="field-error">
-                                Above open balance {formatMoneyGBP(balance)}
+                                {t(
+                                  "purchasing.above-open-balance-balance",
+                                  "Above open balance {balance}",
+                                  { balance: formatMoneyGBP(balance) },
+                                )}
                               </p>
                             ) : creditMissing ? (
-                              <p className="field-error">Pick a held credit row</p>
+                              <p className="field-error">{t("purchasing.pick-a-held-credit-row", "Pick a held credit row")}</p>
                             ) : creditOver ? (
                               <p className="field-error">
-                                Above that credit row&apos;s remaining balance
+                                {t(
+                                  "purchasing.above-that-credit-rows-remaining-balance",
+                                  "Above that credit row's remaining balance",
+                                )}
                               </p>
                             ) : (
                               <p className="field-hint">
-                                Open {formatMoneyGBP(balance)}
+                                {t("purchasing.open-balance", "Open {balance}", { balance: formatMoneyGBP(balance) })}
                               </p>
                             )}
                           </td>
@@ -777,17 +854,20 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
             {supplierId && openCredits.length > 0 ? (
               <PanelBody>
                 <p className="doc-summary-note" data-testid="payment-held-credits">
-                  Held supplier credit:{" "}
-                  {openCredits.map((credit) => creditOptionLabel(credit.id)).join(" · ")}
+                  {t(
+                    "purchasing.held-supplier-credit-credit",
+                    "Held supplier credit: {credit}",
+                    { credit: openCredits.map((credit) => creditOptionLabel(credit.id)).join(" · ") },
+                  )}
                 </p>
               </PanelBody>
             ) : null}
           </Panel>
         </div>
 
-        <aside className="rail" aria-label="Payment checks">
+        <aside className="rail" aria-label={t("purchasing.payment-checks", "Payment checks")}>
           <Panel aria-labelledby="payment-entry-checks-title">
-            <PanelHead title="Checks" id="payment-entry-checks-title" meta="Before posting" />
+            <PanelHead title={t("common.checks", "Checks")} id="payment-entry-checks-title" meta={t("common.before-posting", "Before posting")} />
             <PanelBody>
               <ul className="checks-list">
                 {checks.map((check) => (
@@ -799,10 +879,10 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
                 ))}
               </ul>
               <p className="checks-note">
-                Posting debits AP and credits bank in one journal. Allocated
-                invoices move to partly paid or paid; any cash remainder is
-                held as supplier credit. A posted payment cannot be edited —
-                use reverse to correct it.
+                {t(
+                  "purchasing.posting-debits-ap-and-credits-bank-in",
+                  "Posting debits AP and credits bank in one journal. Allocated invoices move to partly paid or paid; any cash remainder is held as supplier credit. A posted payment cannot be edited — use reverse to correct it.",
+                )}
               </p>
             </PanelBody>
             <PanelFoot>
@@ -812,7 +892,7 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
                 disabled={!canPost}
                 onClick={() => void handlePost()}
               >
-                {posting ? "Posting…" : "Post payment"}
+                {posting ? t("common.action-posting", "Posting…") : t("purchasing.post-payment", "Post payment")}
               </Button>
             </PanelFoot>
           </Panel>

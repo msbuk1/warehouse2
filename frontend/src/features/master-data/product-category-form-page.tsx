@@ -31,6 +31,7 @@ import {
   productCategorySchema,
   type ProductCategoryFormValues,
 } from "@/features/master-data/schemas";
+import { t } from "@/lib/labels";
 
 export interface ProductCategoryFormPageProps {
   categoryId?: string;
@@ -122,7 +123,10 @@ export function ProductCategoryFormPage({
         const currentEtag = categoryQuery.data?.etag;
         if (!currentEtag) {
           throw new Error(
-            "The record ETag is not available. Reload the record and try again.",
+            t(
+              "common.the-record-etag-is-not-available-reload",
+              "The record ETag is not available. Reload the record and try again.",
+            ),
           );
         }
         return updateProductCategory(categoryId, payload, currentEtag);
@@ -138,8 +142,8 @@ export function ProductCategoryFormPage({
       });
       showToast(
         editing
-          ? "Product category updated."
-          : "Product category created.",
+          ? t("master-data.product-category-updated", "Product category updated.")
+          : t("master-data.product-category-created", "Product category created."),
       );
       void navigate({ to: "/master-data/product-categories" });
     },
@@ -154,8 +158,8 @@ export function ProductCategoryFormPage({
           const message = apiErrorMessage(
             error,
             field === "code"
-              ? "The code cannot be used."
-              : "The name already exists.",
+              ? t("master-data.the-code-cannot-be-used", "The code cannot be used.")
+              : t("master-data.the-name-already-exists", "The name already exists."),
           );
           setError(field, { type: "server", message });
           setFormError(message);
@@ -164,13 +168,19 @@ export function ProductCategoryFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "The product category changed since this form was loaded.",
+            t(
+              "master-data.the-product-category-changed-since-this-form",
+              "The product category changed since this form was loaded.",
+            ),
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "The product category could not be saved."),
+        apiErrorMessage(error, t(
+          "master-data.the-product-category-could-not-be-saved",
+          "The product category could not be saved.",
+        )),
       );
     },
   });
@@ -178,7 +188,7 @@ export function ProductCategoryFormPage({
   const deactivate = useMutation({
     mutationFn: () => {
       if (!categoryId) {
-        throw new Error("No product category selected.");
+        throw new Error(t("master-data.no-product-category-selected", "No product category selected."));
       }
       return deactivateProductCategory(categoryId);
     },
@@ -189,13 +199,19 @@ export function ProductCategoryFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "product-category"],
       });
-      showToast("Product category deactivated. Products keep their link.");
+      showToast(t(
+        "master-data.product-category-deactivated-products-keep-their-link",
+        "Product category deactivated. Products keep their link.",
+      ));
       setDeactivateOpen(false);
       void navigate({ to: "/master-data/product-categories" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The product category could not be deactivated."),
+        apiErrorMessage(error, t(
+          "master-data.the-product-category-could-not-be-deactivated",
+          "The product category could not be deactivated.",
+        )),
       );
     },
   });
@@ -219,30 +235,37 @@ export function ProductCategoryFormPage({
   };
 
   const title = editing
-    ? (category?.code ?? "Edit product category")
-    : "New product category";
+    ? (category?.code ?? t("master-data.edit-product-category", "Edit product category"))
+    : t("master-data.new-product-category", "New product category");
   const subtitle = editing
-    ? `${category?.name ?? "Category master"} · Code ${category?.code ?? "—"}`
-    : "Create a product category for discount resolution";
+    ? t(
+      "master-data.category-code-category2",
+      "{category} · Code {category2}",
+      { category: category?.name ?? t("master-data.category-master", "Category master"), category2: category?.code ?? "—" },
+    )
+    : t(
+      "master-data.create-a-product-category-for-discount-resolution",
+      "Create a product category for discount resolution",
+    );
 
   if (editing && categoryQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="Edit product category"
-          subtitle="Loading category master record"
+          title={t("master-data.edit-product-category", "Edit product category")}
+          subtitle={t("master-data.loading-category-master-record", "Loading category master record")}
           breadcrumbs={[
-            { label: "Master data" },
+            { label: t("common.master-data-2", "Master data") },
             {
-              label: "Product categories",
+              label: t("master-data.product-categories", "Product categories"),
               to: "/master-data/product-categories",
             },
-            { label: "Edit" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading product category</strong>
-          Reading the category master.
+          <strong>{t("master-data.loading-product-category", "Loading product category")}</strong>
+          {t("master-data.reading-the-category-master", "Reading the category master.")}
         </div>
       </>
     );
@@ -252,35 +275,41 @@ export function ProductCategoryFormPage({
     return (
       <>
         <PageHeader
-          title="Edit product category"
-          subtitle="The product category could not be loaded"
+          title={t("master-data.edit-product-category", "Edit product category")}
+          subtitle={t(
+            "master-data.the-product-category-could-not-be-loaded",
+            "The product category could not be loaded",
+          )}
           breadcrumbs={[
-            { label: "Master data" },
+            { label: t("common.master-data-2", "Master data") },
             {
-              label: "Product categories",
+              label: t("master-data.product-categories", "Product categories"),
               to: "/master-data/product-categories",
             },
-            { label: "Edit" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <Panel aria-labelledby="product-category-load-error">
           <PanelHead
-            title="Product category"
+            title={t("master-data.product-category", "Product category")}
             id="product-category-load-error"
           />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 categoryQuery.error,
-                "The product category could not be loaded.",
+                t(
+                  "master-data.the-product-category-could-not-be-loaded-2",
+                  "The product category could not be loaded.",
+                ),
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void categoryQuery.refetch()}>
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
               <Link className="btn" to="/master-data/product-categories">
-                Back to categories
+                {t("master-data.back-to-categories", "Back to categories")}
               </Link>
             </div>
           </PanelBody>
@@ -295,9 +324,9 @@ export function ProductCategoryFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "Master data" },
+          { label: t("common.master-data-2", "Master data") },
           {
-            label: "Product categories",
+            label: t("master-data.product-categories", "Product categories"),
             to: "/master-data/product-categories",
           },
           { label: title },
@@ -306,7 +335,7 @@ export function ProductCategoryFormPage({
         actions={
           <>
             <Link className="btn" to="/master-data/product-categories">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -315,14 +344,17 @@ export function ProductCategoryFormPage({
                 form="product-category-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span
                 className="cell-sub"
                 data-testid="product-category-read-only"
               >
-                Read only · catalog:product:edit required
+                {t(
+                  "master-data.read-only-catalog-product-edit-required",
+                  "Read only · catalog:product:edit required",
+                )}
               </span>
             )}
           </>
@@ -349,7 +381,7 @@ export function ProductCategoryFormPage({
                 {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    Reload record
+                    {t("common.reload-record", "Reload record")}
                   </Button>
                 </div>
               </div>
@@ -361,15 +393,18 @@ export function ProductCategoryFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="product-category-identity">Identity</h2>
-                <span className="panel-meta">Immutable once used</span>
+                <h2 id="product-category-identity">{t("common.identity", "Identity")}</h2>
+                <span className="panel-meta">{t("master-data.immutable-once-used", "Immutable once used")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Code"
+                  label={t("common.code", "Code")}
                   htmlFor="product-category-code"
                   required
-                  hint="Immutable once a product uses it · Stored uppercase"
+                  hint={t(
+                    "master-data.immutable-once-a-product-uses-it-stored",
+                    "Immutable once a product uses it · Stored uppercase",
+                  )}
                   error={errors.code?.message}
                 >
                   <Input
@@ -381,7 +416,7 @@ export function ProductCategoryFormPage({
                   />
                 </Field>
                 <Field
-                  label="Name"
+                  label={t("common.name", "Name")}
                   htmlFor="product-category-name"
                   required
                   error={errors.name?.message}
@@ -395,10 +430,10 @@ export function ProductCategoryFormPage({
                   />
                 </Field>
                 <Field
-                  label="Description"
+                  label={t("common.description", "Description")}
                   htmlFor="product-category-description"
                   className="field--full"
-                  hint="Optional · Up to 200 characters"
+                  hint={t("master-data.optional-up-to-200-characters", "Optional · Up to 200 characters")}
                   error={errors.description?.message}
                 >
                   <Textarea
@@ -410,9 +445,12 @@ export function ProductCategoryFormPage({
                   />
                 </Field>
                 <Field
-                  label="Active"
+                  label={t("common.active", "Active")}
                   htmlFor="product-category-active"
-                  hint="Inactive categories cannot be picked for new records"
+                  hint={t(
+                    "master-data.inactive-categories-cannot-be-picked-for-new",
+                    "Inactive categories cannot be picked for new records",
+                  )}
                 >
                   <label
                     className="check-control"
@@ -424,7 +462,7 @@ export function ProductCategoryFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "On" : "Off"}</span>
+                    <span>{isActive ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
               </div>
@@ -446,30 +484,30 @@ export function ProductCategoryFormPage({
             />
           </div>
 
-          <aside className="rail" aria-label="Product category record rail">
+          <aside className="rail" aria-label={t("master-data.product-category-record-rail", "Product category record rail")}>
             <Panel aria-labelledby="product-category-status-title">
               <PanelHead
-                title="Status"
+                title={t("common.status", "Status")}
                 id="product-category-status-title"
-                meta="Master data"
+                meta={t("common.master-data-2", "Master data")}
               />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "Active" : "Inactive"}
+                    {isActive ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>Code</dt>
-                    <dd>{category?.code ?? "New"}</dd>
+                    <dt>{t("common.code", "Code")}</dt>
+                    <dd>{category?.code ?? t("common.new", "New")}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Created</dt>
+                    <dt>{t("common.created", "Created")}</dt>
                     <dd>{formatStamp(category?.created_at)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Updated</dt>
+                    <dt>{t("common.updated", "Updated")}</dt>
                     <dd>{formatStamp(category?.updated_at)}</dd>
                   </div>
                 </dl>
@@ -479,14 +517,16 @@ export function ProductCategoryFormPage({
             {editing && canEdit && category?.is_active ? (
               <Panel aria-labelledby="product-category-danger-title">
                 <PanelHead
-                  title="Danger zone"
+                  title={t("common.danger-zone", "Danger zone")}
                   id="product-category-danger-title"
-                  meta="Audited"
+                  meta={t("common.audited", "Audited")}
                 />
                 <div className="danger-zone">
                   <p>
-                    Deactivation blocks new picks. Products keep their
-                    category and history remains.
+                    {t(
+                      "master-data.deactivation-blocks-new-picks-products-keep-their",
+                      "Deactivation blocks new picks. Products keep their category and history remains.",
+                    )}
                   </p>
                   <Button
                     variant="danger"
@@ -496,7 +536,7 @@ export function ProductCategoryFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    Deactivate
+                    {t("common.action-deactivate", "Deactivate")}
                   </Button>
                 </div>
               </Panel>
@@ -507,11 +547,11 @@ export function ProductCategoryFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="Deactivate product category"
+        title={t("master-data.deactivate-product-category", "Deactivate product category")}
         description={
           category ? `${category.code} · ${category.name}.` : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

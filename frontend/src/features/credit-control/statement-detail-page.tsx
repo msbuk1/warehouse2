@@ -9,6 +9,7 @@ import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { formatMoneyGBP, isPositiveDecimal } from "@/features/ledger/format";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 import {
   downloadStatementPdf,
@@ -54,10 +55,13 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
     try {
       const { blob, filename } = await downloadStatementPdf(statement.id);
       triggerDownload(blob, filename);
-      showToast("Statement PDF downloaded.");
+      showToast(t("credit-control.statement-pdf-downloaded", "Statement PDF downloaded."));
     } catch (error) {
       setDownloadError(
-        apiErrorMessage(error, "The statement PDF could not be downloaded."),
+        apiErrorMessage(error, t(
+          "credit-control.the-statement-pdf-could-not-be-downloaded",
+          "The statement PDF could not be downloaded.",
+        )),
       );
     } finally {
       setDownloading(false);
@@ -68,17 +72,17 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
     return (
       <>
         <PageHeader
-          title="Statement"
-          subtitle="Loading statement"
+          title={t("credit-control.statement", "Statement")}
+          subtitle={t("credit-control.loading-statement", "Loading statement")}
           breadcrumbs={[
-            { label: "Sales" },
-            { label: "Statements", to: "/sales/statements" },
-            { label: "Detail" },
+            { label: t("common.sales", "Sales") },
+            { label: t("credit-control.statements", "Statements"), to: "/sales/statements" },
+            { label: t("credit-control.detail", "Detail") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading statement</strong>
-          Reading the stored statement.
+          <strong>{t("credit-control.loading-statement", "Loading statement")}</strong>
+          {t("credit-control.reading-the-stored-statement", "Reading the stored statement.")}
         </div>
       </>
     );
@@ -88,28 +92,28 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
     return (
       <>
         <PageHeader
-          title="Statement"
-          subtitle="The statement could not be loaded"
+          title={t("credit-control.statement", "Statement")}
+          subtitle={t("credit-control.the-statement-could-not-be-loaded", "The statement could not be loaded")}
           breadcrumbs={[
-            { label: "Sales" },
-            { label: "Statements", to: "/sales/statements" },
-            { label: "Detail" },
+            { label: t("common.sales", "Sales") },
+            { label: t("credit-control.statements", "Statements"), to: "/sales/statements" },
+            { label: t("credit-control.detail", "Detail") },
           ]}
         />
         <Panel aria-labelledby="statement-load-error">
-          <PanelHead title="Statement" id="statement-load-error" meta="!" />
+          <PanelHead title={t("credit-control.statement", "Statement")} id="statement-load-error" meta="!" />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The statement could not be loaded.",
+                t("credit-control.the-statement-could-not-be-loaded-2", "The statement could not be loaded."),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
               <Link
@@ -117,7 +121,7 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
                 to="/sales/statements"
                 search={{ runId: undefined }}
               >
-                Back to statements
+                {t("credit-control.back-to-statements", "Back to statements")}
               </Link>
             </div>
           </PanelBody>
@@ -137,55 +141,55 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
   ].filter(Boolean) as string[];
 
   const lineColumns: DataTableColumn<StatementLineOut>[] = [
-    { key: "date", header: "Date", render: (row) => row.date },
-    { key: "type", header: "Type", render: (row) => sentenceCase(row.type) },
-    { key: "reference", header: "Reference", render: (row) => row.reference },
+    { key: "date", header: t("common.date", "Date"), render: (row) => row.date },
+    { key: "type", header: t("common.type", "Type"), render: (row) => sentenceCase(row.type) },
+    { key: "reference", header: t("common.reference", "Reference"), render: (row) => row.reference },
     {
       key: "due",
-      header: "Due",
+      header: t("credit-control.due", "Due"),
       render: (row) => row.due_date ?? "—",
     },
     {
       key: "debit",
-      header: "Debit",
+      header: t("common.debit", "Debit"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.debit),
     },
     {
       key: "credit",
-      header: "Credit",
+      header: t("common.credit", "Credit"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.credit),
     },
     {
       key: "running",
-      header: "Running balance",
+      header: t("credit-control.running-balance", "Running balance"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.running_balance),
     },
   ];
 
   const ageingRows: Array<[string, string]> = [
-    ["Current", statement.ageing.current],
-    ["1–30 days", statement.ageing.days_1_30],
-    ["31–60 days", statement.ageing.days_31_60],
-    ["61–90 days", statement.ageing.days_61_90],
-    ["91–120 days", statement.ageing.days_91_120],
-    ["Over 120 days", statement.ageing.over_120],
-    ["Total", statement.ageing.total],
+    [t("credit-control.ageing-current", "Current"), statement.ageing.current],
+    [t("credit-control.ageing-1-30-days", "1–30 days"), statement.ageing.days_1_30],
+    [t("credit-control.ageing-31-60-days", "31–60 days"), statement.ageing.days_31_60],
+    [t("credit-control.ageing-61-90-days", "61–90 days"), statement.ageing.days_61_90],
+    [t("credit-control.ageing-91-120-days", "91–120 days"), statement.ageing.days_91_120],
+    [t("credit-control.over-120-days", "Over 120 days"), statement.ageing.over_120],
+    [t("credit-control.ageing-total", "Total"), statement.ageing.total],
   ];
 
   return (
     <>
       <PageHeader
-        title={`Statement V${statement.version}`}
+        title={t("credit-control.statement-v-version", "Statement V{version}", { version: statement.version })}
         subtitle={[
           statement.customer_name ?? statement.customer_id,
           `${statement.period_from} → ${statement.period_to}`,
         ].join(" · ")}
         breadcrumbs={[
-          { label: "Sales" },
-          { label: "Statements", to: "/sales/statements" },
+          { label: t("common.sales", "Sales") },
+          { label: t("credit-control.statements", "Statements"), to: "/sales/statements" },
           { label: `V${statement.version}` },
         ]}
         actions={
@@ -200,13 +204,13 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
               to="/sales/statements"
               search={{ runId: undefined }}
             >
-              Back
+              {t("common.back", "Back")}
             </Link>
             <Button
               data-testid="statement-print"
               onClick={() => window.print()}
             >
-              Print
+              {t("common.action-print", "Print")}
             </Button>
             <Button
               variant="primary"
@@ -215,11 +219,14 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
               onClick={() => void handleDownload()}
               title={
                 rendered
-                  ? "Download the rendered statement PDF"
-                  : "The PDF is available once the statement has rendered"
+                  ? t("credit-control.download-the-rendered-statement-pdf", "Download the rendered statement PDF")
+                  : t(
+                    "credit-control.the-pdf-is-available-once-the-statement",
+                    "The PDF is available once the statement has rendered",
+                  )
               }
             >
-              {downloading ? "Downloading…" : "Download PDF"}
+              {downloading ? t("common.action-downloading", "Downloading…") : t("credit-control.download-pdf", "Download PDF")}
             </Button>
           </>
         }
@@ -227,7 +234,10 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
 
       {!rendered ? (
         <p className="cell-sub" data-testid="statement-pdf-hint">
-          PDF available when the statement status is rendered.
+          {t(
+            "credit-control.pdf-available-when-the-statement-status-is",
+            "PDF available when the statement status is rendered.",
+          )}
         </p>
       ) : null}
       {downloadError ? (
@@ -243,35 +253,35 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
 
       <Panel aria-labelledby="statement-meta-title">
         <PanelHead
-          title="Statement"
+          title={t("credit-control.statement", "Statement")}
           id="statement-meta-title"
-          meta={`As at ${statement.ageing.as_at}`}
+          meta={t("common.as-at-as-at", "As at {asAt}", { asAt: statement.ageing.as_at })}
         />
         <div className="doc-meta-grid">
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">Customer</span>
+            <span className="doc-meta-label">{t("common.customer", "Customer")}</span>
             <span className="doc-meta-value">
               {statement.customer_name ?? statement.customer_id}
             </span>
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">Address when issued</span>
+            <span className="doc-meta-label">{t("credit-control.address-when-issued", "Address when issued")}</span>
             <span className="doc-meta-value">
               {addressLines.length > 0 ? addressLines.join(", ") : "—"}
             </span>
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">Period</span>
+            <span className="doc-meta-label">{t("common.period", "Period")}</span>
             <span className="doc-meta-value">
               {statement.period_from} → {statement.period_to}
             </span>
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">Version</span>
+            <span className="doc-meta-label">{t("common.version", "Version")}</span>
             <span className="doc-meta-value">V{statement.version}</span>
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">Opening balance</span>
+            <span className="doc-meta-label">{t("common.opening-balance", "Opening balance")}</span>
             <span
               className="doc-meta-value"
               data-testid="statement-opening-balance"
@@ -280,7 +290,7 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
             </span>
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">Closing balance</span>
+            <span className="doc-meta-label">{t("credit-control.closing-balance", "Closing balance")}</span>
             <span
               className="doc-meta-value"
               data-testid="statement-closing-balance"
@@ -293,9 +303,9 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
 
       <Panel aria-labelledby="statement-lines-title">
         <PanelHead
-          title="Transactions"
+          title={t("credit-control.transactions", "Transactions")}
           id="statement-lines-title"
-          meta={`${statement.lines.length} lines`}
+          meta={t("credit-control.lines-lines", "{lines} lines", { lines: statement.lines.length })}
         />
         <DataTable
           columns={lineColumns}
@@ -303,14 +313,21 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
           getRowKey={(row) =>
             `${row.date}-${row.reference}-${row.type}-${row.debit}-${row.credit}`
           }
-          caption="Statement transaction lines with date, type, reference, due date, debit, credit and running balance."
-          emptyTitle="No transactions"
-          emptyMessage="No posted movements in this period."
+          caption={t(
+            "credit-control.statement-transaction-lines-with-date-type-reference",
+            "Statement transaction lines with date, type, reference, due date, debit, credit and running balance.",
+          )}
+          emptyTitle={t("credit-control.no-transactions", "No transactions")}
+          emptyMessage={t("credit-control.no-posted-movements-in-this-period", "No posted movements in this period.")}
         />
         {isPositiveDecimal(statement.credit_held_footer) ? (
           <PanelBody>
             <p data-testid="statement-credit-held">
-              Credit held: {formatMoneyGBP(statement.credit_held_footer)}
+              {t(
+                "credit-control.credit-held-credit-held-footer",
+                "Credit held: {creditHeldFooter}",
+                { creditHeldFooter: formatMoneyGBP(statement.credit_held_footer) },
+              )}
             </p>
           </PanelBody>
         ) : null}
@@ -318,9 +335,9 @@ export function StatementDetailPage({ statementId }: StatementDetailPageProps) {
 
       <Panel aria-labelledby="statement-ageing-title">
         <PanelHead
-          title="Ageing"
+          title={t("credit-control.ageing", "Ageing")}
           id="statement-ageing-title"
-          meta={`As at ${statement.ageing.as_at}`}
+          meta={t("common.as-at-as-at", "As at {asAt}", { asAt: statement.ageing.as_at })}
         />
         <PanelBody>
           <dl data-testid="statement-ageing">

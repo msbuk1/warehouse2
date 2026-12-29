@@ -80,6 +80,7 @@ import {
   type TableColumn,
   type VisibleWhen,
 } from "./schemas";
+import { t } from "@/lib/labels";
 import { codeLabel } from "@/lib/wording";
 
 function nextBid(): string {
@@ -626,10 +627,10 @@ interface FontControlsProps {
 function FontControls({ value, onPatch, idPrefix }: FontControlsProps) {
   return (
     <>
-      <Field label="Font family" htmlFor={`${idPrefix}-font-family`}>
+      <Field label={t("documents.font-family", "Font family")} htmlFor={`${idPrefix}-font-family`}>
         <Select
           id={`${idPrefix}-font-family`}
-          aria-label="Font family"
+          aria-label={t("documents.font-family", "Font family")}
           value={value.font_family}
           onChange={(event) =>
             onPatch({ font_family: event.target.value as FontFields["font_family"] })
@@ -642,10 +643,10 @@ function FontControls({ value, onPatch, idPrefix }: FontControlsProps) {
           ))}
         </Select>
       </Field>
-      <Field label="Size, pt" htmlFor={`${idPrefix}-size`}>
+      <Field label={t("documents.size-pt", "Size, pt")} htmlFor={`${idPrefix}-size`}>
         <Input
           id={`${idPrefix}-size`}
-          aria-label="Size, pt"
+          aria-label={t("documents.size-pt", "Size, pt")}
           type="number"
           min={6}
           max={36}
@@ -659,10 +660,10 @@ function FontControls({ value, onPatch, idPrefix }: FontControlsProps) {
           }}
         />
       </Field>
-      <Field label="Align" htmlFor={`${idPrefix}-align`}>
+      <Field label={t("documents.align", "Align")} htmlFor={`${idPrefix}-align`}>
         <Select
           id={`${idPrefix}-align`}
-          aria-label="Align"
+          aria-label={t("documents.align", "Align")}
           value={value.align}
           onChange={(event) =>
             onPatch({ align: event.target.value as FontFields["align"] })
@@ -675,11 +676,11 @@ function FontControls({ value, onPatch, idPrefix }: FontControlsProps) {
           ))}
         </Select>
       </Field>
-      <Field label="Colour" htmlFor={`${idPrefix}-colour`} hint="Text colour; default black.">
+      <Field label={t("documents.colour", "Colour")} htmlFor={`${idPrefix}-colour`} hint={t("documents.text-colour-default-black", "Text colour; default black.")}>
         <span style={{ display: "flex", gap: "6px", alignItems: "center" }}>
           <input
             id={`${idPrefix}-colour`}
-            aria-label="Colour"
+            aria-label={t("documents.colour", "Colour")}
             type="color"
             value={value.colour ?? "#000000"}
             onChange={(event) => onPatch({ colour: event.target.value })}
@@ -694,7 +695,7 @@ function FontControls({ value, onPatch, idPrefix }: FontControlsProps) {
           size="sm"
           onClick={() => onPatch({ bold: !value.bold })}
         >
-          Bold
+          {t("documents.action-bold", "Bold")}
         </Button>
         <Button
           aria-pressed={value.italic}
@@ -702,7 +703,7 @@ function FontControls({ value, onPatch, idPrefix }: FontControlsProps) {
           size="sm"
           onClick={() => onPatch({ italic: !value.italic })}
         >
-          Italic
+          {t("documents.action-italic", "Italic")}
         </Button>
       </div>
     </>
@@ -718,11 +719,11 @@ interface WidthControlsProps {
 
 function WidthControls({ value, onChange, idPrefix, hint }: WidthControlsProps) {
   return (
-    <Field label="Width, %" htmlFor={`${idPrefix}-width-number`} hint={hint}>
+    <Field label={t("documents.width", "Width, %")} htmlFor={`${idPrefix}-width-number`} hint={hint}>
       <span style={{ display: "flex", gap: "6px" }}>
         <Select
           id={`${idPrefix}-width-preset`}
-          aria-label="Block width preset"
+          aria-label={t("documents.block-width-preset", "Block width preset")}
           value={WIDTH_PRESETS.includes(value) ? String(value) : ""}
           onChange={(event) => {
             const next = Number(event.target.value);
@@ -732,7 +733,7 @@ function WidthControls({ value, onChange, idPrefix, hint }: WidthControlsProps) 
           }}
         >
           <option value="" disabled>
-            Custom
+            {t("documents.custom", "Custom")}
           </option>
           {WIDTH_PRESETS.map((preset) => (
             <option key={preset} value={preset}>
@@ -742,7 +743,7 @@ function WidthControls({ value, onChange, idPrefix, hint }: WidthControlsProps) 
         </Select>
         <Input
           id={`${idPrefix}-width-number`}
-          aria-label="Block width percent"
+          aria-label={t("documents.block-width-percent", "Block width percent")}
           type="number"
           min={5}
           max={100}
@@ -783,7 +784,11 @@ function FormatSelect({
       value={value ?? ""}
       onChange={(event) => onChange(event.target.value === "" ? null : event.target.value)}
     >
-      <option value="">Default · {FORMAT_LABELS[entry.default_format] ?? entry.default_format}</option>
+      <option value="">{t(
+        "documents.default-format-labels",
+        "Default · {formatLabels}",
+        { formatLabels: FORMAT_LABELS[entry.default_format] ?? entry.default_format },
+      )}</option>
       {entry.formats.map((format) => (
         <option key={format} value={format}>
           {FORMAT_LABELS[format] ?? format}
@@ -991,30 +996,36 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
 
   const validationErrors = useMemo(() => {
     if (!strippedLayout || !documentType) {
-      return ["Template is not loaded yet."];
+      return [t("documents.template-is-not-loaded-yet", "Template is not loaded yet.")];
     }
     const errors = validateLayout(strippedLayout, catalogue, documentType);
     const parsed = templateLayoutSchema.safeParse(strippedLayout);
     if (!parsed.success) {
-      errors.push("Layout is structurally invalid. Check block types, widths and font sizes.");
+      errors.push(t(
+        "documents.layout-is-structurally-invalid-check-block-types",
+        "Layout is structurally invalid. Check block types, widths and font sizes.",
+      ));
     }
     const width = Number(pageWidth);
     const height = Number(pageHeight);
     const marginNum = Number(margin);
     if (!Number.isFinite(width) || width <= 0 || width > 1000) {
-      errors.push("Page width must be between 1 and 1000 mm.");
+      errors.push(t("documents.page-width-must-be-between-1-and", "Page width must be between 1 and 1000 mm."));
     }
     if (!Number.isFinite(height) || height <= 0 || height > 1000) {
-      errors.push("Page height must be between 1 and 1000 mm.");
+      errors.push(t("documents.page-height-must-be-between-1-and", "Page height must be between 1 and 1000 mm."));
     }
     if (!Number.isFinite(marginNum) || marginNum < 0 || marginNum > 200) {
-      errors.push("Margin must be between 0 and 200 mm.");
+      errors.push(t("documents.margin-must-be-between-0-and-200", "Margin must be between 0 and 200 mm."));
     } else if (
       Number.isFinite(width) &&
       Number.isFinite(height) &&
       (marginNum * 2 >= width || marginNum * 2 >= height)
     ) {
-      errors.push("Margin must leave room for content on the page.");
+      errors.push(t(
+        "documents.margin-must-leave-room-for-content-on",
+        "Margin must leave room for content on the page.",
+      ));
     }
     return errors;
   }, [catalogue, documentType, margin, pageHeight, pageWidth, strippedLayout]);
@@ -1939,7 +1950,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
   const save = useMutation({
     mutationFn: () => {
       if (!strippedLayout || !etag) {
-        throw new Error("The template ETag is not available. Reload and try again.");
+        throw new Error(t(
+          "documents.the-template-etag-is-not-available-reload",
+          "The template ETag is not available. Reload and try again.",
+        ));
       }
       return updateTemplate(
         templateId,
@@ -1962,7 +1976,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
       }
       invalidateDocumentQueries(queryClient, templateId);
       setSaveError(null);
-      showToast("Template saved.");
+      showToast(t("documents.template-saved", "Template saved."));
     },
     onError: async (error) => {
       // A version mismatch means the template changed after this page
@@ -1981,14 +1995,18 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
           queryClient.setQueryData(documentKeys.template(templateId), current);
           setEtag(current.etag ?? `"${current.data.version}"`);
           setSaveError(
-            `This template changed since you opened it and is now at version ${current.data.version}. Your edits are still here. Press Save again to save them over the current version, or reload the page to discard them.`,
+            t(
+              "documents.this-template-changed-since-you-opened-it",
+              "This template changed since you opened it and is now at version {version}. Your edits are still here. Press Save again to save them over the current version, or reload the page to discard them.",
+              { version: current.data.version },
+            ),
           );
           return;
         } catch {
           // Fall through to the original error if the refetch fails.
         }
       }
-      setSaveError(apiErrorMessage(error, "The template could not be saved."));
+      setSaveError(apiErrorMessage(error, t("common.the-template-could-not-be-saved", "The template could not be saved.")));
     },
   });
 
@@ -2002,10 +2020,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
       queryClient.setQueryData(documentKeys.template(templateId), result);
       setEtag(result.etag ?? `"${result.data.version}"`);
       invalidateDocumentQueries(queryClient, templateId);
-      showToast("Template updated.");
+      showToast(t("documents.template-updated", "Template updated."));
     },
     onError: (error) =>
-      showToast(apiErrorMessage(error, "The template command failed.")),
+      showToast(apiErrorMessage(error, t("documents.the-template-command-failed", "The template command failed."))),
   });
 
   const headerFields = useMemo(
@@ -2037,13 +2055,16 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     return (
       <>
         <PageHeader
-          title="Document designer"
-          subtitle="Loading template"
-          breadcrumbs={[{ label: "System" }, { label: "Document designer", to: "/system/document-designer" }, { label: "Designer" }]}
+          title={t("documents.document-designer", "Document designer")}
+          subtitle={t("documents.loading-template", "Loading template")}
+          breadcrumbs={[{ label: t("common.system", "System") }, { label: t("documents.document-designer", "Document designer"), to: "/system/document-designer" }, { label: t("documents.designer", "Designer") }]}
         />
         <div className="empty-state">
-          <strong>Loading template</strong>
-          Reading the template and field catalogue.
+          <strong>{t("documents.loading-template", "Loading template")}</strong>
+          {t(
+            "documents.reading-the-template-and-field-catalogue",
+            "Reading the template and field catalogue.",
+          )}
         </div>
       </>
     );
@@ -2053,17 +2074,17 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     return (
       <>
         <PageHeader
-          title="Document designer"
-          subtitle="The template could not be loaded"
-          breadcrumbs={[{ label: "System" }, { label: "Document designer", to: "/system/document-designer" }, { label: "Designer" }]}
+          title={t("documents.document-designer", "Document designer")}
+          subtitle={t("documents.the-template-could-not-be-loaded", "The template could not be loaded")}
+          breadcrumbs={[{ label: t("common.system", "System") }, { label: t("documents.document-designer", "Document designer"), to: "/system/document-designer" }, { label: t("documents.designer", "Designer") }]}
         />
         <div className="error-state" role="alert">
-          {apiErrorMessage(templateQuery.error, "The template could not be loaded.")}
+          {apiErrorMessage(templateQuery.error, t("documents.the-template-could-not-be-loaded-2", "The template could not be loaded."))}
         </div>
         <div className="form-actions">
-          <Button onClick={() => void templateQuery.refetch()}>Retry</Button>
+          <Button onClick={() => void templateQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
           <Link className="btn" to="/system/document-designer">
-            Back
+            {t("common.back", "Back")}
           </Link>
         </div>
       </>
@@ -2071,15 +2092,15 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
   }
 
   const scopeText = template.supplier_id
-    ? "Supplier-scoped template"
+    ? t("documents.supplier-scoped-template", "Supplier-scoped template")
     : template.customer_id
-      ? "Customer-scoped template"
-      : "Global template";
+      ? t("documents.customer-scoped-template", "Customer-scoped template")
+      : t("documents.global-template", "Global template");
   const setDefaultLabel = template.supplier_id
-    ? "Set supplier default"
+    ? t("documents.set-supplier-default", "Set supplier default")
     : template.customer_id
-      ? "Set customer default"
-      : "Set global default";
+      ? t("documents.set-customer-default", "Set customer default")
+      : t("documents.set-global-default", "Set global default");
 
   const currentPreset =
     PAGE_PRESETS.find(
@@ -2168,8 +2189,11 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     if (!selected) {
       return (
         <div className="empty-state">
-          <strong>No block selected</strong>
-          Select a block on the canvas to edit its properties.
+          <strong>{t("documents.no-block-selected", "No block selected")}</strong>
+          {t(
+            "documents.select-a-block-on-the-canvas-to",
+            "Select a block on the canvas to edit its properties.",
+          )}
         </div>
       );
     }
@@ -2199,7 +2223,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
       <div className="form-actions">
         <Button
           size="sm"
-          aria-label={`Move ${summary} up`}
+          aria-label={t("documents.move-summary-up", "Move {summary} up", { summary })}
           disabled={index === 0}
           onClick={() => {
             if (selected.columnBid) {
@@ -2213,7 +2237,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
         </Button>
         <Button
           size="sm"
-          aria-label={`Move ${summary} down`}
+          aria-label={t("documents.move-summary-down", "Move {summary} down", { summary })}
           disabled={index === containerLength - 1}
           onClick={() => {
             if (selected.columnBid) {
@@ -2228,19 +2252,23 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
         {selected.columnBid ? (
           <Button
             size="sm"
-            aria-label={`Move ${summary} out of column`}
+            aria-label={t("documents.move-summary-out-of-column", "Move {summary} out of column", { summary })}
             onClick={() => moveInnerBlockOut(selected.columnBid as string, index)}
           >
-            ← out
+            {t("documents.out", "← out")}
           </Button>
         ) : null}
         {hasFollowingColumn && block.type !== "page_break" ? (
           <Button
             size="sm"
-            aria-label={`Move ${summary} into following column`}
+            aria-label={t(
+              "documents.move-summary-into-following-column",
+              "Move {summary} into following column",
+              { summary },
+            )}
             onClick={() => moveBlockIntoFollowingColumn(section, index)}
           >
-            → col
+            {t("documents.col", "→ col")}
           </Button>
         ) : null}
       </div>
@@ -2253,11 +2281,11 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     const visibilityRule = visibilitySupportsRule ? (block.visible_when ?? null) : null;
     const visibilityControls = visibilitySupportsRule ? (
       <div data-testid="designer-visibility">
-        <p className="cell-sub">Visibility — show this block only when</p>
-        <Field label="Field" htmlFor="block-visible-when-field">
+        <p className="cell-sub">{t("documents.visibility-show-this-block-only-when", "Visibility — show this block only when")}</p>
+        <Field label={t("documents.field", "Field")} htmlFor="block-visible-when-field">
           <Select
             id="block-visible-when-field"
-            aria-label="Visibility field"
+            aria-label={t("documents.visibility-field", "Visibility field")}
             value={visibilityRule?.field ?? ""}
             onChange={(event) => {
               const field = event.target.value;
@@ -2274,7 +2302,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
               }
             }}
           >
-            <option value="">Always show</option>
+            <option value="">{t("documents.always-show", "Always show")}</option>
             {groupedHeaderFields.map(([group, entries]) => (
               <optgroup key={group} label={codeLabel(group)}>
                 {entries.map((entry) => (
@@ -2288,10 +2316,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
         </Field>
         {visibilityRule ? (
           <>
-            <Field label="Condition" htmlFor="block-visible-when-op">
+            <Field label={t("documents.condition", "Condition")} htmlFor="block-visible-when-op">
               <Select
                 id="block-visible-when-op"
-                aria-label="Visibility condition"
+                aria-label={t("documents.visibility-condition", "Visibility condition")}
                 value={visibilityRule.op}
                 onChange={(event) =>
                   patch({
@@ -2302,17 +2330,17 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                   } as Partial<DraftBlock>)
                 }
               >
-                <option value="is_set">Is set</option>
-                <option value="is_not_set">Is not set</option>
-                <option value="equals">Equals</option>
-                <option value="not_equals">Does not equal</option>
+                <option value="is_set">{t("documents.is-set", "Is set")}</option>
+                <option value="is_not_set">{t("documents.is-not-set", "Is not set")}</option>
+                <option value="equals">{t("documents.equals", "Equals")}</option>
+                <option value="not_equals">{t("documents.does-not-equal", "Does not equal")}</option>
               </Select>
             </Field>
             {visibilityRule.op === "equals" || visibilityRule.op === "not_equals" ? (
-              <Field label="Value" htmlFor="block-visible-when-value">
+              <Field label={t("common.value", "Value")} htmlFor="block-visible-when-value">
                 <Input
                   id="block-visible-when-value"
-                  aria-label="Visibility value"
+                  aria-label={t("documents.visibility-value", "Visibility value")}
                   autoComplete="off"
                   maxLength={200}
                   value={visibilityRule.value ?? ""}
@@ -2330,7 +2358,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                 data-testid="designer-visibility-clear"
                 onClick={() => patch({ visible_when: null } as Partial<DraftBlock>)}
               >
-                Always show
+                {t("documents.always-show", "Always show")}
               </Button>
             </div>
           </>
@@ -2345,17 +2373,20 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
           <p className="cell-sub">
             {BLOCK_TYPE_LABELS[block.type]} · {sectionName(section)} {index + 1}
           </p>
-          <p className="cell-sub">Columns stack their blocks vertically.</p>
+          <p className="cell-sub">{t("documents.columns-stack-their-blocks-vertically", "Columns stack their blocks vertically.")}</p>
           {moveControls}
           {visibilityControls}
           <Field
-            label="Position"
+            label={t("common.position", "Position")}
             htmlFor="block-position"
-            hint="Places the column in its row; Align positions text inside blocks."
+            hint={t(
+              "documents.places-the-column-in-its-row-align",
+              "Places the column in its row; Align positions text inside blocks.",
+            )}
           >
             <Select
               id="block-position"
-              aria-label="Block position"
+              aria-label={t("documents.block-position", "Block position")}
               value={columnBlock.position}
               onChange={(event) =>
                 patch({ position: event.target.value } as Partial<DraftBlock>)
@@ -2379,10 +2410,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
               data-testid="designer-duplicate-block"
               onClick={() => duplicateBlock(locator)}
             >
-              Duplicate
+              {t("documents.action-duplicate", "Duplicate")}
             </Button>
             <Button variant="danger" size="sm" onClick={() => removeBlock(locator)}>
-              Remove block
+              {t("documents.remove-block", "Remove block")}
             </Button>
           </div>
         </div>
@@ -2395,15 +2426,18 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
           {BLOCK_TYPE_LABELS[block.type]} · {sectionName(section)} {index + 1}
         </p>
         {required ? (
-          <p className="cell-sub">Grid lines table — required, cannot be removed.</p>
+          <p className="cell-sub">{t(
+            "documents.grid-lines-table-required-cannot-be-removed",
+            "Grid lines table — required, cannot be removed.",
+          )}</p>
         ) : null}
         {moveControls}
 
         {block.type === "text" ? (
-          <Field label="Text" htmlFor="block-text">
+          <Field label={t("documents.text", "Text")} htmlFor="block-text">
             <Textarea
               id="block-text"
-              aria-label="Block text"
+              aria-label={t("documents.block-text", "Block text")}
               value={block.text}
               maxLength={2000}
               onChange={(event) => patch({ text: event.target.value } as Partial<DraftBlock>)}
@@ -2413,10 +2447,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
 
         {block.type === "field" ? (
           <>
-            <Field label="Field" htmlFor="block-field">
+            <Field label={t("documents.field", "Field")} htmlFor="block-field">
               <Select
                 id="block-field"
-                aria-label="Field"
+                aria-label={t("documents.field", "Field")}
                 value={block.field}
                 onChange={(event) =>
                   patch({ field: event.target.value, format: null } as Partial<DraftBlock>)
@@ -2433,19 +2467,19 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                 ))}
               </Select>
             </Field>
-            <Field label="Format" htmlFor="block-format">
+            <Field label={t("documents.format", "Format")} htmlFor="block-format">
               <FormatSelect
                 id="block-format"
-                ariaLabel="Field format"
+                ariaLabel={t("documents.field-format", "Field format")}
                 entry={headerFields.find((e) => e.key === block.field)}
                 value={block.format}
                 onChange={(format) => patch({ format } as Partial<DraftBlock>)}
               />
             </Field>
-            <Field label="Label" htmlFor="block-label">
+            <Field label={t("documents.label", "Label")} htmlFor="block-label">
               <Input
                 id="block-label"
-                aria-label="Field label"
+                aria-label={t("documents.field-label", "Field label")}
                 autoComplete="off"
                 maxLength={100}
                 value={block.label ?? ""}
@@ -2466,17 +2500,17 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                   patch({ show_label: event.target.checked } as Partial<DraftBlock>)
                 }
               />
-              <span>Show label</span>
+              <span>{t("documents.show-label", "Show label")}</span>
             </label>
           </>
         ) : null}
 
         {block.type === "barcode" ? (
           <>
-            <Field label="Field" htmlFor="block-barcode-field">
+            <Field label={t("documents.field", "Field")} htmlFor="block-barcode-field">
               <Select
                 id="block-barcode-field"
-                aria-label="Barcode field"
+                aria-label={t("documents.barcode-field", "Barcode field")}
                 value={block.field}
                 onChange={(event) =>
                   patch({ field: event.target.value } as Partial<DraftBlock>)
@@ -2498,16 +2532,16 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                   patch({ human_readable: event.target.checked } as Partial<DraftBlock>)
                 }
               />
-              <span>Human readable</span>
+              <span>{t("documents.human-readable", "Human readable")}</span>
             </label>
           </>
         ) : null}
 
         {block.type === "qr" ? (
-          <Field label="Field" htmlFor="block-qr-field" hint="Text, barcode-capable.">
+          <Field label={t("documents.field", "Field")} htmlFor="block-qr-field" hint={t("documents.text-barcode-capable", "Text, barcode-capable.")}>
             <Select
               id="block-qr-field"
-              aria-label="QR field"
+              aria-label={t("documents.qr-field-2", "QR field")}
               value={block.field}
               onChange={(event) => patch({ field: event.target.value } as Partial<DraftBlock>)}
             >
@@ -2521,11 +2555,11 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
         ) : null}
 
         {block.type === "rule" ? (
-          <Field label="Colour" htmlFor="block-rule-colour" hint="Line colour; default black.">
+          <Field label={t("documents.colour", "Colour")} htmlFor="block-rule-colour" hint={t("documents.line-colour-default-black", "Line colour; default black.")}>
             <span style={{ display: "flex", gap: "6px", alignItems: "center" }}>
               <input
                 id="block-rule-colour"
-                aria-label="Rule colour"
+                aria-label={t("documents.rule-colour", "Rule colour")}
                 type="color"
                 value={block.colour ?? "#000000"}
                 onChange={(event) => patch({ colour: event.target.value } as Partial<DraftBlock>)}
@@ -2547,13 +2581,13 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
         ) : null}
 
         {block.type === "totals" ? (
-          <Field label="Totals rows" htmlFor="block-totals-rows">
+          <Field label={t("documents.totals-rows", "Totals rows")} htmlFor="block-totals-rows">
             <div id="block-totals-rows" style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
               {(catalogue?.totals ?? []).map((entry) => (
                 <label key={entry.key} className="check-control">
                   <input
                     type="checkbox"
-                    aria-label={`Totals row ${entry.key}`}
+                    aria-label={t("documents.totals-row-key", "Totals row {key}", { key: entry.key })}
                     checked={block.rows.includes(entry.key)}
                     onChange={(event) => {
                       const rows = event.target.checked
@@ -2572,10 +2606,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
         ) : null}
 
         {block.type === "spacer" ? (
-          <Field label="Height, mm" htmlFor="block-spacer-height">
+          <Field label={t("documents.height-mm", "Height, mm")} htmlFor="block-spacer-height">
             <Input
               id="block-spacer-height"
-              aria-label="Spacer height, mm"
+              aria-label={t("documents.spacer-height-mm", "Spacer height, mm")}
               type="number"
               min={0}
               step="0.5"
@@ -2588,7 +2622,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
         ) : null}
 
         {block.type === "page_break" ? (
-          <p className="cell-sub">Page break — forces a new page after this block.</p>
+          <p className="cell-sub">{t(
+            "documents.page-break-forces-a-new-page-after",
+            "Page break — forces a new page after this block.",
+          )}</p>
         ) : null}
 
         {block.type !== "page_break" &&
@@ -2602,10 +2639,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
         ) : null}
 
         {block.type === "logo" ? (
-          <Field label="Align" htmlFor="block-logo-align">
+          <Field label={t("documents.align", "Align")} htmlFor="block-logo-align">
             <Select
               id="block-logo-align"
-              aria-label="Logo align"
+              aria-label={t("documents.logo-align", "Logo align")}
               value={block.align}
               onChange={(event) =>
                 patch({ align: event.target.value } as Partial<DraftBlock>)
@@ -2622,13 +2659,16 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
 
         {"position" in block ? (
           <Field
-            label="Position"
+            label={t("common.position", "Position")}
             htmlFor="block-position"
-            hint="Places the block in its row; Align positions text inside it."
+            hint={t(
+              "documents.places-the-block-in-its-row-align",
+              "Places the block in its row; Align positions text inside it.",
+            )}
           >
             <Select
               id="block-position"
-              aria-label="Block position"
+              aria-label={t("documents.block-position", "Block position")}
               value={block.position}
               onChange={(event) =>
                 patch({ position: event.target.value } as Partial<DraftBlock>)
@@ -2646,7 +2686,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
         {block.type !== "page_break" && "width_pct" in block ? (
           <WidthControls
             idPrefix="block"
-            hint={selected.columnBid ? "Width % of column" : undefined}
+            hint={selected.columnBid ? t("documents.width-of-column", "Width % of column") : undefined}
             value={block.width_pct}
             onChange={(next) => patch({ width_pct: next } as Partial<DraftBlock>)}
           />
@@ -2659,23 +2699,26 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
             size="sm"
             data-testid="designer-duplicate-block"
             disabled={required}
-            title={required ? "The grid lines table is required" : undefined}
+            title={required ? t("documents.the-grid-lines-table-is-required", "The grid lines table is required") : undefined}
             onClick={() => duplicateBlock(locator)}
           >
-            Duplicate
+            {t("documents.action-duplicate", "Duplicate")}
           </Button>
           <Button
             variant="danger"
             size="sm"
             disabled={required}
-            title={required ? "The grid lines table is required" : undefined}
+            title={required ? t("documents.the-grid-lines-table-is-required", "The grid lines table is required") : undefined}
             onClick={() => removeBlock(locator)}
           >
-            Remove block
+            {t("documents.remove-block", "Remove block")}
           </Button>
           {required ? (
             <span className="cell-sub">
-              Required grid table — removal and duplication disabled.
+              {t(
+                "documents.required-grid-table-removal-and-duplication-disabled",
+                "Required grid table — removal and duplication disabled.",
+              )}
             </span>
           ) : null}
         </div>
@@ -2687,18 +2730,18 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     <>
       <div className="designer-sticky-bar">
         <PageHeader
-          title="Document designer"
+          title={t("documents.document-designer", "Document designer")}
           subtitle={`${DOCUMENT_TYPE_LABELS[documentType]} · ${scopeText}`}
           breadcrumbs={[
-            { label: "System" },
-            { label: "Document designer", to: "/system/document-designer" },
-            { label: "Designer" },
+            { label: t("common.system", "System") },
+            { label: t("documents.document-designer", "Document designer"), to: "/system/document-designer" },
+            { label: t("documents.designer", "Designer") },
           ]}
           unsaved={isDirty}
           actions={
             <>
               <Link className="btn" to="/system/document-designer">
-                Back
+                {t("common.back", "Back")}
               </Link>
               <Button
                 id="designer-page-setup-toggle"
@@ -2706,28 +2749,28 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                 aria-controls="designer-page-setup-panel"
                 onClick={() => setPageSetupOpen((open) => !open)}
               >
-                Page setup
+                {t("documents.page-setup", "Page setup")}
               </Button>
               <Button
                 variant="primary"
                 disabled={validationErrors.length > 0 || save.isPending}
                 onClick={() => save.mutate()}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             {template.is_active ? (
               <Button
                 disabled={commandMutation.isPending}
                 onClick={() => commandMutation.mutate("deactivate")}
               >
-                Deactivate
+                {t("common.action-deactivate", "Deactivate")}
               </Button>
             ) : (
               <Button
                 disabled={commandMutation.isPending}
                 onClick={() => commandMutation.mutate("activate")}
               >
-                Activate
+                {t("common.action-activate", "Activate")}
               </Button>
             )}
             <Button
@@ -2742,7 +2785,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
 
       {validationErrors.length > 0 ? (
         <div className="error-state" role="alert" data-testid="designer-errors">
-          The layout needs attention before it can be saved:
+          {t(
+            "documents.the-layout-needs-attention-before-it-can",
+            "The layout needs attention before it can be saved:",
+          )}
           <ul>
             {validationErrors.map((error) => (
               <li key={error}>{error}</li>
@@ -2762,16 +2808,19 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
       ) : null}
       {catalogueQuery.isError ? (
         <div className="error-state" role="alert">
-          {apiErrorMessage(catalogueQuery.error, "The field catalogue could not be loaded.")}
+          {apiErrorMessage(catalogueQuery.error, t(
+            "documents.the-field-catalogue-could-not-be-loaded",
+            "The field catalogue could not be loaded.",
+          ))}
         </div>
       ) : null}
 
         <div className="designer-identity-row">
           <div className="designer-identity-field">
-            <Field label="Template name" htmlFor="designer-template-name" required>
+            <Field label={t("documents.template-name", "Template name")} htmlFor="designer-template-name" required>
               <Input
                 id="designer-template-name"
-                aria-label="Template name"
+                aria-label={t("documents.template-name", "Template name")}
                 autoComplete="off"
                 maxLength={100}
                 value={name}
@@ -2781,13 +2830,16 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
           </div>
           <div className="designer-identity-meta">
             <p className="cell-sub">
-              {DOCUMENT_TYPE_LABELS[documentType]} · {scopeText} · Version {template.version}
+              {DOCUMENT_TYPE_LABELS[documentType]} · {scopeText} · {t("documents.version-version", "Version {version}", { version: template.version })}
             </p>
             <p>
-              {template.is_active ? "Active" : "Inactive"}{" · "}
-              {template.is_default ? "default" : "not default"}
+              {template.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}{" · "}
+              {template.is_default ? t("documents.default", "default") : t("documents.not-default", "not default")}
             </p>
-            <p className="cell-sub">Assignment is fixed at creation — party scope cannot change.</p>
+            <p className="cell-sub">{t(
+              "documents.assignment-is-fixed-at-creation-party-scope",
+              "Assignment is fixed at creation — party scope cannot change.",
+            )}</p>
           </div>
         </div>
 
@@ -2795,7 +2847,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
               <div
                 className="designer-tab-list"
                 role="tablist"
-                aria-label="Designer view"
+                aria-label={t("documents.designer-view", "Designer view")}
                 onKeyDown={handleTabKeyDown}
               >
                 <button
@@ -2809,7 +2861,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                   ref={canvasTabRef}
                   onClick={() => setCanvasTab("canvas")}
                 >
-                  Canvas
+                  {t("documents.action-canvas", "Canvas")}
                 </button>
                 <button
                   type="button"
@@ -2822,41 +2874,41 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                   ref={previewTabRef}
                   onClick={() => setCanvasTab("preview")}
                 >
-                  Preview
+                  {t("documents.action-preview", "Preview")}
                 </button>
               </div>
               <span className="designer-tab-meta" aria-hidden="true">
                 {canvasTab === "canvas"
                   ? isLabelDocumentType(documentType)
-                    ? "Label"
-                    : "Order document"
-                  : (previewQuery.data?.template_name ?? "Preview — saved layout")}
+                    ? t("documents.label", "Label")
+                    : t("documents.order-document", "Order document")
+                  : (previewQuery.data?.template_name ?? t("documents.preview-saved-layout", "Preview — saved layout"))}
               </span>
             </div>
         {canvasTab === "preview" ? (
           <>
               <div className="designer-preview-toolbar">
-                <Field label="Preview data" htmlFor="designer-preview-mode">
+                <Field label={t("documents.preview-data", "Preview data")} htmlFor="designer-preview-mode">
                   <SegmentedControl
-                    label="Preview data"
+                    label={t("documents.preview-data", "Preview data")}
                     options={[
-                      { value: "sample", label: "Sample data" },
-                      { value: "real", label: "Real record" },
+                      { value: "sample", label: t("documents.sample-data", "Sample data") },
+                      { value: "real", label: t("documents.real-record", "Real record") },
                     ]}
                     value={previewMode}
                     onChange={(value) => setPreviewMode(value === "real" ? "real" : "sample")}
                   />
                 </Field>
                 {documentType === "purchase_order" ? (
-                  <Field label="Purchase order" htmlFor="designer-preview-record">
+                  <Field label={t("common.purchase-order", "Purchase order")} htmlFor="designer-preview-record">
                     <Select
                       id="designer-preview-record"
-                      aria-label="Preview purchase order"
+                      aria-label={t("documents.preview-purchase-order", "Preview purchase order")}
                       value={recordId}
                       disabled={previewMode !== "real" || poRecordsQuery.isPending}
                       onChange={(event) => setRecordId(event.target.value)}
                     >
-                      <option value="">Select purchase order</option>
+                      <option value="">{t("documents.select-purchase-order", "Select purchase order")}</option>
                       {(poRecordsQuery.data?.data ?? []).map((order) => (
                         <option key={order.id} value={order.id}>
                           {order.document_number} · {order.supplier_name ?? ""}
@@ -2865,15 +2917,15 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                     </Select>
                   </Field>
                 ) : documentType === "putaway_label" ? (
-                  <Field label="Location" htmlFor="designer-preview-record">
+                  <Field label={t("common.location", "Location")} htmlFor="designer-preview-record">
                     <Select
                       id="designer-preview-record"
-                      aria-label="Preview location"
+                      aria-label={t("documents.preview-location", "Preview location")}
                       value={recordId}
                       disabled={previewMode !== "real" || locationRecordsQuery.isPending}
                       onChange={(event) => setRecordId(event.target.value)}
                     >
-                      <option value="">Select location</option>
+                      <option value="">{t("common.select-location", "Select location")}</option>
                       {(locationRecordsQuery.data?.data ?? []).map((location) => (
                         <option key={location.id} value={location.id}>
                           {location.code}
@@ -2883,14 +2935,14 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                     </Select>
                   </Field>
                 ) : (
-                  <Field label="Real record" htmlFor="designer-preview-record">
+                  <Field label={t("documents.real-record", "Real record")} htmlFor="designer-preview-record">
                     <Select
                       id="designer-preview-record"
-                      aria-label="Preview record"
+                      aria-label={t("documents.preview-record", "Preview record")}
                       value=""
                       disabled
                     >
-                      <option value="">Sample only</option>
+                      <option value="">{t("documents.sample-only", "Sample only")}</option>
                     </Select>
                   </Field>
                 )}
@@ -2898,11 +2950,14 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
               {realPreviewUnsupported || isDirty ? (
                 <div className="designer-preview-notes">
                   {realPreviewUnsupported ? (
-                    <p className="cell-sub">Sample only until feature 15/16.</p>
+                    <p className="cell-sub">{t("documents.sample-only-until-feature-15-16", "Sample only until feature 15/16.")}</p>
                   ) : null}
                   {isDirty ? (
                     <p className="cell-sub" role="note">
-                      Preview shows saved layout — save to update.
+                      {t(
+                        "documents.preview-shows-saved-layout-save-to-update",
+                        "Preview shows saved layout — save to update.",
+                      )}
                     </p>
                   ) : null}
                 </div>
@@ -2918,10 +2973,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
             aria-labelledby="designer-page-setup-toggle"
           >
             <div className="designer-setup-grid">
-            <Field label="Page preset" htmlFor="designer-page-preset">
+            <Field label={t("documents.page-preset", "Page preset")} htmlFor="designer-page-preset">
               <Select
                 id="designer-page-preset"
-                aria-label="Page preset"
+                aria-label={t("documents.page-preset", "Page preset")}
                 value={currentPreset}
                 onChange={(event) => {
                   const preset = PAGE_PRESETS.find((p) => p.value === event.target.value);
@@ -2936,13 +2991,13 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                     {preset.label}
                   </option>
                 ))}
-                <option value={CUSTOM_PAGE_PRESET}>Custom</option>
+                <option value={CUSTOM_PAGE_PRESET}>{t("documents.custom", "Custom")}</option>
               </Select>
             </Field>
-            <Field label="Width, mm" htmlFor="designer-width-mm" required>
+            <Field label={t("documents.width-mm", "Width, mm")} htmlFor="designer-width-mm" required>
               <Input
                 id="designer-width-mm"
-                aria-label="Page width, mm"
+                aria-label={t("documents.page-width-mm", "Page width, mm")}
                 type="number"
                 min={1}
                 max={1000}
@@ -2951,10 +3006,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                 onChange={(event) => setPageWidth(event.target.value)}
               />
             </Field>
-            <Field label="Height, mm" htmlFor="designer-height-mm" required>
+            <Field label={t("documents.height-mm", "Height, mm")} htmlFor="designer-height-mm" required>
               <Input
                 id="designer-height-mm"
-                aria-label="Page height, mm"
+                aria-label={t("documents.page-height-mm", "Page height, mm")}
                 type="number"
                 min={1}
                 max={1000}
@@ -2963,23 +3018,23 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                 onChange={(event) => setPageHeight(event.target.value)}
               />
             </Field>
-            <Field label="Margin, mm" htmlFor="designer-margin-mm">
+            <Field label={t("documents.margin-mm", "Margin, mm")} htmlFor="designer-margin-mm">
               <span style={{ display: "flex", gap: "6px" }}>
                 <Select
                   id="designer-margin-preset"
-                  aria-label="Margin preset"
+                  aria-label={t("documents.margin-preset", "Margin preset")}
                   value={margin}
                   onChange={(event) => setMargin(event.target.value)}
                 >
                   {marginOptions.map((option) => (
                     <option key={option} value={option}>
-                      {option} mm
+                      {t("documents.option-mm", "{option} mm", { option })}
                     </option>
                   ))}
                 </Select>
                 <Input
                   id="designer-margin-mm"
-                  aria-label="Margin, mm"
+                  aria-label={t("documents.margin-mm", "Margin, mm")}
                   type="number"
                   min={0}
                   max={200}
@@ -2997,7 +3052,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
       <div className="designer-layout">
         <div className="stack">
           <Panel aria-labelledby="designer-canvas-title">
-            <PanelHead title="Canvas" id="designer-canvas-title" meta={isLabelDocumentType(documentType) ? "Label" : "Order document"} />
+            <PanelHead title={t("documents.canvas", "Canvas")} id="designer-canvas-title" meta={isLabelDocumentType(documentType) ? t("documents.label", "Label") : t("documents.order-document", "Order document")} />
             <div
               role="tabpanel"
               id="designer-panel-canvas"
@@ -3010,10 +3065,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                 <>
               <div className="designer-view-bar">
                 <SegmentedControl
-                  label="Canvas view"
+                  label={t("documents.canvas-view", "Canvas view")}
                   options={[
-                    { value: "document", label: "Document", testId: "designer-view-document" },
-                    { value: "structure", label: "Structure", testId: "designer-view-structure" },
+                    { value: "document", label: t("common.document", "Document"), testId: "designer-view-document" },
+                    { value: "structure", label: t("documents.structure", "Structure"), testId: "designer-view-structure" },
                   ]}
                   value={viewMode}
                   onChange={(value) =>
@@ -3028,9 +3083,9 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                     className="designer-palette"
                     data-testid="designer-palette"
                     role="toolbar"
-                    aria-label="Add element"
+                    aria-label={t("documents.add-element", "Add element")}
                   >
-                    <span className="designer-canvas-meta">Add element</span>
+                    <span className="designer-canvas-meta">{t("documents.add-element", "Add element")}</span>
                     {PALETTE_TYPES.map((type) => {
                       const allowed = allowedSectionsFor(type);
                       const disabled =
@@ -3047,7 +3102,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                           disabled={disabled}
                           title={
                             disabled
-                              ? "Not available here because of the section or grid rules"
+                              ? t(
+                                "documents.not-available-here-because-of-the-section",
+                                "Not available here because of the section or grid rules",
+                              )
                               : undefined
                           }
                           onClick={() => openPalette(type)}
@@ -3075,12 +3133,12 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                 ) : canvasStale ? (
                   <div className="designer-canvas">
                     <span className="designer-canvas-badge is-stale" role="status">
-                      Showing last valid layout
+                      {t("documents.showing-last-valid-layout", "Showing last valid layout")}
                     </span>
-                    <p className="cell-sub">No valid draft layout to render yet.</p>
+                    <p className="cell-sub">{t("documents.no-valid-draft-layout-to-render-yet", "No valid draft layout to render yet.")}</p>
                   </div>
                 ) : (
-                  <p className="cell-sub">Loading document…</p>
+                  <p className="cell-sub">{t("documents.loading-document-2", "Loading document…")}</p>
                 )
               ) : (
               <div
@@ -3143,23 +3201,31 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                           <Button
                             size="sm"
                             data-testid={`add-block-${section}`}
-                            aria-label={`Add block to ${SECTION_LABELS[section]}`}
+                            aria-label={t(
+                              "documents.add-block-to-section",
+                              "Add block to {section}",
+                              { section: SECTION_LABELS[section] },
+                            )}
                             onClick={() => setPickerSection(section)}
                           >
-                            + block
+                            {t("documents.block", "+ block")}
                           </Button>
                           <Button
                             size="sm"
                             data-testid={`add-column-${section}`}
-                            aria-label={`Add column to ${SECTION_LABELS[section]}`}
+                            aria-label={t(
+                              "documents.add-column-to-section",
+                              "Add column to {section}",
+                              { section: SECTION_LABELS[section] },
+                            )}
                             onClick={() => addColumnToSection(section)}
                           >
-                            + column
+                            {t("documents.column-2", "+ column")}
                           </Button>
                         </span>
                       </div>
                       {blocks.length === 0 ? (
-                        <p className="cell-sub">Empty — no blocks.</p>
+                        <p className="cell-sub">{t("documents.empty-no-blocks", "Empty — no blocks.")}</p>
                       ) : null}
                       {groupDraftBlocks(blocks).map((row, rowIndex) => (
                         <div
@@ -3239,8 +3305,8 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                       <span
                                         className="designer-grip"
                                         draggable
-                                        title="Drag to move this column"
-                                        aria-label={`Drag ${summary}`}
+                                        title={t("documents.drag-to-move-this-column", "Drag to move this column")}
+                                        aria-label={t("documents.drag-summary", "Drag {summary}", { summary })}
                                         onDragStart={(event) => {
                                           setDragBid(bid);
                                           setSelectedLocator(blockLocator);
@@ -3253,14 +3319,14 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                           clearDragGuides();
                                         }}
                                       >
-                                        Drag
+                                        {t("documents.drag", "Drag")}
                                       </span>
                                       <span className="designer-block-main">
-                                        <strong>Column</strong> <span>{`${columnBlock.width_pct}%`}</span>
+                                        <strong>{t("documents.column", "Column")}</strong> <span>{`${columnBlock.width_pct}%`}</span>
                                       </span>
                                     </div>
                                     {innerBlocks.length === 0 ? (
-                                      <p className="cell-sub">Empty column — drop blocks here.</p>
+                                      <p className="cell-sub">{t("documents.empty-column-drop-blocks-here", "Empty column — drop blocks here.")}</p>
                                     ) : null}
                                     {groupDraftBlocks(innerBlocks as unknown as DraftBlock[]).map((innerRow, innerRowIndex) => (
                                       <div key={innerRowIndex} style={{ display: "flex", flexWrap: "nowrap", alignItems: "flex-start", gap: "6px", width: "100%" }}>
@@ -3292,11 +3358,11 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                                 <span
                                                   className="designer-grip"
                                                   draggable
-                                                  title="Drag to move this block"
-                                                  aria-label={`Drag ${innerSummary}`}
+                                                  title={t("documents.drag-to-move-this-block", "Drag to move this block")}
+                                                  aria-label={t("documents.drag-inner-summary", "Drag {innerSummary}", { innerSummary })}
                                                   onDragStart={(event) => { setDragBid(innerBid); setSelectedLocator(innerLocator); event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", innerBid); }}
                                                   onDragEnd={() => { setDragBid(null); setInsertTarget(null); clearDragGuides(); }}
-                                                >Drag</span>
+                                                >{t("documents.drag", "Drag")}</span>
                                                 <span className="designer-block-main">
                                                   <strong>{BLOCK_TYPE_LABELS[inner.type]}</strong> <span>{innerSummary}</span>
                                                 </span>
@@ -3371,8 +3437,8 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                               <span
                                 className="designer-grip"
                                 draggable
-                                title="Drag to move this block"
-                                aria-label={`Drag ${summary}`}
+                                title={t("documents.drag-to-move-this-block", "Drag to move this block")}
+                                aria-label={t("documents.drag-summary", "Drag {summary}", { summary })}
                                 onDragStart={(event) => {
                                   setDragBid(bid);
                                   setSelectedLocator(blockLocator);
@@ -3385,7 +3451,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                   clearDragGuides();
                                 }}
                               >
-                                Drag
+                                {t("documents.drag", "Drag")}
                               </span>
                               <span className="designer-block-main">
                                 <strong>{BLOCK_TYPE_LABELS[block.type]}</strong>{" "}
@@ -3393,7 +3459,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                 {required ? (
                                   <span className="cell-sub">
                                     {" · "}
-                                    grid lines table — required.
+                                    {t("documents.grid-lines-table-required", "grid lines table — required.")}
                                   </span>
                                 ) : null}
                               </span>
@@ -3431,10 +3497,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
             <PanelBody>
               {canvasTab === "preview" ? (
                 previewQuery.isPending ? (
-                  <p className="cell-sub">Loading preview…</p>
+                  <p className="cell-sub">{t("documents.loading-preview", "Loading preview…")}</p>
                 ) : previewQuery.isError ? (
                   <div className="error-state" role="alert">
-                    {apiErrorMessage(previewQuery.error, "The preview could not be loaded.")}
+                    {apiErrorMessage(previewQuery.error, t("documents.the-preview-could-not-be-loaded", "The preview could not be loaded."))}
                   </div>
                 ) : previewQuery.data ? (
                   <DocumentRenderer data={previewQuery.data} mode="preview" scaleToFit />
@@ -3445,9 +3511,9 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
           </Panel>
         </div>
 
-        <aside aria-label="Block properties">
+        <aside aria-label={t("documents.block-properties", "Block properties")}>
           <Panel aria-labelledby="designer-properties-title">
-            <PanelHead title="Block properties" id="designer-properties-title" meta="Selected block" />
+            <PanelHead title={t("documents.block-properties", "Block properties")} id="designer-properties-title" meta={t("documents.selected-block", "Selected block")} />
             <PanelBody>{renderProperties()}</PanelBody>
           </Panel>
         </aside>
@@ -3456,15 +3522,18 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
       <Dialog
         open={pickerSection !== null}
         onClose={() => setPickerSection(null)}
-        aria-label="Add block"
+        aria-label={t("documents.add-block", "Add block")}
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">Add block</span>
+            <span className="dialog-eyebrow">{t("documents.add-block", "Add block")}</span>
             <h2 className="dialog-title">
-              {pickerSection ? SECTION_LABELS[pickerSection] : "Block"}
+              {pickerSection ? SECTION_LABELS[pickerSection] : t("documents.block-2", "Block")}
             </h2>
-            <p className="dialog-sub">Choose a block type to insert at the end of this section.</p>
+            <p className="dialog-sub">{t(
+              "documents.choose-a-block-type-to-insert-at",
+              "Choose a block type to insert at the end of this section.",
+            )}</p>
           </div>
         </div>
         <div className="dialog-body">
@@ -3483,7 +3552,11 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                       onClick={() => addBlock(type)}
                     >
                       {blockedByGridRule
-                        ? `${BLOCK_TYPE_LABELS[type]} — grid lines table already present (required)`
+                        ? t(
+                          "documents.block-type-grid-lines-table-already-present-required",
+                          "{blockType} — grid lines table already present (required)",
+                          { blockType: BLOCK_TYPE_LABELS[type] },
+                        )
                         : `+ ${BLOCK_TYPE_LABELS[type]}`}
                     </Button>
                   );
@@ -3492,34 +3565,37 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
           </div>
         </div>
         <div className="dialog-foot">
-          <Button onClick={() => setPickerSection(null)}>Cancel</Button>
+          <Button onClick={() => setPickerSection(null)}>{t("common.action-cancel", "Cancel")}</Button>
         </div>
       </Dialog>
 
       <Dialog
         open={palettePick !== null}
         onClose={() => setPalettePick(null)}
-        aria-label="Add element"
+        aria-label={t("documents.add-element", "Add element")}
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">Add element</span>
+            <span className="dialog-eyebrow">{t("documents.add-element", "Add element")}</span>
             <h2 className="dialog-title">
               {palettePick
                 ? PALETTE_LABELS[palettePick.type] ?? BLOCK_TYPE_LABELS[palettePick.type]
-                : "Element"}
+                : t("documents.element", "Element")}
             </h2>
             <p className="dialog-sub">
-              Choose the section — the element is added at the end of it.
+              {t(
+                "documents.choose-the-section-the-element-is-added",
+                "Choose the section — the element is added at the end of it.",
+              )}
             </p>
           </div>
         </div>
         <div className="dialog-body">
           {palettePick ? (
-            <Field label="Section" htmlFor="add-element-section">
+            <Field label={t("common.section", "Section")} htmlFor="add-element-section">
               <Select
                 id="add-element-section"
-                aria-label="Target section"
+                aria-label={t("documents.target-section", "Target section")}
                 data-testid="add-element-section"
                 value={palettePick.section}
                 onChange={(event) =>
@@ -3548,9 +3624,9 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
               setPalettePick(null);
             }}
           >
-            Add element
+            {t("documents.add-element", "Add element")}
           </Button>
-          <Button onClick={() => setPalettePick(null)}>Cancel</Button>
+          <Button onClick={() => setPalettePick(null)}>{t("common.action-cancel", "Cancel")}</Button>
         </div>
       </Dialog>
     </>
@@ -3616,10 +3692,10 @@ function TableEditor({
 
   return (
     <>
-      <Field label="Source" htmlFor="block-table-source">
+      <Field label={t("common.source", "Source")} htmlFor="block-table-source">
         <Select
           id="block-table-source"
-          aria-label="Table source"
+          aria-label={t("documents.table-source", "Table source")}
           value={block.source}
           disabled={sourceLocked}
           onChange={(event) =>
@@ -3636,7 +3712,7 @@ function TableEditor({
         </Select>
       </Field>
       {sourceLocked ? (
-        <p className="cell-sub">The grid table source is fixed to lines.</p>
+        <p className="cell-sub">{t("documents.the-grid-table-source-is-fixed-to", "The grid table source is fixed to lines.")}</p>
       ) : null}
       <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
         {block.columns.map((column, columnIndex) => {
@@ -3644,12 +3720,16 @@ function TableEditor({
           return (
             <div key={columnIndex} className="designer-column-row">
               <p className="cell-sub">
-                Column {columnIndex + 1}: {column.field}
+                {t(
+                  "documents.column-column-index-field",
+                  "Column {columnIndex}: {field}",
+                  { columnIndex: columnIndex + 1, field: column.field },
+                )}
               </p>
-              <Field label="Field" htmlFor={`column-${columnIndex}-field`}>
+              <Field label={t("documents.field", "Field")} htmlFor={`column-${columnIndex}-field`}>
                 <Select
                   id={`column-${columnIndex}-field`}
-                  aria-label={`Field for column ${column.field}`}
+                  aria-label={t("documents.field-for-column-field", "Field for column {field}", { field: column.field })}
                   value={column.field}
                   onChange={(event) => {
                     const nextEntry = sourceFields.find(
@@ -3672,19 +3752,19 @@ function TableEditor({
                   ))}
                 </Select>
               </Field>
-              <Field label="Format" htmlFor={`column-${columnIndex}-format`}>
+              <Field label={t("documents.format", "Format")} htmlFor={`column-${columnIndex}-format`}>
                 <FormatSelect
                   id={`column-${columnIndex}-format`}
-                  ariaLabel={`Format for column ${column.field}`}
+                  ariaLabel={t("documents.format-for-column-field", "Format for column {field}", { field: column.field })}
                   entry={entry}
                   value={column.format}
                   onChange={(format) => patchColumn(columnIndex, { format })}
                 />
               </Field>
-              <Field label="Label" htmlFor={`column-${columnIndex}-label`}>
+              <Field label={t("documents.label", "Label")} htmlFor={`column-${columnIndex}-label`}>
                 <Input
                   id={`column-${columnIndex}-label`}
-                  aria-label={`Label for column ${column.field}`}
+                  aria-label={t("documents.label-for-column-field", "Label for column {field}", { field: column.field })}
                   autoComplete="off"
                   maxLength={100}
                   value={column.label ?? ""}
@@ -3696,10 +3776,10 @@ function TableEditor({
                   }
                 />
               </Field>
-              <Field label="Colour" htmlFor={`column-${columnIndex}-colour`}>
+              <Field label={t("documents.colour", "Colour")} htmlFor={`column-${columnIndex}-colour`}>
                 <input
                   id={`column-${columnIndex}-colour`}
-                  aria-label={`Colour for column ${column.field}`}
+                  aria-label={t("documents.colour-for-column-field", "Colour for column {field}", { field: column.field })}
                   type="color"
                   value={column.colour ?? "#000000"}
                   onChange={(event) => patchColumn(columnIndex, { colour: event.target.value })}
@@ -3707,7 +3787,7 @@ function TableEditor({
               </Field>
               <span style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
                 <Select
-                  aria-label={`Font for column ${column.field}`}
+                  aria-label={t("documents.font-for-column-field", "Font for column {field}", { field: column.field })}
                   value={column.font_family}
                   onChange={(event) =>
                     patchColumn(columnIndex, {
@@ -3722,7 +3802,7 @@ function TableEditor({
                   ))}
                 </Select>
                 <Select
-                  aria-label={`Align for column ${column.field}`}
+                  aria-label={t("documents.align-for-column-field", "Align for column {field}", { field: column.field })}
                   value={column.align}
                   onChange={(event) =>
                     patchColumn(columnIndex, {
@@ -3737,7 +3817,11 @@ function TableEditor({
                   ))}
                 </Select>
                 <Input
-                  aria-label={`Width percent for column ${column.field}`}
+                  aria-label={t(
+                    "documents.width-percent-for-column-field",
+                    "Width percent for column {field}",
+                    { field: column.field },
+                  )}
                   type="number"
                   min={5}
                   max={100}
@@ -3761,7 +3845,7 @@ function TableEditor({
                 </Button>
                 <Button
                   size="sm"
-                  aria-label={`Move column ${column.field} up`}
+                  aria-label={t("documents.move-column-field-up", "Move column {field} up", { field: column.field })}
                   disabled={columnIndex === 0}
                   onClick={() => onMoveColumn(columnIndex, -1)}
                 >
@@ -3769,7 +3853,7 @@ function TableEditor({
                 </Button>
                 <Button
                   size="sm"
-                  aria-label={`Move column ${column.field} down`}
+                  aria-label={t("documents.move-column-field-down", "Move column {field} down", { field: column.field })}
                   disabled={columnIndex === block.columns.length - 1}
                   onClick={() => onMoveColumn(columnIndex, 1)}
                 >
@@ -3777,7 +3861,7 @@ function TableEditor({
                 </Button>
                 <Button
                   size="sm"
-                  aria-label={`Remove column ${column.field}`}
+                  aria-label={t("documents.remove-column-field", "Remove column {field}", { field: column.field })}
                   onClick={() => removeColumn(columnIndex)}
                 >
                   ×
@@ -3789,7 +3873,7 @@ function TableEditor({
       </div>
       <div className="form-actions">
         <Button size="sm" onClick={addColumn}>
-          Add column
+          {t("documents.add-column", "Add column")}
         </Button>
       </div>
     </>

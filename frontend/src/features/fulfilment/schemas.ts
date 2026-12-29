@@ -2,6 +2,7 @@ import {
   compareDecimalStrings,
   isValidUnsignedDecimal,
 } from "@/features/ledger/format";
+import { t } from "@/lib/labels";
 
 /**
  * Client-side validation for the pick, pack and dispatch forms. The
@@ -35,16 +36,16 @@ export function pickLineError(
 ): string | null {
   const picked = draft.quantityPicked.trim();
   if (!isValidQuantityText(picked)) {
-    return "Picked qty must be 0 or more";
+    return t("fulfilment.picked-qty-must-be-0-or-more", "Picked qty must be 0 or more");
   }
   if (compareDecimalStrings(picked, quantityAllocated) > 0) {
-    return "Picked qty exceeds allocated qty";
+    return t("fulfilment.picked-qty-exceeds-allocated-qty", "Picked qty exceeds allocated qty");
   }
   if (
     compareDecimalStrings(picked, quantityAllocated) < 0 &&
     draft.shortPickReason.trim() === ""
   ) {
-    return "Short-pick reason required";
+    return t("fulfilment.short-pick-reason-required", "Short-pick reason required");
   }
   return null;
 }

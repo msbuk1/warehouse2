@@ -3,6 +3,7 @@ import type { FieldErrors } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { t } from "@/lib/labels";
 import type {
   PriceListFormValues,
   PriceListRangeFormValue,
@@ -68,8 +69,10 @@ export function NewPriceListRangesEditor({
     <div className="price-list-tree" data-testid="price-list-tree">
       <div className="price-list-tree-head">
         <p className="cell-sub">
-          Effective dates live on each range. Save the price list first, then
-          add products and quantity breaks in its range grid.
+          {t(
+            "pricing.effective-dates-live-on-each-range-save",
+            "Effective dates live on each range. Save the price list first, then add products and quantity breaks in its range grid.",
+          )}
         </p>
         <Button
           type="button"
@@ -77,15 +80,17 @@ export function NewPriceListRangesEditor({
           disabled={disabled}
           onClick={addRange}
         >
-          Add range
+          {t("pricing.add-range", "Add range")}
         </Button>
       </div>
 
       {value.length === 0 ? (
         <div className="empty-state" data-testid="price-list-tree-empty">
-          <strong>No effective ranges</strong>
-          Add a range to set when these prices apply. You can add products and
-          quantity breaks after saving.
+          <strong>{t("pricing.no-effective-ranges", "No effective ranges")}</strong>
+          {t(
+            "pricing.add-a-range-to-set-when-these",
+            "Add a range to set when these prices apply. You can add products and quantity breaks after saving.",
+          )}
         </div>
       ) : (
         value.map((range, rangeIndex) => {
@@ -103,18 +108,22 @@ export function NewPriceListRangesEditor({
                     {String(rangeIndex + 1).padStart(2, "0")}
                   </span>
                   <h3 id={`${idPrefix}-range-${rangeIndex}-title`}>
-                    Range {rangeIndex + 1}
+                    {t("pricing.range-range-index", "Range {rangeIndex}", { rangeIndex: rangeIndex + 1 })}
                   </h3>
                 </div>
                 <Button
                   type="button"
                   size="sm"
                   disabled={disabled}
-                  aria-label={`Remove range ${rangeIndex + 1}`}
+                  aria-label={t(
+                    "pricing.remove-range-range-index",
+                    "Remove range {rangeIndex}",
+                    { rangeIndex: rangeIndex + 1 },
+                  )}
                   data-testid={`price-list-range-${rangeIndex}-remove`}
                   onClick={() => removeRange(rangeIndex)}
                 >
-                  Remove range
+                  {t("pricing.remove-range", "Remove range")}
                 </Button>
               </div>
 
@@ -125,12 +134,16 @@ export function NewPriceListRangesEditor({
                       className="mini-label"
                       htmlFor={`${idPrefix}-range-${rangeIndex}-valid-from`}
                     >
-                      Valid from
+                      {t("common.valid-from", "Valid from")}
                     </label>
                     <Input
                       id={`${idPrefix}-range-${rangeIndex}-valid-from`}
                       type="date"
-                      aria-label={`Valid from for range ${rangeIndex + 1}`}
+                      aria-label={t(
+                        "pricing.valid-from-for-range-range-index",
+                        "Valid from for range {rangeIndex}",
+                        { rangeIndex: rangeIndex + 1 },
+                      )}
                       data-testid={`price-list-range-${rangeIndex}-valid-from`}
                       value={range.validFrom}
                       disabled={disabled}
@@ -154,12 +167,16 @@ export function NewPriceListRangesEditor({
                       className="mini-label"
                       htmlFor={`${idPrefix}-range-${rangeIndex}-valid-to`}
                     >
-                      Valid to
+                      {t("common.valid-to", "Valid to")}
                     </label>
                     <Input
                       id={`${idPrefix}-range-${rangeIndex}-valid-to`}
                       type="date"
-                      aria-label={`Valid to for range ${rangeIndex + 1}`}
+                      aria-label={t(
+                        "pricing.valid-to-for-range-range-index",
+                        "Valid to for range {rangeIndex}",
+                        { rangeIndex: rangeIndex + 1 },
+                      )}
                       data-testid={`price-list-range-${rangeIndex}-valid-to`}
                       value={range.validTo}
                       disabled={disabled}

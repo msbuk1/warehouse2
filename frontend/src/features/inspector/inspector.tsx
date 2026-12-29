@@ -3,6 +3,7 @@ import { useLocation, useParams } from "@tanstack/react-router";
 import { ChevronRight, DatabaseZap } from "lucide-react";
 
 import { Dialog } from "@/components/ui/dialog";
+import { t } from "@/lib/labels";
 
 import { InspectorPanel } from "./inspector-panel";
 import type { QueryDraft } from "./query-popup";
@@ -58,7 +59,7 @@ export default function Inspector({ permissions }: { permissions: string[] }) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  const label = open ? "Close record inspector" : "Open record inspector";
+  const label = open ? t("inspector.close-record-inspector", "Close record inspector") : t("inspector.open-record-inspector", "Open record inspector");
   return (
     <>
       <button
@@ -88,7 +89,7 @@ export default function Inspector({ permissions }: { permissions: string[] }) {
         open={queryPage === pathname}
         onClose={closeQuery}
       >
-        <Suspense fallback={<div className="dialog-body">Loading…</div>}>
+        <Suspense fallback={<div className="dialog-body">{t("common.loading-2", "Loading…")}</div>}>
           <QueryPopup
             titleId={queryTitleId}
             record={record}

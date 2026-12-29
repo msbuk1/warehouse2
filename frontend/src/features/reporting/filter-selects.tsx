@@ -10,6 +10,7 @@ import {
   customersQueryOptions,
   suppliersQueryOptions,
 } from "@/features/partners/queries";
+import { t } from "@/lib/labels";
 
 /**
  * Filter-bar selects shared by the operational reports. Each loads its
@@ -29,7 +30,7 @@ export function WarehouseSelect({
   id,
   label,
   value,
-  allLabel = "All warehouses",
+  allLabel = t("reporting.all-warehouses", "All warehouses"),
   onChange,
 }: FilterSelectProps) {
   const query = useQuery(warehousesQueryOptions({ pageSize: 100 }));
@@ -52,7 +53,7 @@ export function CategorySelect({
   id,
   label,
   value,
-  allLabel = "All categories",
+  allLabel = t("reporting.all-categories", "All categories"),
   onChange,
 }: FilterSelectProps) {
   const query = useQuery(productCategoriesQueryOptions({ pageSize: 100 }));
@@ -75,7 +76,7 @@ export function ProductSelect({
   id,
   label,
   value,
-  allLabel = "All products",
+  allLabel = t("common.all-products", "All products"),
   onChange,
 }: FilterSelectProps) {
   const query = useQuery(productsQueryOptions({ pageSize: 100 }));
@@ -98,7 +99,7 @@ export function SupplierSelect({
   id,
   label,
   value,
-  allLabel = "All suppliers",
+  allLabel = t("common.all-suppliers", "All suppliers"),
   onChange,
 }: FilterSelectProps) {
   const query = useQuery(suppliersQueryOptions({ pageSize: 100 }));
@@ -121,7 +122,7 @@ export function CustomerSelect({
   id,
   label,
   value,
-  allLabel = "All customers",
+  allLabel = t("common.all-customers", "All customers"),
   onChange,
 }: FilterSelectProps) {
   const query = useQuery(customersQueryOptions({ pageSize: 100 }));

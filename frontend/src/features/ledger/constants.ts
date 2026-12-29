@@ -1,3 +1,4 @@
+import { t } from "@/lib/labels";
 import type {
   AccountOut,
   AccountType,
@@ -6,19 +7,19 @@ import type {
 import { sentenceCase } from "@/lib/wording";
 
 export const ACCOUNT_TYPES: { value: AccountType; label: string }[] = [
-  { value: "ASSET", label: "Asset" },
-  { value: "LIABILITY", label: "Liability" },
-  { value: "EQUITY", label: "Equity" },
-  { value: "REVENUE", label: "Revenue" },
-  { value: "EXPENSE", label: "Expense" },
+  { value: "ASSET", label: t("ledger.asset", "Asset") },
+  { value: "LIABILITY", label: t("ledger.liability", "Liability") },
+  { value: "EQUITY", label: t("ledger.equity", "Equity") },
+  { value: "REVENUE", label: t("ledger.revenue", "Revenue") },
+  { value: "EXPENSE", label: t("ledger.expense", "Expense") },
 ];
 
 export const JOURNAL_STATUSES = ["POSTED", "REVERSED"] as const;
 
 export const VAT_APPLIES_TO = [
-  { value: "SALES", label: "Sales" },
-  { value: "PURCHASE", label: "Purchase" },
-  { value: "BOTH", label: "Both" },
+  { value: "SALES", label: t("common.sales", "Sales") },
+  { value: "PURCHASE", label: t("ledger.purchase", "Purchase") },
+  { value: "BOTH", label: t("ledger.both", "Both") },
 ] as const;
 
 export const VAT_CATEGORIES = [
@@ -224,18 +225,18 @@ export const POSTING_ACCOUNT_ROLES: Record<string, AccountRole[]> = {
 
 /** Display phrases for the backend's machine-readable source labels. */
 const SOURCE_LABELS: Record<string, string> = {
-  RULE: "Set here",
-  RULE_PRODUCT: "Set here",
-  RULE_CUSTOMER: "Set here",
-  RULE_SUPPLIER: "Set here",
-  RULE_CATEGORY: "Inherited from category",
-  RULE_WAREHOUSE: "Inherited from warehouse",
-  RULE_GROUP: "Inherited from group",
-  RULE_COUNTRY: "Country rule",
-  COMPANY_DEFAULT: "Company default",
-  COMPANY_SETTING: "Company setting",
-  VAT_CODE: "From VAT code",
-  UNRESOLVED: "Not set",
+  RULE: t("ledger.set-here", "Set here"),
+  RULE_PRODUCT: t("ledger.set-here", "Set here"),
+  RULE_CUSTOMER: t("ledger.set-here", "Set here"),
+  RULE_SUPPLIER: t("ledger.set-here", "Set here"),
+  RULE_CATEGORY: t("ledger.inherited-from-category", "Inherited from category"),
+  RULE_WAREHOUSE: t("ledger.inherited-from-warehouse", "Inherited from warehouse"),
+  RULE_GROUP: t("ledger.inherited-from-group", "Inherited from group"),
+  RULE_COUNTRY: t("ledger.country-rule", "Country rule"),
+  COMPANY_DEFAULT: t("common.company-default", "Company default"),
+  COMPANY_SETTING: t("ledger.company-setting", "Company setting"),
+  VAT_CODE: t("ledger.from-vat-code", "From VAT code"),
+  UNRESOLVED: t("common.not-set", "Not set"),
 };
 
 /**
@@ -280,7 +281,7 @@ export const EMPTY_DIMENSIONS: DeterminationDimensionValues = {
 
 export function sourceLabel(source: string | null | undefined): string {
   if (!source) {
-    return "Not set";
+    return t("common.not-set", "Not set");
   }
   return SOURCE_LABELS[source] ?? sentenceCase(source);
 }
@@ -290,46 +291,46 @@ export const DIMENSION_REQUIRED_FOR: {
   value: DimensionRequiredFor;
   label: string;
 }[] = [
-  { value: "NONE", label: "None" },
-  { value: "PL_ONLY", label: "Revenue and expense lines" },
-  { value: "ALL", label: "All lines" },
+  { value: "NONE", label: t("common.none", "None") },
+  { value: "PL_ONLY", label: t("ledger.revenue-and-expense-lines", "Revenue and expense lines") },
+  { value: "ALL", label: t("ledger.all-lines", "All lines") },
 ];
 
 export function requiredForLabel(value: string | null | undefined): string {
   return (
     DIMENSION_REQUIRED_FOR.find((entry) => entry.value === value)?.label ??
-    "None"
+    t("common.none", "None")
   );
 }
 
 /** Display phrases for the 06D resolution sources stored on journal lines. */
 const DIMENSION_SOURCE_LABELS: Record<string, string> = {
-  LINE: "Line",
-  SOURCE_LINE: "Source line",
-  SOURCE_HEADER: "Source header",
-  MASTER: "Master default",
-  DEFAULT: "Dimension default",
-  NONE: "None",
+  LINE: t("common.line", "Line"),
+  SOURCE_LINE: t("ledger.source-line", "Source line"),
+  SOURCE_HEADER: t("ledger.source-header", "Source header"),
+  MASTER: t("ledger.master-default", "Master default"),
+  DEFAULT: t("ledger.dimension-default", "Dimension default"),
+  NONE: t("common.none", "None"),
 };
 
 export function dimensionSourceLabel(source: string | null | undefined): string {
   if (!source) {
-    return "None";
+    return t("common.none", "None");
   }
   return DIMENSION_SOURCE_LABELS[source] ?? sentenceCase(source);
 }
 
 export const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
+  t("ledger.month-january", "January"),
+  t("ledger.month-february", "February"),
+  t("ledger.month-march", "March"),
+  t("ledger.month-april", "April"),
+  t("ledger.month-may", "May"),
+  t("ledger.month-june", "June"),
+  t("ledger.month-july", "July"),
+  t("ledger.month-august", "August"),
+  t("ledger.month-september", "September"),
+  t("ledger.month-october", "October"),
+  t("ledger.month-november", "November"),
+  t("ledger.month-december", "December"),
 ];

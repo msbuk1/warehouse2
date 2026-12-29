@@ -7,6 +7,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { todayISODate } from "@/features/ledger/format";
+import { t, tn } from "@/lib/labels";
 import {
   bulkAcknowledgeSalesOrders,
   bulkAllocateSalesOrders,
@@ -45,9 +46,9 @@ export function BulkActionBar({
   return (
     <div className="bulk-bar" data-testid={testId}>
       <span className="bulk-count" aria-live="polite" aria-atomic="true">
-        Selected {selectedCount}
+        {t("sales.selected-selected-count", "Selected {selectedCount}", { selectedCount })}
       </span>
-      <div className="bulk-actions" role="group" aria-label="Bulk actions">
+      <div className="bulk-actions" role="group" aria-label={t("common.bulk-actions", "Bulk actions")}>
         {actions.map((action) => (
           <Button
             key={action.key}
@@ -67,7 +68,7 @@ export function BulkActionBar({
           disabled={busyAction !== null}
           onClick={onClear}
         >
-          Clear
+          {t("common.action-clear", "Clear")}
         </Button>
       </div>
     </div>
@@ -108,21 +109,26 @@ export function BulkResultDialog({
     >
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">Bulk result</span>
+          <span className="dialog-eyebrow">{t("sales.bulk-result", "Bulk result")}</span>
           <h2 id={titleId} className="dialog-title">
             {title}
           </h2>
           <p className="dialog-sub">
-            Each selected document was processed individually · Partial
-            success is possible.
+            {t(
+              "sales.each-selected-document-was-processed-individually-partial",
+              "Each selected document was processed individually · Partial success is possible.",
+            )}
           </p>
         </div>
       </div>
       {result ? (
         <div className="dialog-body">
           <p className="bulk-result-summary" data-testid="bulk-result-summary">
-            Succeeded {result.succeeded} · Failed {result.failed} · Skipped{" "}
-            {result.skipped}
+            {t(
+              "sales.succeeded-succeeded-failed-failed-skipped-skipped",
+              "Succeeded {succeeded} · Failed {failed} · Skipped {skipped}",
+              { succeeded: result.succeeded, failed: result.failed, skipped: result.skipped },
+            )}
           </p>
           {result.results.length > 0 ? (
             <ul className="bulk-result-list">
@@ -144,7 +150,7 @@ export function BulkResultDialog({
                     <p className="bulk-result-message">{row.message ?? "—"}</p>
                     {created.length > 0 ? (
                       <p className="bulk-result-created">
-                        Created {created.join(", ")}
+                        {t("sales.created-created", "Created {created}", { created: created.join(", ") })}
                       </p>
                     ) : null}
                   </li>
@@ -152,13 +158,13 @@ export function BulkResultDialog({
               })}
             </ul>
           ) : (
-            <p className="cell-sub">No result rows returned.</p>
+            <p className="cell-sub">{t("sales.no-result-rows-returned", "No result rows returned.")}</p>
           )}
         </div>
       ) : null}
       <div className="dialog-foot">
         <Button onClick={onClose} data-testid="bulk-result-close">
-          Close
+          {t("common.action-close", "Close")}
         </Button>
       </div>
     </Dialog>
@@ -208,14 +214,12 @@ export function DispatchBulkDialog({
     >
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">Bulk dispatch</span>
+          <span className="dialog-eyebrow">{t("sales.bulk-dispatch", "Bulk dispatch")}</span>
           <h2 id={titleId} className="dialog-title">
-            Dispatch shipments
+            {t("sales.dispatch-shipments", "Dispatch shipments")}
           </h2>
           <p className="dialog-sub">
-            {shipmentIds.length} selected shipment
-            {shipmentIds.length === 1 ? "" : "s"} · Values apply to all
-            selected shipments.
+            {tn("sales.count-selected-shipments-values-apply-to-all", shipmentIds.length, { one: "{count} selected shipment · Values apply to all selected shipments.", other: "{count} selected shipments · Values apply to all selected shipments." })}
           </p>
         </div>
       </div>
@@ -230,11 +234,13 @@ export function DispatchBulkDialog({
           </div>
         ) : null}
         <p className="field-hint">
-          Shared values apply to all selected shipments · Empty optional
-          fields are sent as null.
+          {t(
+            "sales.shared-values-apply-to-all-selected-shipments",
+            "Shared values apply to all selected shipments · Empty optional fields are sent as null.",
+          )}
         </p>
         <div className="bulk-form-field">
-          <label htmlFor="bulk-dispatch-date">Dispatch date</label>
+          <label htmlFor="bulk-dispatch-date">{t("sales.dispatch-date", "Dispatch date")}</label>
           <Input
             id="bulk-dispatch-date"
             data-testid="bulk-dispatch-date"
@@ -245,7 +251,7 @@ export function DispatchBulkDialog({
           />
         </div>
         <div className="bulk-form-field">
-          <label htmlFor="bulk-dispatch-carrier">Carrier</label>
+          <label htmlFor="bulk-dispatch-carrier">{t("sales.carrier", "Carrier")}</label>
           <Input
             id="bulk-dispatch-carrier"
             data-testid="bulk-dispatch-carrier"
@@ -257,7 +263,7 @@ export function DispatchBulkDialog({
           />
         </div>
         <div className="bulk-form-field">
-          <label htmlFor="bulk-dispatch-tracking">Tracking number</label>
+          <label htmlFor="bulk-dispatch-tracking">{t("sales.tracking-number", "Tracking number")}</label>
           <Input
             id="bulk-dispatch-tracking"
             data-testid="bulk-dispatch-tracking"
@@ -271,7 +277,7 @@ export function DispatchBulkDialog({
       </div>
       <div className="dialog-foot">
         <Button onClick={onClose} disabled={busy}>
-          Cancel
+          {t("common.action-cancel", "Cancel")}
         </Button>
         <Button
           variant="primary"
@@ -279,7 +285,7 @@ export function DispatchBulkDialog({
           disabled={busy}
           onClick={submit}
         >
-          {busy ? "Dispatching…" : "Dispatch"}
+          {busy ? t("sales.action-dispatching", "Dispatching…") : t("sales.action-dispatch", "Dispatch")}
         </Button>
       </div>
     </Dialog>
@@ -318,14 +324,12 @@ export function CreateInvoicesBulkDialog({
     >
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">Bulk invoice</span>
+          <span className="dialog-eyebrow">{t("sales.bulk-invoice", "Bulk invoice")}</span>
           <h2 id={titleId} className="dialog-title">
-            Create invoices
+            {t("sales.create-invoices", "Create invoices")}
           </h2>
           <p className="dialog-sub">
-            {shipmentIds.length} selected shipment
-            {shipmentIds.length === 1 ? "" : "s"} · One invoice per selected
-            dispatched shipment.
+            {tn("sales.count-selected-shipments-one-invoice-per-selected", shipmentIds.length, { one: "{count} selected shipment · One invoice per selected dispatched shipment.", other: "{count} selected shipments · One invoice per selected dispatched shipment." })}
           </p>
         </div>
       </div>
@@ -340,12 +344,13 @@ export function CreateInvoicesBulkDialog({
           </div>
         ) : null}
         <p className="field-hint">
-          One invoice per selected dispatched shipment for all remaining
-          invoiceable quantities. Rows with nothing left to invoice are
-          reported as skipped.
+          {t(
+            "sales.one-invoice-per-selected-dispatched-shipment-for",
+            "One invoice per selected dispatched shipment for all remaining invoiceable quantities. Rows with nothing left to invoice are reported as skipped.",
+          )}
         </p>
         <div className="bulk-form-field">
-          <label htmlFor="bulk-invoice-date">Document date</label>
+          <label htmlFor="bulk-invoice-date">{t("common.document-date", "Document date")}</label>
           <Input
             id="bulk-invoice-date"
             data-testid="bulk-invoice-date"
@@ -358,7 +363,7 @@ export function CreateInvoicesBulkDialog({
       </div>
       <div className="dialog-foot">
         <Button onClick={onClose} disabled={busy}>
-          Cancel
+          {t("common.action-cancel", "Cancel")}
         </Button>
         <Button
           variant="primary"
@@ -371,7 +376,7 @@ export function CreateInvoicesBulkDialog({
             })
           }
         >
-          {busy ? "Creating invoices…" : "Create invoice"}
+          {busy ? t("sales.creating-invoices", "Creating invoices…") : t("sales.create-invoice", "Create invoice")}
         </Button>
       </div>
     </Dialog>
@@ -401,38 +406,47 @@ const SALES_ORDER_BULK_ORDER: SalesOrderBulkAction[] = [
 const SALES_ORDER_BULK_META: Record<SalesOrderBulkAction, SalesOrderBulkMeta> =
   {
     acknowledge: {
-      label: "Acknowledge",
-      workingLabel: "Acknowledging…",
-      confirmTitle: "Acknowledge sales orders",
-      confirmLabel: "Acknowledge",
-      busyLabel: "Acknowledging…",
-      resultTitle: "Acknowledge result",
+      label: t("sales.acknowledge", "Acknowledge"),
+      workingLabel: t("sales.acknowledging", "Acknowledging…"),
+      confirmTitle: t("sales.acknowledge-sales-orders", "Acknowledge sales orders"),
+      confirmLabel: t("sales.acknowledge", "Acknowledge"),
+      busyLabel: t("sales.acknowledging", "Acknowledging…"),
+      resultTitle: t("sales.acknowledge-result", "Acknowledge result"),
       description:
-        "Each selected document is processed individually; blocked rows are reported in the result.",
+        t(
+          "sales.each-selected-document-is-processed-individually-blocked",
+          "Each selected document is processed individually; blocked rows are reported in the result.",
+        ),
       testId: "bulk-action-acknowledge",
       request: bulkAcknowledgeSalesOrders,
     },
     allocate: {
-      label: "Allocate",
-      workingLabel: "Allocating…",
-      confirmTitle: "Allocate sales orders",
-      confirmLabel: "Allocate",
-      busyLabel: "Allocating…",
-      resultTitle: "Allocate result",
+      label: t("common.allocate", "Allocate"),
+      workingLabel: t("sales.allocating", "Allocating…"),
+      confirmTitle: t("sales.allocate-sales-orders", "Allocate sales orders"),
+      confirmLabel: t("common.allocate", "Allocate"),
+      busyLabel: t("sales.allocating", "Allocating…"),
+      resultTitle: t("sales.allocate-result", "Allocate result"),
       description:
-        "Allocation reserves stock only. Each selected document is processed individually; blocked rows are reported in the result.",
+        t(
+          "sales.allocation-reserves-stock-only-each-selected-document",
+          "Allocation reserves stock only. Each selected document is processed individually; blocked rows are reported in the result.",
+        ),
       testId: "bulk-action-allocate",
       request: bulkAllocateSalesOrders,
     },
     "create-shipments": {
-      label: "Create shipments",
-      workingLabel: "Creating shipments…",
-      confirmTitle: "Create shipments",
-      confirmLabel: "Create shipments",
-      busyLabel: "Creating shipments…",
-      resultTitle: "Create shipments result",
+      label: t("sales.create-shipments", "Create shipments"),
+      workingLabel: t("sales.creating-shipments", "Creating shipments…"),
+      confirmTitle: t("sales.create-shipments", "Create shipments"),
+      confirmLabel: t("sales.create-shipments", "Create shipments"),
+      busyLabel: t("sales.creating-shipments", "Creating shipments…"),
+      resultTitle: t("sales.create-shipments-result", "Create shipments result"),
       description:
-        "Each selected document is processed individually; blocked rows are reported in the result.",
+        t(
+          "sales.each-selected-document-is-processed-individually-blocked",
+          "Each selected document is processed individually; blocked rows are reported in the result.",
+        ),
       testId: "bulk-action-create-shipments",
       request: bulkCreateShipmentsForSalesOrders,
     },
@@ -484,7 +498,7 @@ export function SalesOrderBulkActions({
     },
     onError: (error) => {
       setConfirmError(
-        apiErrorMessage(error, "The bulk action could not be completed."),
+        apiErrorMessage(error, t("sales.the-bulk-action-could-not-be-completed", "The bulk action could not be completed.")),
       );
     },
   });
@@ -521,10 +535,10 @@ export function SalesOrderBulkActions({
         title={meta?.confirmTitle ?? ""}
         description={
           meta
-            ? `${selectedIds.length} selected order${selectedIds.length === 1 ? "" : "s"}. ${meta.description}`
+            ? tn("sales.count-selected-orders-description", selectedIds.length, { one: "{count} selected order. {description}", other: "{count} selected orders. {description}" }, { description: meta.description })
             : undefined
         }
-        confirmLabel={meta?.confirmLabel ?? "Confirm"}
+        confirmLabel={meta?.confirmLabel ?? t("common.action-confirm", "Confirm")}
         busyLabel={meta?.busyLabel}
         busy={mutation.isPending}
         error={confirmError}
@@ -542,7 +556,7 @@ export function SalesOrderBulkActions({
       />
       <BulkResultDialog
         open={result !== null}
-        title={result?.title ?? "Bulk result"}
+        title={result?.title ?? t("sales.bulk-result", "Bulk result")}
         result={result?.result ?? null}
         onClose={() => setResult(null)}
       />

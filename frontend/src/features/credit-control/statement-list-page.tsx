@@ -25,6 +25,7 @@ import {
   customerGroupsQueryOptions,
   customersQueryOptions,
 } from "@/features/partners/queries";
+import { t, tn } from "@/lib/labels";
 import {
   createStatementRun,
   retryFailedStatements,
@@ -50,28 +51,28 @@ const PAGE_SIZE = 20;
 const customerColumns: EntityPickerColumn<CustomerOut>[] = [
   {
     key: "code",
-    header: "Code",
+    header: t("common.code", "Code"),
     render: (c) => <span className="sku">{c.code}</span>,
   },
-  { key: "name", header: "Customer", render: (c) => c.name },
+  { key: "name", header: t("common.customer", "Customer"), render: (c) => c.name },
   {
     key: "status",
-    header: "Status",
-    render: (c) => (c.is_active ? "Active" : "Inactive"),
+    header: t("common.status", "Status"),
+    render: (c) => (c.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")),
   },
 ];
 
 const groupColumns: EntityPickerColumn<CustomerGroupOut>[] = [
   {
     key: "code",
-    header: "Code",
+    header: t("common.code", "Code"),
     render: (g) => <span className="sku">{g.code}</span>,
   },
-  { key: "name", header: "Group", render: (g) => g.name },
+  { key: "name", header: t("credit-control.group", "Group"), render: (g) => g.name },
   {
     key: "status",
-    header: "Status",
-    render: (g) => (g.is_active ? "Active" : "Inactive"),
+    header: t("common.status", "Status"),
+    render: (g) => (g.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")),
   },
 ];
 
@@ -157,7 +158,7 @@ export function StatementListPage({
     mutationFn: createStatementRun,
     onSuccess: (created) => {
       showToast(
-        `Statement run queued. ${created.statement_count} ${created.statement_count === 1 ? "statement" : "statements"}.`,
+        tn("credit-control.statement-run-queued-count-statements", created.statement_count, { one: "Statement run queued. {count} statement.", other: "Statement run queued. {count} statements." }),
       );
       setRunOpen(false);
       setRunError(null);
@@ -172,7 +173,10 @@ export function StatementListPage({
     },
     onError: (error) => {
       setRunError(
-        apiErrorMessage(error, "The statement run could not be queued."),
+        apiErrorMessage(error, t(
+          "credit-control.the-statement-run-could-not-be-queued",
+          "The statement run could not be queued.",
+        )),
       );
     },
   });
@@ -180,7 +184,7 @@ export function StatementListPage({
   const retry = useMutation({
     mutationFn: (runId: string) => retryFailedStatements(runId),
     onSuccess: () => {
-      showToast("Failed statements queued for retry.");
+      showToast(t("credit-control.failed-statements-queued-for-retry", "Failed statements queued for retry."));
       void queryClient.invalidateQueries({
         queryKey: creditControlKeys.statementRun(bannerRunId),
       });
@@ -191,27 +195,33 @@ export function StatementListPage({
     onError: (error) => {
       showToast(
         isConflict(error)
-          ? "A job for this run is already in progress."
-          : apiErrorMessage(error, "The retry could not be queued."),
+          ? t("credit-control.a-job-for-this-run-is-already", "A job for this run is already in progress.")
+          : apiErrorMessage(error, t("credit-control.the-retry-could-not-be-queued", "The retry could not be queued.")),
       );
     },
   });
 
   const submitRun = () => {
     if (!runFrom || !runTo) {
-      setRunError("Period from and period to are required.");
+      setRunError(t(
+        "credit-control.period-from-and-period-to-are-required",
+        "Period from and period to are required.",
+      ));
       return;
     }
     if (runFrom > runTo) {
-      setRunError("Period from must be on or before period to.");
+      setRunError(t(
+        "credit-control.period-from-must-be-on-or-before",
+        "Period from must be on or before period to.",
+      ));
       return;
     }
     if (selectionKind === "GROUP" && !selectedGroup) {
-      setRunError("Select a customer group.");
+      setRunError(t("credit-control.select-a-customer-group", "Select a customer group."));
       return;
     }
     if (selectionKind === "LIST" && selectedCustomers.length === 0) {
-      setRunError("Select at least one customer.");
+      setRunError(t("credit-control.select-at-least-one-customer", "Select at least one customer."));
       return;
     }
     setRunError(null);
@@ -233,7 +243,7 @@ export function StatementListPage({
   const columns: DataTableColumn<StatementOut>[] = [
     {
       key: "customer",
-      header: "Customer",
+      header: t("common.customer", "Customer"),
       render: (row) => (
         <Link
           className="row-link"
@@ -247,24 +257,24 @@ export function StatementListPage({
     },
     {
       key: "period",
-      header: "Period",
+      header: t("common.period", "Period"),
       render: (row) => `${row.period_from} → ${row.period_to}`,
     },
     {
       key: "version",
-      header: "Version",
+      header: t("common.version", "Version"),
       numeric: true,
       render: (row) => `V${row.version}`,
     },
     {
       key: "closing",
-      header: "Closing balance",
+      header: t("credit-control.closing-balance", "Closing balance"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.closing_balance),
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <span>
           <StatusPill tone={statementStatusTone(row.status)}>
@@ -285,7 +295,7 @@ export function StatementListPage({
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -293,7 +303,7 @@ export function StatementListPage({
             to="/sales/statements/$statementId"
             params={{ statementId: row.id }}
           >
-            View
+            {t("common.view", "View")}
           </Link>
         </span>
       ),
@@ -310,9 +320,12 @@ export function StatementListPage({
   return (
     <>
       <PageHeader
-        title="Statements"
-        subtitle="Customer statements · Runs render PDF statements per customer"
-        breadcrumbs={[{ label: "Sales" }, { label: "Statements" }]}
+        title={t("credit-control.statements", "Statements")}
+        subtitle={t(
+          "credit-control.customer-statements-runs-render-pdf-statements-per",
+          "Customer statements · Runs render PDF statements per customer",
+        )}
+        breadcrumbs={[{ label: t("common.sales", "Sales") }, { label: t("credit-control.statements", "Statements") }]}
         actions={
           canRun ? (
             <Button
@@ -323,11 +336,14 @@ export function StatementListPage({
                 setRunOpen(true);
               }}
             >
-              New statement run
+              {t("credit-control.new-statement-run", "New statement run")}
             </Button>
           ) : (
             <span className="cell-sub" data-testid="statement-run-read-only">
-              Read only · sales:statements:run required to run
+              {t(
+                "credit-control.read-only-sales-statements-run-required-to",
+                "Read only · sales:statements:run required to run",
+              )}
             </span>
           )
         }
@@ -342,20 +358,34 @@ export function StatementListPage({
         >
           <PanelBody>
             {runQuery.isPending ? (
-              <span>Statement run {bannerRunId} · Loading …</span>
+              <span>{t(
+                "credit-control.statement-run-value-loading",
+                "Statement run {value} · Loading …",
+                { value: bannerRunId },
+              )}</span>
             ) : runQuery.isError ? (
               <span>
                 {apiErrorMessage(
                   runQuery.error,
-                  "The statement run could not be loaded.",
+                  t(
+                    "credit-control.the-statement-run-could-not-be-loaded",
+                    "The statement run could not be loaded.",
+                  ),
                 )}
               </span>
             ) : run ? (
               <span>
-                Run {run.period_from} → {run.period_to} · Job{" "}
+                {t(
+                  "credit-control.run-period-from-period-to-job",
+                  "Run {periodFrom} → {periodTo} · Job",
+                  { periodFrom: run.period_from, periodTo: run.period_to },
+                )}{" "}
                 <StatusPill tone="default">{run.job_status ?? "—"}</StatusPill>{" "}
-                Total {run.counts.total} · Rendered {run.counts.rendered} ·
-                Failed {run.counts.failed} · Pending {run.counts.pending}
+                {t(
+                  "credit-control.total-total-rendered-rendered-failed-failed-pending",
+                  "Total {total} · Rendered {rendered} · Failed {failed} · Pending {pending}",
+                  { total: run.counts.total, rendered: run.counts.rendered, failed: run.counts.failed, pending: run.counts.pending },
+                )}
                 {run.job_error ? (
                   <span className="cell-sub"> · {truncate(run.job_error)}</span>
                 ) : null}{" "}
@@ -366,7 +396,7 @@ export function StatementListPage({
                     disabled={retry.isPending}
                     onClick={() => retry.mutate(bannerRunId)}
                   >
-                    {retry.isPending ? "Queuing…" : "Retry failed"}
+                    {retry.isPending ? t("credit-control.action-queuing", "Queuing…") : t("credit-control.retry-failed", "Retry failed")}
                   </Button>
                 ) : null}
               </span>
@@ -377,13 +407,13 @@ export function StatementListPage({
 
       <Panel aria-labelledby="statements-title">
         <PanelHead
-          title="Statements"
+          title={t("credit-control.statements", "Statements")}
           id="statements-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Statement filters"
+          aria-label={t("credit-control.statement-filters", "Statement filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -398,36 +428,36 @@ export function StatementListPage({
           <div className="filter-field">
             <LookupField
               id="statement-filter-customer"
-              label="Customer"
+              label={t("common.customer", "Customer")}
               value={
                 filterCustomer
                   ? `${filterCustomer.code} · ${filterCustomer.name}`
                   : ""
               }
-              placeholder="All customers"
+              placeholder={t("common.all-customers", "All customers")}
               onBrowse={() => setFilterPickerOpen(true)}
               onClear={
                 filterCustomer ? () => setFilterCustomer(null) : undefined
               }
-              browseLabel="Browse customers"
+              browseLabel={t("common.browse-customers", "Browse customers")}
               testId="statement-filter-customer-display"
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="statement-filter-status">Status</label>
+            <label htmlFor="statement-filter-status">{t("common.status", "Status")}</label>
             <Select
               id="statement-filter-status"
               value={statusInput}
               onChange={(e) => setStatusInput(e.target.value)}
             >
-              <option value="all">All</option>
-              <option value="PENDING">Pending</option>
-              <option value="RENDERED">Rendered</option>
-              <option value="FAILED">Failed</option>
+              <option value="all">{t("common.all", "All")}</option>
+              <option value="PENDING">{t("credit-control.pending", "Pending")}</option>
+              <option value="RENDERED">{t("credit-control.rendered", "Rendered")}</option>
+              <option value="FAILED">{t("credit-control.failed", "Failed")}</option>
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="statement-filter-from">Period from</label>
+            <label htmlFor="statement-filter-from">{t("credit-control.period-from", "Period from")}</label>
             <Input
               id="statement-filter-from"
               type="date"
@@ -436,7 +466,7 @@ export function StatementListPage({
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="statement-filter-to">Period to</label>
+            <label htmlFor="statement-filter-to">{t("credit-control.period-to", "Period to")}</label>
             <Input
               id="statement-filter-to"
               type="date"
@@ -445,7 +475,7 @@ export function StatementListPage({
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setFilterCustomer(null);
@@ -456,29 +486,32 @@ export function StatementListPage({
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
 
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading statements</strong>
-            Reading stored statements.
+            <strong>{t("credit-control.loading-statements", "Loading statements")}</strong>
+            {t("credit-control.reading-stored-statements", "Reading stored statements.")}
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The statement list could not be loaded.",
+                t(
+                  "credit-control.the-statement-list-could-not-be-loaded",
+                  "The statement list could not be loaded.",
+                ),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -488,12 +521,18 @@ export function StatementListPage({
             columns={columns}
             rows={query.data?.data ?? []}
             getRowKey={(row) => row.id}
-            caption="Customer statements with customer, period, version, closing balance and status."
-            emptyTitle={filterActive ? "No matching statements" : "No statements"}
+            caption={t(
+              "credit-control.customer-statements-with-customer-period-version-closing",
+              "Customer statements with customer, period, version, closing balance and status.",
+            )}
+            emptyTitle={filterActive ? t("credit-control.no-matching-statements", "No matching statements") : t("credit-control.no-statements", "No statements")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No statement runs have been made yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t(
+                  "credit-control.no-statement-runs-have-been-made-yet",
+                  "No statement runs have been made yet.",
+                )
             }
             onRowClick={(row) =>
               void navigate({
@@ -510,7 +549,7 @@ export function StatementListPage({
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="statements"
+              unit={t("credit-control.statements-2", "statements")}
             />
           </PanelFoot>
         ) : null}
@@ -526,17 +565,19 @@ export function StatementListPage({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">Statement run</span>
+            <span className="dialog-eyebrow">{t("credit-control.statement-run", "Statement run")}</span>
             <h2 id={runTitleId} className="dialog-title">
-              New statement run
+              {t("credit-control.new-statement-run", "New statement run")}
             </h2>
             <p className="dialog-sub">
-              One statement per customer for the period. The run renders in
-              the background.
+              {t(
+                "credit-control.one-statement-per-customer-for-the-period",
+                "One statement per customer for the period. The run renders in the background.",
+              )}
             </p>
           </div>
           <IconButton
-            label="Close statement run dialog"
+            label={t("credit-control.close-statement-run-dialog", "Close statement run dialog")}
             size="sm"
             onClick={() => {
               if (!createRun.isPending) setRunOpen(false);
@@ -552,7 +593,7 @@ export function StatementListPage({
             </div>
           ) : null}
           <div className="field">
-            <label htmlFor="statement-run-from">Period from *</label>
+            <label htmlFor="statement-run-from">{t("credit-control.period-from-2", "Period from *")}</label>
             <Input
               id="statement-run-from"
               data-testid="statement-run-from"
@@ -563,7 +604,7 @@ export function StatementListPage({
             />
           </div>
           <div className="field">
-            <label htmlFor="statement-run-to">Period to *</label>
+            <label htmlFor="statement-run-to">{t("credit-control.period-to-2", "Period to *")}</label>
             <Input
               id="statement-run-to"
               data-testid="statement-run-to"
@@ -574,13 +615,13 @@ export function StatementListPage({
             />
           </div>
           <div className="field">
-            <label>Selection</label>
-            <div className="form-actions-inline" role="group" aria-label="Selection kind">
+            <label>{t("credit-control.selection", "Selection")}</label>
+            <div className="form-actions-inline" role="group" aria-label={t("credit-control.selection-kind", "Selection kind")}>
               {(
                 [
-                  ["ALL", "All customers"],
-                  ["GROUP", "Customer group"],
-                  ["LIST", "Selected list"],
+                  ["ALL", t("common.all-customers", "All customers")],
+                  ["GROUP", t("common.customer-group", "Customer group")],
+                  ["LIST", t("credit-control.selected-list", "Selected list")],
                 ] as Array<[StatementSelectionKind, string]>
               ).map(([kind, label]) => (
                 <Button
@@ -599,26 +640,26 @@ export function StatementListPage({
           {selectionKind === "GROUP" ? (
             <LookupField
               id="statement-run-group"
-              label="Customer group"
+              label={t("common.customer-group", "Customer group")}
               value={
                 selectedGroup
                   ? `${selectedGroup.code} · ${selectedGroup.name}`
                   : ""
               }
-              placeholder="Select a group"
+              placeholder={t("credit-control.select-a-group", "Select a group")}
               required
               disabled={createRun.isPending}
               onBrowse={() => setGroupPickerOpen(true)}
               onClear={
                 selectedGroup ? () => setSelectedGroup(null) : undefined
               }
-              browseLabel="Browse customer groups"
+              browseLabel={t("common.browse-customer-groups", "Browse customer groups")}
               testId="statement-run-group-display"
             />
           ) : null}
           {selectionKind === "LIST" ? (
             <div className="field">
-              <label>Selected customers *</label>
+              <label>{t("credit-control.selected-customers", "Selected customers *")}</label>
               <div
                 className="form-actions-inline"
                 data-testid="statement-run-customers"
@@ -629,7 +670,7 @@ export function StatementListPage({
                     <button
                       type="button"
                       className="row-action"
-                      aria-label={`Remove ${c.code} from selection`}
+                      aria-label={t("credit-control.remove-c-from-selection", "Remove {c} from selection", { c: c.code })}
                       disabled={createRun.isPending}
                       onClick={() =>
                         setSelectedCustomers((prev) =>
@@ -647,11 +688,14 @@ export function StatementListPage({
                   disabled={createRun.isPending}
                   onClick={() => setCustomerPickerOpen(true)}
                 >
-                  Add customer
+                  {t("credit-control.add-customer", "Add customer")}
                 </Button>
               </div>
               <p className="field-hint">
-                Reopen the picker to add more customers.
+                {t(
+                  "credit-control.reopen-the-picker-to-add-more-customers",
+                  "Reopen the picker to add more customers.",
+                )}
               </p>
             </div>
           ) : null}
@@ -661,7 +705,7 @@ export function StatementListPage({
             onClick={() => setRunOpen(false)}
             disabled={createRun.isPending}
           >
-            Cancel
+            {t("common.action-cancel", "Cancel")}
           </Button>
           <Button
             variant="primary"
@@ -669,17 +713,17 @@ export function StatementListPage({
             disabled={createRun.isPending}
             onClick={submitRun}
           >
-            {createRun.isPending ? "Queuing…" : "Run statements"}
+            {createRun.isPending ? t("credit-control.action-queuing", "Queuing…") : t("credit-control.run-statements", "Run statements")}
           </Button>
         </div>
       </Dialog>
 
       <EntityPicker
         open={filterPickerOpen}
-        title="Select customer"
-        searchLabel="Search customers"
-        searchPlaceholder="Search code or name"
-        caption="Customers with code, name and status."
+        title={t("common.select-customer", "Select customer")}
+        searchLabel={t("common.search-customers", "Search customers")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t("credit-control.customers-with-code-name-and-status", "Customers with code, name and status.")}
         records={customersQuery.data?.data ?? []}
         getKey={(c) => c.id}
         getSearchText={(c) => `${c.code} ${c.name}`}
@@ -687,7 +731,7 @@ export function StatementListPage({
         loading={customersQuery.isPending}
         error={
           customersQuery.isError
-            ? "The customer list could not be loaded."
+            ? t("common.the-customer-list-could-not-be-loaded", "The customer list could not be loaded.")
             : undefined
         }
         addedKeys={filterCustomer ? [filterCustomer.id] : []}
@@ -700,10 +744,13 @@ export function StatementListPage({
 
       <EntityPicker
         open={groupPickerOpen}
-        title="Select customer group"
-        searchLabel="Search customer groups"
-        searchPlaceholder="Search code or name"
-        caption="Customer groups with code, name and status."
+        title={t("common.select-customer-group", "Select customer group")}
+        searchLabel={t("credit-control.search-customer-groups", "Search customer groups")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t(
+          "credit-control.customer-groups-with-code-name-and-status",
+          "Customer groups with code, name and status.",
+        )}
         records={groupsQuery.data?.data ?? []}
         getKey={(g) => g.id}
         getSearchText={(g) => `${g.code} ${g.name}`}
@@ -711,7 +758,10 @@ export function StatementListPage({
         loading={groupsQuery.isPending}
         error={
           groupsQuery.isError
-            ? "The customer group list could not be loaded."
+            ? t(
+              "credit-control.the-customer-group-list-could-not-be",
+              "The customer group list could not be loaded.",
+            )
             : undefined
         }
         addedKeys={selectedGroup ? [selectedGroup.id] : []}
@@ -724,10 +774,10 @@ export function StatementListPage({
 
       <EntityPicker
         open={customerPickerOpen}
-        title="Select customer"
-        searchLabel="Search customers"
-        searchPlaceholder="Search code or name"
-        caption="Customers with code, name and status."
+        title={t("common.select-customer", "Select customer")}
+        searchLabel={t("common.search-customers", "Search customers")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t("credit-control.customers-with-code-name-and-status", "Customers with code, name and status.")}
         records={customersQuery.data?.data ?? []}
         getKey={(c) => c.id}
         getSearchText={(c) => `${c.code} ${c.name}`}
@@ -735,7 +785,7 @@ export function StatementListPage({
         loading={customersQuery.isPending}
         error={
           customersQuery.isError
-            ? "The customer list could not be loaded."
+            ? t("common.the-customer-list-could-not-be-loaded", "The customer list could not be loaded.")
             : undefined
         }
         addedKeys={selectedCustomers.map((c) => c.id)}

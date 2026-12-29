@@ -6,6 +6,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { auth } from "@/features/auth";
 import { AuthError } from "@/features/auth/auth-adapter";
+import { t } from "@/lib/labels";
 
 export interface ReauthDialogProps {
   open: boolean;
@@ -38,7 +39,7 @@ export function ReauthDialog({
       setError(
         cause instanceof AuthError
           ? cause.message
-          : "Re-authentication failed. Try again.",
+          : t("identity.re-authentication-failed-try-again", "Re-authentication failed. Try again."),
       );
     } finally {
       setPending(false);
@@ -55,17 +56,17 @@ export function ReauthDialog({
       <form onSubmit={submit}>
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">Privileged action</span>
+            <span className="dialog-eyebrow">{t("identity.privileged-action", "Privileged action")}</span>
             <h2 className="dialog-title" id="reauth-title">
-              Re-authenticate
+              {t("identity.re-authenticate", "Re-authenticate")}
             </h2>
-            <p className="dialog-sub">Password plus TOTP when enrolled</p>
+            <p className="dialog-sub">{t("identity.password-plus-totp-when-enrolled", "Password plus TOTP when enrolled")}</p>
           </div>
           <button
             ref={closeRef}
             type="button"
             className="icon-btn icon-btn-sm"
-            aria-label="Close re-authentication"
+            aria-label={t("identity.close-re-authentication", "Close re-authentication")}
             onClick={onClose}
           >
             ×
@@ -77,7 +78,7 @@ export function ReauthDialog({
               {error}
             </p>
           ) : null}
-          <Field label="Password" htmlFor="reauth-password" required>
+          <Field label={t("identity.password", "Password")} htmlFor="reauth-password" required>
             <Input
               id="reauth-password"
               type="password"
@@ -87,9 +88,9 @@ export function ReauthDialog({
             />
           </Field>
           <Field
-            label="Authenticator code"
+            label={t("identity.authenticator-code", "Authenticator code")}
             htmlFor="reauth-code"
-            hint="Six digits · Leave blank if not enrolled"
+            hint={t("identity.six-digits-leave-blank-if-not-enrolled", "Six digits · Leave blank if not enrolled")}
           >
             <Input
               id="reauth-code"
@@ -102,9 +103,9 @@ export function ReauthDialog({
           </Field>
         </div>
         <div className="dialog-foot">
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t("common.action-cancel", "Cancel")}</Button>
           <Button type="submit" variant="primary" disabled={pending}>
-            {pending ? "Checking…" : "Confirm"}
+            {pending ? t("identity.action-checking", "Checking…") : t("common.action-confirm", "Confirm")}
           </Button>
         </div>
       </form>

@@ -9,6 +9,7 @@ import {
   normalizeDecimalText,
 } from "@/features/ledger/format";
 import type { StatusPillTone } from "@/components/ui/status-pill";
+import { t } from "@/lib/labels";
 import type { LotRecord, LotStatus } from "./api";
 
 function groupInteger(integer: string): string {
@@ -65,10 +66,10 @@ export function isNegativeDecimal(value: string | null | undefined): boolean {
 }
 
 export const LOT_STATUSES: { value: LotStatus; label: string }[] = [
-  { value: "SELLABLE", label: "Sellable" },
-  { value: "QC_HOLD", label: "QC hold" },
-  { value: "EXPIRED", label: "Expired" },
-  { value: "BLOCKED", label: "Blocked" },
+  { value: "SELLABLE", label: t("inventory.sellable", "Sellable") },
+  { value: "QC_HOLD", label: t("inventory.qc-hold", "QC hold") },
+  { value: "EXPIRED", label: t("inventory.expired", "Expired") },
+  { value: "BLOCKED", label: t("inventory.blocked", "Blocked") },
 ];
 
 const LOT_STATUS_TONES: Record<LotStatus, StatusPillTone> = {

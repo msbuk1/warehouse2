@@ -6,6 +6,7 @@ import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { ApiError } from "@/lib/api/client";
 import { healthQueryOptions } from "@/lib/api/queries";
+import { t } from "@/lib/labels";
 import { codeLabel } from "@/lib/wording";
 
 export function SystemLinkPanel() {
@@ -17,9 +18,9 @@ export function SystemLinkPanel() {
   return (
     <Panel aria-labelledby="system-link-title">
       <PanelHead
-        title="System link"
+        title={t("dashboard.system-link", "System link")}
         id="system-link-title"
-        meta="GET /api/v1/health"
+        meta={t("dashboard.get-api-v1-health", "GET /api/v1/health")}
         actions={
           <StatusPill
             tone={
@@ -28,12 +29,12 @@ export function SystemLinkPanel() {
             done={query.isSuccess}
           >
             {notChecked
-              ? "Not checked"
+              ? t("dashboard.not-checked", "Not checked")
               : query.isError
-                ? "API error"
+                ? t("dashboard.api-error", "API error")
                 : query.isSuccess
-                  ? "API OK"
-                  : "Checking"}
+                  ? t("dashboard.api-ok", "API OK")
+                  : t("dashboard.checking", "Checking")}
           </StatusPill>
         }
       />
@@ -41,53 +42,56 @@ export function SystemLinkPanel() {
         {notChecked ? (
           <div className="system-link">
             <div className="empty-state">
-              <strong>No call made</strong>
-              Check the API to exercise the generated client.
+              <strong>{t("dashboard.no-call-made", "No call made")}</strong>
+              {t(
+                "dashboard.check-the-api-to-exercise-the-generated",
+                "Check the API to exercise the generated client.",
+              )}
             </div>
-            <Button onClick={() => setEnabled(true)}>Check API</Button>
+            <Button onClick={() => setEnabled(true)}>{t("dashboard.check-api", "Check API")}</Button>
           </div>
         ) : query.isPending ? (
           <div className="loading-line" role="status">
-            Checking API
+            {t("dashboard.checking-api", "Checking API")}
           </div>
         ) : query.isError ? (
           <div className="system-link">
             <div className="error-state" role="alert">
-              API unreachable
+              {t("dashboard.api-unreachable", "API unreachable")}
               <br />
               {query.error instanceof ApiError
                 ? `${query.error.status} ${query.error.code} · ${query.error.message}`
-                : "The request failed."}
+                : t("common.the-request-failed", "The request failed.")}
             </div>
-            <Button onClick={() => void query.refetch()}>Retry</Button>
+            <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
           </div>
         ) : (
           <div className="system-link">
             <dl className="system-facts">
               <div className="system-fact">
-                <dt>Status</dt>
+                <dt>{t("common.status", "Status")}</dt>
                 <dd>{codeLabel(query.data.status)}</dd>
               </div>
               <div className="system-fact">
-                <dt>Service</dt>
+                <dt>{t("dashboard.service", "Service")}</dt>
                 <dd>{query.data.service}</dd>
               </div>
               <div className="system-fact">
-                <dt>Version</dt>
+                <dt>{t("common.version", "Version")}</dt>
                 <dd>{query.data.version}</dd>
               </div>
               <div className="system-fact">
-                <dt>Environment</dt>
+                <dt>{t("dashboard.environment", "Environment")}</dt>
                 <dd>{codeLabel(query.data.environment)}</dd>
               </div>
             </dl>
-            <Button onClick={() => void query.refetch()}>Check again</Button>
+            <Button onClick={() => void query.refetch()}>{t("dashboard.check-again", "Check again")}</Button>
           </div>
         )}
       </PanelBody>
       <PanelFoot>
-        <span>Generated from /openapi.json</span>
-        <span>Credentials include</span>
+        <span>{t("dashboard.generated-from-openapi-json", "Generated from /openapi.json")}</span>
+        <span>{t("dashboard.credentials-include", "Credentials include")}</span>
       </PanelFoot>
     </Panel>
   );

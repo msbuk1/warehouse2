@@ -14,6 +14,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { formatQuantity, formatTimestamp } from "@/features/inventory/format";
 import { formatMoneyGBP } from "@/features/ledger/format";
 import { productsQueryOptions } from "@/features/master-data/queries";
+import { t } from "@/lib/labels";
 import type { ReceivingDiscrepancyOut } from "./receiving-api";
 import {
   DISCREPANCY_STATUS_FILTER_OPTIONS,
@@ -84,7 +85,7 @@ export function ReceivingDiscrepancyListPage() {
   const columns: DataTableColumn<ReceivingDiscrepancyOut>[] = [
     {
       key: "type",
-      header: "Type",
+      header: t("common.type", "Type"),
       render: (row) => (
         <StatusPill tone={discrepancyTypeTone(row.discrepancy_type)}>
           {discrepancyTypeLabel(row.discrepancy_type)}
@@ -93,7 +94,7 @@ export function ReceivingDiscrepancyListPage() {
     },
     {
       key: "purchaseOrder",
-      header: "PO #",
+      header: t("purchasing.po", "PO #"),
       render: (row) =>
         row.purchase_order_number ? (
           <Link
@@ -109,7 +110,7 @@ export function ReceivingDiscrepancyListPage() {
     },
     {
       key: "goodsReceipt",
-      header: "GRN #",
+      header: t("purchasing.grn", "GRN #"),
       render: (row) =>
         row.goods_receipt_number ? (
           <Link
@@ -125,7 +126,7 @@ export function ReceivingDiscrepancyListPage() {
     },
     {
       key: "product",
-      header: "Product",
+      header: t("common.product", "Product"),
       render: (row) => {
         const product = row.product_id ? productById.get(row.product_id) : undefined;
         return product ? `${product.sku} · ${product.description}` : "—";
@@ -133,62 +134,66 @@ export function ReceivingDiscrepancyListPage() {
     },
     {
       key: "expectedQty",
-      header: "Expected qty",
+      header: t("purchasing.expected-qty", "Expected qty"),
       numeric: true,
       render: (row) =>
         row.ordered_quantity !== null ? formatQuantity(row.ordered_quantity) : "—",
     },
     {
       key: "receivedQty",
-      header: "Received qty",
+      header: t("purchasing.received-qty", "Received qty"),
       numeric: true,
       render: (row) =>
         row.received_quantity !== null ? formatQuantity(row.received_quantity) : "—",
     },
     {
       key: "variance",
-      header: "Qty variance",
+      header: t("purchasing.qty-variance", "Qty variance"),
       numeric: true,
       render: (row) =>
         row.quantity_variance !== null ? formatQuantity(row.quantity_variance) : "—",
     },
     {
       key: "expectedCost",
-      header: "Expected cost",
+      header: t("purchasing.expected-cost", "Expected cost"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.expected_unit_cost),
     },
     {
       key: "recordedCost",
-      header: "Recorded cost",
+      header: t("purchasing.recorded-cost", "Recorded cost"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.recorded_unit_cost),
     },
     {
       key: "notes",
-      header: "Notes",
+      header: t("common.notes", "Notes"),
       render: (row) => (
         <span title={row.notes}>
           {row.notes}
           {row.evidence_reference ? (
-            <span className="cell-sub">Evidence: {row.evidence_reference}</span>
+            <span className="cell-sub">{t(
+              "purchasing.evidence-evidence-reference",
+              "Evidence: {evidenceReference}",
+              { evidenceReference: row.evidence_reference },
+            )}</span>
           ) : null}
         </span>
       ),
     },
     {
       key: "user",
-      header: "User",
+      header: t("purchasing.user", "User"),
       render: (row) => row.recorded_by,
     },
     {
       key: "date",
-      header: "Date",
+      header: t("common.date", "Date"),
       render: (row) => formatTimestamp(row.created_at),
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone="warning">{row.status}</StatusPill>
       ),
@@ -205,19 +210,22 @@ export function ReceivingDiscrepancyListPage() {
   return (
     <>
       <PageHeader
-        title="Receiving discrepancies"
-        subtitle="Purchase to pay · Informational · Never blocks posting"
-        breadcrumbs={[{ label: "Purchasing" }, { label: "Discrepancies" }]}
+        title={t("purchasing.receiving-discrepancies", "Receiving discrepancies")}
+        subtitle={t(
+          "purchasing.purchase-to-pay-informational-never-blocks-posting",
+          "Purchase to pay · Informational · Never blocks posting",
+        )}
+        breadcrumbs={[{ label: t("purchasing.purchasing", "Purchasing") }, { label: t("purchasing.discrepancies", "Discrepancies") }]}
       />
       <Panel aria-labelledby="discrepancy-list-title">
         <PanelHead
-          title="Discrepancy worklist"
+          title={t("purchasing.discrepancy-worklist", "Discrepancy worklist")}
           id="discrepancy-list-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Receiving discrepancy filters"
+          aria-label={t("purchasing.receiving-discrepancy-filters", "Receiving discrepancy filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -232,24 +240,24 @@ export function ReceivingDiscrepancyListPage() {
         >
           <div className="filter-field">
             <span className="mini-label" id="discrepancy-type-label">
-              Type
+              {t("common.type", "Type")}
             </span>
             <SegmentedControl
-              label="Discrepancy type"
+              label={t("purchasing.discrepancy-type", "Discrepancy type")}
               options={DISCREPANCY_TYPE_FILTER_OPTIONS}
               value={typeInput}
               onChange={setTypeInput}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="discrepancy-po">Purchase order</label>
+            <label htmlFor="discrepancy-po">{t("common.purchase-order", "Purchase order")}</label>
             <Select
               id="discrepancy-po"
-              aria-label="Purchase order"
+              aria-label={t("common.purchase-order", "Purchase order")}
               value={poInput}
               onChange={(event) => setPoInput(event.target.value)}
             >
-              <option value="">All POs</option>
+              <option value="">{t("purchasing.all-pos", "All POs")}</option>
               {(purchaseOrdersQuery.data?.data ?? []).map((po) => (
                 <option key={po.id} value={po.id}>
                   {po.document_number} · {po.supplier_name ?? po.supplier_code ?? "—"}
@@ -259,37 +267,37 @@ export function ReceivingDiscrepancyListPage() {
           </div>
           <div className="filter-field">
             <span className="mini-label" id="discrepancy-status-label">
-              Status
+              {t("common.status", "Status")}
             </span>
             <SegmentedControl
-              label="Discrepancy status"
+              label={t("purchasing.discrepancy-status", "Discrepancy status")}
               options={DISCREPANCY_STATUS_FILTER_OPTIONS}
               value={statusInput}
               onChange={setStatusInput}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="discrepancy-date-from">From</label>
+            <label htmlFor="discrepancy-date-from">{t("common.from", "From")}</label>
             <Input
               id="discrepancy-date-from"
-              aria-label="Recorded from date"
+              aria-label={t("purchasing.recorded-from-date", "Recorded from date")}
               type="date"
               value={dateFromInput}
               onChange={(event) => setDateFromInput(event.target.value)}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="discrepancy-date-to">To</label>
+            <label htmlFor="discrepancy-date-to">{t("common.to", "To")}</label>
             <Input
               id="discrepancy-date-to"
-              aria-label="Recorded to date"
+              aria-label={t("purchasing.recorded-to-date", "Recorded to date")}
               type="date"
               value={dateToInput}
               onChange={(event) => setDateToInput(event.target.value)}
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setStatusInput("");
@@ -301,28 +309,34 @@ export function ReceivingDiscrepancyListPage() {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading discrepancies</strong>
-            Reading the receiving discrepancy list.
+            <strong>{t("purchasing.loading-discrepancies", "Loading discrepancies")}</strong>
+            {t(
+              "purchasing.reading-the-receiving-discrepancy-list",
+              "Reading the receiving discrepancy list.",
+            )}
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The discrepancy list could not be loaded.",
+                t(
+                  "purchasing.the-discrepancy-list-could-not-be-loaded",
+                  "The discrepancy list could not be loaded.",
+                ),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -332,12 +346,19 @@ export function ReceivingDiscrepancyListPage() {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Receiving discrepancies with type, purchase order and goods receipt references, expected and received quantities and costs, notes, user, date and status."
-            emptyTitle={filterActive ? "No matching discrepancies" : "No discrepancies"}
+            caption={t(
+              "purchasing.receiving-discrepancies-with-type-purchase-order-and",
+              "Receiving discrepancies with type, purchase order and goods receipt references, expected and received quantities and costs, notes, user, date and status.",
+            )}
+            emptyTitle={filterActive ? t("purchasing.no-matching-discrepancies", "No matching discrepancies") : t("purchasing.no-discrepancies", "No discrepancies")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : `No receiving discrepancies recorded up to ${recordDate(new Date().toISOString())}.`
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t(
+                  "purchasing.no-receiving-discrepancies-recorded-up-to-date",
+                  "No receiving discrepancies recorded up to {Date}.",
+                  { Date: recordDate(new Date().toISOString()) },
+                )
             }
           />
         )}
@@ -348,7 +369,7 @@ export function ReceivingDiscrepancyListPage() {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="discrepancies"
+              unit={t("purchasing.discrepancies-2", "discrepancies")}
             />
           </PanelFoot>
         ) : null}

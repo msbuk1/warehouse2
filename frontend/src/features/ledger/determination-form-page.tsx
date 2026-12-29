@@ -39,6 +39,7 @@ import {
   determinationRuleSchema,
   type DeterminationRuleFormValues,
 } from "./schemas";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface DeterminationFormPageProps {
@@ -173,7 +174,7 @@ export function DeterminationFormPage({
     },
     onSuccess: (saved) => {
       showToast(
-        editing ? "Determination rule updated." : "Determination rule created.",
+        editing ? t("ledger.determination-rule-updated", "Determination rule updated.") : t("ledger.determination-rule-created", "Determination rule created."),
       );
       setFormError(null);
       if (editing) {
@@ -189,7 +190,7 @@ export function DeterminationFormPage({
       // Server validation (ambiguous scope, dimension not allowed for the
       // role, ineligible account) is shown verbatim.
       setFormError(
-        apiErrorMessage(error, "The rule could not be saved."),
+        apiErrorMessage(error, t("ledger.the-rule-could-not-be-saved", "The rule could not be saved.")),
       );
     },
   });
@@ -197,19 +198,19 @@ export function DeterminationFormPage({
   const deactivate = useMutation({
     mutationFn: () => {
       if (!ruleId) {
-        throw new Error("No rule selected.");
+        throw new Error(t("ledger.no-rule-selected", "No rule selected."));
       }
       return deactivateDeterminationRuleAndInvalidate(queryClient, ruleId);
     },
     onSuccess: () => {
-      showToast("Determination rule deactivated.");
+      showToast(t("ledger.determination-rule-deactivated", "Determination rule deactivated."));
       setDeactivateOpen(false);
       setDeactivateError(null);
       void navigate({ to: "/finance/determination" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The rule could not be deactivated."),
+        apiErrorMessage(error, t("ledger.the-rule-could-not-be-deactivated", "The rule could not be deactivated.")),
       );
     },
   });
@@ -223,27 +224,30 @@ export function DeterminationFormPage({
   });
 
   const title = editing
-    ? (rule ? `${sentenceCase(rule.role)} rule` : "Edit determination rule")
-    : "New determination rule";
+    ? (rule ? t("ledger.role-rule", "{role} rule", { role: sentenceCase(rule.role) }) : t("ledger.edit-determination-rule", "Edit determination rule"))
+    : t("ledger.new-determination-rule", "New determination rule");
   const subtitle = editing
-    ? `${sentenceCase(rule?.transaction_type) ?? ""} · ${rule?.account_code ?? ""} — ${rule?.account_name ?? "determination rule"}`
-    : "Create a rule that resolves a posting to one account";
+    ? `${sentenceCase(rule?.transaction_type) ?? ""} · ${rule?.account_code ?? ""} — ${rule?.account_name ?? t("ledger.determination-rule", "determination rule")}`
+    : t(
+      "ledger.create-a-rule-that-resolves-a-posting",
+      "Create a rule that resolves a posting to one account",
+    );
 
   if (editing && ruleQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="Edit determination rule"
-          subtitle="Loading rule record"
+          title={t("ledger.edit-determination-rule", "Edit determination rule")}
+          subtitle={t("ledger.loading-rule-record", "Loading rule record")}
           breadcrumbs={[
-            { label: "Finance" },
-            { label: "Account determination", to: "/finance/determination" },
-            { label: "Edit" },
+            { label: t("ledger.finance", "Finance") },
+            { label: t("ledger.account-determination", "Account determination"), to: "/finance/determination" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading rule</strong>
-          Reading the determination rule.
+          <strong>{t("ledger.loading-rule", "Loading rule")}</strong>
+          {t("ledger.reading-the-determination-rule", "Reading the determination rule.")}
         </div>
       </>
     );
@@ -253,29 +257,29 @@ export function DeterminationFormPage({
     return (
       <>
         <PageHeader
-          title="Edit determination rule"
-          subtitle="The rule could not be loaded"
+          title={t("ledger.edit-determination-rule", "Edit determination rule")}
+          subtitle={t("ledger.the-rule-could-not-be-loaded", "The rule could not be loaded")}
           breadcrumbs={[
-            { label: "Finance" },
-            { label: "Account determination", to: "/finance/determination" },
-            { label: "Edit" },
+            { label: t("ledger.finance", "Finance") },
+            { label: t("ledger.account-determination", "Account determination"), to: "/finance/determination" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <Panel aria-labelledby="determination-load-error">
-          <PanelHead title="Rule" id="determination-load-error" meta="" />
+          <PanelHead title={t("ledger.rule", "Rule")} id="determination-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 ruleQuery.error,
-                "The rule could not be loaded.",
+                t("ledger.the-rule-could-not-be-loaded-2", "The rule could not be loaded."),
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void ruleQuery.refetch()}>
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
               <Link className="btn" to="/finance/determination">
-                Back to rules
+                {t("ledger.back-to-rules", "Back to rules")}
               </Link>
             </div>
           </PanelBody>
@@ -292,15 +296,15 @@ export function DeterminationFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "Finance" },
-          { label: "Account determination", to: "/finance/determination" },
+          { label: t("ledger.finance", "Finance") },
+          { label: t("ledger.account-determination", "Account determination"), to: "/finance/determination" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/finance/determination">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -309,11 +313,14 @@ export function DeterminationFormPage({
                 form="determination-rule-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="determination-read-only">
-                Read only · accounting:determination:edit required
+                {t(
+                  "ledger.read-only-accounting-determination-edit-required",
+                  "Read only · accounting:determination:edit required",
+                )}
               </span>
             )}
           </>
@@ -335,15 +342,15 @@ export function DeterminationFormPage({
             <section className="form-section" aria-labelledby="determination-rule">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="determination-rule">Rule</h2>
-                <span className="panel-meta">Role · Type · Account</span>
+                <h2 id="determination-rule">{t("ledger.rule", "Rule")}</h2>
+                <span className="panel-meta">{t("ledger.role-type-account", "Role · Type · Account")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Role"
+                  label={t("common.role", "Role")}
                   htmlFor="determination-role"
                   required
-                  hint="The posting role this rule resolves"
+                  hint={t("ledger.the-posting-role-this-rule-resolves", "The posting role this rule resolves")}
                   error={errors.role?.message}
                 >
                   <Select
@@ -359,10 +366,10 @@ export function DeterminationFormPage({
                   </Select>
                 </Field>
                 <Field
-                  label="Transaction type"
+                  label={t("ledger.transaction-type", "Transaction type")}
                   htmlFor="determination-transaction-type"
                   required
-                  hint="Generic is the company default layer"
+                  hint={t("ledger.generic-is-the-company-default-layer", "Generic is the company default layer")}
                   error={errors.transactionType?.message}
                 >
                   <Select
@@ -379,16 +386,19 @@ export function DeterminationFormPage({
                 </Field>
                 <AccountLookupField
                   id="determination-account"
-                  label="Account"
+                  label={t("common.account", "Account")}
                   required
                   value={watchedAccountId}
                   role={watchedRole}
                   disabled={fieldsDisabled}
-                  placeholder="Select an account"
-                  hint="Filtered by role · Active, non-header, type and control must match"
+                  placeholder={t("ledger.select-an-account", "Select an account")}
+                  hint={t(
+                    "ledger.filtered-by-role-active-non-header-type",
+                    "Filtered by role · Active, non-header, type and control must match",
+                  )}
                   error={errors.accountId?.message}
-                  browseLabel="Browse account"
-                  pickerTitle="Select account"
+                  browseLabel={t("ledger.browse-account", "Browse account")}
+                  pickerTitle={t("ledger.select-account", "Select account")}
                   testId="determination-account-display"
                   onChange={(accountId) =>
                     setValue("accountId", accountId, {
@@ -398,10 +408,13 @@ export function DeterminationFormPage({
                   }
                 />
                 <Field
-                  label="Priority"
+                  label={t("ledger.priority", "Priority")}
                   htmlFor="determination-priority"
                   required
-                  hint="Higher priority wins when specificity ties"
+                  hint={t(
+                    "ledger.higher-priority-wins-when-specificity-ties",
+                    "Higher priority wins when specificity ties",
+                  )}
                   error={errors.priority?.message}
                 >
                   <Input
@@ -418,9 +431,9 @@ export function DeterminationFormPage({
             <section className="form-section" aria-labelledby="determination-scope">
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="determination-scope">Scope</h2>
+                <h2 id="determination-scope">{t("common.scope", "Scope")}</h2>
                 <span className="panel-meta">
-                  All blank = company default
+                  {t("ledger.all-blank-company-default", "All blank = company default")}
                 </span>
               </div>
               <div className="form-grid">
@@ -446,9 +459,10 @@ export function DeterminationFormPage({
               </div>
               <div className="panel-body">
                 <p className="cell-sub">
-                  Only dimensions allowed for the role may be set. The server
-                  rejects other combinations and any rule that would create
-                  an ambiguous match.
+                  {t(
+                    "ledger.only-dimensions-allowed-for-the-role-may",
+                    "Only dimensions allowed for the role may be set. The server rejects other combinations and any rule that would create an ambiguous match.",
+                  )}
                 </p>
               </div>
             </section>
@@ -459,14 +473,14 @@ export function DeterminationFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">03</span>
-                <h2 id="determination-validity">Effective dates &amp; notes</h2>
-                <span className="panel-meta">Audited changes</span>
+                <h2 id="determination-validity">{t("ledger.effective-dates-notes", "Effective dates & notes")}</h2>
+                <span className="panel-meta">{t("ledger.audited-changes", "Audited changes")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Valid from"
+                  label={t("common.valid-from", "Valid from")}
                   htmlFor="determination-valid-from"
-                  hint="Leave blank for open start"
+                  hint={t("ledger.leave-blank-for-open-start", "Leave blank for open start")}
                   error={errors.validFrom?.message}
                 >
                   <Input
@@ -477,9 +491,9 @@ export function DeterminationFormPage({
                   />
                 </Field>
                 <Field
-                  label="Valid to"
+                  label={t("common.valid-to", "Valid to")}
                   htmlFor="determination-valid-to"
-                  hint="Leave blank for open end"
+                  hint={t("ledger.leave-blank-for-open-end", "Leave blank for open end")}
                   error={errors.validTo?.message}
                 >
                   <Input
@@ -490,9 +504,9 @@ export function DeterminationFormPage({
                   />
                 </Field>
                 <Field
-                  label="Active"
+                  label={t("common.active", "Active")}
                   htmlFor="determination-active"
-                  hint="Inactive rules never resolve"
+                  hint={t("ledger.inactive-rules-never-resolve", "Inactive rules never resolve")}
                 >
                   <label
                     className="check-control"
@@ -504,14 +518,14 @@ export function DeterminationFormPage({
                       disabled={fieldsDisabled}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "On" : "Off"}</span>
+                    <span>{isActive ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
                 <Field
-                  label="Notes"
+                  label={t("common.notes", "Notes")}
                   htmlFor="determination-notes"
                   className="field--full"
-                  hint="Optional · Up to 500 characters"
+                  hint={t("ledger.optional-up-to-500-characters", "Optional · Up to 500 characters")}
                   error={errors.notes?.message}
                 >
                   <Textarea
@@ -526,26 +540,26 @@ export function DeterminationFormPage({
             </section>
           </div>
 
-          <aside className="rail" aria-label="Determination rule record rail">
+          <aside className="rail" aria-label={t("ledger.determination-rule-record-rail", "Determination rule record rail")}>
             <Panel aria-labelledby="determination-status-title">
-              <PanelHead title="Status" id="determination-status-title" meta="Ledger" />
+              <PanelHead title={t("common.status", "Status")} id="determination-status-title" meta={t("ledger.ledger", "Ledger")} />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "Active" : "Inactive"}
+                    {isActive ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>Role</dt>
+                    <dt>{t("common.role", "Role")}</dt>
                     <dd>{sentenceCase(watchedRole)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Transaction type</dt>
+                    <dt>{t("ledger.transaction-type", "Transaction type")}</dt>
                     <dd>{sentenceCase(watchedTransactionType)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Account</dt>
+                    <dt>{t("common.account", "Account")}</dt>
                     <dd>
                       {rule && watchedAccountId === rule.account_id
                         ? `${rule.account_code} — ${rule.account_name}`
@@ -559,14 +573,16 @@ export function DeterminationFormPage({
             {editing && canEdit && rule?.is_active ? (
               <Panel aria-labelledby="determination-danger-title">
                 <PanelHead
-                  title="Danger zone"
+                  title={t("common.danger-zone", "Danger zone")}
                   id="determination-danger-title"
-                  meta="Audited"
+                  meta={t("common.audited", "Audited")}
                 />
                 <div className="danger-zone">
                   <p>
-                    Deactivation stops this rule resolving new postings.
-                    posted journals keep the account they used.
+                    {t(
+                      "ledger.deactivation-stops-this-rule-resolving-new-postings",
+                      "Deactivation stops this rule resolving new postings. posted journals keep the account they used.",
+                    )}
                   </p>
                   <Button
                     variant="danger"
@@ -576,7 +592,7 @@ export function DeterminationFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    Deactivate
+                    {t("common.action-deactivate", "Deactivate")}
                   </Button>
                 </div>
               </Panel>
@@ -587,13 +603,17 @@ export function DeterminationFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="Deactivate rule"
+        title={t("ledger.deactivate-rule", "Deactivate rule")}
         description={
           rule
-            ? `${sentenceCase(rule.role)} · ${rule.account_code} — ${rule.account_name}. The rule is deactivated, not deleted.`
+            ? t(
+              "ledger.role-account-code-account-name-the-rule-is-deactivated-2",
+              "{role} · {accountCode} — {accountName}. The rule is deactivated, not deleted.",
+              { role: sentenceCase(rule.role), accountCode: rule.account_code, accountName: rule.account_name },
+            )
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

@@ -2,6 +2,7 @@ import type { EntityPickerColumn } from "@/components/ui/entity-picker";
 import type { ProductRecord } from "@/lib/api/catalog";
 import type { WarehouseRecord } from "@/lib/api/warehouse";
 import type { SupplierOut } from "@/features/partners/api";
+import { t } from "@/lib/labels";
 
 /**
  * Record-picker columns for the planning screens. Products show SKU and
@@ -24,41 +25,41 @@ export function supplierLabel(supplier: SupplierOut): string {
 export const productPickerColumns: EntityPickerColumn<ProductRecord>[] = [
   {
     key: "sku",
-    header: "SKU",
+    header: t("common.sku", "SKU"),
     render: (row) => <span className="sku">{row.sku}</span>,
   },
-  { key: "description", header: "Product", render: (row) => row.description },
+  { key: "description", header: t("common.product", "Product"), render: (row) => row.description },
   {
     key: "status",
-    header: "Status",
-    render: (row) => (row.is_active ? "Active" : "Inactive"),
+    header: t("common.status", "Status"),
+    render: (row) => (row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")),
   },
 ];
 
 export const warehousePickerColumns: EntityPickerColumn<WarehouseRecord>[] = [
   {
     key: "code",
-    header: "Code",
+    header: t("common.code", "Code"),
     render: (row) => <span className="sku">{row.code}</span>,
   },
-  { key: "name", header: "Warehouse", render: (row) => row.name },
+  { key: "name", header: t("common.warehouse", "Warehouse"), render: (row) => row.name },
   {
     key: "status",
-    header: "Status",
-    render: (row) => (row.is_active ? "Active" : "Inactive"),
+    header: t("common.status", "Status"),
+    render: (row) => (row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")),
   },
 ];
 
 export const supplierPickerColumns: EntityPickerColumn<SupplierOut>[] = [
   {
     key: "code",
-    header: "Code",
+    header: t("common.code", "Code"),
     render: (row) => <span className="sku">{row.code}</span>,
   },
-  { key: "name", header: "Supplier", render: (row) => row.name },
+  { key: "name", header: t("common.supplier", "Supplier"), render: (row) => row.name },
   {
     key: "location",
-    header: "Location",
+    header: t("common.location", "Location"),
     secondary: true,
     render: (row) =>
       [row.city, row.postcode].filter(Boolean).join(" ") || "—",

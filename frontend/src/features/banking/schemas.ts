@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { t } from "@/lib/labels";
+
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const SIGNED_DECIMAL_PATTERN = /^-?\d+(\.\d+)?$/;
 
@@ -14,32 +16,35 @@ export const bankAccountSchema = z
     name: z
       .string()
       .trim()
-      .min(1, "Name is required.")
-      .max(100, "Name must be 100 characters or fewer."),
-    glAccountId: z.string().min(1, "GL account is required."),
+      .min(1, t("common.name-is-required", "Name is required."))
+      .max(100, t("common.name-must-be-100-characters-or-fewer", "Name must be 100 characters or fewer.")),
+    glAccountId: z.string().min(1, t("banking.gl-account-is-required", "GL account is required.")),
     accountNumber: z
       .string()
       .trim()
-      .max(50, "Account number must be 50 characters or fewer."),
+      .max(50, t(
+        "banking.account-number-must-be-50-characters-or",
+        "Account number must be 50 characters or fewer.",
+      )),
     sortCode: z
       .string()
       .trim()
-      .max(20, "Sort code must be 20 characters or fewer."),
+      .max(20, t("banking.sort-code-must-be-20-characters-or", "Sort code must be 20 characters or fewer.")),
     currencyCode: z
       .string()
       .trim()
-      .min(1, "Currency is required.")
-      .max(3, "Currency must be 3 characters or fewer."),
+      .min(1, t("banking.currency-is-required", "Currency is required."))
+      .max(3, t("banking.currency-must-be-3-characters-or-fewer", "Currency must be 3 characters or fewer.")),
     openingBalance: z.string().superRefine((value, ctx) => {
       const text = value.trim();
       if (!text) {
-        ctx.addIssue({ code: "custom", message: "Opening balance is required." });
+        ctx.addIssue({ code: "custom", message: t("banking.opening-balance-is-required", "Opening balance is required.") });
         return;
       }
       if (!SIGNED_DECIMAL_PATTERN.test(text)) {
         ctx.addIssue({
           code: "custom",
-          message: "Opening balance must be a number.",
+          message: t("banking.opening-balance-must-be-a-number", "Opening balance must be a number."),
         });
         return;
       }
@@ -48,7 +53,10 @@ export const bankAccountSchema = z
       if (places > 2) {
         ctx.addIssue({
           code: "custom",
-          message: "Opening balance must have at most 2 decimal places.",
+          message: t(
+            "banking.opening-balance-must-have-at-most-2",
+            "Opening balance must have at most 2 decimal places.",
+          ),
         });
       }
     }),
@@ -57,7 +65,10 @@ export const bankAccountSchema = z
       if (text && !DATE_PATTERN.test(text)) {
         ctx.addIssue({
           code: "custom",
-          message: "Opening balance date must be a date (YYYY-MM-DD).",
+          message: t(
+            "banking.opening-balance-date-must-be-a-date",
+            "Opening balance date must be a date (YYYY-MM-DD).",
+          ),
         });
       }
     }),
@@ -74,7 +85,10 @@ export const bankAccountSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["openingBalanceDate"],
-        message: "Opening balance date is required when the balance is not zero.",
+        message: t(
+          "banking.opening-balance-date-is-required-when-the",
+          "Opening balance date is required when the balance is not zero.",
+        ),
       });
     }
   });

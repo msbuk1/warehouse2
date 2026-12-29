@@ -44,6 +44,7 @@ import {
   updateChargeDefinitionAndInvalidate,
 } from "./queries";
 import { chargeDefinitionSchema, type ChargeFormValues } from "./schemas";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface ChargeFormPageProps {
@@ -92,11 +93,11 @@ function toFormValues(definition: ChargeDefinitionOut): ChargeFormValues {
 const productPickerColumns: EntityPickerColumn<ProductRecord>[] = [
   {
     key: "sku",
-    header: "SKU",
+    header: t("common.sku", "SKU"),
     render: (row) => <span className="sku">{row.sku}</span>,
   },
-  { key: "description", header: "Product", render: (row) => row.description },
-  { key: "status", header: "Status", render: (row) => (row.is_active ? "Active" : "Inactive") },
+  { key: "description", header: t("common.product", "Product"), render: (row) => row.description },
+  { key: "status", header: t("common.status", "Status"), render: (row) => (row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")) },
 ];
 
 interface SampleLine {
@@ -217,7 +218,7 @@ export function ChargeFormPage({
       });
     },
     onSuccess: (saved) => {
-      showToast(editing ? "Charge definition updated." : "Charge definition created.");
+      showToast(editing ? t("charges.charge-definition-updated", "Charge definition updated.") : t("charges.charge-definition-created", "Charge definition created."));
       if (editing) {
         reset(toFormValues(saved));
         void definitionQuery.refetch();
@@ -232,7 +233,7 @@ export function ChargeFormPage({
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "code") {
-          const message = apiErrorMessage(error, "The code already exists.");
+          const message = apiErrorMessage(error, t("common.the-code-already-exists", "The code already exists."));
           setError("code", { type: "server", message });
           setFormError(message);
           return;
@@ -240,13 +241,19 @@ export function ChargeFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "The charge definition changed since this form was loaded.",
+            t(
+              "charges.the-charge-definition-changed-since-this-form",
+              "The charge definition changed since this form was loaded.",
+            ),
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "The charge definition could not be saved."),
+        apiErrorMessage(error, t(
+          "charges.the-charge-definition-could-not-be-saved",
+          "The charge definition could not be saved.",
+        )),
       );
     },
   });
@@ -270,11 +277,14 @@ export function ChargeFormPage({
   };
 
   const title = editing
-    ? (definition?.code ?? "Edit charge")
-    : "New charge";
+    ? (definition?.code ?? t("charges.edit-charge", "Edit charge"))
+    : t("charges.new-charge", "New charge");
   const subtitle = editing
-    ? `${definition?.description ?? "Charge master"} · ${sentenceCase(definition?.side) ?? ""} · ${sentenceCase(definition?.basis) ?? ""}`
-    : "Create a charge definition for documents";
+    ? `${definition?.description ?? t("charges.charge-master", "Charge master")} · ${sentenceCase(definition?.side) ?? ""} · ${sentenceCase(definition?.basis) ?? ""}`
+    : t(
+      "charges.create-a-charge-definition-for-documents",
+      "Create a charge definition for documents",
+    );
 
   const sharedLines: SharedChargeLine[] = sampleLines.map((line) => ({
     productId: line.productId,
@@ -289,24 +299,24 @@ export function ChargeFormPage({
     if (product) {
       return `${product.sku} · ${product.description}`;
     }
-    return line.productId && productsQuery.isPending ? "Loading…" : "";
+    return line.productId && productsQuery.isPending ? t("common.loading-2", "Loading…") : "";
   };
 
   if (editing && definitionQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="Edit charge"
-          subtitle="Loading charge definition"
+          title={t("charges.edit-charge", "Edit charge")}
+          subtitle={t("charges.loading-charge-definition", "Loading charge definition")}
           breadcrumbs={[
-            { label: "Finance" },
-            { label: "Charges", to: "/finance/charges" },
-            { label: "Edit" },
+            { label: t("charges.finance", "Finance") },
+            { label: t("common.charges", "Charges"), to: "/finance/charges" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading charge definition</strong>
-          Reading the charge definition master.
+          <strong>{t("charges.loading-charge-definition", "Loading charge definition")}</strong>
+          {t("charges.reading-the-charge-definition-master", "Reading the charge definition master.")}
         </div>
       </>
     );
@@ -316,29 +326,35 @@ export function ChargeFormPage({
     return (
       <>
         <PageHeader
-          title="Edit charge"
-          subtitle="The charge definition could not be loaded"
+          title={t("charges.edit-charge", "Edit charge")}
+          subtitle={t(
+            "charges.the-charge-definition-could-not-be-loaded",
+            "The charge definition could not be loaded",
+          )}
           breadcrumbs={[
-            { label: "Finance" },
-            { label: "Charges", to: "/finance/charges" },
-            { label: "Edit" },
+            { label: t("charges.finance", "Finance") },
+            { label: t("common.charges", "Charges"), to: "/finance/charges" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <Panel aria-labelledby="charge-load-error">
-          <PanelHead title="Charge definition" id="charge-load-error" meta="" />
+          <PanelHead title={t("charges.charge-definition", "Charge definition")} id="charge-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 definitionQuery.error,
-                "The charge definition could not be loaded.",
+                t(
+                  "charges.the-charge-definition-could-not-be-loaded-2",
+                  "The charge definition could not be loaded.",
+                ),
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void definitionQuery.refetch()}>
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
               <Link className="btn" to="/finance/charges">
-                Back to charges
+                {t("charges.back-to-charges", "Back to charges")}
               </Link>
             </div>
           </PanelBody>
@@ -353,15 +369,15 @@ export function ChargeFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "Finance" },
-          { label: "Charges", to: "/finance/charges" },
+          { label: t("charges.finance", "Finance") },
+          { label: t("common.charges", "Charges"), to: "/finance/charges" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/finance/charges">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -370,11 +386,14 @@ export function ChargeFormPage({
                 form="charge-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="charge-read-only">
-                Read only · charges:definition:edit required
+                {t(
+                  "charges.read-only-charges-definition-edit-required",
+                  "Read only · charges:definition:edit required",
+                )}
               </span>
             )}
           </>
@@ -393,7 +412,7 @@ export function ChargeFormPage({
                 {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    Reload record
+                    {t("common.reload-record", "Reload record")}
                   </Button>
                 </div>
               </div>
@@ -402,15 +421,15 @@ export function ChargeFormPage({
             <section className="form-section" aria-labelledby="charge-identity">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="charge-identity">Identity</h2>
-                <span className="panel-meta">Master keys</span>
+                <h2 id="charge-identity">{t("common.identity", "Identity")}</h2>
+                <span className="panel-meta">{t("charges.master-keys", "Master keys")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Code"
+                  label={t("common.code", "Code")}
                   htmlFor="charge-code"
                   required
-                  hint={editing ? "Code is immutable" : "e.g. FREIGHT-IN, HANDLING"}
+                  hint={editing ? t("common.code-is-immutable", "Code is immutable") : t("charges.e-g-freight-in-handling", "e.g. FREIGHT-IN, HANDLING")}
                   error={errors.code?.message}
                 >
                   <Input
@@ -422,9 +441,9 @@ export function ChargeFormPage({
                   />
                 </Field>
                 <Field
-                  label="Description"
+                  label={t("common.description", "Description")}
                   htmlFor="charge-description"
-                  hint="Optional · Shown on document charges"
+                  hint={t("charges.optional-shown-on-document-charges", "Optional · Shown on document charges")}
                   error={errors.description?.message}
                 >
                   <Textarea
@@ -440,12 +459,12 @@ export function ChargeFormPage({
             <section className="form-section" aria-labelledby="charge-terms">
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="charge-terms">Charge terms</h2>
-                <span className="panel-meta">Side · Basis · Rate</span>
+                <h2 id="charge-terms">{t("charges.charge-terms", "Charge terms")}</h2>
+                <span className="panel-meta">{t("charges.side-basis-rate", "Side · Basis · Rate")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Side"
+                  label={t("charges.side", "Side")}
                   htmlFor="charge-side"
                   required
                   error={errors.side?.message}
@@ -466,10 +485,13 @@ export function ChargeFormPage({
                   </Select>
                 </Field>
                 <Field
-                  label="Basis"
+                  label={t("common.basis", "Basis")}
                   htmlFor="charge-basis"
                   required
-                  hint="Flat uses 1 · Weight and volume use product measures"
+                  hint={t(
+                    "charges.flat-uses-1-weight-and-volume-use",
+                    "Flat uses 1 · Weight and volume use product measures",
+                  )}
                   error={errors.basis?.message}
                 >
                   <Select
@@ -485,13 +507,13 @@ export function ChargeFormPage({
                   </Select>
                 </Field>
                 <Field
-                  label="Applies per"
+                  label={t("common.applies-per", "Applies per")}
                   htmlFor="charge-applies-per"
                   required
                   hint={
                     side === "SALES"
-                      ? "Sales: order or shipment"
-                      : "Purchase: order or receipt"
+                      ? t("charges.sales-order-or-shipment", "Sales: order or shipment")
+                      : t("charges.purchase-order-or-receipt", "Purchase: order or receipt")
                   }
                   error={errors.appliesPer?.message}
                 >
@@ -508,13 +530,16 @@ export function ChargeFormPage({
                   </Select>
                 </Field>
                 <Field
-                  label="Account role"
+                  label={t("charges.account-role", "Account role")}
                   htmlFor="charge-account-role"
                   required
                   hint={
                     side === "SALES"
-                      ? "Sales charges post to income"
-                      : "Purchase charges post to expense, never stock"
+                      ? t("charges.sales-charges-post-to-income", "Sales charges post to income")
+                      : t(
+                        "charges.purchase-charges-post-to-expense-never-stock",
+                        "Purchase charges post to expense, never stock",
+                      )
                   }
                   error={errors.accountRole?.message}
                 >
@@ -531,10 +556,10 @@ export function ChargeFormPage({
                   </Select>
                 </Field>
                 <Field
-                  label="Rate"
+                  label={t("common.rate", "Rate")}
                   htmlFor="charge-rate"
                   required
-                  hint="Per unit of basis · 0 or more · Decimal"
+                  hint={t("charges.per-unit-of-basis-0-or-more", "Per unit of basis · 0 or more · Decimal")}
                   error={errors.rate?.message}
                 >
                   <Input
@@ -551,29 +576,32 @@ export function ChargeFormPage({
             <section className="form-section" aria-labelledby="charge-vat-validity">
               <div className="form-section-head">
                 <span className="ordinal">03</span>
-                <h2 id="charge-vat-validity">VAT &amp; validity</h2>
-                <span className="panel-meta">Effective dates</span>
+                <h2 id="charge-vat-validity">{t("charges.vat-validity", "VAT & validity")}</h2>
+                <span className="panel-meta">{t("charges.effective-dates", "Effective dates")}</span>
               </div>
               <div className="form-grid">
                 <VatCodePicker
                   id="charge-vat-code"
-                  label="VAT code"
+                  label={t("common.vat-code", "VAT code")}
                   value={vatCodeId}
                   onChange={(id) =>
                     setValue("vatCodeId", id, { shouldValidate: true })
                   }
                   canViewVatCodes={canViewVatCodes}
                   disabled={!canEdit}
-                  placeholder="No VAT code"
-                  hint="Optional · This charge carries its own VAT"
+                  placeholder={t("common.no-vat-code", "No VAT code")}
+                  hint={t(
+                    "charges.optional-this-charge-carries-its-own-vat",
+                    "Optional · This charge carries its own VAT",
+                  )}
                   error={errors.vatCodeId?.message}
-                  browseLabel="Browse VAT codes"
+                  browseLabel={t("common.browse-vat-codes", "Browse VAT codes")}
                   testId="charge-vat-code-display"
                 />
                 <Field
-                  label="Valid from"
+                  label={t("common.valid-from", "Valid from")}
                   htmlFor="charge-valid-from"
-                  hint="Leave blank for open start"
+                  hint={t("charges.leave-blank-for-open-start", "Leave blank for open start")}
                   error={errors.validFrom?.message}
                 >
                   <Input
@@ -584,9 +612,9 @@ export function ChargeFormPage({
                   />
                 </Field>
                 <Field
-                  label="Valid to"
+                  label={t("common.valid-to", "Valid to")}
                   htmlFor="charge-valid-to"
-                  hint="Leave blank for open end"
+                  hint={t("charges.leave-blank-for-open-end", "Leave blank for open end")}
                   error={errors.validTo?.message}
                 >
                   <Input
@@ -597,9 +625,12 @@ export function ChargeFormPage({
                   />
                 </Field>
                 <Field
-                  label="Active"
+                  label={t("common.active", "Active")}
                   htmlFor="charge-active"
-                  hint="Inactive definitions cannot be added to documents"
+                  hint={t(
+                    "charges.inactive-definitions-cannot-be-added-to-documents",
+                    "Inactive definitions cannot be added to documents",
+                  )}
                 >
                   <label className="check-control" htmlFor="charge-active">
                     <input
@@ -608,7 +639,7 @@ export function ChargeFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "On" : "Off"}</span>
+                    <span>{isActive ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
               </div>
@@ -627,20 +658,25 @@ export function ChargeFormPage({
                 <section className="form-section" aria-labelledby="charge-preview-lines">
                   <div className="form-section-head">
                     <span className="ordinal">05</span>
-                    <h2 id="charge-preview-lines">Preview lines</h2>
-                    <span className="panel-meta">Not saved</span>
+                    <h2 id="charge-preview-lines">{t("charges.preview-lines", "Preview lines")}</h2>
+                    <span className="panel-meta">{t("charges.not-saved", "Not saved")}</span>
                   </div>
                   <div className="panel-body">
                     <p className="cell-sub">
-                      Sample lines for the calculation preview below. They are
-                      never saved; entered orders supply their own lines.
+                      {t(
+                        "charges.sample-lines-for-the-calculation-preview-below",
+                        "Sample lines for the calculation preview below. They are never saved; entered orders supply their own lines.",
+                      )}
                     </p>
                   </div>
                   <div className="form-grid">
                     <Field
-                      label="Document date"
+                      label={t("common.document-date", "Document date")}
                       htmlFor="charge-preview-date"
-                      hint="The definition must be effective on this date"
+                      hint={t(
+                        "charges.the-definition-must-be-effective-on-this",
+                        "The definition must be effective on this date",
+                      )}
                     >
                       <Input
                         id="charge-preview-date"
@@ -653,10 +689,13 @@ export function ChargeFormPage({
                       <LookupField
                         key={`sample-product-${index}`}
                         id={`charge-preview-product-${index + 1}`}
-                        label={`Line ${index + 1} product`}
+                        label={t("charges.line-index-product", "Line {index} product", { index: index + 1 })}
                         value={sampleProductDisplay(line)}
-                        placeholder="Open the record picker"
-                        hint="Stock lines only feed weight / volume bases"
+                        placeholder={t("common.open-the-record-picker", "Open the record picker")}
+                        hint={t(
+                          "charges.stock-lines-only-feed-weight-volume-bases",
+                          "Stock lines only feed weight / volume bases",
+                        )}
                         onBrowse={() => setSamplePickerLine(index)}
                         onClear={
                           line.productId
@@ -670,16 +709,16 @@ export function ChargeFormPage({
                                 )
                             : undefined
                         }
-                        browseLabel={`Browse line ${index + 1} product`}
+                        browseLabel={t("charges.browse-line-index-product", "Browse line {index} product", { index: index + 1 })}
                         testId={`charge-preview-product-${index + 1}-display`}
                       />
                     ))}
                     {sampleLines.map((line, index) => (
                       <Field
                         key={`sample-qty-${index}`}
-                        label={`Line ${index + 1} qty, stock`}
+                        label={t("charges.line-index-qty-stock", "Line {index} qty, stock", { index: index + 1 })}
                         htmlFor={`charge-preview-qty-${index + 1}`}
-                        hint="Stock-converted quantity"
+                        hint={t("charges.stock-converted-quantity", "Stock-converted quantity")}
                       >
                         <Input
                           id={`charge-preview-qty-${index + 1}`}
@@ -711,63 +750,65 @@ export function ChargeFormPage({
                   canEdit
                   canOverride={canOverrideCharges}
                   ordinal="06"
-                  title="Preview calculation"
+                  title={t("charges.preview-calculation", "Preview calculation")}
                 />
               </>
             ) : (
               <section className="form-section" aria-labelledby="charge-preview">
                 <div className="form-section-head">
                   <span className="ordinal">05</span>
-                  <h2 id="charge-preview">Preview calculation</h2>
-                  <span className="panel-meta">Not saved</span>
+                  <h2 id="charge-preview">{t("charges.preview-calculation", "Preview calculation")}</h2>
+                  <span className="panel-meta">{t("charges.not-saved", "Not saved")}</span>
                 </div>
                 <div className="panel-body">
                   <div className="empty-state">
-                    <strong>Save first</strong>
-                    The calculation preview becomes available once this charge
-                    definition exists.
+                    <strong>{t("charges.save-first", "Save first")}</strong>
+                    {t(
+                      "charges.the-calculation-preview-becomes-available-once-this",
+                      "The calculation preview becomes available once this charge definition exists.",
+                    )}
                   </div>
                 </div>
               </section>
             )}
           </div>
 
-          <aside className="rail" aria-label="Charge definition record rail">
+          <aside className="rail" aria-label={t("charges.charge-definition-record-rail", "Charge definition record rail")}>
             <Panel aria-labelledby="charge-status-title">
-              <PanelHead title="Status" id="charge-status-title" meta="Charges" />
+              <PanelHead title={t("common.status", "Status")} id="charge-status-title" meta={t("common.charges", "Charges")} />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "Active" : "Inactive"}
+                    {isActive ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>Side</dt>
+                    <dt>{t("charges.side", "Side")}</dt>
                     <dd>{sentenceCase(definition?.side ?? side)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Basis</dt>
+                    <dt>{t("common.basis", "Basis")}</dt>
                     <dd>{sentenceCase(definition?.basis) ?? "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Applies per</dt>
+                    <dt>{t("common.applies-per", "Applies per")}</dt>
                     <dd>{sentenceCase(definition?.applies_per) ?? "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Account role</dt>
+                    <dt>{t("charges.account-role", "Account role")}</dt>
                     <dd>{sentenceCase(definition?.account_role) ?? "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Valid from</dt>
+                    <dt>{t("common.valid-from", "Valid from")}</dt>
                     <dd>{formatDate(definition?.valid_from)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Valid to</dt>
-                    <dd>{definition?.valid_to ? formatDate(definition.valid_to) : "Open"}</dd>
+                    <dt>{t("common.valid-to", "Valid to")}</dt>
+                    <dd>{definition?.valid_to ? formatDate(definition.valid_to) : t("common.open", "Open")}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Version</dt>
+                    <dt>{t("common.version", "Version")}</dt>
                     <dd>{String(definition?.version ?? 0).padStart(2, "0")}</dd>
                   </div>
                 </dl>
@@ -779,10 +820,13 @@ export function ChargeFormPage({
 
       <EntityPicker
         open={samplePickerLine !== null}
-        title="Select product"
-        searchLabel="Search products"
-        searchPlaceholder="Search SKU or description"
-        caption="Products that can feed a preview calculation line."
+        title={t("common.select-product", "Select product")}
+        searchLabel={t("common.search-products", "Search products")}
+        searchPlaceholder={t("common.search-sku-or-description", "Search SKU or description")}
+        caption={t(
+          "charges.products-that-can-feed-a-preview-calculation",
+          "Products that can feed a preview calculation line.",
+        )}
         records={productsQuery.data?.data ?? []}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.sku} ${row.description}`}
@@ -790,7 +834,10 @@ export function ChargeFormPage({
         loading={productsQuery.isPending}
         error={
           productsQuery.isError
-            ? "The product catalogue could not be loaded."
+            ? t(
+              "charges.the-product-catalogue-could-not-be-loaded",
+              "The product catalogue could not be loaded.",
+            )
             : undefined
         }
         addedKeys={
@@ -798,7 +845,7 @@ export function ChargeFormPage({
             ? [sampleLines[samplePickerLine]?.productId ?? ""].filter(Boolean)
             : []
         }
-        emptyMessage="No matches"
+        emptyMessage={t("common.no-matches", "No matches")}
         onSelect={(row) => {
           if (samplePickerLine !== null) {
             setSampleLines((rows) =>

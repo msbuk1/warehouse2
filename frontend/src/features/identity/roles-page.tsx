@@ -23,6 +23,7 @@ import {
   rolesQueryOptions,
 } from "@/features/identity/queries";
 import { PermissionPicker } from "@/features/identity/permission-picker";
+import { t } from "@/lib/labels";
 
 export interface RolesPageProps {
   canManage: boolean;
@@ -86,7 +87,7 @@ export function RolesPage({ canManage }: RolesPageProps) {
         });
       }
       if (!selectedId) {
-        throw new Error("Select a role first.");
+        throw new Error(t("identity.select-a-role-first", "Select a role first."));
       }
       await updateRole(selectedId, {
         name: editor.name,
@@ -105,43 +106,43 @@ export function RolesPage({ canManage }: RolesPageProps) {
       setCreating(false);
       setSelectedId(role.id);
       void queryClient.invalidateQueries({ queryKey: identityKeys.roles });
-      showToast("Role saved.");
+      showToast(t("identity.role-saved", "Role saved."));
     },
     onError: (cause) => {
-      setError(cause instanceof ApiError ? cause.message : "The role could not be saved.");
+      setError(cause instanceof ApiError ? cause.message : t("identity.the-role-could-not-be-saved", "The role could not be saved."));
     },
   });
 
   const columns: DataTableColumn<RoleRecord>[] = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (role) => <span className="sku">{role.code}</span>,
     },
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: (role) => role.name,
     },
     {
       key: "mfa",
-      header: "MFA",
+      header: t("identity.mfa", "MFA"),
       render: (role) =>
         role.requires_mfa ? (
-          <StatusPill tone="warning">Required</StatusPill>
+          <StatusPill tone="warning">{t("common.required", "Required")}</StatusPill>
         ) : (
-          <StatusPill tone="muted">Optional</StatusPill>
+          <StatusPill tone="muted">{t("common.optional", "Optional")}</StatusPill>
         ),
     },
     {
       key: "count",
-      header: "Scopes",
+      header: t("identity.scopes", "Scopes"),
       numeric: true,
       render: (role) => role.permissions.length,
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (role) => (
         <button
           type="button"
@@ -150,7 +151,7 @@ export function RolesPage({ canManage }: RolesPageProps) {
             selectRole(role);
           }}
         >
-          Edit
+          {t("common.action-edit", "Edit")}
         </button>
       ),
     },
@@ -165,13 +166,16 @@ export function RolesPage({ canManage }: RolesPageProps) {
   return (
     <>
       <PageHeader
-        title="Roles"
-        subtitle="Permission bundles · Effective grants are the union"
-        breadcrumbs={[{ label: "System" }, { label: "Roles" }]}
+        title={t("identity.roles", "Roles")}
+        subtitle={t(
+          "identity.permission-bundles-effective-grants-are-the-union",
+          "Permission bundles · Effective grants are the union",
+        )}
+        breadcrumbs={[{ label: t("common.system", "System") }, { label: t("identity.roles", "Roles") }]}
         actions={
           canManage ? (
             <Button variant="primary" onClick={startCreate}>
-              New role
+              {t("identity.new-role", "New role")}
             </Button>
           ) : undefined
         }
@@ -186,12 +190,16 @@ export function RolesPage({ canManage }: RolesPageProps) {
           className="role-save-bar"
           data-testid="role-save-bar"
           role="region"
-          aria-label="Role save bar"
+          aria-label={t("identity.role-save-bar", "Role save bar")}
         >
           <div className="role-save-bar-context">
-            <span className="mini-label">Role</span>
+            <span className="mini-label">{t("common.role", "Role")}</span>
             <strong>
-              {creating ? "New role" : `Edit ${selectedRole?.code ?? ""}`}
+              {creating ? t("identity.new-role", "New role") : t(
+                "identity.edit-selected-role",
+                "Edit {selectedRole}",
+                { selectedRole: selectedRole?.code ?? "" },
+              )}
             </strong>
           </div>
           <span
@@ -199,7 +207,11 @@ export function RolesPage({ canManage }: RolesPageProps) {
             data-testid="role-save-count"
             aria-live="polite"
           >
-            {editor.permissionCodes.length} scopes selected
+            {t(
+              "identity.permission-codes-scopes-selected",
+              "{permissionCodes} scopes selected",
+              { permissionCodes: editor.permissionCodes.length },
+            )}
           </span>
           <Button
             variant="primary"
@@ -207,23 +219,23 @@ export function RolesPage({ canManage }: RolesPageProps) {
             disabled={!canManage || save.isPending}
             onClick={() => save.mutate()}
           >
-            {save.isPending ? "Saving…" : "Save role"}
+            {save.isPending ? t("common.action-saving", "Saving…") : t("identity.save-role", "Save role")}
           </Button>
         </div>
       ) : null}
       <div className="identity-stack">
         <Panel aria-labelledby="role-list-title" className="identity-role-list">
           <PanelHead
-            title="Role bundles"
+            title={t("identity.role-bundles", "Role bundles")}
             id="role-list-title"
-            meta={rolesQuery.data ? `${rolesQuery.data.length} roles` : "Loading"}
+            meta={rolesQuery.data ? t("identity.count-roles", "{count} roles", { count: rolesQuery.data.length }) : t("common.loading", "Loading")}
           />
           {rolesQuery.isPending ? (
-            <div className="empty-state">Loading roles…</div>
+            <div className="empty-state">{t("identity.loading-roles", "Loading roles…")}</div>
           ) : rolesQuery.isError ? (
             <div className="panel-body">
               <div className="error-state" role="alert">
-                Roles could not be loaded.
+                {t("identity.roles-could-not-be-loaded", "Roles could not be loaded.")}
               </div>
             </div>
           ) : (
@@ -231,7 +243,10 @@ export function RolesPage({ canManage }: RolesPageProps) {
               columns={columns}
               rows={rolesQuery.data}
               getRowKey={(role) => role.id}
-              caption="Roles with code, name, MFA requirement and permission count."
+              caption={t(
+                "identity.roles-with-code-name-mfa-requirement-and",
+                "Roles with code, name, MFA requirement and permission count.",
+              )}
               onRowClick={(role) => {
                 selectRole(role);
               }}
@@ -241,20 +256,20 @@ export function RolesPage({ canManage }: RolesPageProps) {
 
         <Panel aria-labelledby="role-editor-title" className="identity-role-editor">
           <PanelHead
-            title={creating ? "New role" : selectedRole ? `Edit ${selectedRole.code}` : "Role editor"}
+            title={creating ? t("identity.new-role", "New role") : selectedRole ? t("identity.edit-selected-role", "Edit {selectedRole}", { selectedRole: selectedRole.code }) : t("identity.role-editor", "Role editor")}
             id="role-editor-title"
-            meta={creating ? "Create" : selectedRole ? "Edit" : "Select a role"}
+            meta={creating ? t("common.create", "Create") : selectedRole ? t("common.edit", "Edit") : t("identity.select-a-role", "Select a role")}
           />
           <PanelBody>
             {!creating && !selectedRole ? (
               <div className="empty-state">
-                <strong>No role selected</strong>
-                Choose a role from the list or create a new one.
+                <strong>{t("identity.no-role-selected", "No role selected")}</strong>
+                {t("identity.choose-a-role-from-the-list-or", "Choose a role from the list or create a new one.")}
               </div>
             ) : (
               <div className="form-section identity-form-section">
                 <div className="form-grid identity-form-grid">
-                  <Field label="Code" htmlFor="role-code" required>
+                  <Field label={t("common.code", "Code")} htmlFor="role-code" required>
                     <Input
                       id="role-code"
                       value={editor.code}
@@ -264,7 +279,7 @@ export function RolesPage({ canManage }: RolesPageProps) {
                       }
                     />
                   </Field>
-                  <Field label="Name" htmlFor="role-name" required>
+                  <Field label={t("common.name", "Name")} htmlFor="role-name" required>
                     <Input
                       id="role-name"
                       value={editor.name}
@@ -274,7 +289,7 @@ export function RolesPage({ canManage }: RolesPageProps) {
                       }
                     />
                   </Field>
-                  <Field label="Description" htmlFor="role-description" className="field--full">
+                  <Field label={t("common.description", "Description")} htmlFor="role-description" className="field--full">
                     <Textarea
                       id="role-description"
                       rows={2}
@@ -301,15 +316,18 @@ export function RolesPage({ canManage }: RolesPageProps) {
                           }))
                         }
                       />
-                      <span>Require MFA</span>
+                      <span>{t("identity.require-mfa", "Require MFA")}</span>
                     </label>
                   </div>
                 </div>
                 {!creating ? (
                   <Field
-                    label="SoD override reason"
+                    label={t("identity.so-d-override-reason", "SoD override reason")}
                     htmlFor="role-sod-override-reason"
-                    hint="Required when the bundle gives a holder both create and approve duties"
+                    hint={t(
+                      "identity.required-when-the-bundle-gives-a-holder",
+                      "Required when the bundle gives a holder both create and approve duties",
+                    )}
                     className="field--full"
                   >
                     <Input
@@ -326,10 +344,13 @@ export function RolesPage({ canManage }: RolesPageProps) {
                   </Field>
                 ) : null}
                 {permissionsQuery.isPending ? (
-                  <div className="empty-state">Loading permissions…</div>
+                  <div className="empty-state">{t("identity.loading-permissions", "Loading permissions…")}</div>
                 ) : permissionsQuery.isError ? (
                   <div className="error-state" role="alert">
-                    The permission catalogue could not be loaded.
+                    {t(
+                      "identity.the-permission-catalogue-could-not-be-loaded",
+                      "The permission catalogue could not be loaded.",
+                    )}
                   </div>
                 ) : (
                   <PermissionPicker
