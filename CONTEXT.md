@@ -7,8 +7,7 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–22, 24–25, 27, 28, 30 and 40 are implemented. The rest of the plan (features
-23 and 26, plus 00 go-live) is not started. Status per feature is tracked in
+Features 01–22, 24–25, 27, 28, 30, 40 and 41 are implemented. Feature 38 is in progress (Stage 1 done; Stage 2 label store slice 1 built; remainder of Stage 2 and Stage 3 not started). Features 23, 26 and 48 are not started; 00 go-live is not started and built last. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -339,25 +338,45 @@ Features 01–22, 24–25, 27, 28, 30 and 40 are implemented. The rest of the pl
     no bulk credit override, credit notes/receipts out of scope
     (`backend/app/domains/sales/bulk*.py`; plan
     `plans/warehouse2-erp-core/features/30 - bulk sales-chain actions.md`).
-  - **38 Custom labels (stage 2)**: `label_language` and
-    `label_text` hold a company's own on-screen text by language and key, with
-    `app_user.language` and the `labels:manage` permission. The server resolves
-    company text, shipped translations and English. Administrators reword or translate at
-    `/system/labels`. Every screen uses labels (`backend/app/domains/labels/`, `frontend/src/lib/labels.ts`; ADR-0054).
-  - Alembic head is `20261227_0058` (0058 replaces COBALT and PETROL with
-    `standard` and `colour-blind`; 0053 adds `app_user.density`; 0048 unified the price-list
-    hierarchy for feature 31; 0047 added the reporting document cubes), permission catalogue
-    `2026-12-13.15` (unchanged); the read-only reporting login `warehouse2_reporting` exists
-    on the dev database (grants applied per `docs/reporting-role.sql` plus
-    SELECT on the four 0047 views; DSN in `WAREHOUSE2_REPORTING_DATABASE_URL`).
-- **Next:** two slices remain before go-live, both unblocked: 23 (bulk
-  master data import) and 26 (budgets); 00 go-live remains last. All decision gates
-  (DEC-01…DEC-33) are now recorded (ADR-0032…0045 closed the remaining ones,
-  ADR-0047 covers bank GL sourcing); build order is set by feature
-  dependencies alone. Follow-ups remain: GRN-reversal un-allocation (feature 16 limit),
-  sales margin reporting and the cash-flow statement (deferred from 21),
-  SMTP email delivery (deferred from 25), and contra set-off (feature 29,
-  deferred to v2).
+  - **41 Supplier items, delivery terms and goods-in instructions** — supplier item
+    master (supplier, product, part number, agreed price in GBP with its own edit
+    permission, lead time, MOQ/multiple, own Incoterms override), seeded Incoterms
+    master, goods-in instructions on the warehouse, purchase price hierarchy with
+    recorded price source, and copying/printing supplier part number, delivery terms
+    and goods-in text on purchase orders (slices 1–6 built; migrations `0068`,
+    `0070`–`0073`; backend `backend/app/domains/catalog/` supplier item,
+    `backend/app/domains/partners/incoterms.py`, `backend/app/domains/warehouse/`
+    goods-in fields; screens under `frontend/src/features/supplier-items/` and
+    `frontend/src/features/partners/delivery-terms-page.tsx`).
+  - **38 Modern interface, themes and custom labels — Stage 1 done, Stage 2 built**
+    — four themes (standard and colour-blind, light and dark), comfy/compact spacing,
+    plain wording on every screen with `frontend/scripts/plain-wording.mjs --check`,
+    user menu and User profile page. Stage 2: `label_language`
+    and `label_text` hold a company's own on-screen text by language and key, with
+    `app_user.language` and the `labels:manage` permission; the server resolves company
+    text, shipped translations and English. Every screen
+    uses labels, and administrators reword or translate them at `/system/labels`
+    (`backend/app/domains/labels/`, `frontend/src/lib/labels.ts`; ADR-0054).
+    Remaining: Stage 3 XLIFF export/import.
+  - Alembic head is `20261229_0074` (latest: 0074 custom labels; 0068–0073 supplier
+    items, invoice order links, delivery terms/goods-in, purchase price source and
+    printed supplier details; earlier examples: 0064 inspector setting, 0058 replaces
+    COBALT and PETROL with `standard` and `colour-blind`, 0053 adds `app_user.density`,
+    0048 unified the price-list hierarchy for feature 31, 0047 added the reporting
+    document cubes), permission catalogue `2026-12-28.20`; the read-only reporting login
+    `warehouse2_reporting` exists on the dev database (grants applied per
+    `docs/reporting-role.sql` plus SELECT on the four 0047 views; DSN in
+    `WAREHOUSE2_REPORTING_DATABASE_URL`).
+- **Next:** remaining before go-live: 23 (bulk master data import), 26 (budgets),
+  48 (BYO LLM plumbing and read-only AI assistant — v1, two slices), and feature 38
+  Stage 3 (translation files); 00 go-live remains last. Feature 48 design was grilled and decided on
+  2026-12-29 (`plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md`;
+  research in `docs/03-integrations/chatbot/llm-agent-best-practices.md`). All decision
+  gates (DEC-01…DEC-33) are now recorded (ADR-0032…0045 closed the remaining ones,
+  ADR-0047 covers bank GL sourcing); build order is set by feature dependencies alone.
+  Follow-ups remain: GRN-reversal un-allocation (feature 16 limit), sales margin
+  reporting and the cash-flow statement (deferred from 21), SMTP email delivery
+  (deferred from 25), and contra set-off (feature 29, deferred to v2).
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).
 - **Backend:** [`backend/`](backend/) — FastAPI app with the platform, identity, catalog and
