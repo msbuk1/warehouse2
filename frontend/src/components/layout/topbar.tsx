@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 
 import type { AuthUser } from "@/features/auth/auth-adapter";
 import { t } from "@/lib/labels";
+import { HelpLink } from "./help-link";
 import { UserMenu } from "./user-menu";
 
 export interface TopbarProps {
@@ -29,6 +30,7 @@ export function Topbar({
         </Link>
 
         <div className="topbar-actions">
+          <HelpLink />
           <UserMenu user={user} onSignOut={onSignOut} />
         </div>
 

@@ -122,6 +122,9 @@ async function mockHealth(page: Page) {
   await page.route("**/api/v1/labels/languages", (route) =>
     route.fulfill({ json: [] }),
   );
+  await page.route("**/api/v1/company-settings", (route) =>
+    route.fulfill({ json: { help_url: null, version: 1 } }),
+  );
   await page.route("**/api/v1/health", (route) =>
     route.fulfill({
       status: 200,

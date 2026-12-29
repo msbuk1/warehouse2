@@ -80,6 +80,7 @@ from app.domains.planning.routes import planned_pos_router as planned_pos_router
 from app.domains.planning.routes import router as planning_policies_router
 from app.domains.planning.routes import suggestions_router as planning_suggestions_router
 from app.domains.platform.attachments.routes import router as attachments_router
+from app.domains.platform.company_settings.routes import router as company_settings_router
 from app.domains.purchasing.invoices.routes import router as purchase_invoices_router
 from app.domains.purchasing.orders.routes import pricing_router as purchase_pricing_router
 from app.domains.purchasing.orders.routes import router as purchase_orders_router
@@ -127,6 +128,7 @@ router.include_router(jobs.router)
 router.include_router(documents.router)
 router.include_router(imports.router)
 router.include_router(attachments_router)
+router.include_router(company_settings_router)
 router.include_router(documents_design_router)
 router.include_router(email_settings_router)
 router.include_router(email_outbox_router)

@@ -160,7 +160,7 @@ Architectural policy: ADR-0055. The feature 48 specification holds the detailed 
 | AST-12 | `POST /api/v1/assistant/chat` requires an actor-scoped `Idempotency-Key`. Repeating the same actor, key and request returns the original outcome without a new tool or provider call, a duplicated stream or another usage charge. Reusing the key with a different request is rejected. If the original turn is still in progress, the retry returns `409 TURN_IN_PROGRESS` with its `turn_id`. Platform idempotency storage holds turn metadata only, never prompt, answer or tool content; replay reads any final answer from the owner-scoped conversation tables under AST-08. Other assistant writes follow X-10. | `INV` |
 | AST-13 | Backups include assistant table definitions and audit metadata but exclude `assistant_conversation` and `assistant_message` content. Restores start without assistant history. | `POL` |
 
-### 2.8 Personal settings and on-screen text
+### 2.8 Personal settings, on-screen text and help
 
 Design policy: ADR-0050 (interface) and ADR-0054 (labels and languages).
 
@@ -173,6 +173,7 @@ Design policy: ADR-0050 (interface) and ADR-0054 (labels and languages).
 | UI-05 | Every changed label can be reset to its default. That removes the company text for that language only. | `INV` |
 | UI-06 | Labels change what people see, never codes, permissions, exports, API values or SQL reports. | `INV` |
 | UI-07 | A translation keeps every placeholder in the English text, or it is refused, typed or imported. | `INV` |
+| UI-08 | The company sets one help address, blank by default and always a full `https://` address. While it is set, a help icon and F1 open it in a new tab for every signed-in user. Changing it needs `accounting:settings:edit` and is audited. | `POL` |
 
 ## 3. Record to Report (R2R)
 
