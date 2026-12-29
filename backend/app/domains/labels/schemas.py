@@ -1,0 +1,64 @@
+"""Request and response models for labels and languages."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.domains.labels.models import LANGUAGE_CODE_PATTERN
+
+LabelState = Literal["all", "changed", "untranslated", "review"]
+
+
+class LanguageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    code: str
+    name: str
+    is_active: bool
+    version: int
+
+
+class LanguageCreateRequest(BaseModel):
+    code: str = Field(max_length=12, pattern=LANGUAGE_CODE_PATTERN)
+    name: str = Field(min_length=1, max_length=100)
+
+
+class LanguageUpdateRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    is_active: bool | None = None
+
+
+class LabelTextsOut(BaseModel):
+    """Text that differs from built-in English, ready to show."""
+
+    language: str
+    texts: dict[str, str]
+
+
+class LabelOut(BaseModel):
+    key: str
+    area: str
+    kind: str
+    used_in: list[str]
+    placeholders: list[str]
+    max_length: int
+    built_in_english: str
+    english: str
+    """The English users see now: company English, or built-in English."""
+    text: str
+    """What a user of this language sees now."""
+    default_text: str
+    """What Reset to default brings back."""
+    is_changed: bool
+    is_translated: bool
+    needs_review: bool
+    version: int | None
+    updated_at: datetime | None
+    updated_by: str | None
+
+
+class LabelTextRequest(BaseModel):
+    text: str = Field(max_length=2000)

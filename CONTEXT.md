@@ -7,7 +7,7 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–22, 24–25, 27, 28, 30, 40 and 41 are implemented. Feature 38 is in progress (Stage 1 done; Stages 2 and 3 not started). Features 23, 26 and 48 are not started; 00 go-live is not started and built last. Status per feature is tracked in
+Features 01–22, 24–25, 27, 28, 30, 40 and 41 are implemented. Feature 38 is in progress (Stage 1 done; Stage 2 label store slice 1 built; remainder of Stage 2 and Stage 3 not started). Features 23, 26 and 48 are not started; 00 go-live is not started and built last. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -348,25 +348,30 @@ Features 01–22, 24–25, 27, 28, 30, 40 and 41 are implemented. Feature 38 is 
     `backend/app/domains/partners/incoterms.py`, `backend/app/domains/warehouse/`
     goods-in fields; screens under `frontend/src/features/supplier-items/` and
     `frontend/src/features/partners/delivery-terms-page.tsx`).
-  - **38 Modern interface, themes and custom labels — Stage 1 done** — four themes
-    (standard and colour-blind, light and dark), comfy/compact spacing, plain wording
-    on every screen with `frontend/scripts/plain-wording.mjs --check`,
-    user menu and User profile page. Stages 2 (custom labels store, Labels screen,
-    user language, moving every label into the store) and 3 (XLIFF export/import) are
-    not started.
-  - Alembic head is `20261228_0073` (latest: 0068–0073 supplier items, invoice order
-    links, delivery terms/goods-in, purchase price source and printed supplier details;
-    earlier examples: 0064 inspector setting, 0058 replaces COBALT and PETROL with
-    `standard` and `colour-blind`, 0053 adds `app_user.density`, 0048 unified the
-    price-list hierarchy for feature 31, 0047 added the reporting document cubes),
-    permission catalogue `2026-12-28.19`; the read-only reporting login
+  - **38 Modern interface, themes and custom labels — Stage 1 done, Stage 2 started**
+    — four themes (standard and colour-blind, light and dark), comfy/compact spacing,
+    plain wording on every screen with `frontend/scripts/plain-wording.mjs --check`,
+    user menu and User profile page. Stage 2 slice 1 (label store): `label_language`
+    and `label_text` hold a company's own on-screen text by language and key, with
+    `app_user.language` and the `labels:manage` permission; the server resolves company
+    text, shipped translations and English, but no screen uses it yet
+    (`backend/app/domains/labels/`; ADR-0054). Remaining: Labels screen, language choice
+    on the profile, moving every screen's labels into the store, and Stage 3 XLIFF
+    export/import.
+  - Alembic head is `20261229_0074` (latest: 0074 custom labels; 0068–0073 supplier
+    items, invoice order links, delivery terms/goods-in, purchase price source and
+    printed supplier details; earlier examples: 0064 inspector setting, 0058 replaces
+    COBALT and PETROL with `standard` and `colour-blind`, 0053 adds `app_user.density`,
+    0048 unified the price-list hierarchy for feature 31, 0047 added the reporting
+    document cubes), permission catalogue `2026-12-28.20`; the read-only reporting login
     `warehouse2_reporting` exists on the dev database (grants applied per
     `docs/reporting-role.sql` plus SELECT on the four 0047 views; DSN in
     `WAREHOUSE2_REPORTING_DATABASE_URL`).
 - **Next:** remaining before go-live: 23 (bulk master data import), 26 (budgets),
   48 (BYO LLM plumbing and read-only AI assistant — v1, two slices), and feature 38
-  Stages 2–3 (custom labels, translation files); 00 go-live remains last. Feature 48
-  design was grilled and decided on 2026-12-29 (`plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md`;
+  Stage 2 remainder + Stage 3 (custom labels screens/store migration, translation
+  files); 00 go-live remains last. Feature 48 design was grilled and decided on
+  2026-12-29 (`plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md`;
   research in `docs/03-integrations/chatbot/llm-agent-best-practices.md`). All decision
   gates (DEC-01…DEC-33) are now recorded (ADR-0032…0045 closed the remaining ones,
   ADR-0047 covers bank GL sourcing); build order is set by feature dependencies alone.

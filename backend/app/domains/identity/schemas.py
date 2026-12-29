@@ -74,6 +74,7 @@ class AuthUserOut(BaseModel):
     theme_mode: ThemeMode | None
     density: Density | None
     inspector_enabled: bool
+    language: str | None
     break_glass: list[ActiveBreakGlassOut]
     reauthenticated_until: datetime | None
 
@@ -138,6 +139,7 @@ class DisplayPreferenceRequest(BaseModel):
     theme_mode: ThemeMode | None = None
     density: Density | None = None
     inspector_enabled: bool | None = None
+    language: str | None = Field(default=None, max_length=12)
 
 
 class ChangePasswordRequest(BaseModel):
@@ -159,6 +161,7 @@ class UserOut(BaseModel):
     theme: Theme | None
     theme_mode: ThemeMode | None
     density: Density | None
+    language: str | None
     roles: list[RoleSummaryOut]
     permissions: list[str]
     explicit_permissions: list[str]
