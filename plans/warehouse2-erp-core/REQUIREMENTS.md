@@ -1,7 +1,7 @@
 # Warehouse 2 ERP Core — Domain Slice Plan
 
 - **Initiative:** `warehouse2-erp-core`
-- **Status:** Features 01–22, 24–25, 27, 28 and 30 are implemented. The remaining features (00, 23, 26) are planned, not started.
+- **Status:** Features 01–22, 24–25, 27, 28, 30, 40 and 41 are implemented. Feature 38 is in progress (Stage 1 done; Stages 2 and 3 not started). The remaining features (00 go-live, 23, 26 and 48) are planned, not started.
 - **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0047 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
@@ -258,7 +258,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 39 | Customer billing and delivery addresses | 05, 15, 16 | — | Done | Saved delivery addresses with one default, same as billing, order default, address picker, one-off addresses, update billing address |
 | 40 | Record inspector and field catalogue | 03, 21, 22, 38 | — | Done | Field declarations for customers, suppliers, products, sales orders, purchase orders and sales invoices, generated reporting views for the first three, read-only requests for one record and its related records, each user's saved on/off setting, the panel with a record's fields and related records, the Query popup with export, and the order and shipment on the invoice lines view; other record types are separate, later work |
 | 41 | Supplier items, delivery terms and goods-in instructions | 04, 05, 09, 28 | — | Done | Supplier item master with purchase price order, Incoterms list, goods-in instructions; copied to purchase orders and printed on them |
-| 48 | BYO LLM plumbing and read-only AI assistant | 01, 02, 03, 21, 22, 38 | — | Not started | Proposal: env-configured OpenAI-compatible provider (cloud or local, off by default) and a read-only chat assistant over approved reporting views; plugins and writes out of scope; specs/plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md |
+| 48 | BYO LLM plumbing and read-only AI assistant | 01, 02, 03, 21, 22, 38 | — | Not started | v1 (grilled 2026-12-29): env-only OpenAI-compatible provider plumbing + read-only assistant over approved reporting views, SSE panel, conversations (last 50 + 90-day expiry), per-user assistant_context; plugins/writes later; spec: plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md |
 
 Feature 02 is the UI prerequisite for every feature that ships screens. Backend work can start before the shell is finished, but a feature is not done until its screens use the shell and the generated client.
 
