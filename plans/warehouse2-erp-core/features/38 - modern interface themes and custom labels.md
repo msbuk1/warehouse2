@@ -1,10 +1,8 @@
 # Feature 38 — Modern Interface, Themes and Custom Labels
 
-**Status:** ACCEPTED IN PRINCIPLE by the maintainer, 2026-12-26. Stage 1 is
-arriving in slices (see Delivery); slices 1 to 3, saved preferences, the look
-and personal settings, are built. Slice 4, the wording, is done on
-every screen. All of stage 1 has been built as a working example on
-[`feature/modern-ui-and-labels`](https://github.com/peakej/warehouse2/tree/feature/modern-ui-and-labels).
+**Status:** COMPLETE (2026-12-29). Accepted in principle by the maintainer
+2026-12-26 on pull request 6; the finished look accepted 2026-12-29 on issue 131.
+All three stages are built.
 [Before and after](../../../docs/02-reviews/images/feature-38-before-after.png).
 
 **Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
@@ -44,9 +42,9 @@ COBALT chart colours stay.
 
 | Stage | Delivers | State |
 |---|---|---|
-| 1. New look and personal settings | Themes, spacing, plain wording, user menu, User profile page | Slices 1 to 3 built; slice 4, the wording, done on every screen. Accepted 2026-12-29 (issue 131) |
-| 2. Custom labels | Label store, Labels screen, user language, every screen switched to labels | Built |
-| 3. Translation files | XLIFF export and checked import | Built |
+| 1. New look and personal settings | Themes, spacing, plain wording, user menu, User profile page | Done. Accepted 2026-12-29 (issue 131) |
+| 2. Custom labels | Label store, Labels screen, user language, every screen switched to labels | Done |
+| 3. Translation files | XLIFF export and checked import | Done |
 
 **Candidate rules (provisional IDs — confirm against canonical model):**
 - **UI-01:** Theme and spacing belong to the user, are saved to their account
