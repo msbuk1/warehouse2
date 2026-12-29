@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 
+import { t } from "@/lib/labels";
 import { NAV_GROUPS, type NavItem } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +44,7 @@ function navItem(item: NavItem, active: boolean, onNavigate: () => void) {
         key={item.label}
         className="nav-link is-stub"
         aria-disabled="true"
-        title="Not built in this slice"
+        title={t("layout.not-built-in-this-slice", "Not built in this slice")}
       >
         <span>{item.label}</span>
         {item.count ? <span className="nav-count">{item.count}</span> : null}
@@ -89,17 +90,17 @@ export function Sidebar({ onNavigate, closeButtonRef }: SidebarProps) {
       ref={sidebarRef}
       className="sidebar"
       id="sidebar"
-      aria-label="Main navigation"
+      aria-label={t("layout.main-navigation", "Main navigation")}
     >
       <div className="sidebar-head">
-        <Link className="sidebar-brand" to="/" aria-label="Warehouse 2 dashboard">
-          Warehouse 2
+        <Link className="sidebar-brand" to="/" aria-label={t("layout.warehouse-2-dashboard", "Warehouse 2 dashboard")}>
+          {t("layout.warehouse-2", "Warehouse 2")}
         </Link>
         <button
           ref={closeButtonRef}
           type="button"
           className="btn btn-sm"
-          aria-label="Close navigation"
+          aria-label={t("layout.close-navigation", "Close navigation")}
           onClick={onNavigate}
         >
           <X aria-hidden="true" />

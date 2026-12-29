@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 import type { AuthUser } from "@/features/auth/auth-adapter";
+import { t } from "@/lib/labels";
 import { UserMenu } from "./user-menu";
 
 export interface TopbarProps {
@@ -21,9 +22,9 @@ export function Topbar({
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <Link className="brand" to="/" aria-label="Warehouse 2 dashboard">
+        <Link className="brand" to="/" aria-label={t("layout.warehouse-2-dashboard", "Warehouse 2 dashboard")}>
           <span className="wordmark" aria-hidden="true">
-            Warehouse 2
+            {t("layout.warehouse-2", "Warehouse 2")}
           </span>
         </Link>
 
@@ -35,7 +36,7 @@ export function Topbar({
           ref={menuButtonRef}
           type="button"
           className="menu-toggle"
-          aria-label="Open navigation"
+          aria-label={t("layout.open-navigation", "Open navigation")}
           aria-expanded={navOpen}
           aria-controls="sidebar"
           onClick={onOpenNav}

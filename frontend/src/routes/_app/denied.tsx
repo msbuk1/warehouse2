@@ -3,6 +3,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
+import { t } from "@/lib/labels";
 
 function deniedSearch(search: Record<string, unknown>): { scope: string } {
   return {
@@ -29,46 +30,55 @@ function DeniedPage() {
   return (
     <>
       <PageHeader
-        title="Access denied"
-        subtitle="Deny by default · Missing permission scope"
-        breadcrumbs={[{ label: "System" }, { label: "Access denied" }]}
+        title={t("page-denied.access-denied", "Access denied")}
+        subtitle={t(
+          "page-denied.deny-by-default-missing-permission-scope",
+          "Deny by default · Missing permission scope",
+        )}
+        breadcrumbs={[{ label: t("common.system", "System") }, { label: t("page-denied.access-denied", "Access denied") }]}
       />
       <Panel aria-labelledby="denied-title">
-        <PanelHead title="No permission" id="denied-title" meta="403" />
+        <PanelHead title={t("page-denied.no-permission", "No permission")} id="denied-title" meta="403" />
         <PanelBody>
           <div className="error-state" role="alert">
-            Your session does not hold the scope required for this screen.
+            {t(
+              "page-denied.your-session-does-not-hold-the-scope",
+              "Your session does not hold the scope required for this screen.",
+            )}
           </div>
           <dl className="kv">
-            <dt>Required scope</dt>
+            <dt>{t("page-denied.required-scope", "Required scope")}</dt>
             <dd>
               <strong>{scope}</strong>
             </dd>
           </dl>
           <dl className="kv">
-            <dt>Login</dt>
+            <dt>{t("common.login", "Login")}</dt>
             <dd>{session.user.login}</dd>
           </dl>
           <dl className="kv">
-            <dt>Roles</dt>
-            <dd>{session.user.roles.join(" · ") || "None"}</dd>
+            <dt>{t("common.roles", "Roles")}</dt>
+            <dd>{session.user.roles.join(" · ") || t("common.none", "None")}</dd>
           </dl>
           <dl className="kv">
-            <dt>Held scopes</dt>
+            <dt>{t("page-denied.held-scopes", "Held scopes")}</dt>
             <dd>{session.user.permissions.length}</dd>
           </dl>
           <p className="auth-hint">
-            The server enforces the scope on every request. The UI never assumes access.
+            {t(
+              "page-denied.the-server-enforces-the-scope-on-every",
+              "The server enforces the scope on every request. The UI never assumes access.",
+            )}
           </p>
         </PanelBody>
         <PanelFoot>
-          <span>Screen held by the auth shell</span>
+          <span>{t("page-denied.screen-held-by-the-auth-shell", "Screen held by the auth shell")}</span>
           {canReturn ? (
             <Button onClick={() => void router.navigate({ to: "/" })}>
-              Back to dashboard
+              {t("page-denied.back-to-dashboard", "Back to dashboard")}
             </Button>
           ) : (
-            <Button onClick={() => void signOut()}>Sign out</Button>
+            <Button onClick={() => void signOut()}>{t("page-denied.sign-out", "Sign out")}</Button>
           )}
         </PanelFoot>
       </Panel>

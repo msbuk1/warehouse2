@@ -9,6 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import type { RouterContext } from "@/app/router-context";
+import { t } from "@/lib/labels";
 
 /**
  * The only screens reachable without a session. Anything not listed here is
@@ -31,16 +32,19 @@ function NotFoundComponent() {
     <div className="auth-frame">
       <div className="auth-frame-inner">
         <Panel aria-labelledby="not-found-title">
-          <PanelHead title="Route not found" id="not-found-title" meta="404" />
+          <PanelHead title={t("page-root.route-not-found", "Route not found")} id="not-found-title" meta="404" />
           <PanelBody>
             <div className="empty-state">
-              <strong>No match</strong>
-              The address does not match a screen in this build.
+              <strong>{t("page-root.no-match", "No match")}</strong>
+              {t(
+                "page-root.the-address-does-not-match-a-screen",
+                "The address does not match a screen in this build.",
+              )}
             </div>
           </PanelBody>
           <div className="dialog-foot">
             <Link to="/" className="btn">
-              Dashboard
+              {t("common.dashboard", "Dashboard")}
             </Link>
           </div>
         </Panel>
@@ -55,15 +59,15 @@ function RootErrorComponent({ error }: ErrorComponentProps) {
     <div className="auth-frame">
       <div className="auth-frame-inner">
         <Panel aria-labelledby="route-error-title">
-          <PanelHead title="Screen error" id="route-error-title" />
+          <PanelHead title={t("page-root.screen-error", "Screen error")} id="route-error-title" />
           <PanelBody>
             <div className="error-state" role="alert">
-              The screen failed to render
+              {t("page-root.the-screen-failed-to-render", "The screen failed to render")}
               <br />
               {message}
             </div>
             <Button className="btn-block" onClick={() => window.location.reload()}>
-              Reload
+              {t("page-root.action-reload", "Reload")}
             </Button>
           </PanelBody>
         </Panel>

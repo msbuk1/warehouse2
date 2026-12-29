@@ -1,3 +1,4 @@
+import { t } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 export interface PaginationProps {
@@ -19,7 +20,7 @@ export function Pagination({
   total,
   onPageChange,
   className,
-  unit = "Records",
+  unit = t("common.records", "Records"),
 }: PaginationProps) {
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(Math.max(page, 1), pageCount);
@@ -29,19 +30,27 @@ export function Pagination({
   return (
     <div className={cn("table-foot", className)}>
       <span>
-        Showing {pad(from)}–{pad(to)} of {pad(total)} {unit}
+        {t(
+          "common.showing-from-to-of-total-unit",
+          "Showing {from}–{to} of {total} {unit}",
+          { from: pad(from), to: pad(to), total: pad(total), unit },
+        )}
       </span>
-      <div className="pagination" aria-label="Pagination">
+      <div className="pagination" aria-label={t("common.pagination", "Pagination")}>
         <button
           type="button"
           className="btn btn-sm"
           disabled={current <= 1}
           onClick={() => onPageChange(current - 1)}
         >
-          Previous
+          {t("common.action-previous", "Previous")}
         </button>
         <span className="page-label">
-          Page {pad(current)} / {pad(pageCount)}
+          {t(
+            "common.page-current-page-count",
+            "Page {current} / {pageCount}",
+            { current: pad(current), pageCount: pad(pageCount) },
+          )}
         </span>
         <button
           type="button"
@@ -49,7 +58,7 @@ export function Pagination({
           disabled={current >= pageCount}
           onClick={() => onPageChange(current + 1)}
         >
-          Next
+          {t("common.action-next", "Next")}
         </button>
       </div>
     </div>

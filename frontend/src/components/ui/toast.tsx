@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { t } from "@/lib/labels";
+
 export interface ToastOptions {
   actionLabel?: string;
   onAction?: () => void;
@@ -80,7 +82,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               {toast.actionLabel}
             </button>
           ) : null}
-          <button type="button" aria-label="Dismiss notification" onClick={dismiss}>
+          <button type="button" aria-label={t("common.dismiss-notification", "Dismiss notification")} onClick={dismiss}>
             ×
           </button>
         </div>

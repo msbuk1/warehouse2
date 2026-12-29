@@ -1,3 +1,4 @@
+import { t, tx } from "@/lib/labels";
 import { formatMinorGBP } from "@/lib/sample-data";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
@@ -53,25 +54,29 @@ export function JournalEntry({
       (line.creditMinor > 0 && line.debitMinor === 0),
   );
   const checks: JournalCheck[] = [
-    { label: "Period open", value: periodOpen ? "Open" : "Closed", ok: periodOpen },
+    { label: t("common.period-open", "Period open"), value: periodOpen ? t("common.open", "Open") : t("common.closed", "Closed"), ok: periodOpen },
     {
-      label: "Balanced",
-      value: isBalanced ? "Balanced" : `Diff ${formatMinorGBP(Math.abs(difference))}`,
+      label: t("common.balanced", "Balanced"),
+      value: isBalanced ? t("common.balanced", "Balanced") : t(
+        "common.diff-difference",
+        "Diff {difference}",
+        { difference: formatMinorGBP(Math.abs(difference)) },
+      ),
       ok: isBalanced,
     },
     {
-      label: "Two or more lines",
+      label: t("common.two-or-more-lines", "Two or more lines"),
       value: String(lines.length).padStart(2, "0"),
       ok: lines.length >= 2,
     },
     {
-      label: "One-sided lines",
-      value: everyLineOneSided ? "Yes" : "No",
+      label: t("common.one-sided-lines", "One-sided lines"),
+      value: everyLineOneSided ? t("common.yes", "Yes") : t("common.no", "No"),
       ok: everyLineOneSided,
     },
     {
-      label: "Accounts postable",
-      value: accountsPostable ? "Yes" : "No",
+      label: t("common.accounts-postable", "Accounts postable"),
+      value: accountsPostable ? t("common.yes", "Yes") : t("common.no", "No"),
       ok: accountsPostable,
     },
   ];
@@ -81,26 +86,26 @@ export function JournalEntry({
     <div className={cn("document-layout", className)}>
       <div className="stack">
         <Panel aria-labelledby="journal-meta-title">
-          <PanelHead title="Journal" id="journal-meta-title" meta={period} />
+          <PanelHead title={t("common.journal", "Journal")} id="journal-meta-title" meta={period} />
           <div className="doc-meta-grid">
             <div className="doc-meta-cell">
-              <span className="doc-meta-label">Journal</span>
+              <span className="doc-meta-label">{t("common.journal", "Journal")}</span>
               <span className="doc-meta-value">{number}</span>
             </div>
             <div className="doc-meta-cell">
-              <span className="doc-meta-label">Date</span>
+              <span className="doc-meta-label">{t("common.date", "Date")}</span>
               <span className="doc-meta-value">{date}</span>
             </div>
             <div className="doc-meta-cell">
-              <span className="doc-meta-label">Period</span>
+              <span className="doc-meta-label">{t("common.period", "Period")}</span>
               <span className="doc-meta-value">{period}</span>
             </div>
             <div className="doc-meta-cell">
-              <span className="doc-meta-label">Reference</span>
+              <span className="doc-meta-label">{t("common.reference", "Reference")}</span>
               <span className="doc-meta-value">{reference}</span>
             </div>
             <div className="doc-meta-cell">
-              <span className="doc-meta-label">Description</span>
+              <span className="doc-meta-label">{t("common.description", "Description")}</span>
               <span className="doc-meta-value is-dim">{description}</span>
             </div>
           </div>
@@ -108,21 +113,24 @@ export function JournalEntry({
 
         <Panel aria-labelledby="journal-lines-title">
           <PanelHead
-            title="Lines"
+            title={t("common.lines", "Lines")}
             id="journal-lines-title"
-            meta={`${String(lines.length).padStart(2, "0")} lines`}
+            meta={t("common.count-lines", "{count} lines", { count: String(lines.length).padStart(2, "0") })}
           />
           <div className="table-scroll">
             <table className="data-table doc-table">
               <caption className="sr-only">
-                Journal lines with account, description, debit and credit.
+                {t(
+                  "common.journal-lines-with-account-description-debit-and",
+                  "Journal lines with account, description, debit and credit.",
+                )}
               </caption>
               <thead>
                 <tr>
-                  <th scope="col" className="col-account">Account</th>
-                  <th scope="col">Description</th>
-                  <th scope="col" className="num col-debit">Debit</th>
-                  <th scope="col" className="num col-credit">Credit</th>
+                  <th scope="col" className="col-account">{t("common.account", "Account")}</th>
+                  <th scope="col">{t("common.description", "Description")}</th>
+                  <th scope="col" className="num col-debit">{t("common.debit", "Debit")}</th>
+                  <th scope="col" className="num col-credit">{t("common.credit", "Credit")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -140,26 +148,33 @@ export function JournalEntry({
           <div className="doc-summary">
             <div className="doc-summary-left">
               <p className="doc-summary-note">
-                <strong>{String(lines.length).padStart(2, "0")}</strong> lines ·
-                posted on entry · Corrections by reversing journal
+                {tx(
+                  "common.count-lines-posted-on-entry-corrections-by",
+                  "{count} lines · posted on entry · Corrections by reversing journal",
+                  { count: <strong>{String(lines.length).padStart(2, "0")}</strong> },
+                )}
               </p>
             </div>
             <div className="doc-totals">
               <dl className="totals-list">
                 <div className="totals-row">
-                  <dt>Total debit</dt>
+                  <dt>{t("common.total-debit", "Total debit")}</dt>
                   <dd>{formatMinorGBP(totalDebit)}</dd>
                 </div>
                 <div className="totals-row">
-                  <dt>Total credit</dt>
+                  <dt>{t("common.total-credit", "Total credit")}</dt>
                   <dd>{formatMinorGBP(totalCredit)}</dd>
                 </div>
                 <div className="totals-row is-total">
-                  <dt>Difference</dt>
+                  <dt>{t("common.difference", "Difference")}</dt>
                   <dd className={isBalanced ? "journal-balanced" : "journal-unbalanced"}>
                     {isBalanced
-                      ? "Balanced"
-                      : `Out of balance ${formatMinorGBP(Math.abs(difference))}`}
+                      ? t("common.balanced", "Balanced")
+                      : t(
+                        "common.out-of-balance-difference",
+                        "Out of balance {difference}",
+                        { difference: formatMinorGBP(Math.abs(difference)) },
+                      )}
                   </dd>
                 </div>
               </dl>
@@ -168,9 +183,9 @@ export function JournalEntry({
         </Panel>
       </div>
 
-      <aside className="rail" aria-label="Journal checks">
+      <aside className="rail" aria-label={t("common.journal-checks", "Journal checks")}>
         <Panel aria-labelledby="journal-checks-title">
-          <PanelHead title="Checks" id="journal-checks-title" meta="Before posting" />
+          <PanelHead title={t("common.checks", "Checks")} id="journal-checks-title" meta={t("common.before-posting", "Before posting")} />
           <PanelBody>
             <ul className="checks-list">
               {checks.map((check) => (
@@ -182,12 +197,15 @@ export function JournalEntry({
               ))}
             </ul>
             <p className="checks-note">
-              A journal posts on entry. There is no draft state.
+              {t(
+                "common.a-journal-posts-on-entry-there-is",
+                "A journal posts on entry. There is no draft state.",
+              )}
             </p>
           </PanelBody>
           <PanelFoot>
             <Button variant="primary" className="btn-block" disabled={!canPost} onClick={onPost}>
-              Post
+              {t("common.action-post", "Post")}
             </Button>
           </PanelFoot>
         </Panel>

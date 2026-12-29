@@ -351,13 +351,15 @@ Features 01–22, 24–25, 27, 28, 30, 40 and 41 are implemented. Feature 38 is 
   - **38 Modern interface, themes and custom labels — Stage 1 done, Stage 2 started**
     — four themes (standard and colour-blind, light and dark), comfy/compact spacing,
     plain wording on every screen with `frontend/scripts/plain-wording.mjs --check`,
-    user menu and User profile page. Stage 2 slice 1 (label store): `label_language`
+    user menu and User profile page. Stage 2 slices 1 and 2: `label_language`
     and `label_text` hold a company's own on-screen text by language and key, with
     `app_user.language` and the `labels:manage` permission; the server resolves company
-    text, shipped translations and English, but no screen uses it yet
-    (`backend/app/domains/labels/`; ADR-0054). Remaining: Labels screen, language choice
-    on the profile, moving every screen's labels into the store, and Stage 3 XLIFF
-    export/import.
+    text, shipped translations and English. The menu, shared
+    components, sign-in and User profile use labels, and administrators reword or
+    translate them at `/system/labels`
+    (`backend/app/domains/labels/`, `frontend/src/lib/labels.ts`; ADR-0054).
+    Remaining: moving the other screens' labels into the
+    store, and Stage 3 XLIFF export/import.
   - Alembic head is `20261229_0074` (latest: 0074 custom labels; 0068–0073 supplier
     items, invoice order links, delivery terms/goods-in, purchase price source and
     printed supplier details; earlier examples: 0064 inspector setting, 0058 replaces

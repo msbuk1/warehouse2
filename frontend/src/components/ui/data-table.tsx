@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
+import { t } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "./empty-state";
 
@@ -41,8 +42,8 @@ export function DataTable<T>({
   rows,
   getRowKey,
   caption,
-  emptyTitle = "No records",
-  emptyMessage = "No matches for the current filters.",
+  emptyTitle = t("common.no-records", "No records"),
+  emptyMessage = t("common.no-matches-for-the-current-filters", "No matches for the current filters."),
   tableClassName,
   rowClassName,
   selectable = false,
@@ -111,7 +112,7 @@ export function DataTable<T>({
                 <input
                   ref={headerCheckbox}
                   type="checkbox"
-                  aria-label="Select all rows"
+                  aria-label={t("common.select-all-rows", "Select all rows")}
                   checked={allSelected}
                   disabled={selectableRows.length === 0}
                   onChange={toggleAll}
@@ -158,7 +159,7 @@ export function DataTable<T>({
                     <td className="col-check">
                       <input
                         type="checkbox"
-                        aria-label={`Select ${key}`}
+                        aria-label={t("common.select-key", "Select {key}", { key })}
                         checked={isSelected && selectableRow}
                         disabled={!selectableRow}
                         title={rowSelectionHint?.(row)}

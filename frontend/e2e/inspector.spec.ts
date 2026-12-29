@@ -266,6 +266,7 @@ async function setUp(page: Pick<Page, "route">, options: Partial<Mock> = {}): Pr
     const url = new URL(route.request().url());
     const path = url.pathname;
     if (path === "/api/v1/auth/session") return json(route, session());
+    if (path === "/api/v1/labels/languages") return json(route, []);
     if (path === "/api/v1/auth/preferences") {
       const body = route.request().postDataJSON() as { inspector_enabled?: boolean };
       mock.preferences.push(body);

@@ -10,6 +10,7 @@ const buttonVariants = cva("btn", {
       secondary: "",
       primary: "btn-primary",
       danger: "btn-danger",
+      // A CSS class, not a label.
       text: "text-action",
     },
     size: {

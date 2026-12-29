@@ -19,7 +19,8 @@ doubles. On-screen text is typed straight into about 250 frontend files.
 - **A generated catalogue** lists every key for the server and the Labels
   screen: `backend/app/domains/labels/catalogue.json`, written by
   `npm run labels`. `npm run lint` fails when the catalogue is out of date, when
-  one key has two meanings, or when text is typed straight into a screen.
+  one key has two meanings, or when text is typed straight into a converted
+  screen.
 - **Company text is stored by language and key** in `label_text`. Languages are
   rows in `label_language`, so adding one needs no schema change. English is
   always present. `app_user.language` is nullable, and empty means English.
@@ -36,16 +37,18 @@ doubles. On-screen text is typed straight into about 250 frontend files.
 - **Status codes** such as `PARTIALLY_PAID` are shown through the helpers in
   `src/lib/wording.ts`, which look up a `code.*` label. The codes themselves do
   not change.
-- **Delivery in slices.** The label store comes first, with an empty catalogue.
-  The Labels screen and the `t` helpers follow, then the screens in groups. The
-  lint check on typed text covers each group as it is converted.
+- **Screens are converted in stages.** The Labels screen, the menu, the shared
+  components, the sign-in pages and the User profile page come first. The other
+  screens follow. The lint check covers a
+  screen once it is listed as converted in `frontend/scripts/labels.mjs`.
 
 ## Consequences
 
 - Migration `20261229_0074` adds two tables and one column. Going back deletes
   all company text.
 - Roles need the identity seed run again to pick up `labels:manage`.
-- Nearly every screen file changes over the later slices. A branch started earlier can be converted
+- Nearly every screen file changes. Until all are converted, a user who picks
+  another language sees the rest in English. A branch started earlier can be converted
   with `node scripts/labels.mjs --wrap`, followed by `npm run labels`.
 - If the label text cannot be loaded, screens appear in built-in English. The
   first screen waits up to four seconds for it.

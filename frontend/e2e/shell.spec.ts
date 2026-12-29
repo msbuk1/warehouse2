@@ -116,6 +116,12 @@ function watchConsole(page: Page): string[] {
 }
 
 async function mockHealth(page: Page) {
+  await page.route("**/api/v1/labels/text/*", (route) =>
+    route.fulfill({ json: { language: "en", texts: {} } }),
+  );
+  await page.route("**/api/v1/labels/languages", (route) =>
+    route.fulfill({ json: [] }),
+  );
   await page.route("**/api/v1/health", (route) =>
     route.fulfill({
       status: 200,

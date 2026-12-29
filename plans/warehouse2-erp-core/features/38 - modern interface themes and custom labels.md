@@ -45,7 +45,7 @@ COBALT chart colours stay.
 | Stage | Delivers | State |
 |---|---|---|
 | 1. New look and personal settings | Themes, spacing, plain wording, user menu, User profile page | Slices 1 to 3 built; slice 4, the wording, done on every screen. Accepted 2026-12-29 (issue 131) |
-| 2. Custom labels | Label store, Labels screen, user language, every screen switched to labels | Label store built; nothing changes on screen yet |
+| 2. Custom labels | Label store, Labels screen, user language, every screen switched to labels | Label store, Labels screen, user language, menu, shared components, sign-in and User profile built; the other screens follow |
 | 3. Translation files | XLIFF export and checked import | Not started |
 
 **Candidate rules (provisional IDs — confirm against canonical model):**
@@ -127,9 +127,9 @@ COBALT chart colours stay.
 
 **Stage 2 (in progress)**
 
-6. Slice 1: add `app/domains/labels` with the language and label tables, the
+6. Add `app/domains/labels` with the language and label tables, the
    user language column, the `labels:manage` permission, the endpoints and
-   migration `20261229_0074`. The catalogue of labels starts empty.
+   migration `20261229_0074`.
 7. Add `t`, `tn` and `tx` in `frontend/src/lib/labels.ts`. No label library is
    needed; ADR-0054 records why.
 8. Build the Labels screen and the language choice on the User profile page.

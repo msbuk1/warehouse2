@@ -1,3 +1,4 @@
+import { t } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 export type WorkflowStepState = "done" | "current" | "pending";
@@ -16,7 +17,7 @@ export interface WorkflowStripProps {
 
 export function WorkflowStrip({
   steps,
-  label = "Document workflow",
+  label = t("common.document-workflow", "Document workflow"),
   className,
 }: WorkflowStripProps) {
   return (

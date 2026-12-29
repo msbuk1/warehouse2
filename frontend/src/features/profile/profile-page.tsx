@@ -1,13 +1,18 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
+import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { auth } from "@/features/auth";
 import type { AuthUser } from "@/features/auth/auth-adapter";
+import { languagesQueryOptions } from "@/features/labels/queries";
+import { DEFAULT_LANGUAGE, saveLanguage, t } from "@/lib/labels";
 import { DISPLAY_DEFAULTS, type Theme, type ThemeMode } from "@/lib/theme";
 import { useTheme } from "@/lib/theme-context";
 
@@ -22,30 +27,94 @@ interface ReadyMadeTheme {
 /** Swatches show themes that are not active, so they cannot use the tokens. */
 const READY_MADE_THEMES: ReadyMadeTheme[] = [
   {
-    label: "Light",
+    label: t("profile.light", "Light"),
     theme: "standard",
     mode: "light",
     swatch: ["#f3f5f9", "#0b1f5c", "#0b6b3a", "#c27a00", "#b3202a"],
   },
   {
-    label: "Dark",
+    label: t("profile.dark", "Dark"),
     theme: "standard",
     mode: "dark",
     swatch: ["#0f131b", "#0a163d", "#63d297", "#d99a1c", "#ff9a9a"],
   },
   {
-    label: "Light, colour blind",
+    label: t("profile.light-colour-blind", "Light, colour blind"),
     theme: "colour-blind",
     mode: "light",
     swatch: ["#f3f5f9", "#0b1f5c", "#00408f", "#ffc24a", "#7d1145"],
   },
   {
-    label: "Dark, colour blind",
+    label: t("profile.dark-colour-blind", "Dark, colour blind"),
     theme: "colour-blind",
     mode: "dark",
     swatch: ["#0f131b", "#0a163d", "#a9d4ff", "#ffb000", "#c23c89"],
   },
 ];
+
+/** Saves the user's language, then reloads so every label is read again. */
+function LanguagePanel({ user }: { user: AuthUser }) {
+  const languages = useQuery(languagesQueryOptions());
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const saved = user.language ?? DEFAULT_LANGUAGE;
+  const options = (languages.data ?? []).filter((language) => language.is_active);
+  const current = options.some((language) => language.code === saved) ? saved : DEFAULT_LANGUAGE;
+
+  const change = async (language: string) => {
+    setSaving(true);
+    setError(null);
+    try {
+      await auth.updateLanguage(language);
+    } catch {
+      setSaving(false);
+      setError(t("profile.language-not-saved", "Your language could not be saved. Try again."));
+      return;
+    }
+    saveLanguage(language);
+    window.location.reload();
+  };
+
+  return (
+    <Panel aria-labelledby="profile-language-title">
+      <PanelHead
+        title={t("profile.language", "Language")}
+        id="profile-language-title"
+        meta={t("profile.saved-to-your-account", "Saved to your account")}
+      />
+      <PanelBody>
+        <Field
+          label={t("profile.language-for-screens", "Language for screens")}
+          htmlFor="profile-language"
+          hint={t(
+            "profile.language-hint",
+            "The page reloads. Anything not translated yet stays in English.",
+          )}
+          error={
+            languages.isError
+              ? t("profile.languages-not-loaded", "The languages could not be loaded.")
+              : (error ?? undefined)
+          }
+        >
+          <Select
+            id="profile-language"
+            value={current}
+            disabled={saving || options.length === 0}
+            onChange={(event) => void change(event.target.value)}
+          >
+            {/* A language's own name is not a label. */}
+            {options.length === 0 ? <option value={current}>English</option> : null}
+            {options.map((language) => (
+              <option key={language.code} value={language.code}>
+                {language.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </PanelBody>
+    </Panel>
+  );
+}
 
 /** Whether the user may switch the inspector on; the server checks it again (INS-02). */
 const INSPECTOR_PERMISSION = "reports:query:view";
@@ -62,7 +131,10 @@ function ReportingTools({ enabled }: { enabled: boolean }) {
       // Reads the session again, which adds or removes the inspector at once.
       await router.invalidate();
     } catch {
-      showToast("The record inspector setting could not be saved, so it has not changed.");
+      showToast(t(
+        "profile.the-record-inspector-setting-could-not-be",
+        "The record inspector setting could not be saved, so it has not changed.",
+      ));
     } finally {
       setSaving(false);
     }
@@ -71,17 +143,22 @@ function ReportingTools({ enabled }: { enabled: boolean }) {
   return (
     <Panel aria-labelledby="profile-reporting-title">
       <PanelHead
-        title="Reporting tools"
+        title={t("profile.reporting-tools", "Reporting tools")}
         id="profile-reporting-title"
-        meta="Shown because you have the Reporting role"
+        meta={t(
+          "profile.shown-because-you-have-the-reporting-role",
+          "Shown because you have the Reporting role",
+        )}
       />
       <PanelBody>
         <div className="setting-row">
           <div>
-            <strong id="inspector-switch-label">Record inspector</strong>
+            <strong id="inspector-switch-label">{t("profile.record-inspector", "Record inspector")}</strong>
             <p id="inspector-switch-hint">
-              Adds a small tab to the right-hand edge of every page. Use it to see all the
-              data behind a customer, supplier or product, and to query or export it.
+              {t(
+                "profile.adds-a-small-tab-to-the-right",
+                "Adds a small tab to the right-hand edge of every page. Use it to see all the data behind a customer, supplier or product, and to query or export it.",
+              )}
             </p>
           </div>
           <button
@@ -106,21 +183,24 @@ export function ProfilePage({ user }: { user: AuthUser }) {
 
   const change = (choice: { theme: Theme; mode: ThemeMode }) => {
     auth.updateDisplayPreferences(setDisplay(choice)).catch(() => {
-      showToast("Your theme is on this device only. It could not be saved.");
+      showToast(t(
+        "profile.your-theme-is-on-this-device-only",
+        "Your theme is on this device only. It could not be saved.",
+      ));
     });
   };
 
   return (
     <>
       <PageHeader
-        title="User profile"
-        subtitle="Your details and personal settings"
-        breadcrumbs={[{ label: "User profile" }]}
+        title={t("profile.user-profile", "User profile")}
+        subtitle={t("profile.your-details-and-personal-settings", "Your details and personal settings")}
+        breadcrumbs={[{ label: t("profile.user-profile", "User profile") }]}
       />
       <div className="profile-grid">
         <div className="stack">
           <Panel aria-labelledby="profile-theme-title">
-            <PanelHead title="Theme" id="profile-theme-title" meta="Saved to your account" />
+            <PanelHead title={t("profile.theme", "Theme")} id="profile-theme-title" meta={t("profile.saved-to-your-account", "Saved to your account")} />
             <PanelBody>
               <div className="theme-options" role="group" aria-labelledby="profile-theme-title">
                 {READY_MADE_THEMES.map((option) => {
@@ -152,48 +232,49 @@ export function ProfilePage({ user }: { user: AuthUser }) {
               </div>
             </PanelBody>
             <PanelFoot>
-              <span>Changes apply straight away</span>
+              <span>{t("profile.changes-apply-straight-away", "Changes apply straight away")}</span>
               <Button
                 onClick={() =>
                   change({ theme: DISPLAY_DEFAULTS.theme, mode: DISPLAY_DEFAULTS.mode })
                 }
               >
-                Reset to default
+                {t("profile.reset-to-default", "Reset to default")}
               </Button>
             </PanelFoot>
           </Panel>
+          <LanguagePanel user={user} />
           {user.permissions.includes(INSPECTOR_PERMISSION) ? (
             <ReportingTools enabled={user.inspectorEnabled === true} />
           ) : null}
         </div>
         <Panel aria-labelledby="profile-details-title">
-          <PanelHead title="Your details" id="profile-details-title" />
+          <PanelHead title={t("profile.your-details", "Your details")} id="profile-details-title" />
           <PanelBody>
             <dl className="kv">
-              <dt>Name</dt>
+              <dt>{t("common.name", "Name")}</dt>
               <dd>
                 <strong>{user.displayName}</strong>
               </dd>
             </dl>
             <dl className="kv">
-              <dt>Login</dt>
+              <dt>{t("common.login", "Login")}</dt>
               <dd>{user.login}</dd>
             </dl>
             <dl className="kv">
-              <dt>Roles</dt>
-              <dd>{user.roles.join(" · ") || "None"}</dd>
+              <dt>{t("common.roles", "Roles")}</dt>
+              <dd>{user.roles.join(" · ") || t("common.none", "None")}</dd>
             </dl>
             <dl className="kv">
-              <dt>Permissions held</dt>
+              <dt>{t("profile.permissions-held", "Permissions held")}</dt>
               <dd>{user.permissions.length}</dd>
             </dl>
             <dl className="kv">
-              <dt>Location scope</dt>
-              <dd>{user.locationScope ? user.locationScope.join(" · ") : "All locations"}</dd>
+              <dt>{t("profile.location-scope", "Location scope")}</dt>
+              <dd>{user.locationScope ? user.locationScope.join(" · ") : t("profile.all-locations", "All locations")}</dd>
             </dl>
             {user.breakGlass.length > 0 ? (
               <dl className="kv">
-                <dt>Break glass</dt>
+                <dt>{t("profile.break-glass", "Break glass")}</dt>
                 <dd>
                   <strong>
                     {user.breakGlass.map((grant) => grant.roleCode).join(" · ")}

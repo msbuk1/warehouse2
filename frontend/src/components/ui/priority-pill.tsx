@@ -1,3 +1,4 @@
+import { t } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 export type Priority = "high" | "medium" | "low";
@@ -8,9 +9,9 @@ export interface PriorityPillProps {
 }
 
 const LABELS: Record<Priority, string> = {
-  high: "High",
-  medium: "Medium",
-  low: "Low",
+  high: t("common.high", "High"),
+  medium: t("common.medium", "Medium"),
+  low: t("common.low", "Low"),
 };
 
 export function PriorityPill({ priority, className }: PriorityPillProps) {
