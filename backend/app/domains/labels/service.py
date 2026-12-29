@@ -114,7 +114,7 @@ class LabelService:
         self._session = session
         self._audit = AuditService(session)
 
-    def _company_rows(self, language: str) -> dict[str, LabelText]:
+    def company_rows(self, language: str) -> dict[str, LabelText]:
         rows = self._session.scalars(select(LabelText).where(LabelText.language_code == language))
         return {row.key: row for row in rows}
 
@@ -128,11 +128,11 @@ class LabelService:
         row = self._session.get(LabelLanguage, wanted)
         language = wanted if row is not None and row.is_active else DEFAULT_LANGUAGE
         layers: list[dict[str, str]] = [
-            {key: row.text for key, row in self._company_rows(DEFAULT_LANGUAGE).items()}
+            {key: row.text for key, row in self.company_rows(DEFAULT_LANGUAGE).items()}
         ]
         if language != DEFAULT_LANGUAGE:
             layers.append(built_in_translation(language))
-            layers.append({key: row.text for key, row in self._company_rows(language).items()})
+            layers.append({key: row.text for key, row in self.company_rows(language).items()})
         labels = built_in_labels()
         texts: dict[str, str] = {}
         for layer in layers:
@@ -152,14 +152,14 @@ class LabelService:
         state: LabelState = "all",
     ) -> tuple[list[LabelOut], int]:
         LanguageService(self._session).get(language)
-        company = self._company_rows(language)
-        english = company if language == DEFAULT_LANGUAGE else self._company_rows(DEFAULT_LANGUAGE)
+        company = self.company_rows(language)
+        english = company if language == DEFAULT_LANGUAGE else self.company_rows(DEFAULT_LANGUAGE)
         needle = (search or "").strip().casefold()
         found: list[LabelOut] = []
         for label in built_in_labels().values():
             if area is not None and label.area != area:
                 continue
-            item = self._present(label, language, company.get(label.key), english.get(label.key))
+            item = self.present(label, language, company.get(label.key), english.get(label.key))
             if state == "changed" and not item.is_changed:
                 continue
             if state == "untranslated" and item.is_translated:
@@ -176,7 +176,7 @@ class LabelService:
     def get(self, *, key: str, language: str) -> LabelOut:
         LanguageService(self._session).get(language)
         label = self._label(key)
-        return self._present(
+        return self.present(
             label,
             language,
             self._session.get(LabelText, (language, key)),
@@ -198,7 +198,7 @@ class LabelService:
         LanguageService(self._session).get(language)
         label = self._label(key)
         cleaned = text.strip()
-        self._validate(label, cleaned)
+        self.validate(label, cleaned)
         row = self._session.get(LabelText, (language, key), with_for_update=True)
         self._check_version(row, expected_version)
         before = {"key": key, "text": row.text} if row is not None else None
@@ -273,7 +273,7 @@ class LabelService:
             )
 
     @staticmethod
-    def _validate(label: Label, text: str) -> None:
+    def validate(label: Label, text: str) -> None:
         if not text:
             raise UnprocessableError(
                 "Enter some text, or use Reset to default.", details={"field": "text"}
@@ -306,7 +306,7 @@ class LabelService:
         return row.text if row is not None else label.english
 
     @staticmethod
-    def _present(
+    def present(
         label: Label, language: str, row: LabelText | None, english_row: LabelText | None
     ) -> LabelOut:
         is_english = language == DEFAULT_LANGUAGE

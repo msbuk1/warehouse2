@@ -46,7 +46,7 @@ COBALT chart colours stay.
 |---|---|---|
 | 1. New look and personal settings | Themes, spacing, plain wording, user menu, User profile page | Slices 1 to 3 built; slice 4, the wording, done on every screen. Accepted 2026-12-29 (issue 131) |
 | 2. Custom labels | Label store, Labels screen, user language, every screen switched to labels | Built |
-| 3. Translation files | XLIFF export and checked import | Not started |
+| 3. Translation files | XLIFF export and checked import | Built |
 
 **Candidate rules (provisional IDs — confirm against canonical model):**
 - **UI-01:** Theme and spacing belong to the user, are saved to their account
@@ -107,7 +107,8 @@ COBALT chart colours stay.
 - **Import:** the returned file is checked and previewed before anything is
   saved. Entries that are blank, too long, for an unknown label, missing a
   placeholder or based on old English are skipped, with the reason. Text written
-  in-house is replaced only if the user chooses to.
+  in-house is replaced only if the user chooses to, unless its English has changed
+  since: that text was sent out for translation, so the new version replaces it.
 
 ## Technical Implementation Steps
 
@@ -125,7 +126,7 @@ COBALT chart colours stay.
    `/profile` route; remove the display controls from the top bar.
 5. Rewrite `DESIGN.md`, add ADR-0050 and update the browser tests.
 
-**Stage 2 (in progress)**
+**Stage 2 (done)**
 
 6. Add `app/domains/labels` with the language and label tables, the
    user language column, the `labels:manage` permission, the endpoints and
@@ -136,11 +137,13 @@ COBALT chart colours stay.
 9. Move screen text into labels one area at a time, updating each area's browser
    tests with it. Add a check that fails on text written directly in a screen.
 
-**Stage 3 (proposed)**
+**Stage 3 (done)**
 
-10. Add the XLIFF writer, reader and checks in the backend, and the export,
-    preview and import steps on the Labels screen.
-11. Try an exported file in a real translation tool before sign-off.
+10. Add the XLIFF writer and reader (`app/domains/labels/xliff.py`) and the
+    export, check and import rules (`translations.py`), with a **Translation
+    files** panel on the Labels screen. No migration is needed.
+11. Try an exported file in real translation tools. Done with Okapi Tikal 1.41
+    and Translate Toolkit 3.21; an agency has not tried one yet.
 
 ## Acceptance Criteria
 
@@ -171,10 +174,10 @@ COBALT chart colours stay.
 
 **Stage 3**
 
-- [ ] The export holds exactly the untranslated and out-of-date labels, and is
+- [x] The export holds exactly the untranslated and out-of-date labels, and is
   valid XLIFF 1.2.
-- [ ] An import never saves an entry that fails a check, and shows why.
-- [ ] A file goes out and comes back through a real translation tool unchanged.
+- [x] An import never saves an entry that fails a check, and shows why.
+- [x] A file goes out and comes back through a real translation tool unchanged.
 
 **Every stage**
 

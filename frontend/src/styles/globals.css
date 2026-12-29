@@ -7132,14 +7132,14 @@ dialog.inspector-query {
 }
 
 /* Custom labels screen (feature 38) */
-.label-source,
-.label-edit {
+.data-table .label-source,
+.data-table .label-edit {
   min-width: 16rem;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-.label-edit {
+.data-table .label-edit {
   width: 45%;
 }
 

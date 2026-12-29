@@ -193,3 +193,104 @@ test("screens stay in English when the labels cannot be loaded", async ({ page }
   await page.goto("/profile");
   await expect(page.getByRole("heading", { name: "User profile" })).toBeVisible();
 });
+
+const CHECKED = {
+  language: "fr",
+  is_saved: false,
+  counts: { added: 1, kept: 1, invalid: 1, blank: 2 },
+  entries: [
+    {
+      key: "sales.count-lines",
+      english: "{count} lines",
+      text: "lignes",
+      current_text: null,
+      outcome: "invalid",
+      reason: "Keep {count}.",
+    },
+    {
+      key: "common.save",
+      english: "Save",
+      text: "Enregistrer",
+      current_text: "Sauver",
+      outcome: "kept",
+      reason: "Your own text is kept.",
+    },
+    {
+      key: "layout.user-profile",
+      english: "User profile",
+      text: "Profil utilisateur",
+      current_text: null,
+      outcome: "added",
+      reason: null,
+    },
+  ],
+  entries_total: 3,
+};
+
+test("translation files are exported for a language other than English", async ({ page }) => {
+  await mockLabels(page);
+  await page.route("**/api/v1/labels/translations/fr?*", (route) =>
+    route.fulfill({
+      contentType: "application/x-xliff+xml",
+      body: new URL(route.request().url()).searchParams.get("scope") ?? "",
+    }),
+  );
+  await page.goto("/system/labels");
+  await expect(page.getByRole("button", { name: "Export file" })).toHaveCount(0);
+  await page.getByRole("combobox", { name: /^Language/ }).selectOption("fr");
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export file" }).click();
+  expect((await download).suggestedFilename()).toBe("warehouse2-labels-fr.xlf");
+});
+
+test("UI-07 an import is checked first and replaces own text only when asked", async ({ page }) => {
+  await mockLabels(page);
+  const saves: string[] = [];
+  await page.route("**/api/v1/labels/translations/fr/check", (route) => {
+    expect(route.request().postData()).toBe("<xliff/>");
+    return route.fulfill({ json: CHECKED });
+  });
+  await page.route("**/api/v1/labels/translations/fr?*", (route) => {
+    saves.push(new URL(route.request().url()).search);
+    return route.fulfill({
+      json: { ...CHECKED, is_saved: true, counts: { added: 1, replaced: 1, invalid: 1, blank: 2 } },
+    });
+  });
+  await page.goto("/system/labels");
+  await page.getByRole("combobox", { name: /^Language/ }).selectOption("fr");
+  await page.getByLabel("Choose a translated file").setInputFiles({
+    name: "french.xlf",
+    mimeType: "application/x-xliff+xml",
+    buffer: Buffer.from("<xliff/>"),
+  });
+
+  await expect(page.getByText(/Ready to save: 1\. Problems: 1\./)).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Not usable Keep {count}." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save 1 translation", exact: true })).toBeVisible();
+  expect(saves).toEqual([]);
+
+  await page.getByLabel("Also replace 1 label that already has your own text").check();
+  await page.getByRole("button", { name: "Save 2 translations" }).click();
+  await expect(page.getByText(/^french\.xlf Saved: 2\./)).toBeVisible();
+  expect(saves).toEqual(["?replace_existing=true"]);
+});
+
+test("a file that cannot be used says why", async ({ page }) => {
+  await mockLabels(page);
+  await page.route("**/api/v1/labels/translations/fr/check", (route) =>
+    route.fulfill({
+      status: 422,
+      json: { error: { code: "unprocessable", message: "This is not an XLIFF file.", details: null } },
+    }),
+  );
+  await page.goto("/system/labels");
+  await page.getByRole("combobox", { name: /^Language/ }).selectOption("fr");
+  await page.getByLabel("Choose a translated file").setInputFiles({
+    name: "notes.xlf",
+    mimeType: "text/plain",
+    buffer: Buffer.from("notes"),
+  });
+  await expect(page.getByRole("alert")).toHaveText("This is not an XLIFF file.");
+  await expect(page.getByRole("button", { name: /^Save \d/ })).toHaveCount(0);
+});

@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterator
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, select, text
+from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from app.domains.labels import catalogue, service
@@ -30,32 +29,8 @@ LABELS = {
 
 
 @pytest.fixture(autouse=True)
-def labels(monkeypatch: pytest.MonkeyPatch, platform_engine: Engine) -> Iterator[None]:
+def labels(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(service, "built_in_labels", lambda: LABELS)
-
-    def clean() -> None:
-        with platform_engine.begin() as connection:
-            connection.execute(text("UPDATE app_user SET language = NULL"))
-            connection.execute(text("DELETE FROM label_text"))
-            connection.execute(text("DELETE FROM label_language WHERE code <> 'en'"))
-
-    clean()
-    yield
-    clean()
-
-
-@pytest.fixture()
-def manager(
-    identity_client: TestClient, identity_session: Session, platform_engine: Engine
-) -> TestClient:
-    create_role(
-        identity_session,
-        code="LABELS",
-        permission_codes=["dashboard:view", "identity:self", "labels:manage"],
-    )
-    create_user(identity_session, login="labeller", password=PASSWORD, role_codes=["LABELS"])
-    sign_in(identity_client, platform_engine, "labeller", PASSWORD)
-    return identity_client
 
 
 def add_language(client: TestClient, code: str = "fr", name: str = "Français") -> None:

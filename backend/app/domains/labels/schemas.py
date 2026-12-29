@@ -62,3 +62,43 @@ class LabelOut(BaseModel):
 
 class LabelTextRequest(BaseModel):
     text: str = Field(max_length=2000)
+
+
+TranslationScope = Literal["missing", "all"]
+
+TranslationOutcome = Literal[
+    "added",
+    "updated",
+    "replaced",
+    "kept",
+    "unchanged",
+    "blank",
+    "unknown",
+    "outdated",
+    "invalid",
+    "duplicate",
+]
+
+
+class TranslationEntryOut(BaseModel):
+    """What the import does with one entry of a translation file."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    key: str
+    english: str
+    text: str
+    current_text: str | None
+    """The company's text before the import, when there is one."""
+    outcome: TranslationOutcome
+    reason: str | None
+
+
+class TranslationImportOut(BaseModel):
+    language: str
+    is_saved: bool
+    """False for a check, which saves nothing."""
+    counts: dict[TranslationOutcome, int]
+    entries: list[TranslationEntryOut]
+    """Entries worth reading, problems first. Unchanged and most blank ones are only counted."""
+    entries_total: int
