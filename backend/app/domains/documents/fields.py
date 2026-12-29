@@ -188,6 +188,14 @@ _PO_LINES = (
     _f("gross_amount", "Gross", "money", group="lines", scope="lines"),
     _f("expected_date", "Expected", "date", group="lines", scope="lines"),
     _f("vat_rate_pct", "VAT %", "percent", group="lines", scope="lines"),
+    _f("supplier_part_number", "Supplier part number", group="lines", scope="lines"),
+    _f("line_delivery_terms", "Line delivery terms", group="lines", scope="lines"),
+    _f(
+        "description_and_supplier_details",
+        "Description and supplier details",
+        group="lines",
+        scope="lines",
+    ),
 )
 
 _PO_FIELDS: tuple[FieldDef, ...] = (
@@ -197,6 +205,7 @@ _PO_FIELDS: tuple[FieldDef, ...] = (
     _f("reference", "Reference"),
     _f("currency_code", "Currency"),
     _f("payment_term_code", "Payment terms"),
+    _f("delivery_terms", "Delivery terms"),
     _f("confirmed_by", "Confirmed by"),
     _f("confirmed_at", "Confirmed at", "date"),
     _f("status_label", "Status"),
@@ -214,6 +223,7 @@ _PO_FIELDS: tuple[FieldDef, ...] = (
     _f("supplier_country_code", "Supplier country", group="supplier"),
     *_warehouse_fields(),
     _f("warehouse_address", "Warehouse address", group="warehouse"),
+    _f("goods_in_instructions", "Goods-in instructions", group="warehouse"),
     _f("authorised_line", "Authorisation", group="wording"),
     _f("closing_note", "Closing note", group="wording"),
     _f("terms_line", "Terms and conditions", group="wording"),
@@ -784,14 +794,25 @@ def _po_layout() -> dict[str, Any]:
             _column(
                 [
                     _when_set("payment_term_code"),
+                    _when_set("delivery_terms"),
                     _fld("currency_code"),
                 ],
                 32,
             ),
+            {
+                **_column(
+                    [
+                        _txt("Delivery instructions", bold=True),
+                        _fld("goods_in_instructions", show_label=False),
+                    ],
+                    36,
+                ),
+                "visible_when": {"field": "goods_in_instructions", "op": "is_set"},
+            },
         ],
         line_columns=[
             _line_col("product_sku", 12),
-            _line_col("product_description", 23),
+            _line_col("description_and_supplier_details", 23, label="Description"),
             _amount_col("quantity", 7),
             _line_col("uom_code", 7),
             _amount_col("unit_cost", 11),

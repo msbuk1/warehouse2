@@ -44,6 +44,14 @@ class IncotermChoice(NamedTuple):
 
         return cls(record.incoterm_code, record.incoterm_version, record.incoterm_location)
 
+    @property
+    def label(self) -> str:
+        """As written on a document, such as "DAP Crewe (Incoterms 2020)"; blank without a term."""
+
+        if self.code is None:
+            return ""
+        return f"{' '.join(filter(None, (self.code, self.location)))} (Incoterms {self.version})"
+
     def store_on(self, record: IncotermMixin) -> None:
         """Write already checked terms to ``record``."""
 
