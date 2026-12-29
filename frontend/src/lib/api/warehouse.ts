@@ -7,6 +7,8 @@ import {
 } from "./client";
 import type { components, operations } from "./schema";
 
+import { t } from "@/lib/labels";
+
 export interface WarehousePageEnvelope<T> {
   data: T[];
   pagination: {
@@ -172,7 +174,7 @@ export function updateWarehouse(
 export async function deactivateWarehouse(warehouseId: string): Promise<void> {
   const current = await getWarehouseRecord(warehouseId);
   if (!current.etag) {
-    throw new Error("The warehouse did not return an ETag.");
+    throw new Error(t("common.the-warehouse-did-not-return-an-etag", "The warehouse did not return an ETag."));
   }
   await updateWarehouse(warehouseId, { is_active: false }, current.etag);
 }
@@ -221,7 +223,7 @@ export function updateLocation(
 export async function deactivateLocation(locationId: string): Promise<void> {
   const current = await getLocationRecord(locationId);
   if (!current.etag) {
-    throw new Error("The location did not return an ETag.");
+    throw new Error(t("common.the-location-did-not-return-an-etag", "The location did not return an ETag."));
   }
   await updateLocation(locationId, { is_active: false }, current.etag);
 }

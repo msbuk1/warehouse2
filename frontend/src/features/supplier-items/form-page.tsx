@@ -34,6 +34,7 @@ import {
 } from "@/features/partners/queries";
 import { incotermSchema } from "@/features/partners/schemas";
 import { formatApiErrorMessage } from "@/lib/api/client";
+import { t } from "@/lib/labels";
 import {
   createSupplierItem,
   updateSupplierItem,
@@ -54,7 +55,7 @@ export interface SupplierItemFormPageProps {
 }
 
 const schema = itemSupplierSchema.extend({
-  productId: z.string().min(1, "Product is required."),
+  productId: z.string().min(1, t("common.product-is-required", "Product is required.")),
   isActive: z.boolean(),
   incoterm: incotermSchema,
 });
@@ -81,7 +82,11 @@ function toFormValues(item: SupplierItemOut): FormValues {
 
 function capNote(shown: number, total: number | undefined): string | undefined {
   return total !== undefined && total > shown
-    ? `Showing the first ${shown} of ${total}. Search to narrow the list.`
+    ? t(
+      "supplier-items.showing-the-first-shown-of-total-search",
+      "Showing the first {shown} of {total}. Search to narrow the list.",
+      { shown, total },
+    )
     : undefined;
 }
 
@@ -184,7 +189,7 @@ export function SupplierItemFormPage({
       }
       const etag = itemQuery.data?.etag;
       if (!etag) {
-        throw new Error("Reload the record and try again.");
+        throw new Error(t("supplier-items.reload-the-record-and-try-again", "Reload the record and try again."));
       }
       const saved = await updateSupplierItem(
         supplierItemId,
@@ -198,8 +203,12 @@ export function SupplierItemFormPage({
       const repeats = saved.repeated_part_number_skus;
       showToast(
         repeats.length > 0
-          ? `Supplier item saved. Part number also used on ${repeats.join(", ")}.`
-          : "Supplier item saved.",
+          ? t(
+            "supplier-items.supplier-item-saved-part-number-also-used",
+            "Supplier item saved. Part number also used on {repeats}.",
+            { repeats: repeats.join(", ") },
+          )
+          : t("supplier-items.supplier-item-saved", "Supplier item saved."),
       );
       // A repeated part number is worth a second look, so stay on the record.
       void (repeats.length > 0
@@ -212,7 +221,10 @@ export function SupplierItemFormPage({
     onError: (error) => {
       const message = formatApiErrorMessage(
         error,
-        "The supplier item could not be saved.",
+        t(
+          "supplier-items.the-supplier-item-could-not-be-saved",
+          "The supplier item could not be saved.",
+        ),
       );
       if (editing && isConflict(error) && conflictField(error) === null) {
         setConflictError(message);
@@ -237,12 +249,12 @@ export function SupplierItemFormPage({
   const title = editing
     ? item
       ? `${item.supplier_code} · ${item.product_sku}`
-      : "Supplier item"
-    : "New supplier item";
+      : t("supplier-items.supplier-item", "Supplier item")
+    : t("supplier-items.new-supplier-item", "New supplier item");
   const breadcrumbs = [
-    { label: "Master data" },
-    { label: "Supplier items", to: LIST_PATH },
-    { label: editing ? "Edit" : "New" },
+    { label: t("common.master-data-2", "Master data") },
+    { label: t("supplier-items.supplier-items", "Supplier items"), to: LIST_PATH },
+    { label: editing ? t("common.edit", "Edit") : t("common.new", "New") },
   ];
 
   if (editing && !item) {
@@ -252,37 +264,43 @@ export function SupplierItemFormPage({
           title={title}
           subtitle={
             itemQuery.isError
-              ? "The supplier item could not be loaded"
-              : "Loading supplier item"
+              ? t(
+                "supplier-items.the-supplier-item-could-not-be-loaded",
+                "The supplier item could not be loaded",
+              )
+              : t("supplier-items.loading-supplier-item", "Loading supplier item")
           }
           breadcrumbs={breadcrumbs}
         />
         {itemQuery.isError ? (
           <Panel aria-labelledby="supplier-item-load-error">
             <PanelHead
-              title="Supplier item"
+              title={t("supplier-items.supplier-item", "Supplier item")}
               id="supplier-item-load-error"
-              meta="Error"
+              meta={t("common.error", "Error")}
             />
             <PanelBody>
               <div className="error-state" role="alert">
                 {formatApiErrorMessage(
                   itemQuery.error,
-                  "The supplier item could not be loaded.",
+                  t(
+                    "supplier-items.the-supplier-item-could-not-be-loaded-2",
+                    "The supplier item could not be loaded.",
+                  ),
                 )}
               </div>
               <div className="form-actions">
-                <Button onClick={() => void itemQuery.refetch()}>Retry</Button>
+                <Button onClick={() => void itemQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
                 <Link className="btn" to={LIST_PATH}>
-                  Back to supplier items
+                  {t("supplier-items.back-to-supplier-items", "Back to supplier items")}
                 </Link>
               </div>
             </PanelBody>
           </Panel>
         ) : (
           <div className="empty-state">
-            <strong>Loading supplier item</strong>
-            Reading the supplier item.
+            <strong>{t("supplier-items.loading-supplier-item", "Loading supplier item")}</strong>
+            {t("supplier-items.reading-the-supplier-item", "Reading the supplier item.")}
           </div>
         )}
       </>
@@ -313,14 +331,17 @@ export function SupplierItemFormPage({
         subtitle={
           item
             ? `${item.supplier_name} · ${item.product_description}`
-            : "Record how a supplier sells one of our products"
+            : t(
+              "supplier-items.record-how-a-supplier-sells-one-of",
+              "Record how a supplier sells one of our products",
+            )
         }
         breadcrumbs={breadcrumbs}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to={LIST_PATH}>
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -329,11 +350,14 @@ export function SupplierItemFormPage({
                 form="supplier-item-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="supplier-item-read-only">
-                Read only · catalog:product:edit required
+                {t(
+                  "supplier-items.read-only-catalog-product-edit-required",
+                  "Read only · catalog:product:edit required",
+                )}
               </span>
             )}
           </>
@@ -366,7 +390,7 @@ export function SupplierItemFormPage({
                 {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    Reload record
+                    {t("common.reload-record", "Reload record")}
                   </Button>
                 </div>
               </div>
@@ -378,44 +402,50 @@ export function SupplierItemFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="supplier-item-identity">Identity</h2>
-                <span className="panel-meta">Supplier and product</span>
+                <h2 id="supplier-item-identity">{t("common.identity", "Identity")}</h2>
+                <span className="panel-meta">{t("supplier-items.supplier-and-product", "Supplier and product")}</span>
               </div>
               <div className="form-grid">
                 <LookupField
                   id="supplier-item-supplier"
-                  label="Supplier"
+                  label={t("common.supplier", "Supplier")}
                   required
                   value={supplierLabel}
                   disabled={locked || editing || !canViewSuppliers}
                   hint={
                     editing
-                      ? "Fixed once created"
+                      ? t("supplier-items.fixed-once-created", "Fixed once created")
                       : canViewSuppliers
                         ? undefined
-                        : "Choosing a supplier requires partners:supplier:view."
+                        : t(
+                          "supplier-items.choosing-a-supplier-requires-partners-supplier-view",
+                          "Choosing a supplier requires partners:supplier:view.",
+                        )
                   }
                   error={errors.supplierId?.message}
                   onBrowse={() => setPicker("supplier")}
-                  browseLabel="Browse suppliers"
+                  browseLabel={t("common.browse-suppliers", "Browse suppliers")}
                   testId="supplier-item-supplier"
                 />
                 <LookupField
                   id="supplier-item-product"
-                  label="Product"
+                  label={t("common.product", "Product")}
                   required
                   value={productLabel}
                   disabled={locked || editing}
-                  hint={editing ? "Fixed once created" : undefined}
+                  hint={editing ? t("supplier-items.fixed-once-created", "Fixed once created") : undefined}
                   error={errors.productId?.message}
                   onBrowse={() => setPicker("product")}
-                  browseLabel="Browse products"
+                  browseLabel={t("common.browse-products", "Browse products")}
                   testId="supplier-item-product"
                 />
                 <Field
-                  label="Supplier part number"
+                  label={t("supplier-items.supplier-part-number", "Supplier part number")}
                   htmlFor="supplier-item-part-number"
-                  hint="Optional · The supplier's own code for this product"
+                  hint={t(
+                    "supplier-items.optional-the-suppliers-own-code-for-this",
+                    "Optional · The supplier's own code for this product",
+                  )}
                   error={errors.supplierPartNumber?.message}
                 >
                   <Input
@@ -433,8 +463,11 @@ export function SupplierItemFormPage({
                     role="status"
                     data-testid="repeated-part-number"
                   >
-                    Check the part number: this supplier also has it on{" "}
-                    {repeatedSkus.join(", ")}.
+                    {t(
+                      "supplier-items.check-the-part-number-this-supplier-also",
+                      "Check the part number: this supplier also has it on {repeatedSkus}.",
+                      { repeatedSkus: repeatedSkus.join(", ") },
+                    )}
                   </p>
                 </div>
               ) : null}
@@ -446,17 +479,23 @@ export function SupplierItemFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="supplier-item-terms">Price and ordering</h2>
-                <span className="panel-meta">Leave blank to use the general value</span>
+                <h2 id="supplier-item-terms">{t("supplier-items.price-and-ordering", "Price and ordering")}</h2>
+                <span className="panel-meta">{t("supplier-items.leave-blank-to-use-the-general-value", "Leave blank to use the general value")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Agreed price"
+                  label={t("supplier-items.agreed-price", "Agreed price")}
                   htmlFor="supplier-item-price"
                   hint={
                     canEditPrice
-                      ? "Optional · Excluding VAT, up to 4 decimal places"
-                      : "Read only · catalog:supplier-price:edit required"
+                      ? t(
+                        "supplier-items.optional-excluding-vat-up-to-4-decimal",
+                        "Optional · Excluding VAT, up to 4 decimal places",
+                      )
+                      : t(
+                        "supplier-items.read-only-catalog-supplier-price-edit-required",
+                        "Read only · catalog:supplier-price:edit required",
+                      )
                   }
                   error={errors.unitCost?.message}
                 >
@@ -470,9 +509,9 @@ export function SupplierItemFormPage({
                   />
                 </Field>
                 <Field
-                  label="Currency"
+                  label={t("common.currency", "Currency")}
                   htmlFor="supplier-item-currency"
-                  hint="Always GBP for now"
+                  hint={t("supplier-items.always-gbp-for-now", "Always GBP for now")}
                 >
                   <Input
                     id="supplier-item-currency"
@@ -482,9 +521,9 @@ export function SupplierItemFormPage({
                   />
                 </Field>
                 <Field
-                  label="Lead time, days"
+                  label={t("common.lead-time-days", "Lead time, days")}
                   htmlFor="supplier-item-lead"
-                  hint="Optional · Whole days"
+                  hint={t("supplier-items.optional-whole-days", "Optional · Whole days")}
                   error={errors.leadTimeDays?.message}
                 >
                   <Input
@@ -497,9 +536,9 @@ export function SupplierItemFormPage({
                   />
                 </Field>
                 <Field
-                  label="Minimum order quantity"
+                  label={t("supplier-items.minimum-order-quantity", "Minimum order quantity")}
                   htmlFor="supplier-item-moq"
-                  hint="Optional"
+                  hint={t("common.optional", "Optional")}
                   error={errors.moq?.message}
                 >
                   <Input
@@ -511,9 +550,9 @@ export function SupplierItemFormPage({
                   />
                 </Field>
                 <Field
-                  label="Order multiple"
+                  label={t("common.order-multiple", "Order multiple")}
                   htmlFor="supplier-item-multiple"
-                  hint="Optional · Order in multiples of"
+                  hint={t("supplier-items.optional-order-in-multiples-of", "Optional · Order in multiples of")}
                   error={errors.orderMultiple?.message}
                 >
                   <Input
@@ -525,9 +564,9 @@ export function SupplierItemFormPage({
                   />
                 </Field>
                 <Field
-                  label="Default supplier"
+                  label={t("supplier-items.default-supplier", "Default supplier")}
                   htmlFor="supplier-item-default"
-                  hint="At most one default for each product"
+                  hint={t("supplier-items.at-most-one-default-for-each-product", "At most one default for each product")}
                 >
                   <label className="check-control" htmlFor="supplier-item-default">
                     <input
@@ -536,7 +575,7 @@ export function SupplierItemFormPage({
                       disabled={locked}
                       {...register("isDefault")}
                     />
-                    <span>Default</span>
+                    <span>{t("common.default", "Default")}</span>
                   </label>
                 </Field>
                 <IncotermFields
@@ -547,23 +586,26 @@ export function SupplierItemFormPage({
                   }
                   canView={canViewSuppliers}
                   disabled={locked}
-                  hint="Optional · Blank uses the supplier's own terms"
+                  hint={t(
+                    "supplier-items.optional-blank-uses-the-suppliers-own-terms",
+                    "Optional · Blank uses the supplier's own terms",
+                  )}
                 />
               </div>
             </section>
           </div>
 
-          <aside className="rail" aria-label="Supplier item record rail">
+          <aside className="rail" aria-label={t("supplier-items.supplier-item-record-rail", "Supplier item record rail")}>
             <Panel aria-labelledby="supplier-item-status-title">
               <PanelHead
-                title="Status"
+                title={t("common.status", "Status")}
                 id="supplier-item-status-title"
-                meta="Master data"
+                meta={t("common.master-data-2", "Master data")}
               />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "Active" : "Inactive"}
+                    {isActive ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                 </p>
                 {editing ? (
@@ -574,7 +616,7 @@ export function SupplierItemFormPage({
                       disabled={locked}
                       {...register("isActive")}
                     />
-                    <span>Active</span>
+                    <span>{t("common.active", "Active")}</span>
                   </label>
                 ) : null}
               </PanelBody>
@@ -585,26 +627,26 @@ export function SupplierItemFormPage({
 
       <EntityPicker
         open={picker === "supplier"}
-        title="Select supplier"
-        searchLabel="Search suppliers"
-        searchPlaceholder="Search code or name"
-        caption="Active suppliers with code and name."
+        title={t("common.select-supplier", "Select supplier")}
+        searchLabel={t("common.search-suppliers", "Search suppliers")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t("supplier-items.active-suppliers-with-code-and-name", "Active suppliers with code and name.")}
         records={suppliersQuery.data?.data ?? []}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name}`}
         columns={[
           {
             key: "code",
-            header: "Code",
+            header: t("common.code", "Code"),
             render: (row) => <span className="sku">{row.code}</span>,
           },
-          { key: "name", header: "Name", render: (row) => row.name },
+          { key: "name", header: t("common.name", "Name"), render: (row) => row.name },
         ]}
         onSearchChange={setPickerSearch}
         capNote={capNote(PICKER_SIZE, suppliersQuery.data?.pagination.total)}
         loading={suppliersQuery.isPending}
         error={
-          suppliersQuery.isError ? "The suppliers could not be loaded." : undefined
+          suppliersQuery.isError ? t("supplier-items.the-suppliers-could-not-be-loaded", "The suppliers could not be loaded.") : undefined
         }
         addedKeys={supplierId ? [supplierId] : []}
         onSelect={(row) => {
@@ -619,22 +661,25 @@ export function SupplierItemFormPage({
       />
       <EntityPicker
         open={picker === "product"}
-        title="Select product"
-        searchLabel="Search products"
-        searchPlaceholder="Search SKU or description"
-        caption="Active products with SKU and description."
+        title={t("common.select-product", "Select product")}
+        searchLabel={t("common.search-products", "Search products")}
+        searchPlaceholder={t("common.search-sku-or-description", "Search SKU or description")}
+        caption={t(
+          "supplier-items.active-products-with-sku-and-description",
+          "Active products with SKU and description.",
+        )}
         records={productsQuery.data?.data ?? []}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.sku} ${row.description}`}
         columns={[
           {
             key: "sku",
-            header: "SKU",
+            header: t("common.sku", "SKU"),
             render: (row) => <span className="sku">{row.sku}</span>,
           },
           {
             key: "description",
-            header: "Description",
+            header: t("common.description", "Description"),
             render: (row) => row.description,
           },
         ]}
@@ -642,7 +687,7 @@ export function SupplierItemFormPage({
         capNote={capNote(PICKER_SIZE, productsQuery.data?.pagination.total)}
         loading={productsQuery.isPending}
         error={
-          productsQuery.isError ? "The products could not be loaded." : undefined
+          productsQuery.isError ? t("supplier-items.the-products-could-not-be-loaded", "The products could not be loaded.") : undefined
         }
         addedKeys={productId ? [productId] : []}
         onSelect={(row) => {

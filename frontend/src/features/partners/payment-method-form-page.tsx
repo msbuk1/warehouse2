@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import {
   createPaymentMethod,
   deactivatePaymentMethod,
@@ -106,7 +107,7 @@ export function PaymentMethodFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["partners", "payment-method"],
       });
-      showToast(editing ? "Payment method updated." : "Payment method created.");
+      showToast(editing ? t("partners.payment-method-updated", "Payment method updated.") : t("partners.payment-method-created", "Payment method created."));
       void navigate({ to: "/master-data/payment-methods" });
     },
     onError: (error) => {
@@ -117,7 +118,7 @@ export function PaymentMethodFormPage({
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "code") {
-          const message = apiErrorMessage(error, "The code already exists.");
+          const message = apiErrorMessage(error, t("common.the-code-already-exists", "The code already exists."));
           setError("code", { type: "server", message });
           setFormError(message);
           return;
@@ -125,13 +126,16 @@ export function PaymentMethodFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "The payment method changed since this form was loaded.",
+            t(
+              "partners.the-payment-method-changed-since-this-form",
+              "The payment method changed since this form was loaded.",
+            ),
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "The payment method could not be saved."),
+        apiErrorMessage(error, t("partners.the-payment-method-could-not-be-saved", "The payment method could not be saved.")),
       );
     },
   });
@@ -139,7 +143,7 @@ export function PaymentMethodFormPage({
   const deactivate = useMutation({
     mutationFn: () => {
       if (!paymentMethodId) {
-        throw new Error("No payment method selected.");
+        throw new Error(t("partners.no-payment-method-selected", "No payment method selected."));
       }
       return deactivatePaymentMethod(paymentMethodId);
     },
@@ -147,13 +151,19 @@ export function PaymentMethodFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["partners", "payment-methods"],
       });
-      showToast("Payment method deactivated. Documents keep their method.");
+      showToast(t(
+        "partners.payment-method-deactivated-documents-keep-their-method",
+        "Payment method deactivated. Documents keep their method.",
+      ));
       setDeactivateOpen(false);
       void navigate({ to: "/master-data/payment-methods" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The payment method could not be deactivated."),
+        apiErrorMessage(error, t(
+          "partners.the-payment-method-could-not-be-deactivated",
+          "The payment method could not be deactivated.",
+        )),
       );
     },
   });
@@ -177,27 +187,30 @@ export function PaymentMethodFormPage({
   };
 
   const title = editing
-    ? (method?.code ?? "Edit payment method")
-    : "New payment method";
+    ? (method?.code ?? t("partners.edit-payment-method", "Edit payment method"))
+    : t("partners.new-payment-method", "New payment method");
   const subtitle = editing
-    ? `${method?.name ?? "Payment method master"}`
-    : "Create a payment method for purchase and sales documents";
+    ? `${method?.name ?? t("partners.payment-method-master", "Payment method master")}`
+    : t(
+      "partners.create-a-payment-method-for-purchase-and",
+      "Create a payment method for purchase and sales documents",
+    );
 
   if (editing && methodQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="Edit payment method"
-          subtitle="Loading payment method record"
+          title={t("partners.edit-payment-method", "Edit payment method")}
+          subtitle={t("partners.loading-payment-method-record", "Loading payment method record")}
           breadcrumbs={[
-            { label: "Master data" },
-            { label: "Payment methods", to: "/master-data/payment-methods" },
-            { label: "Edit" },
+            { label: t("common.master-data-2", "Master data") },
+            { label: t("partners.payment-methods", "Payment methods"), to: "/master-data/payment-methods" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading payment method</strong>
-          Reading the payment method master.
+          <strong>{t("partners.loading-payment-method", "Loading payment method")}</strong>
+          {t("partners.reading-the-payment-method-master", "Reading the payment method master.")}
         </div>
       </>
     );
@@ -207,27 +220,30 @@ export function PaymentMethodFormPage({
     return (
       <>
         <PageHeader
-          title="Edit payment method"
-          subtitle="The payment method could not be loaded"
+          title={t("partners.edit-payment-method", "Edit payment method")}
+          subtitle={t("partners.the-payment-method-could-not-be-loaded", "The payment method could not be loaded")}
           breadcrumbs={[
-            { label: "Master data" },
-            { label: "Payment methods", to: "/master-data/payment-methods" },
-            { label: "Edit" },
+            { label: t("common.master-data-2", "Master data") },
+            { label: t("partners.payment-methods", "Payment methods"), to: "/master-data/payment-methods" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <Panel aria-labelledby="payment-method-load-error">
-          <PanelHead title="Payment method" id="payment-method-load-error" />
+          <PanelHead title={t("common.payment-method", "Payment method")} id="payment-method-load-error" />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 methodQuery.error,
-                "The payment method could not be loaded.",
+                t(
+                  "partners.the-payment-method-could-not-be-loaded-2",
+                  "The payment method could not be loaded.",
+                ),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void methodQuery.refetch()}>Retry</Button>
+              <Button onClick={() => void methodQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
               <Link className="btn" to="/master-data/payment-methods">
-                Back to methods
+                {t("partners.back-to-methods", "Back to methods")}
               </Link>
             </div>
           </PanelBody>
@@ -242,15 +258,15 @@ export function PaymentMethodFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "Master data" },
-          { label: "Payment methods", to: "/master-data/payment-methods" },
+          { label: t("common.master-data-2", "Master data") },
+          { label: t("partners.payment-methods", "Payment methods"), to: "/master-data/payment-methods" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/master-data/payment-methods">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -259,11 +275,14 @@ export function PaymentMethodFormPage({
                 form="payment-method-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="payment-method-read-only">
-                Read only · partners:payment-method:edit required
+                {t(
+                  "partners.read-only-partners-payment-method-edit-required",
+                  "Read only · partners:payment-method:edit required",
+                )}
               </span>
             )}
           </>
@@ -286,7 +305,7 @@ export function PaymentMethodFormPage({
                 {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    Reload record
+                    {t("common.reload-record", "Reload record")}
                   </Button>
                 </div>
               </div>
@@ -298,15 +317,15 @@ export function PaymentMethodFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="payment-method-identity">Identity</h2>
-                <span className="panel-meta">Method master</span>
+                <h2 id="payment-method-identity">{t("common.identity", "Identity")}</h2>
+                <span className="panel-meta">{t("partners.method-master", "Method master")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Code"
+                  label={t("common.code", "Code")}
                   htmlFor="payment-method-code"
                   required
-                  hint={editing ? "Immutable after use" : "e.g. BACS, CARD"}
+                  hint={editing ? t("partners.immutable-after-use", "Immutable after use") : t("partners.e-g-bacs-card", "e.g. BACS, CARD")}
                   error={errors.code?.message}
                 >
                   <Input
@@ -317,7 +336,7 @@ export function PaymentMethodFormPage({
                   />
                 </Field>
                 <Field
-                  label="Name"
+                  label={t("common.name", "Name")}
                   htmlFor="payment-method-name"
                   required
                   error={errors.name?.message}
@@ -330,9 +349,12 @@ export function PaymentMethodFormPage({
                   />
                 </Field>
                 <Field
-                  label="Active"
+                  label={t("common.active", "Active")}
                   htmlFor="payment-method-active"
-                  hint="Inactive methods cannot be picked for new records"
+                  hint={t(
+                    "partners.inactive-methods-cannot-be-picked-for-new",
+                    "Inactive methods cannot be picked for new records",
+                  )}
                 >
                   <label className="check-control" htmlFor="payment-method-active">
                     <input
@@ -341,26 +363,26 @@ export function PaymentMethodFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "On" : "Off"}</span>
+                    <span>{isActive ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
               </div>
             </section>
           </div>
 
-          <aside className="rail" aria-label="Payment method record rail">
+          <aside className="rail" aria-label={t("partners.payment-method-record-rail", "Payment method record rail")}>
             <Panel aria-labelledby="payment-method-status-title">
-              <PanelHead title="Status" id="payment-method-status-title" meta="Master data" />
+              <PanelHead title={t("common.status", "Status")} id="payment-method-status-title" meta={t("common.master-data-2", "Master data")} />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "Active" : "Inactive"}
+                    {isActive ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>Code</dt>
-                    <dd>{method?.code ?? "New"}</dd>
+                    <dt>{t("common.code", "Code")}</dt>
+                    <dd>{method?.code ?? t("common.new", "New")}</dd>
                   </div>
                 </dl>
               </PanelBody>
@@ -369,14 +391,16 @@ export function PaymentMethodFormPage({
             {editing && canEdit && method?.is_active ? (
               <Panel aria-labelledby="payment-method-danger-title">
                 <PanelHead
-                  title="Danger zone"
+                  title={t("common.danger-zone", "Danger zone")}
                   id="payment-method-danger-title"
-                  meta="Audited"
+                  meta={t("common.audited", "Audited")}
                 />
                 <div className="danger-zone">
                   <p>
-                    Deactivation blocks new picks. Documents keep their method
-                    and history remains.
+                    {t(
+                      "partners.deactivation-blocks-new-picks-documents-keep-their",
+                      "Deactivation blocks new picks. Documents keep their method and history remains.",
+                    )}
                   </p>
                   <Button
                     variant="danger"
@@ -386,7 +410,7 @@ export function PaymentMethodFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    Deactivate
+                    {t("common.action-deactivate", "Deactivate")}
                   </Button>
                 </div>
               </Panel>
@@ -397,11 +421,15 @@ export function PaymentMethodFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="Deactivate payment method"
+        title={t("partners.deactivate-payment-method", "Deactivate payment method")}
         description={
-          method ? `${method.code} · ${method.name}. Documents keep their method.` : undefined
+          method ? t(
+            "partners.method-method2-documents-keep-their-method",
+            "{method} · {method2}. Documents keep their method.",
+            { method: method.code, method2: method.name },
+          ) : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

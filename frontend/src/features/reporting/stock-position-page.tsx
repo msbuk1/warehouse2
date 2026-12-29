@@ -19,6 +19,7 @@ import {
 } from "./report-page-bits";
 import { ReportShell } from "./report-shell";
 import { stockPositionQueryOptions } from "./queries";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface StockPositionSearch {
@@ -75,7 +76,7 @@ export function StockPositionPage({
   const columns: DataTableColumn<StockPositionRowOut>[] = [
     {
       key: "product",
-      header: "Product",
+      header: t("common.product", "Product"),
       render: (row) => (
         <>
           <span className="sku">{row.product_code}</span>{" "}
@@ -94,20 +95,20 @@ export function StockPositionPage({
     },
     {
       key: "warehouse",
-      header: "Warehouse",
+      header: t("common.warehouse", "Warehouse"),
       render: (row) => `${row.warehouse_code} · ${row.warehouse_name}`,
     },
-    { key: "sellable", header: "Sellable on hand", numeric: true, render: qty("sellable_on_hand") },
-    { key: "allocated", header: "Allocated", numeric: true, render: qty("allocated") },
-    { key: "available", header: "Available", numeric: true, render: qty("available") },
-    { key: "backordered", header: "Backordered", numeric: true, render: qty("backordered") },
-    { key: "committed", header: "Committed", numeric: true, render: qty("committed") },
-    { key: "on_order", header: "On order", numeric: true, render: qty("on_order") },
-    { key: "position", header: "Inventory position", numeric: true, render: qty("inventory_position") },
-    { key: "projected", header: "Projected", numeric: true, render: qty("projected") },
+    { key: "sellable", header: t("reporting.sellable-on-hand", "Sellable on hand"), numeric: true, render: qty("sellable_on_hand") },
+    { key: "allocated", header: t("common.allocated", "Allocated"), numeric: true, render: qty("allocated") },
+    { key: "available", header: t("reporting.available", "Available"), numeric: true, render: qty("available") },
+    { key: "backordered", header: t("reporting.backordered", "Backordered"), numeric: true, render: qty("backordered") },
+    { key: "committed", header: t("reporting.committed", "Committed"), numeric: true, render: qty("committed") },
+    { key: "on_order", header: t("reporting.on-order", "On order"), numeric: true, render: qty("on_order") },
+    { key: "position", header: t("reporting.inventory-position", "Inventory position"), numeric: true, render: qty("inventory_position") },
+    { key: "projected", header: t("reporting.projected", "Projected"), numeric: true, render: qty("projected") },
     {
       key: "rop",
-      header: "Effective ROP",
+      header: t("reporting.effective-rop", "Effective ROP"),
       numeric: true,
       render: (row) =>
         row.effective_reorder_point === null
@@ -116,7 +117,7 @@ export function StockPositionPage({
     },
     {
       key: "flags",
-      header: "ROP flags",
+      header: t("reporting.rop-flags", "ROP flags"),
       render: (row) =>
         row.rop_flags.length > 0 ? (
           <span className="row-flags">
@@ -132,20 +133,31 @@ export function StockPositionPage({
     },
     {
       key: "below",
-      header: "Below ROP",
+      header: t("reporting.below-rop", "Below ROP"),
       render: (row) =>
-        row.below_rop ? <StatusPill tone="warning">Below ROP</StatusPill> : "—",
+        row.below_rop ? <StatusPill tone="warning">{t("reporting.below-rop", "Below ROP")}</StatusPill> : "—",
     },
   ];
 
   return (
     <ReportShell
-      title="Stock position"
-      subtitle="On hand · Allocated · Available · On order · Projected"
+      title={t("reporting.stock-position", "Stock position")}
+      subtitle={t(
+        "reporting.on-hand-allocated-available-on-order-projected",
+        "On hand · Allocated · Available · On order · Projected",
+      )}
       printSummary={
         data
-          ? `${data.pagination.total} product-warehouse rows${search.belowRop ? " · Below ROP only" : ""}`
-          : "Loading"
+          ? (search.belowRop ? t(
+            "reporting.total-product-warehouse-rows-below-rop-only",
+            "{total} product-warehouse rows · Below ROP only",
+            { total: data.pagination.total },
+          ) : t(
+            "reporting.total-product-warehouse-rows",
+            "{total} product-warehouse rows",
+            { total: data.pagination.total },
+          ))
+          : t("common.loading", "Loading")
       }
       exportRequest={
         canExport
@@ -160,10 +172,10 @@ export function StockPositionPage({
           : null
       }
       paramsPanel={
-        <Panel aria-label="Stock position parameters">
+        <Panel aria-label={t("reporting.stock-position-parameters", "Stock position parameters")}>
           <form
             className="filter-bar"
-            aria-label="Stock position parameters"
+            aria-label={t("reporting.stock-position-parameters", "Stock position parameters")}
             onSubmit={(event) => {
               event.preventDefault();
               apply();
@@ -171,19 +183,19 @@ export function StockPositionPage({
           >
             <WarehouseSelect
               id="stock-position-warehouse"
-              label="Warehouse"
+              label={t("common.warehouse", "Warehouse")}
               value={warehouseInput}
               onChange={setWarehouseInput}
             />
             <ProductSelect
               id="stock-position-product"
-              label="Product"
+              label={t("common.product", "Product")}
               value={productInput}
               onChange={setProductInput}
             />
             <ToggleField
               id="stock-position-below-rop"
-              label="Below ROP only"
+              label={t("reporting.below-rop-only", "Below ROP only")}
               checked={belowRopInput}
               onChange={setBelowRopInput}
             />
@@ -194,16 +206,16 @@ export function StockPositionPage({
     >
       <Panel aria-labelledby="stock-position-title">
         <PanelHead
-          title="Stock position"
+          title={t("reporting.stock-position", "Stock position")}
           id="stock-position-title"
-          meta={data ? `${data.pagination.total} rows` : "Loading"}
+          meta={data ? t("reporting.total-rows", "{total} rows", { total: data.pagination.total }) : t("common.loading", "Loading")}
         />
         {query.isPending ? (
-          <ReportLoading label="Reading product-warehouse positions." />
+          <ReportLoading label={t("reporting.reading-product-warehouse-positions", "Reading product-warehouse positions.")} />
         ) : query.isError ? (
           <ReportError
             error={query.error}
-            fallback="The stock position could not be loaded."
+            fallback={t("reporting.the-stock-position-could-not-be-loaded", "The stock position could not be loaded.")}
             onRetry={() => void query.refetch()}
           />
         ) : data ? (
@@ -212,9 +224,15 @@ export function StockPositionPage({
               columns={columns}
               rows={data.data}
               getRowKey={(row) => row.link_id}
-              caption="Stock position by product and warehouse with sellable on hand, allocated, available, backordered, committed, on order, inventory position, projected, effective reorder point and flags."
-              emptyTitle="No stock positions"
-              emptyMessage="No product-warehouse positions for the current filters."
+              caption={t(
+                "reporting.stock-position-by-product-and-warehouse-with",
+                "Stock position by product and warehouse with sellable on hand, allocated, available, backordered, committed, on order, inventory position, projected, effective reorder point and flags.",
+              )}
+              emptyTitle={t("reporting.no-stock-positions", "No stock positions")}
+              emptyMessage={t(
+                "reporting.no-product-warehouse-positions-for-the-current",
+                "No product-warehouse positions for the current filters.",
+              )}
             />
             <PanelFoot>
               <Pagination
@@ -224,7 +242,7 @@ export function StockPositionPage({
                 onPageChange={(page) =>
                   onSearchChange({ ...search, page })
                 }
-                unit="rows"
+                unit={t("common.rows", "rows")}
               />
             </PanelFoot>
           </>

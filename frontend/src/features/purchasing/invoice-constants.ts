@@ -1,4 +1,5 @@
 import type { StatusPillTone } from "@/components/ui/status-pill";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 /**
@@ -18,10 +19,10 @@ export const INVOICE_VOID_PERMISSION = "purchasing:invoice:void";
 export const INVOICEABLE_PO_STATUSES: readonly number[] = [30, 40, 50];
 
 export const INVOICE_STATUS_LABELS: Record<string, string> = {
-  RECORDED: "Recorded",
-  PARTIALLY_PAID: "Partly paid",
-  PAID: "Paid",
-  VOID: "Void",
+  RECORDED: t("purchasing.recorded", "Recorded"),
+  PARTIALLY_PAID: t("purchasing.partly-paid", "Partly paid"),
+  PAID: t("purchasing.paid", "Paid"),
+  VOID: t("purchasing.void", "Void"),
 };
 
 export const INVOICE_STATUS_TONES: Record<string, StatusPillTone> = {
@@ -40,18 +41,18 @@ export function invoiceStatusTone(status: string): StatusPillTone {
 }
 
 export const INVOICE_STATUS_FILTER_OPTIONS = [
-  { value: "", label: "All" },
-  { value: "RECORDED", label: "Recorded" },
-  { value: "PARTIALLY_PAID", label: "Partly paid" },
-  { value: "PAID", label: "Paid" },
-  { value: "VOID", label: "Void" },
+  { value: "", label: t("common.all", "All") },
+  { value: "RECORDED", label: t("purchasing.recorded", "Recorded") },
+  { value: "PARTIALLY_PAID", label: t("purchasing.partly-paid", "Partly paid") },
+  { value: "PAID", label: t("purchasing.paid", "Paid") },
+  { value: "VOID", label: t("purchasing.void", "Void") },
 ];
 
 export const MATCH_RESULT_LABELS: Record<string, string> = {
-  MATCHED: "Matched",
-  PRICE_VARIANCE: "Price variance",
-  QUANTITY_VARIANCE: "Quantity variance",
-  UNMATCHED: "Unmatched",
+  MATCHED: t("purchasing.matched", "Matched"),
+  PRICE_VARIANCE: t("purchasing.price-variance", "Price variance"),
+  QUANTITY_VARIANCE: t("purchasing.quantity-variance", "Quantity variance"),
+  UNMATCHED: t("purchasing.unmatched", "Unmatched"),
 };
 
 export const MATCH_RESULT_TONES: Record<string, StatusPillTone> = {
@@ -70,15 +71,15 @@ export function matchResultTone(result: string): StatusPillTone {
 }
 
 export const MATCH_RESULT_FILTER_OPTIONS = [
-  { value: "", label: "All" },
-  { value: "MATCHED", label: "Matched" },
-  { value: "PRICE_VARIANCE", label: "Price variance" },
-  { value: "QUANTITY_VARIANCE", label: "Quantity variance" },
-  { value: "UNMATCHED", label: "Unmatched" },
+  { value: "", label: t("common.all", "All") },
+  { value: "MATCHED", label: t("purchasing.matched", "Matched") },
+  { value: "PRICE_VARIANCE", label: t("purchasing.price-variance", "Price variance") },
+  { value: "QUANTITY_VARIANCE", label: t("purchasing.quantity-variance", "Quantity variance") },
+  { value: "UNMATCHED", label: t("purchasing.unmatched", "Unmatched") },
 ];
 
 export const INVOICE_LATE_FILTER_OPTIONS = [
-  { value: "", label: "All" },
-  { value: "false", label: "On time" },
-  { value: "true", label: "Late" },
+  { value: "", label: t("common.all", "All") },
+  { value: "false", label: t("purchasing.on-time", "On time") },
+  { value: "true", label: t("purchasing.late", "Late") },
 ];

@@ -11,6 +11,8 @@ import {
 } from "./api";
 import { queryWriterKeys } from "./queries";
 
+import { t } from "@/lib/labels";
+
 /** The row limit as a number, null for the default, or what is wrong with it. */
 export function parseRowLimit(text: string, max: number): number | null | string {
   if (!text.trim()) {
@@ -18,10 +20,17 @@ export function parseRowLimit(text: string, max: number): number | null | string
   }
   const value = Number(text);
   if (!Number.isInteger(value) || value < 1) {
-    return "The row limit must be a whole number of at least 1.";
+    return t(
+      "query-writer.the-row-limit-must-be-a-whole",
+      "The row limit must be a whole number of at least 1.",
+    );
   }
   if (value > max) {
-    return `The row limit must not exceed ${max}.`;
+    return t(
+      "query-writer.the-row-limit-must-not-exceed-max",
+      "The row limit must not exceed {max}.",
+      { max },
+    );
   }
   return value;
 }
@@ -37,7 +46,7 @@ export function rawRunPayload(
   for (const name of extractPlaceholders(sql)) {
     const value = values[name] ?? "";
     if (value.trim() === "") {
-      return `Enter a value for :${name}.`;
+      return t("query-writer.enter-a-value-for-name", "Enter a value for :{name}.", { name });
     }
     params[name] = value;
   }
@@ -66,7 +75,7 @@ export function useQueryRun({ onExportQueued }: { onExportQueued?: () => void } 
       setLastRun({ payload, result });
     },
     onError: (error) => {
-      setRunError(queryErrorMessage(error, "The query could not be run."));
+      setRunError(queryErrorMessage(error, t("query-writer.the-query-could-not-be-run", "The query could not be run.")));
       setLastRun(null);
     },
     onSettled: () => {
@@ -81,7 +90,7 @@ export function useQueryRun({ onExportQueued }: { onExportQueued?: () => void } 
       onExportQueued?.();
     },
     onError: (error) =>
-      setExportError(queryErrorMessage(error, "The export could not be started.")),
+      setExportError(queryErrorMessage(error, t("query-writer.the-export-could-not-be-started", "The export could not be started."))),
   });
 
   return {

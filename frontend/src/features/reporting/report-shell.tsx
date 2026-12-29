@@ -10,6 +10,7 @@ import {
 } from "./api";
 import { apiErrorMessage } from "@/features/ledger/errors";
 import { reportExportStatusQueryOptions } from "./queries";
+import { t } from "@/lib/labels";
 import { plainCase } from "@/lib/wording";
 
 export interface ReportExportRequest {
@@ -72,12 +73,15 @@ function ExportStatusPanel({
       await downloadCsv(blob, filename);
     } catch (error) {
       if (error instanceof ApiError && error.status === 410) {
-        setDownloadError("This export has expired. Run the export again.");
+        setDownloadError(t(
+          "reporting.this-export-has-expired-run-the-export",
+          "This export has expired. Run the export again.",
+        ));
       } else if (error instanceof ApiError && error.status === 409) {
-        setDownloadError("The export has not finished yet.");
+        setDownloadError(t("reporting.the-export-has-not-finished-yet", "The export has not finished yet."));
       } else {
         setDownloadError(
-          apiErrorMessage(error, "The export download failed."),
+          apiErrorMessage(error, t("reporting.the-export-download-failed", "The export download failed.")),
         );
       }
     } finally {
@@ -88,21 +92,25 @@ function ExportStatusPanel({
   if (statusQuery.isError) {
     return (
       <div className="error-state no-print" role="alert" data-testid="report-export-status">
-        {apiErrorMessage(statusQuery.error, "The export status could not be loaded.")}
+        {apiErrorMessage(statusQuery.error, t("reporting.the-export-status-could-not-be-loaded", "The export status could not be loaded."))}
       </div>
     );
   }
   if (!status) {
     return (
       <div className="loading-line no-print" role="status" data-testid="report-export-status">
-        Export queued
+        {t("reporting.export-queued", "Export queued")}
       </div>
     );
   }
   if (status.status === "FAILED") {
     return (
       <div className="error-state no-print" role="alert" data-testid="report-export-status">
-        Export failed{status.error ? ` — ${status.error}` : "."}
+        {t(
+          "reporting.export-failed-error",
+          "Export failed{error}",
+          { error: status.error ? ` — ${status.error}` : "." },
+        )}
       </div>
     );
   }
@@ -110,9 +118,11 @@ function ExportStatusPanel({
     return (
       <div className="bulk-bar no-print" data-testid="report-export-status">
         <span>
-          Export ready
-          {status.rows !== null ? ` · ${status.rows} rows` : ""}
-          {status.expires_at ? ` · Expires ${status.expires_at.slice(0, 10)}` : ""}
+          {t("reporting.export-ready-rows-expires-at", "Export ready{rows}{expiresAt}", { rows: status.rows !== null ? ` · ${t("common.rows-rows", "{rows} rows", { rows: status.rows })}` : "", expiresAt: status.expires_at ? ` · ${t(
+            "reporting.expires-expires-at",
+            "Expires {expiresAt}",
+            { expiresAt: status.expires_at.slice(0, 10) },
+          )}` : "" })}
         </span>
         <span className="filter-actions">
           {downloadError ? (
@@ -126,7 +136,7 @@ function ExportStatusPanel({
             onClick={() => void onDownload()}
             data-testid="report-export-download"
           >
-            {downloading ? "Downloading…" : "Download"}
+            {downloading ? t("common.action-downloading", "Downloading…") : t("common.action-download", "Download")}
           </Button>
         </span>
       </div>
@@ -134,10 +144,9 @@ function ExportStatusPanel({
   }
   return (
     <div className="loading-line no-print" role="status" data-testid="report-export-status">
-      Export {plainCase(status.status ?? "queued", false)}
-      {status.progress !== null && status.progress !== undefined
+      {t("reporting.export-status-progress", "Export {status}{progress}", { status: plainCase(status.status ?? "queued", false), progress: status.progress !== null && status.progress !== undefined
         ? ` · ${status.progress}%`
-        : ""}
+        : "" })}
     </div>
   );
 }
@@ -169,7 +178,7 @@ export function ReportShell({
       <PageHeader
         title={title}
         subtitle={subtitle}
-        breadcrumbs={[{ label: "Reports", to: "/reports" }, { label: title }]}
+        breadcrumbs={[{ label: t("reporting.reports", "Reports"), to: "/reports" }, { label: title }]}
         actions={
           <>
             {exportRequest ? (
@@ -178,11 +187,11 @@ export function ReportShell({
                 onClick={() => createExport.mutate(exportRequest)}
                 data-testid="report-export-button"
               >
-                {createExport.isPending ? "Exporting…" : "Export CSV"}
+                {createExport.isPending ? t("common.action-exporting", "Exporting…") : t("reporting.export-csv", "Export CSV")}
               </Button>
             ) : null}
             <Button onClick={() => window.print()} data-testid="report-print-button">
-              Print
+              {t("common.action-print", "Print")}
             </Button>
           </>
         }
@@ -193,7 +202,7 @@ export function ReportShell({
       {paramsPanel}
       {createExport.isError ? (
         <div className="error-state no-print" role="alert" data-testid="report-export-error">
-          {apiErrorMessage(createExport.error, "The export could not be started.")}
+          {apiErrorMessage(createExport.error, t("reporting.the-export-could-not-be-started", "The export could not be started."))}
         </div>
       ) : null}
       {exportId ? (

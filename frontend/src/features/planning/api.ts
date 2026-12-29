@@ -7,6 +7,7 @@ import {
 } from "@/lib/api/client";
 import type { ApprovalRecord } from "@/lib/api/identity";
 import type { PurchaseOrderOut, PurchasePriceSource } from "@/features/purchasing/api";
+import { t } from "@/lib/labels";
 
 /**
  * Hand-written client for feature 18 (planning: policies, forecasts,
@@ -385,7 +386,7 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(
     response.status,
     `http_${response.status}`,
-    response.statusText || "The request failed.",
+    response.statusText || t("common.the-request-failed", "The request failed."),
   );
 }
 

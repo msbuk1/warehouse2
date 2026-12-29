@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { t } from "@/lib/labels";
 import type { IncotermOut, IncotermValues } from "./api";
 import { NO_INCOTERM } from "./incoterm";
 import { incotermsQueryOptions } from "./queries";
@@ -39,17 +40,20 @@ export function IncotermFields({
   // A record keeps a rule that has since been deactivated.
   const offered = rules.filter((rule) => rule.is_active || rule === selected);
   const groups = [
-    { mode: "ANY", label: "Any transport" },
-    { mode: "SEA", label: "Sea and inland waterway only" },
+    { mode: "ANY", label: t("partners.any-transport", "Any transport") },
+    { mode: "SEA", label: t("partners.sea-and-inland-waterway-only", "Sea and inland waterway only") },
   ];
 
   return (
     <>
       <Field
-        label="Delivery terms"
+        label={t("partners.delivery-terms", "Delivery terms")}
         htmlFor={`${idPrefix}-incoterm`}
-        hint={canView ? hint : "Choosing delivery terms requires partners:supplier:view."}
-        error={query.isError ? "The delivery terms could not be loaded." : undefined}
+        hint={canView ? hint : t(
+          "partners.choosing-delivery-terms-requires-partners-supplier-view",
+          "Choosing delivery terms requires partners:supplier:view.",
+        )}
+        error={query.isError ? t("partners.the-delivery-terms-could-not-be-loaded", "The delivery terms could not be loaded.") : undefined}
       >
         <Select
           id={`${idPrefix}-incoterm`}
@@ -84,11 +88,11 @@ export function IncotermFields({
         </Select>
       </Field>
       <Field
-        label="Named place"
+        label={t("partners.named-place", "Named place")}
         htmlFor={`${idPrefix}-incoterm-location`}
         hint={
           selected?.requires_named_place && !value.incoterm_location?.trim()
-            ? "These delivery terms need a place"
+            ? t("partners.these-delivery-terms-need-a-place", "These delivery terms need a place")
             : undefined
         }
       >
@@ -98,7 +102,7 @@ export function IncotermFields({
           maxLength={100}
           disabled={locked || !selectedKey}
           value={value.incoterm_location ?? ""}
-          placeholder="e.g. Port of Felixstowe"
+          placeholder={t("partners.e-g-port-of-felixstowe", "e.g. Port of Felixstowe")}
           onChange={(event) => onChange({ ...value, incoterm_location: event.target.value })}
         />
       </Field>

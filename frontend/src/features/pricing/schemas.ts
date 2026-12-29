@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { compareDecimalStrings } from "@/features/ledger/format";
+import { t } from "@/lib/labels";
 
 /**
  * Form schemas for feature 14/31 (customer pricing). Quantities and amounts
@@ -33,13 +34,17 @@ export function positiveDecimalField(label: string) {
   return z.string().superRefine((value, ctx) => {
     const text = value.trim();
     if (!text) {
-      ctx.addIssue({ code: "custom", message: `${label} is required.` });
+      ctx.addIssue({ code: "custom", message: t("common.label-is-required", "{label} is required.", { label }) });
       return;
     }
     if (!UNSIGNED_DECIMAL_PATTERN.test(text) || !isPositiveDecimal(text)) {
       ctx.addIssue({
         code: "custom",
-        message: `${label} must be a number greater than zero.`,
+        message: t(
+          "pricing.label-must-be-a-number-greater-than",
+          "{label} must be a number greater than zero.",
+          { label },
+        ),
       });
     }
   });
@@ -49,13 +54,13 @@ export function nonNegativeDecimalField(label: string) {
   return z.string().superRefine((value, ctx) => {
     const text = value.trim();
     if (!text) {
-      ctx.addIssue({ code: "custom", message: `${label} is required.` });
+      ctx.addIssue({ code: "custom", message: t("common.label-is-required", "{label} is required.", { label }) });
       return;
     }
     if (!UNSIGNED_DECIMAL_PATTERN.test(text)) {
       ctx.addIssue({
         code: "custom",
-        message: `${label} must be a number of 0 or more.`,
+        message: t("pricing.label-must-be-a-number-of-0", "{label} must be a number of 0 or more.", { label }),
       });
     }
   });
@@ -65,13 +70,13 @@ export function discountPctField(label: string) {
   return z.string().superRefine((value, ctx) => {
     const text = value.trim();
     if (!text) {
-      ctx.addIssue({ code: "custom", message: `${label} is required.` });
+      ctx.addIssue({ code: "custom", message: t("common.label-is-required", "{label} is required.", { label }) });
       return;
     }
     if (!UNSIGNED_DECIMAL_PATTERN.test(text) || !isAtMost100(text)) {
       ctx.addIssue({
         code: "custom",
-        message: `${label} must be between 0 and 100.`,
+        message: t("pricing.label-must-be-between-0-and-100", "{label} must be between 0 and 100.", { label }),
       });
     }
   });
@@ -87,7 +92,11 @@ export function optionalPositiveDecimalField(label: string) {
     if (!UNSIGNED_DECIMAL_PATTERN.test(text) || !isPositiveDecimal(text)) {
       ctx.addIssue({
         code: "custom",
-        message: `${label} must be a number greater than zero.`,
+        message: t(
+          "pricing.label-must-be-a-number-greater-than",
+          "{label} must be a number greater than zero.",
+          { label },
+        ),
       });
     }
   });
@@ -102,7 +111,7 @@ export function optionalNonNegativeDecimalField(label: string) {
     if (!UNSIGNED_DECIMAL_PATTERN.test(text)) {
       ctx.addIssue({
         code: "custom",
-        message: `${label} must be a number of 0 or more.`,
+        message: t("pricing.label-must-be-a-number-of-0", "{label} must be a number of 0 or more.", { label }),
       });
     }
   });
@@ -117,7 +126,7 @@ export function optionalDiscountPctField(label: string) {
     if (!UNSIGNED_DECIMAL_PATTERN.test(text) || !isAtMost100(text)) {
       ctx.addIssue({
         code: "custom",
-        message: `${label} must be between 0 and 100.`,
+        message: t("pricing.label-must-be-between-0-and-100", "{label} must be between 0 and 100.", { label }),
       });
     }
   });
@@ -129,7 +138,7 @@ export function optionalDateField(label: string) {
     if (text && !DATE_PATTERN.test(text)) {
       ctx.addIssue({
         code: "custom",
-        message: `${label} must be a date (YYYY-MM-DD).`,
+        message: t("pricing.label-must-be-a-date-yyyy-mm", "{label} must be a date (YYYY-MM-DD).", { label }),
       });
     }
   });
@@ -139,9 +148,9 @@ function requiredDateField(label: string) {
   return z
     .string()
     .trim()
-    .min(1, `${label} is required.`)
+    .min(1, t("common.label-is-required", "{label} is required.", { label }))
     .refine((value) => DATE_PATTERN.test(value), {
-      message: `${label} must be a date (YYYY-MM-DD).`,
+      message: t("pricing.label-must-be-a-date-yyyy-mm", "{label} must be a date (YYYY-MM-DD).", { label }),
     });
 }
 
@@ -149,7 +158,7 @@ export function breakMinQtyField() {
   return z.string().superRefine((value, ctx) => {
     const text = value.trim();
     if (!text) {
-      ctx.addIssue({ code: "custom", message: "Min qty is required." });
+      ctx.addIssue({ code: "custom", message: t("pricing.min-qty-is-required", "Min qty is required.") });
       return;
     }
     if (
@@ -158,7 +167,7 @@ export function breakMinQtyField() {
     ) {
       ctx.addIssue({
         code: "custom",
-        message: "Min qty must be greater than 1.",
+        message: t("pricing.min-qty-must-be-greater-than-1", "Min qty must be greater than 1."),
       });
     }
   });
@@ -175,7 +184,7 @@ function validityRange(
     ctx.addIssue({
       code: "custom",
       path: [...path, "validTo"],
-      message: "Valid to must be on or after valid from.",
+      message: t("pricing.valid-to-must-be-on-or-after", "Valid to must be on or after valid from."),
     });
   }
 }
@@ -217,17 +226,17 @@ export interface PriceListFormValues {
 const priceListBreakFormSchema = z.object({
   key: z.string(),
   minQty: breakMinQtyField(),
-  unitPrice: nonNegativeDecimalField("Break unit price"),
+  unitPrice: nonNegativeDecimalField(t("pricing.break-unit-price", "Break unit price")),
 });
 
 const priceListProductFormSchema = z
   .object({
     key: z.string(),
-    productId: z.string().trim().min(1, "Product is required."),
+    productId: z.string().trim().min(1, t("common.product-is-required", "Product is required.")),
     productCode: z.string(),
     productName: z.string(),
     productRrp: z.string(),
-    unitPrice: nonNegativeDecimalField("Base price"),
+    unitPrice: nonNegativeDecimalField(t("pricing.base-price", "Base price")),
     breaks: z.array(priceListBreakFormSchema),
   })
   .superRefine((values, ctx) => {
@@ -247,7 +256,7 @@ const priceListProductFormSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["breaks", breakIndex, "minQty"],
-          message: "Duplicate min qty break.",
+          message: t("pricing.duplicate-min-qty-break", "Duplicate min qty break."),
         });
       }
     });
@@ -256,8 +265,8 @@ const priceListProductFormSchema = z
 const priceListRangeFormSchema = z
   .object({
     key: z.string(),
-    validFrom: optionalDateField("Valid from"),
-    validTo: optionalDateField("Valid to"),
+    validFrom: optionalDateField(t("common.valid-from", "Valid from")),
+    validTo: optionalDateField(t("common.valid-to", "Valid to")),
     products: z.array(priceListProductFormSchema),
   })
   .superRefine((values, ctx) => {
@@ -267,7 +276,7 @@ const priceListRangeFormSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["validTo"],
-        message: "Valid to must be on or after valid from.",
+        message: t("pricing.valid-to-must-be-on-or-after", "Valid to must be on or after valid from."),
       });
     }
     const seen = new Set<string>();
@@ -280,7 +289,7 @@ const priceListRangeFormSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["products", productIndex, "productId"],
-          message: "Product is already in this range.",
+          message: t("pricing.product-is-already-in-this-range", "Product is already in this range."),
         });
       }
       seen.add(productId);
@@ -315,13 +324,13 @@ export function makePriceListDetailsSchema(options: { requireName: boolean }) {
         ctx.addIssue({
           code: "custom",
           path: ["name"],
-          message: "Name is required.",
+          message: t("common.name-is-required", "Name is required."),
         });
       } else if (name.length > 200) {
         ctx.addIssue({
           code: "custom",
           path: ["name"],
-          message: "Name must be 200 characters or fewer.",
+          message: t("common.name-must-be-200-characters-or-fewer", "Name must be 200 characters or fewer."),
         });
       }
     },
@@ -346,20 +355,20 @@ export function makePriceListSchema(options: PriceListSchemaOptions) {
         ctx.addIssue({
           code: "custom",
           path: ["name"],
-          message: "Name is required.",
+          message: t("common.name-is-required", "Name is required."),
         });
       } else if (name.length > 200) {
         ctx.addIssue({
           code: "custom",
           path: ["name"],
-          message: "Name must be 200 characters or fewer.",
+          message: t("common.name-must-be-200-characters-or-fewer", "Name must be 200 characters or fewer."),
         });
       }
       if (options.requireCustomer && !values.customerId.trim()) {
         ctx.addIssue({
           code: "custom",
           path: ["customerId"],
-          message: "Customer is required.",
+          message: t("pricing.customer-is-required", "Customer is required."),
         });
       }
 
@@ -387,7 +396,7 @@ export function makePriceListSchema(options: PriceListSchemaOptions) {
             ctx.addIssue({
               code: "custom",
               path: ["ranges"],
-              message: "Effective ranges must not overlap.",
+              message: t("pricing.effective-ranges-must-not-overlap", "Effective ranges must not overlap."),
             });
             overlapAdded = true;
             break;
@@ -404,7 +413,7 @@ export function makePriceListSchema(options: PriceListSchemaOptions) {
 export const discountSchema = z
   .object({
     scopeType: z.enum(["PRODUCT", "TYPE", "CATEGORY"], {
-      message: "Scope is required.",
+      message: t("pricing.scope-is-required", "Scope is required."),
     }),
     productId: z.string(),
     productDisplay: z.string(),
@@ -412,9 +421,9 @@ export const discountSchema = z
     productTypeDisplay: z.string(),
     categoryId: z.string(),
     categoryDisplay: z.string(),
-    discountPct: discountPctField("Discount %"),
-    validFrom: optionalDateField("Valid from"),
-    validTo: optionalDateField("Valid to"),
+    discountPct: discountPctField(t("pricing.discount", "Discount %")),
+    validFrom: optionalDateField(t("common.valid-from", "Valid from")),
+    validTo: optionalDateField(t("common.valid-to", "Valid to")),
     isActive: z.boolean(),
   })
   .superRefine((values, ctx) => {
@@ -423,21 +432,21 @@ export const discountSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["productId"],
-        message: "Product is required.",
+        message: t("common.product-is-required", "Product is required."),
       });
     }
     if (values.scopeType === "TYPE" && !values.productTypeId.trim()) {
       ctx.addIssue({
         code: "custom",
         path: ["productTypeId"],
-        message: "Product type is required.",
+        message: t("pricing.product-type-is-required", "Product type is required."),
       });
     }
     if (values.scopeType === "CATEGORY" && !values.categoryId.trim()) {
       ctx.addIssue({
         code: "custom",
         path: ["categoryId"],
-        message: "Category is required.",
+        message: t("common.category-is-required", "Category is required."),
       });
     }
   });
@@ -449,22 +458,22 @@ export type DiscountFormValues = z.infer<typeof discountSchema>;
 // ---------------------------------------------------------------------------
 
 export const pricingPreviewSchema = z.object({
-  productId: z.string().trim().min(1, "Product is required."),
+  productId: z.string().trim().min(1, t("common.product-is-required", "Product is required.")),
   customerId: z.string(),
   headerPriceListId: z.string(),
-  quantity: positiveDecimalField("Quantity"),
-  documentDate: requiredDateField("Document date"),
+  quantity: positiveDecimalField(t("common.quantity", "Quantity")),
+  documentDate: requiredDateField(t("common.document-date", "Document date")),
   useOverride: z.boolean(),
   overridePrice: z.string().superRefine((value, ctx) => {
     const text = value.trim();
     if (text && !UNSIGNED_DECIMAL_PATTERN.test(text)) {
       ctx.addIssue({
         code: "custom",
-        message: "Override price must be a number of 0 or more.",
+        message: t("pricing.override-price-must-be-a-number-of", "Override price must be a number of 0 or more."),
       });
     }
   }),
-  overrideDiscountPct: optionalDiscountPctField("Override discount %"),
+  overrideDiscountPct: optionalDiscountPctField(t("pricing.override-discount", "Override discount %")),
 });
 
 export type PricingPreviewFormValues = z.infer<typeof pricingPreviewSchema>;

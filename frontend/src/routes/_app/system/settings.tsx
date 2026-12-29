@@ -3,6 +3,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { PageHeader } from "@/components/layout/page-header";
 import { CompanyProfileSection } from "@/features/documents/company-profile-section";
 import { AccountingSettingsForm } from "@/features/ledger/accounting-settings-form";
+import { t } from "@/lib/labels";
 
 export const Route = createFileRoute("/_app/system/settings")({
   beforeLoad: ({ context }) => {
@@ -26,9 +27,9 @@ function SettingsRoute() {
   return (
     <>
       <PageHeader
-        title="Settings"
-        subtitle="Company accounting settings"
-        breadcrumbs={[{ label: "System" }, { label: "Settings" }]}
+        title={t("common.settings", "Settings")}
+        subtitle={t("page-system.company-accounting-settings", "Company accounting settings")}
+        breadcrumbs={[{ label: t("common.system", "System") }, { label: t("common.settings", "Settings") }]}
       />
       <AccountingSettingsForm
         canEditSettings={auth.hasPermission(

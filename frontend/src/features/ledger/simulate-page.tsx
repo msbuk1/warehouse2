@@ -24,6 +24,7 @@ import {
 } from "./constants";
 import { DeterminationDimensionFields } from "./determination-pickers";
 import { apiErrorMessage } from "./errors";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 /**
@@ -62,27 +63,27 @@ export function SimulatePage() {
   const traceColumns: DataTableColumn<DeterminationTraceEntry>[] = [
     {
       key: "rule",
-      header: "Rule",
+      header: t("ledger.rule", "Rule"),
       render: (row) => row.rule_id ?? "—",
     },
     {
       key: "outcome",
-      header: "Outcome",
+      header: t("ledger.outcome", "Outcome"),
       render: (row) => sentenceCase(row.outcome),
     },
     {
       key: "source",
-      header: "Source",
+      header: t("common.source", "Source"),
       render: (row) => sourceLabel(row.source),
     },
     {
       key: "account",
-      header: "Account ID",
+      header: t("ledger.account-id", "Account ID"),
       render: (row) => row.account_id ?? "—",
     },
     {
       key: "specificity",
-      header: "Specificity",
+      header: t("ledger.specificity", "Specificity"),
       numeric: true,
       render: (row) =>
         row.specificity === null || row.specificity === undefined
@@ -91,7 +92,7 @@ export function SimulatePage() {
     },
     {
       key: "priority",
-      header: "Priority",
+      header: t("ledger.priority", "Priority"),
       numeric: true,
       render: (row) =>
         row.priority === null || row.priority === undefined
@@ -103,31 +104,34 @@ export function SimulatePage() {
   return (
     <>
       <PageHeader
-        title="Simulate posting"
-        subtitle="Resolve one account without writing · Every simulation is audited"
+        title={t("ledger.simulate-posting", "Simulate posting")}
+        subtitle={t(
+          "ledger.resolve-one-account-without-writing-every-simulation",
+          "Resolve one account without writing · Every simulation is audited",
+        )}
         breadcrumbs={[
-          { label: "Finance" },
-          { label: "Account determination", to: "/finance/determination" },
-          { label: "Simulate posting" },
+          { label: t("ledger.finance", "Finance") },
+          { label: t("ledger.account-determination", "Account determination"), to: "/finance/determination" },
+          { label: t("ledger.simulate-posting", "Simulate posting") },
         ]}
         actions={
           <>
             <Link className="btn" to="/finance/determination">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
           </>
         }
       />
 
       <Panel aria-labelledby="simulate-title">
-        <PanelHead title="Simulation" id="simulate-title" meta="No posting" />
+        <PanelHead title={t("ledger.simulation", "Simulation")} id="simulate-title" meta={t("ledger.no-posting", "No posting")} />
         <PanelBody>
           <div className="form-grid">
             <Field
-              label="Role"
+              label={t("common.role", "Role")}
               htmlFor="simulate-role"
               required
-              hint="The posting role to resolve"
+              hint={t("ledger.the-posting-role-to-resolve", "The posting role to resolve")}
             >
               <Select
                 id="simulate-role"
@@ -145,10 +149,10 @@ export function SimulatePage() {
               </Select>
             </Field>
             <Field
-              label="Transaction type"
+              label={t("ledger.transaction-type", "Transaction type")}
               htmlFor="simulate-transaction-type"
               required
-              hint="Generic falls back to company defaults"
+              hint={t("ledger.generic-falls-back-to-company-defaults", "Generic falls back to company defaults")}
             >
               <Select
                 id="simulate-transaction-type"
@@ -183,19 +187,22 @@ export function SimulatePage() {
               disabled={simulate.isPending}
               onClick={onSimulate}
             >
-              {simulate.isPending ? "Simulating…" : "Simulate"}
+              {simulate.isPending ? t("ledger.action-simulating", "Simulating…") : t("ledger.action-simulate", "Simulate")}
             </Button>
           </div>
         </PanelBody>
       </Panel>
 
       <Panel aria-labelledby="simulate-result-title">
-        <PanelHead title="Result" id="simulate-result-title" meta="Trace" />
+        <PanelHead title={t("ledger.result", "Result")} id="simulate-result-title" meta={t("ledger.trace", "Trace")} />
         <div data-testid="simulate-result">
           {simulate.isPending ? (
             <div className="empty-state">
-              <strong>Simulating</strong>
-              Resolving the account through the rule table.
+              <strong>{t("ledger.simulating", "Simulating")}</strong>
+              {t(
+                "ledger.resolving-the-account-through-the-rule-table",
+                "Resolving the account through the rule table.",
+              )}
             </div>
           ) : simulate.isError ? (
             <PanelBody>
@@ -206,7 +213,7 @@ export function SimulatePage() {
               >
                 {apiErrorMessage(
                   simulate.error,
-                  "The simulation could not be completed.",
+                  t("ledger.the-simulation-could-not-be-completed", "The simulation could not be completed."),
                 )}
               </div>
             </PanelBody>
@@ -219,16 +226,21 @@ export function SimulatePage() {
                   </p>
                 ) : (
                   <div className="error-state" role="alert">
-                    Not set · No account resolves this role.
+                    {t("ledger.not-set-no-account-resolves-this-role", "Not set · No account resolves this role.")}
                   </div>
                 )}
                 <p className="cell-sub">
-                  Source · {sourceLabel(result.source)} · Role · {sentenceCase(result.role)}{" "}
-                  · Transaction type · {sentenceCase(result.transaction_type)}
+                  {t(
+                    "ledger.source-source-role-role-transaction-type-transaction-type",
+                    "Source · {source} · Role · {role} · Transaction type · {transactionType}",
+                    { source: sourceLabel(result.source), role: sentenceCase(result.role), transactionType: sentenceCase(result.transaction_type) },
+                  )}
                 </p>
                 <p className="cell-sub">
-                  The determination service returns the resolved account and
-                  trace only; no proposed debit/credit lines are returned.
+                  {t(
+                    "ledger.the-determination-service-returns-the-resolved-account",
+                    "The determination service returns the resolved account and trace only; no proposed debit/credit lines are returned.",
+                  )}
                 </p>
               </PanelBody>
               <DataTable
@@ -237,15 +249,21 @@ export function SimulatePage() {
                 getRowKey={(row) =>
                   `${row.rule_id ?? "none"}-${row.outcome}-${row.account_id ?? "none"}`
                 }
-                caption="Rules considered by the determination service, in rank order, with outcome, source, account, specificity and priority."
-                emptyTitle="No trace"
-                emptyMessage="The service returned no trace entries."
+                caption={t(
+                  "ledger.rules-considered-by-the-determination-service-in",
+                  "Rules considered by the determination service, in rank order, with outcome, source, account, specificity and priority.",
+                )}
+                emptyTitle={t("ledger.no-trace", "No trace")}
+                emptyMessage={t("ledger.the-service-returned-no-trace-entries", "The service returned no trace entries.")}
               />
             </>
           ) : (
             <div className="empty-state">
-              <strong>Not simulated yet</strong>
-              Choose a role and dimensions, then run the simulation.
+              <strong>{t("ledger.not-simulated-yet", "Not simulated yet")}</strong>
+              {t(
+                "ledger.choose-a-role-and-dimensions-then-run",
+                "Choose a role and dimensions, then run the simulation.",
+              )}
             </div>
           )}
         </div>

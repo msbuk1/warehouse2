@@ -8,6 +8,7 @@ import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { formatMoneyGBP } from "@/features/ledger/format";
 import { allAccountsQueryOptions } from "@/features/ledger/queries";
+import { t } from "@/lib/labels";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { invoiceStatusLabel, invoiceStatusTone } from "./constants";
 import { agingQueryOptions } from "./queries";
@@ -29,27 +30,36 @@ export function AgingPage() {
   return (
     <>
       <PageHeader
-        title="AR aging"
-        subtitle="Accounts receivable · Open balances by control account"
-        breadcrumbs={[{ label: "Sales" }, { label: "AR aging" }]}
+        title={t("sales-invoicing.ar-aging", "AR aging")}
+        subtitle={t(
+          "sales-invoicing.accounts-receivable-open-balances-by-control-account",
+          "Accounts receivable · Open balances by control account",
+        )}
+        breadcrumbs={[{ label: t("common.sales", "Sales") }, { label: t("sales-invoicing.ar-aging", "AR aging") }]}
       />
       {query.isPending ? (
         <div className="empty-state">
-          <strong>Loading AR aging</strong>
-          Reading open invoice balances by control account.
+          <strong>{t("sales-invoicing.loading-ar-aging", "Loading AR aging")}</strong>
+          {t(
+            "sales-invoicing.reading-open-invoice-balances-by-control-account",
+            "Reading open invoice balances by control account.",
+          )}
         </div>
       ) : query.isError ? (
         <Panel aria-labelledby="aging-load-error-title">
-          <PanelHead title="AR aging" id="aging-load-error-title" meta="" />
+          <PanelHead title={t("sales-invoicing.ar-aging", "AR aging")} id="aging-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              {apiErrorMessage(query.error, "The AR aging report could not be loaded.")}
+              {apiErrorMessage(query.error, t(
+                "sales-invoicing.the-ar-aging-report-could-not-be",
+                "The AR aging report could not be loaded.",
+              ))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -57,13 +67,20 @@ export function AgingPage() {
         </Panel>
       ) : !query.data || query.data.groups.length === 0 ? (
         <div className="empty-state" data-testid="aging-empty">
-          <strong>No open balances</strong>
-          There are no open sales invoice balances to age.
+          <strong>{t("sales-invoicing.no-open-balances", "No open balances")}</strong>
+          {t(
+            "sales-invoicing.there-are-no-open-sales-invoice-balances",
+            "There are no open sales invoice balances to age.",
+          )}
         </div>
       ) : (
         <>
           <p className="doc-summary-note" data-testid="aging-grand-total">
-            Grand total open {formatMoneyGBP(query.data.grand_total_open)}
+            {t(
+              "sales-invoicing.grand-total-open-grand-total-open",
+              "Grand total open {grandTotalOpen}",
+              { grandTotalOpen: formatMoneyGBP(query.data.grand_total_open) },
+            )}
           </p>
           {query.data.groups.map((group) => {
             const account = accountById.get(group.ar_control_account_id);
@@ -78,9 +95,13 @@ export function AgingPage() {
                 aria-labelledby={`aging-${group.ar_control_account_id}`}
               >
                 <PanelHead
-                  title={`AR control ${controlLabel}`}
+                  title={t("sales-invoicing.ar-control-control-label", "AR control {controlLabel}", { controlLabel })}
                   id={`aging-${group.ar_control_account_id}`}
-                  meta={`Open ${formatMoneyGBP(group.total_open)}`}
+                  meta={t(
+                    "sales-invoicing.open-total-open",
+                    "Open {totalOpen}",
+                    { totalOpen: formatMoneyGBP(group.total_open) },
+                  )}
                 />
                 <PanelBody>
                   {group.customers.map((customer) => (
@@ -91,20 +112,27 @@ export function AgingPage() {
                             .filter(Boolean)
                             .join(" · ") || "—"}
                         </strong>{" "}
-                        · Open {formatMoneyGBP(customer.total_open)}
+                        · {t(
+                          "sales-invoicing.open-total-open",
+                          "Open {totalOpen}",
+                          { totalOpen: formatMoneyGBP(customer.total_open) },
+                        )}
                       </p>
                       <div className="table-scroll">
                         <table className="data-table">
                           <caption className="sr-only">
-                            Open invoices for this customer in aging order.
+                            {t(
+                              "sales-invoicing.open-invoices-for-this-customer-in-aging",
+                              "Open invoices for this customer in aging order.",
+                            )}
                           </caption>
                           <thead>
                             <tr>
-                              <th scope="col">Invoice #</th>
-                              <th scope="col">Status</th>
-                              <th scope="col">Due date</th>
-                              <th scope="col" className="num">Open balance</th>
-                              <th scope="col">Aging</th>
+                              <th scope="col">{t("common.invoice", "Invoice #")}</th>
+                              <th scope="col">{t("common.status", "Status")}</th>
+                              <th scope="col">{t("common.due-date", "Due date")}</th>
+                              <th scope="col" className="num">{t("common.open-balance", "Open balance")}</th>
+                              <th scope="col">{t("sales-invoicing.aging", "Aging")}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -130,9 +158,9 @@ export function AgingPage() {
                                 </td>
                                 <td>
                                   {invoice.is_overdue ? (
-                                    <StatusPill tone="warning">Overdue</StatusPill>
+                                    <StatusPill tone="warning">{t("common.overdue", "Overdue")}</StatusPill>
                                   ) : (
-                                    <span className="field-hint">Current</span>
+                                    <span className="field-hint">{t("common.current", "Current")}</span>
                                   )}
                                 </td>
                               </tr>

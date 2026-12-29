@@ -1,5 +1,6 @@
 import { formatMoneyGBP, normalizeDecimalText } from "@/features/ledger/format";
 import { formatQuantity } from "@/features/inventory/format";
+import { t } from "@/lib/labels";
 
 /**
  * Hand-drawn SVG charts fed by the dashboard read model. Bar geometry is
@@ -79,8 +80,8 @@ export function StockValueChart({ categories }: { categories: StockCategoryBar[]
   if (categories.length === 0) {
     return (
       <div className="empty-state">
-        <strong>No stock value</strong>
-        No category values at WAC.
+        <strong>{t("dashboard.no-stock-value", "No stock value")}</strong>
+        {t("dashboard.no-category-values-at-wac", "No category values at WAC.")}
       </div>
     );
   }
@@ -108,8 +109,11 @@ export function StockValueChart({ categories }: { categories: StockCategoryBar[]
       role="img"
       aria-labelledby="stock-chart-title stock-chart-desc"
     >
-      <title id="stock-chart-title">Stock value by category at weighted average cost</title>
-      <desc id="stock-chart-desc">Horizontal bar chart: {desc}.</desc>
+      <title id="stock-chart-title">{t(
+        "dashboard.stock-value-by-category-at-weighted-average",
+        "Stock value by category at weighted average cost",
+      )}</title>
+      <desc id="stock-chart-desc">{t("dashboard.horizontal-bar-chart-desc", "Horizontal bar chart: {desc}.", { desc })}</desc>
       {ticks.slice(1).map((tick) => (
         <line
           key={tick.x}
@@ -183,8 +187,8 @@ export function GoodsReceiptsChart({ weeks }: { weeks: ReceiptWeekBar[] }) {
   if (weeks.length === 0) {
     return (
       <div className="empty-state">
-        <strong>No receipts</strong>
-        No units received in the last six weeks.
+        <strong>{t("dashboard.no-receipts", "No receipts")}</strong>
+        {t("dashboard.no-units-received-in-the-last-six", "No units received in the last six weeks.")}
       </div>
     );
   }
@@ -196,7 +200,11 @@ export function GoodsReceiptsChart({ weeks }: { weeks: ReceiptWeekBar[] }) {
   const barWidth = Math.min(44, Math.max(12, slot * 0.6));
   const gridLevels = [1, 0.75, 0.5, 0.25];
   const desc = weeks
-    .map((w) => `Week of ${w.weekStart} ${formatQuantity(w.quantity)}`)
+    .map((w) => t(
+      "dashboard.week-of-week-start-quantity",
+      "Week of {weekStart} {quantity}",
+      { weekStart: w.weekStart, quantity: formatQuantity(w.quantity) },
+    ))
     .join(", ");
 
   return (
@@ -206,8 +214,12 @@ export function GoodsReceiptsChart({ weeks }: { weeks: ReceiptWeekBar[] }) {
       role="img"
       aria-labelledby="receipts-chart-title receipts-chart-desc"
     >
-      <title id="receipts-chart-title">Goods receipts by week</title>
-      <desc id="receipts-chart-desc">Vertical bar chart of units received: {desc}.</desc>
+      <title id="receipts-chart-title">{t("dashboard.goods-receipts-by-week", "Goods receipts by week")}</title>
+      <desc id="receipts-chart-desc">{t(
+        "dashboard.vertical-bar-chart-of-units-received-desc",
+        "Vertical bar chart of units received: {desc}.",
+        { desc },
+      )}</desc>
       {gridLevels.map((level) => {
         const y = baseline - level * 176;
         const tickScaled = (maxScaled * BigInt(Math.round(level * 100))) / 100n;

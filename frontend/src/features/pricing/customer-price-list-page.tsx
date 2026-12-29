@@ -12,6 +12,7 @@ import { Panel, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { t, tn } from "@/lib/labels";
 import {
   deactivatePriceList,
   priceListCustomerLabel,
@@ -62,13 +63,19 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
     mutationFn: (row: PriceListOut) => deactivatePriceList(row.id),
     onSuccess: () => {
       invalidatePriceListQueries(queryClient);
-      showToast("Customer prices deactivated. Order lines keep their prices.");
+      showToast(t(
+        "pricing.customer-prices-deactivated-order-lines-keep-their",
+        "Customer prices deactivated. Order lines keep their prices.",
+      ));
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The customer prices could not be deactivated."),
+        apiErrorMessage(error, t(
+          "pricing.the-customer-prices-could-not-be-deactivated",
+          "The customer prices could not be deactivated.",
+        )),
       );
     },
   });
@@ -76,7 +83,7 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
   const columns: DataTableColumn<PriceListOut>[] = [
     {
       key: "customer",
-      header: "Customer",
+      header: t("common.customer", "Customer"),
       render: (row) => (
         <Link
           className="row-link"
@@ -89,29 +96,28 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
     },
     {
       key: "name",
-      header: "Structure",
+      header: t("pricing.structure", "Structure"),
       render: (row) => row.name,
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "ranges",
-      header: "Ranges / periods",
+      header: t("pricing.ranges-periods", "Ranges / periods"),
       render: (row) => (
         <div className="price-list-period-list">
           <span className="price-list-period-count">
-            {priceListRangeCount(row)} range
-            {priceListRangeCount(row) === 1 ? "" : "s"}
+            {tn("pricing.count-ranges", priceListRangeCount(row), { one: "{count} range", other: "{count} ranges" })}
           </span>
           {row.ranges.length === 0 ? (
-            <span className="price-list-period">No effective ranges</span>
+            <span className="price-list-period">{t("pricing.no-effective-ranges", "No effective ranges")}</span>
           ) : (
             row.ranges.map((range, index) => (
               <span
@@ -127,13 +133,13 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
     },
     {
       key: "products",
-      header: "Products",
+      header: t("common.products", "Products"),
       numeric: true,
       render: (row) => priceListProductCount(row),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -141,7 +147,7 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
             to="/sales/customer-prices/$customerPriceId"
             params={{ customerPriceId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -152,7 +158,7 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              Deactivate
+              {t("common.action-deactivate", "Deactivate")}
             </button>
           ) : null}
         </span>
@@ -165,35 +171,38 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
   return (
     <>
       <PageHeader
-        title="Customer prices"
-        subtitle="Customer price structures · Effective ranges · Bulk maintenance"
-        breadcrumbs={[{ label: "Sales" }, { label: "Customer prices" }]}
+        title={t("pricing.customer-prices", "Customer prices")}
+        subtitle={t(
+          "pricing.customer-price-structures-effective-ranges-bulk-maintenance",
+          "Customer price structures · Effective ranges · Bulk maintenance",
+        )}
+        breadcrumbs={[{ label: t("common.sales", "Sales") }, { label: t("pricing.customer-prices", "Customer prices") }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/sales/customer-prices/new">
-              New customer prices
+              {t("pricing.new-customer-prices", "New customer prices")}
             </Link>
           ) : (
             <span
               className="cell-sub"
               data-testid="customer-price-list-read-only"
             >
-              Read only · sales:pricing:edit required
+              {t("pricing.read-only-sales-pricing-edit-required", "Read only · sales:pricing:edit required")}
             </span>
           )
         }
       />
       <Panel aria-labelledby="customer-prices-title">
         <PanelHead
-          title="Customer price master"
+          title={t("pricing.customer-price-master", "Customer price master")}
           id="customer-prices-title"
           meta={
-            query.data ? `${query.data.pagination.total} structures` : "Loading"
+            query.data ? t("pricing.total-structures", "{total} structures", { total: query.data.pagination.total }) : t("common.loading", "Loading")
           }
         />
         <form
           className="filter-bar"
-          aria-label="Customer price filters"
+          aria-label={t("pricing.customer-price-filters", "Customer price filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -209,17 +218,17 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="customer-price-search">Search</label>
+            <label htmlFor="customer-price-search">{t("common.search", "Search")}</label>
             <Input
               id="customer-price-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search customer or structure name"
+              placeholder={t("pricing.search-customer-or-structure-name", "Search customer or structure name")}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="customer-price-status">Status</label>
+            <label htmlFor="customer-price-status">{t("common.status", "Status")}</label>
             <Select
               id="customer-price-status"
               value={statusInput}
@@ -229,13 +238,13 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
                 )
               }
             >
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="all">{t("common.all", "All")}</option>
+              <option value="active">{t("common.active", "Active")}</option>
+              <option value="inactive">{t("common.inactive", "Inactive")}</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -244,28 +253,31 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading customer prices</strong>
-            Reading the customer price master.
+            <strong>{t("pricing.loading-customer-prices", "Loading customer prices")}</strong>
+            {t("pricing.reading-the-customer-price-master", "Reading the customer price master.")}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The customer price list could not be loaded.",
+                t(
+                  "pricing.the-customer-price-list-could-not-be",
+                  "The customer price list could not be loaded.",
+                ),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -275,14 +287,20 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Customer price structures with customer, structure name, active status, effective ranges, product count and actions."
+            caption={t(
+              "pricing.customer-price-structures-with-customer-structure-name",
+              "Customer price structures with customer, structure name, active status, effective ranges, product count and actions.",
+            )}
             emptyTitle={
-              filterActive ? "No matching structures" : "No customer prices"
+              filterActive ? t("pricing.no-matching-structures", "No matching structures") : t("pricing.no-customer-prices", "No customer prices")
             }
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No customer price structures have been created yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t(
+                  "pricing.no-customer-price-structures-have-been-created",
+                  "No customer price structures have been created yet.",
+                )
             }
           />
         )}
@@ -293,20 +311,24 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="structures"
+              unit={t("pricing.structures", "structures")}
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="Deactivate customer prices"
+        title={t("pricing.deactivate-customer-prices", "Deactivate customer prices")}
         description={
           pendingDeactivate
-            ? `${priceListCustomerLabel(pendingDeactivate)} · ${pendingDeactivate.name}. Order lines keep their prices.`
+            ? t(
+              "pricing.pending-deactivate-pending-deactivate2-order-lines-keep-thei",
+              "{pendingDeactivate} · {pendingDeactivate2}. Order lines keep their prices.",
+              { pendingDeactivate: priceListCustomerLabel(pendingDeactivate), pendingDeactivate2: pendingDeactivate.name },
+            )
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

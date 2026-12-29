@@ -15,6 +15,7 @@ import { deleteAccount, type AccountOut, type AccountType } from "./api";
 import { ACCOUNT_TYPES } from "./constants";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { allAccountsQueryOptions } from "./queries";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface AccountListPageProps {
@@ -128,13 +129,13 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["ledger", "accounts"] });
       void queryClient.invalidateQueries({ queryKey: ["ledger", "account"] });
-      showToast("Account deleted permanently.");
+      showToast(t("ledger.account-deleted-permanently", "Account deleted permanently."));
       setPendingDelete(null);
       setDeleteError(null);
     },
     onError: (error) => {
       setDeleteError(
-        apiErrorMessage(error, "The account could not be deleted."),
+        apiErrorMessage(error, t("ledger.the-account-could-not-be-deleted", "The account could not be deleted.")),
       );
     },
   });
@@ -147,7 +148,7 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
   const columns: DataTableColumn<AccountTreeRow>[] = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: ({ row, depth }) => (
         <span
           className="sku"
@@ -160,7 +161,7 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
     },
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: ({ row }) => (
         <Link
           className="row-link"
@@ -173,22 +174,22 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
     },
     {
       key: "type",
-      header: "Type",
+      header: t("common.type", "Type"),
       render: ({ row }) => sentenceCase(row.account_type),
     },
     {
       key: "flags",
-      header: "Flags",
+      header: t("ledger.flags", "Flags"),
       render: ({ row }) => (
         <span className="row-flags">
           {row.is_header ? (
-            <StatusPill tone="muted">Header</StatusPill>
+            <StatusPill tone="muted">{t("ledger.header", "Header")}</StatusPill>
           ) : null}
           {row.is_control ? (
-            <StatusPill tone="muted">Control</StatusPill>
+            <StatusPill tone="muted">{t("ledger.control", "Control")}</StatusPill>
           ) : null}
           {row.is_system ? (
-            <StatusPill tone="default">System</StatusPill>
+            <StatusPill tone="default">{t("common.system", "System")}</StatusPill>
           ) : null}
           {!row.is_header && !row.is_control && !row.is_system ? "—" : null}
         </span>
@@ -196,16 +197,16 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
     },
     {
       key: "active",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: ({ row }) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: ({ row }) => (
         <span className="row-actions">
           <Link
@@ -213,7 +214,7 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
             to="/finance/accounts/$accountId"
             params={{ accountId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
           {canEdit && !row.is_system ? (
             <button
@@ -225,7 +226,7 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
                 setPendingDelete(row);
               }}
             >
-              Delete
+              {t("common.action-delete", "Delete")}
             </button>
           ) : null}
         </span>
@@ -241,30 +242,36 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
   return (
     <>
       <PageHeader
-        title="Accounts"
-        subtitle="Chart of accounts · Header accounts cannot be posted to"
-        breadcrumbs={[{ label: "Finance" }, { label: "Accounts" }]}
+        title={t("ledger.accounts", "Accounts")}
+        subtitle={t(
+          "ledger.chart-of-accounts-header-accounts-cannot-be",
+          "Chart of accounts · Header accounts cannot be posted to",
+        )}
+        breadcrumbs={[{ label: t("ledger.finance", "Finance") }, { label: t("ledger.accounts", "Accounts") }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/finance/accounts/new">
-              New account
+              {t("ledger.new-account", "New account")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="account-list-read-only">
-              Read only · accounting:account:edit required
+              {t(
+                "ledger.read-only-accounting-account-edit-required",
+                "Read only · accounting:account:edit required",
+              )}
             </span>
           )
         }
       />
       <Panel aria-labelledby="accounts-title">
         <PanelHead
-          title="Chart of accounts"
+          title={t("ledger.chart-of-accounts", "Chart of accounts")}
           id="accounts-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Account filters"
+          aria-label={t("ledger.account-filters", "Account filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setApplied({
@@ -280,17 +287,17 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="account-search">Search</label>
+            <label htmlFor="account-search">{t("common.search", "Search")}</label>
             <Input
               id="account-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search code or name"
+              placeholder={t("common.search-code-or-name", "Search code or name")}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="account-type">Type</label>
+            <label htmlFor="account-type">{t("common.type", "Type")}</label>
             <Select
               id="account-type"
               value={typeInput}
@@ -298,7 +305,7 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
                 setTypeInput(event.target.value as AccountType | "")
               }
             >
-              <option value="">All types</option>
+              <option value="">{t("ledger.all-types", "All types")}</option>
               {ACCOUNT_TYPES.map((entry) => (
                 <option key={entry.value} value={entry.value}>
                   {entry.label}
@@ -307,7 +314,7 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="account-status">Status</label>
+            <label htmlFor="account-status">{t("common.status", "Status")}</label>
             <Select
               id="account-status"
               value={statusInput}
@@ -317,13 +324,13 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
                 )
               }
             >
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="all">{t("common.all", "All")}</option>
+              <option value="active">{t("common.active", "Active")}</option>
+              <option value="inactive">{t("common.inactive", "Inactive")}</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -332,25 +339,25 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
                 setApplied({ search: "", accountType: "", isActive: undefined });
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading accounts</strong>
-            Reading the chart of accounts.
+            <strong>{t("ledger.loading-accounts", "Loading accounts")}</strong>
+            {t("ledger.reading-the-chart-of-accounts", "Reading the chart of accounts.")}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              {apiErrorMessage(query.error, "The account list could not be loaded.")}
+              {apiErrorMessage(query.error, t("ledger.the-account-list-could-not-be-loaded", "The account list could not be loaded."))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -360,25 +367,32 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
             columns={columns}
             rows={rows}
             getRowKey={({ row }) => row.id}
-            caption="Chart of accounts with code, name, account type, header control and system flags and active status."
-            emptyTitle={filterActive ? "No matching accounts" : "No accounts"}
+            caption={t(
+              "ledger.chart-of-accounts-with-code-name-account",
+              "Chart of accounts with code, name, account type, header control and system flags and active status.",
+            )}
+            emptyTitle={filterActive ? t("ledger.no-matching-accounts", "No matching accounts") : t("ledger.no-accounts", "No accounts")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No accounts have been created yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t("ledger.no-accounts-have-been-created-yet", "No accounts have been created yet.")
             }
           />
         )}
       </Panel>
       <ConfirmDialog
         open={pendingDelete !== null}
-        title="Delete account"
+        title={t("ledger.delete-account", "Delete account")}
         description={
           pendingDelete
-            ? `${pendingDelete.code} · ${pendingDelete.name}. This is permanent and is only possible when the account has no transactions, no children and no references.`
+            ? t(
+              "ledger.pending-delete-pending-delete2-this-is-permanent-and-is",
+              "{pendingDelete} · {pendingDelete2}. This is permanent and is only possible when the account has no transactions, no children and no references.",
+              { pendingDelete: pendingDelete.code, pendingDelete2: pendingDelete.name },
+            )
             : undefined
         }
-        confirmLabel="Delete"
+        confirmLabel={t("common.action-delete", "Delete")}
         busy={deleteMutation.isPending}
         error={deleteError}
         onConfirm={() => {

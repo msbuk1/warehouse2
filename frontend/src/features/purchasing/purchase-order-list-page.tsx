@@ -19,6 +19,7 @@ import { useToast } from "@/components/ui/toast";
 import { formatMoneyGBP } from "@/features/ledger/format";
 import { warehousesQueryOptions } from "@/features/master-data/queries";
 import { paymentTermsQueryOptions, suppliersQueryOptions } from "@/features/partners/queries";
+import { t } from "@/lib/labels";
 import { exportPurchaseOrders, type PurchaseOrderListOut } from "./api";
 import { PURCHASE_ORDER_PAGE_SIZE, STATUS_FILTER_OPTIONS, statusLabel, statusTone } from "./constants";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
@@ -74,7 +75,11 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
       copyPurchaseOrderAndInvalidate(queryClient, purchaseOrderId),
     onSuccess: (copied) => {
       showToast(
-        `Order copied. New draft ${copied.data.document_number} opened.`,
+        t(
+          "purchasing.order-copied-new-draft-document-number-opened",
+          "Order copied. New draft {documentNumber} opened.",
+          { documentNumber: copied.data.document_number },
+        ),
       );
       void navigate({
         to: "/purchasing/purchase-orders/$purchaseOrderId",
@@ -83,7 +88,10 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
     },
     onError: (error) => {
       showToast(
-        apiErrorMessage(error, "The purchase order could not be copied."),
+        apiErrorMessage(error, t(
+          "purchasing.the-purchase-order-could-not-be-copied",
+          "The purchase order could not be copied.",
+        )),
       );
     },
   });
@@ -145,33 +153,41 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
   const kpis = [
     {
       index: "01",
-      label: "Open POs",
+      label: t("purchasing.open-pos", "Open POs"),
       value: pad2(summary?.open_po_count ?? 0),
-      meta: `Across ${pad2(summary?.open_warehouse_count ?? 0)} warehouses`,
+      meta: t(
+        "purchasing.across-open-warehouse-count-warehouses",
+        "Across {openWarehouseCount} warehouses",
+        { openWarehouseCount: pad2(summary?.open_warehouse_count ?? 0) },
+      ),
       tone: "primary" as const,
     },
     {
       index: "02",
-      label: "Value on order",
+      label: t("purchasing.value-on-order", "Value on order"),
       value: formatMoneyGBP(summary?.value_on_order ?? "0"),
-      meta: "Unreceived value",
+      meta: t("purchasing.unreceived-value", "Unreceived value"),
       tone: "info" as const,
     },
     {
       index: "03",
-      label: "Late",
+      label: t("purchasing.late", "Late"),
       value: pad2(summary?.late_count ?? 0),
       meta:
         (summary?.late_count ?? 0) === 0
-          ? "None overdue"
-          : `${summary?.late_count} overdue`,
+          ? t("purchasing.none-overdue", "None overdue")
+          : t("purchasing.late-count-overdue", "{lateCount} overdue", { lateCount: summary?.late_count }),
       tone: "warn" as const,
     },
     {
       index: "04",
-      label: "Received this month",
+      label: t("purchasing.received-this-month", "Received this month"),
       value: formatMoneyGBP(summary?.received_this_month_total ?? "0"),
-      meta: `${pad2(summary?.received_this_month_count ?? 0)} orders`,
+      meta: t(
+        "purchasing.received-this-month-count-orders",
+        "{receivedThisMonthCount} orders",
+        { receivedThisMonthCount: pad2(summary?.received_this_month_count ?? 0) },
+      ),
       tone: "success" as const,
     },
   ];
@@ -190,9 +206,9 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
             },
       );
       await downloadCsv(blob);
-      showToast("Purchase orders exported.");
+      showToast(t("purchasing.purchase-orders-exported", "Purchase orders exported."));
     } catch (error) {
-      showToast(apiErrorMessage(error, "The export could not be downloaded."));
+      showToast(apiErrorMessage(error, t("purchasing.the-export-could-not-be-downloaded", "The export could not be downloaded.")));
     } finally {
       setExporting(false);
     }
@@ -201,32 +217,32 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
   const columns: DataTableColumn<PurchaseOrderListOut>[] = [
     {
       key: "documentNumber",
-      header: "PO #",
+      header: t("purchasing.po", "PO #"),
       render: (row) => <span className="sku">{row.document_number}</span>,
     },
     {
       key: "supplier",
-      header: "Supplier",
+      header: t("common.supplier", "Supplier"),
       render: (row) => row.supplier_name ?? "—",
     },
     {
       key: "warehouse",
-      header: "Warehouse",
+      header: t("common.warehouse", "Warehouse"),
       render: (row) => row.warehouse_code ?? "—",
     },
     {
       key: "orderDate",
-      header: "Order date",
+      header: t("common.order-date", "Order date"),
       render: (row) => row.order_date,
     },
     {
       key: "expected",
-      header: "Expected",
+      header: t("purchasing.expected", "Expected"),
       render: (row) => row.earliest_expected_date ?? "—",
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={statusTone(row.status)} done={row.status === 50}>
           {statusLabel(row.status)}
@@ -235,13 +251,13 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
     },
     {
       key: "total",
-      header: "Total",
+      header: t("common.total", "Total"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.grand_total),
     },
     {
       key: "receivedPct",
-      header: "Received %",
+      header: t("purchasing.received", "Received %"),
       render: (row) => {
         const pct = formatReceivedPercent(row.received_pct);
         return (
@@ -256,28 +272,36 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("common.actions", "Actions"),
       render: (row) => (
         <span className="row-actions">
           <Link
             className="row-action"
             to="/purchasing/purchase-orders/$purchaseOrderId"
             params={{ purchaseOrderId: row.id }}
-            aria-label={`Open ${row.document_number}`}
+            aria-label={t(
+              "common.open-document-number",
+              "Open {documentNumber}",
+              { documentNumber: row.document_number },
+            )}
           >
-            Open
+            {t("common.open", "Open")}
           </Link>
           {canCreate ? (
             <button
               type="button"
               className="row-action"
               disabled={copyOrder.isPending}
-              aria-label={`Copy ${row.document_number}`}
+              aria-label={t(
+                "purchasing.copy-document-number",
+                "Copy {documentNumber}",
+                { documentNumber: row.document_number },
+              )}
               onClick={() => copyOrder.mutate(row.id)}
             >
               {copyOrder.isPending && copyOrder.variables === row.id
-                ? "Copying…"
-                : "Copy"}
+                ? t("purchasing.action-copying", "Copying…")
+                : t("common.action-copy", "Copy")}
             </button>
           ) : null}
         </span>
@@ -298,14 +322,14 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
   return (
     <>
       <PageHeader
-        title="Purchase orders"
-        subtitle="Procure to pay · Open worklist"
-        breadcrumbs={[{ label: "Purchasing" }, { label: "Purchase orders" }]}
+        title={t("purchasing.purchase-orders", "Purchase orders")}
+        subtitle={t("purchasing.procure-to-pay-open-worklist", "Procure to pay · Open worklist")}
+        breadcrumbs={[{ label: t("purchasing.purchasing", "Purchasing") }, { label: t("purchasing.purchase-orders", "Purchase orders") }]}
         actions={
           <>
             {canCreate ? (
               <Link className="btn btn-primary" to="/purchasing/purchase-orders/new">
-                New PO
+                {t("purchasing.new-po", "New PO")}
               </Link>
             ) : null}
             <Button
@@ -313,25 +337,25 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
               disabled={exporting}
               onClick={() => void runExport(null)}
             >
-              {exporting ? "Exporting…" : "Export"}
+              {exporting ? t("common.action-exporting", "Exporting…") : t("purchasing.action-export", "Export")}
             </Button>
           </>
         }
       />
-      <KpiStrip items={kpis} label="Purchase order summary" />
+      <KpiStrip items={kpis} label={t("purchasing.purchase-order-summary", "Purchase order summary")} />
       <Panel aria-labelledby="po-worklist-title">
         <PanelHead
-          title="Purchase order worklist"
+          title={t("purchasing.purchase-order-worklist", "Purchase order worklist")}
           id="po-worklist-title"
           meta={
             query.data
-              ? `${query.data.pagination.total} records`
-              : "Loading"
+              ? t("common.total-records", "{total} records", { total: query.data.pagination.total })
+              : t("common.loading", "Loading")
           }
         />
         <form
           className="filter-bar"
-          aria-label="Purchase order filters"
+          aria-label={t("purchasing.purchase-order-filters", "Purchase order filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -346,7 +370,7 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
         >
           <div className="filter-field filter-search">
             <label className="sr-only" htmlFor="po-list-search">
-              Search purchase orders
+              {t("purchasing.search-purchase-orders", "Search purchase orders")}
             </label>
             <span className="search-combo">
               <span className="search-lead" aria-hidden="true">
@@ -355,7 +379,7 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
               <Input
                 id="po-list-search"
                 type="search"
-                placeholder="Search PO / supplier / reference"
+                placeholder={t("purchasing.search-po-supplier-reference", "Search PO / supplier / reference")}
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
               />
@@ -363,7 +387,7 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
           </div>
           <LookupField
             id="po-list-supplier"
-            label="Supplier"
+            label={t("common.supplier", "Supplier")}
             value={
               selectedSupplier
                 ? supplierLabel(selectedSupplier)
@@ -371,19 +395,19 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
                   ? "Loading…"
                   : ""
             }
-            placeholder="All suppliers"
+            placeholder={t("common.all-suppliers", "All suppliers")}
             onBrowse={() => setSupplierPickerOpen(true)}
             onClear={() => setSupplierInput("")}
             className="filter-field"
           />
           <div className="filter-field">
-            <label htmlFor="po-list-warehouse">Warehouse</label>
+            <label htmlFor="po-list-warehouse">{t("common.warehouse", "Warehouse")}</label>
             <Select
               id="po-list-warehouse"
               value={warehouseInput}
               onChange={(event) => setWarehouseInput(event.target.value)}
             >
-              <option value="">All</option>
+              <option value="">{t("common.all", "All")}</option>
               {warehouses.map((warehouse) => (
                 <option key={warehouse.id} value={warehouse.id}>
                   {warehouse.code} · {warehouse.name}
@@ -393,17 +417,17 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
           </div>
           <div className="filter-field">
             <span className="mini-label" id="po-list-status-label">
-              Status
+              {t("common.status", "Status")}
             </span>
             <SegmentedControl
-              label="Purchase order status"
+              label={t("purchasing.purchase-order-status", "Purchase order status")}
               options={STATUS_FILTER_OPTIONS}
               value={statusInput}
               onChange={setStatusInput}
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -415,42 +439,49 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
                 setSelectedKeys([]);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         <div className="bulk-bar" data-testid="po-bulk-bar">
           <span className="bulk-count" aria-live="polite" aria-atomic="true">
-            Selected {selectedKeys.length}
+            {t(
+              "purchasing.selected-selected-keys",
+              "Selected {selectedKeys}",
+              { selectedKeys: selectedKeys.length },
+            )}
           </span>
-          <div className="bulk-actions" role="group" aria-label="Bulk actions">
+          <div className="bulk-actions" role="group" aria-label={t("common.bulk-actions", "Bulk actions")}>
             <Button
               size="sm"
               disabled={selectedKeys.length === 0 || exporting}
               onClick={() => void runExport(selectedKeys)}
             >
-              Export selected
+              {t("purchasing.export-selected", "Export selected")}
             </Button>
           </div>
         </div>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading purchase orders</strong>
-            Reading the open worklist.
+            <strong>{t("purchasing.loading-purchase-orders", "Loading purchase orders")}</strong>
+            {t("purchasing.reading-the-open-worklist", "Reading the open worklist.")}
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The purchase order list could not be loaded.",
+                t(
+                  "purchasing.the-purchase-order-list-could-not-be",
+                  "The purchase order list could not be loaded.",
+                ),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -460,12 +491,18 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Purchase orders with supplier, warehouse, order date, expected date, status, total and received percentage."
-            emptyTitle={filterActive ? "No matching purchase orders" : "No purchase orders"}
+            caption={t(
+              "purchasing.purchase-orders-with-supplier-warehouse-order-date",
+              "Purchase orders with supplier, warehouse, order date, expected date, status, total and received percentage.",
+            )}
+            emptyTitle={filterActive ? t("purchasing.no-matching-purchase-orders", "No matching purchase orders") : t("purchasing.no-purchase-orders", "No purchase orders")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No purchase orders have been raised yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t(
+                  "purchasing.no-purchase-orders-have-been-raised-yet",
+                  "No purchase orders have been raised yet.",
+                )
             }
             selectable
             selectedKeys={selectedKeys}
@@ -482,7 +519,7 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
                 setPage(next);
                 setSelectedKeys([]);
               }}
-              unit="purchase orders"
+              unit={t("purchasing.purchase-orders-2", "purchase orders")}
             />
           </PanelFoot>
         ) : null}
@@ -490,10 +527,13 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
 
       <EntityPicker
         open={supplierPickerOpen}
-        title="Select supplier"
-        searchLabel="Search suppliers"
-        searchPlaceholder="Search code or name"
-        caption="Active suppliers that purchase orders can be raised against."
+        title={t("common.select-supplier", "Select supplier")}
+        searchLabel={t("common.search-suppliers", "Search suppliers")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t(
+          "purchasing.active-suppliers-that-purchase-orders-can-be",
+          "Active suppliers that purchase orders can be raised against.",
+        )}
         records={suppliers}
         getKey={(row) => row.id}
         getSearchText={(row) =>
@@ -503,11 +543,11 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
         loading={suppliersQuery.isPending}
         error={
           suppliersQuery.isError
-            ? "The supplier list could not be loaded."
+            ? t("common.the-supplier-list-could-not-be-loaded", "The supplier list could not be loaded.")
             : undefined
         }
         addedKeys={supplierInput ? [supplierInput] : []}
-        emptyMessage="No active suppliers"
+        emptyMessage={t("purchasing.no-active-suppliers", "No active suppliers")}
         onSelect={(row) => setSupplierInput(row.id)}
         onClose={() => setSupplierPickerOpen(false)}
       />

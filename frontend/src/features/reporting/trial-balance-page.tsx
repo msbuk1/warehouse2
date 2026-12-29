@@ -11,6 +11,7 @@ import {
   todayISODate,
 } from "@/features/ledger/format";
 import { subtractDecimalStrings } from "@/features/inventory/format";
+import { t } from "@/lib/labels";
 import { DimensionControls } from "./dimension-controls";
 import { cleanExportParams } from "./format";
 import { GlTreeTable, TotalsStrip } from "./gl-tree-table";
@@ -107,23 +108,35 @@ export function TrialBalancePage({
   };
 
   const dimensionSummary = meta?.dimension_code
-    ? ` · Dimension ${meta.dimension_code}, ${meta.dimension_mode ?? ""}`
+    ? ` · ${t(
+      "reporting.dimension-dimension-code-dimension-mode",
+      "Dimension {dimensionCode}, {dimensionMode}",
+      { dimensionCode: meta.dimension_code, dimensionMode: meta.dimension_mode ?? "" },
+    )}`
     : "";
   const printSummary = meta
-    ? `As at ${formatDate(meta.as_at)} · ${meta.include_closing ? "Post-closing" : "Standard"} · ${meta.show_zeros ? "Show zeros" : "Hide zeros"}${dimensionSummary}`
-    : "Loading";
+    ? t(
+      "reporting.as-at-as-at-value-value2-dimension-summary",
+      "As at {asAt} · {value} · {value2}{dimensionSummary}",
+      { asAt: formatDate(meta.as_at), value: meta.include_closing ? t("reporting.post-closing", "Post-closing") : t("reporting.standard", "Standard"), value2: meta.show_zeros ? t("reporting.show-zeros", "Show zeros") : t("reporting.hide-zeros", "Hide zeros"), dimensionSummary },
+    )
+    : t("common.loading", "Loading");
 
   return (
     <ReportShell
-      title="Trial balance"
+      title={t("reporting.trial-balance", "Trial balance")}
       subtitle={
         meta
-          ? `As at ${formatDate(meta.as_at)} · ${
-              meta.include_closing
-                ? "Post-closing, includes closing entries"
-                : "Standard, excludes closing entries"
-            }`
-          : "Posted journals only"
+          ? (meta.include_closing ? t(
+            "reporting.as-at-as-at-post-closing-includes-closing",
+            "As at {asAt} · Post-closing, includes closing entries",
+            { asAt: formatDate(meta.as_at) },
+          ) : t(
+            "reporting.as-at-as-at-standard-excludes-closing-entries",
+            "As at {asAt} · Standard, excludes closing entries",
+            { asAt: formatDate(meta.as_at) },
+          ))
+          : t("reporting.posted-journals-only", "Posted journals only")
       }
       printSummary={printSummary}
       exportRequest={
@@ -145,10 +158,10 @@ export function TrialBalancePage({
           : null
       }
       paramsPanel={
-        <Panel aria-label="Trial balance parameters">
+        <Panel aria-label={t("reporting.trial-balance-parameters", "Trial balance parameters")}>
           <form
             className="filter-bar"
-            aria-label="Trial balance parameters"
+            aria-label={t("reporting.trial-balance-parameters", "Trial balance parameters")}
             onSubmit={(event) => {
               event.preventDefault();
               apply();
@@ -156,19 +169,19 @@ export function TrialBalancePage({
           >
             <DateField
               id="tb-as-at"
-              label="As at"
+              label={t("reporting.as-at", "As at")}
               value={asAtInput}
               onChange={setAsAtInput}
             />
             <ToggleField
               id="tb-include-closing"
-              label="Include closing entries"
+              label={t("reporting.include-closing-entries", "Include closing entries")}
               checked={includeClosingInput}
               onChange={setIncludeClosingInput}
             />
             <ToggleField
               id="tb-show-zeros"
-              label="Show zero balances"
+              label={t("reporting.show-zero-balances", "Show zero balances")}
               checked={showZerosInput}
               onChange={setShowZerosInput}
             />
@@ -188,26 +201,26 @@ export function TrialBalancePage({
     >
       <Panel aria-labelledby="trial-balance-title">
         <PanelHead
-          title="Trial balance"
+          title={t("reporting.trial-balance", "Trial balance")}
           id="trial-balance-title"
           meta={
             <>
-              {data ? `${data.pagination.total} rows` : "Loading"}
+              {data ? t("reporting.total-rows", "{total} rows", { total: data.pagination.total }) : t("common.loading", "Loading")}
               {meta?.include_closing ? (
                 <>
                   {" "}
-                  <StatusPill tone="warning">Post-closing</StatusPill>
+                  <StatusPill tone="warning">{t("reporting.post-closing", "Post-closing")}</StatusPill>
                 </>
               ) : null}
             </>
           }
         />
         {query.isPending ? (
-          <ReportLoading label="Reading posted journals." />
+          <ReportLoading label={t("reporting.reading-posted-journals", "Reading posted journals.")} />
         ) : query.isError ? (
           <ReportError
             error={query.error}
-            fallback="The trial balance could not be loaded."
+            fallback={t("reporting.the-trial-balance-could-not-be-loaded", "The trial balance could not be loaded.")}
             onRetry={() => void query.refetch()}
           />
         ) : data ? (
@@ -216,17 +229,17 @@ export function TrialBalancePage({
               <TotalsStrip
                 items={[
                   {
-                    label: "Total debit",
+                    label: t("reporting.total-debit", "Total debit"),
                     value: formatMoneyGBP(data.totals.total_debit),
                     testId: "tb-total-debit",
                   },
                   {
-                    label: "Total credit",
+                    label: t("reporting.total-credit", "Total credit"),
                     value: formatMoneyGBP(data.totals.total_credit),
                     testId: "tb-total-credit",
                   },
                   {
-                    label: "Difference",
+                    label: t("common.difference", "Difference"),
                     value: formatMoneyGBP(
                       subtractDecimalStrings(
                         data.totals.total_debit,
@@ -236,13 +249,13 @@ export function TrialBalancePage({
                     testId: "tb-difference",
                   },
                   {
-                    label: "Balance check",
+                    label: t("reporting.balance-check", "Balance check"),
                     value: balanced ? (
                       <StatusPill tone="success" done>
-                        Balanced
+                        {t("reporting.balanced", "Balanced")}
                       </StatusPill>
                     ) : (
-                      <StatusPill tone="danger">Out of balance</StatusPill>
+                      <StatusPill tone="danger">{t("reporting.out-of-balance", "Out of balance")}</StatusPill>
                     ),
                     testId: "tb-balanced",
                   },
@@ -251,17 +264,20 @@ export function TrialBalancePage({
             </PanelBody>
             <GlTreeTable
               rows={data.data}
-              caption="Trial balance with account debit and credit totals, subtotal rows and a balance check."
+              caption={t(
+                "reporting.trial-balance-with-account-debit-and-credit",
+                "Trial balance with account debit and credit totals, subtotal rows and a balance check.",
+              )}
               columns={[
                 {
                   key: "debit",
-                  header: "Debit",
+                  header: t("common.debit", "Debit"),
                   value: (row) => row.debit,
                   blankZero: true,
                 },
                 {
                   key: "credit",
-                  header: "Credit",
+                  header: t("common.credit", "Credit"),
                   value: (row) => row.credit,
                   blankZero: true,
                 },
@@ -274,8 +290,8 @@ export function TrialBalancePage({
                   filled={{ asAt: meta?.as_at }}
                 />
               )}
-              emptyTitle="No data for period"
-              emptyMessage="No posted journals up to the as-at date."
+              emptyTitle={t("reporting.no-data-for-period", "No data for period")}
+              emptyMessage={t("reporting.no-posted-journals-up-to-the-as", "No posted journals up to the as-at date.")}
             />
             <PanelFoot>
               <Pagination
@@ -285,7 +301,7 @@ export function TrialBalancePage({
                 onPageChange={(page) =>
                   onSearchChange({ ...search, page })
                 }
-                unit="rows"
+                unit={t("common.rows", "rows")}
               />
             </PanelFoot>
           </>

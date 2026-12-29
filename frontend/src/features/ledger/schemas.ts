@@ -1,18 +1,24 @@
 import { z } from "zod";
 
+import { t } from "@/lib/labels";
+
 const RATE_PATTERN = /^\d+(\.\d{1,4})?$/;
 
 function rateDecimal(label: string) {
   return z.string().superRefine((value, ctx) => {
     const text = value.trim();
     if (!text) {
-      ctx.addIssue({ code: "custom", message: `${label} is required.` });
+      ctx.addIssue({ code: "custom", message: t("common.label-is-required", "{label} is required.", { label }) });
       return;
     }
     if (!RATE_PATTERN.test(text)) {
       ctx.addIssue({
         code: "custom",
-        message: `${label} must be a number with at most 4 decimal places.`,
+        message: t(
+          "ledger.label-must-be-a-number-with-at",
+          "{label} must be a number with at most 4 decimal places.",
+          { label },
+        ),
       });
     }
   });
@@ -22,23 +28,26 @@ export const accountSchema = z.object({
   code: z
     .string()
     .trim()
-    .min(1, "Code is required.")
-    .max(20, "Code must be 20 characters or fewer."),
+    .min(1, t("common.code-is-required", "Code is required."))
+    .max(20, t("ledger.code-must-be-20-characters-or-fewer", "Code must be 20 characters or fewer.")),
   name: z
     .string()
     .trim()
-    .min(1, "Name is required.")
-    .max(100, "Name must be 100 characters or fewer."),
+    .min(1, t("common.name-is-required", "Name is required."))
+    .max(100, t("common.name-must-be-100-characters-or-fewer", "Name must be 100 characters or fewer.")),
   accountType: z.enum(
     ["ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"],
-    { message: "Account type is required." },
+    { message: t("ledger.account-type-is-required", "Account type is required.") },
   ),
   parentId: z.string(),
   // Amendment: optional description text.
   description: z
     .string()
     .trim()
-    .max(500, "Description must be 500 characters or fewer."),
+    .max(500, t(
+      "ledger.description-must-be-500-characters-or-fewer",
+      "Description must be 500 characters or fewer.",
+    )),
   isHeader: z.boolean(),
   isControl: z.boolean(),
   isActive: z.boolean(),
@@ -50,19 +59,19 @@ export const vatCodeSchema = z.object({
   code: z
     .string()
     .trim()
-    .min(1, "Code is required.")
-    .max(20, "Code must be 20 characters or fewer."),
+    .min(1, t("common.code-is-required", "Code is required."))
+    .max(20, t("ledger.code-must-be-20-characters-or-fewer", "Code must be 20 characters or fewer.")),
   name: z
     .string()
     .trim()
-    .min(1, "Name is required.")
-    .max(100, "Name must be 100 characters or fewer."),
-  category: z.string().min(1, "Category is required."),
+    .min(1, t("common.name-is-required", "Name is required."))
+    .max(100, t("common.name-must-be-100-characters-or-fewer", "Name must be 100 characters or fewer.")),
+  category: z.string().min(1, t("common.category-is-required", "Category is required.")),
   outputAccountId: z.string(),
   inputAccountId: z.string(),
   // Amendment: document directions this code applies to (default BOTH).
   appliesTo: z.enum(["SALES", "PURCHASE", "BOTH"], {
-    message: "Applies to is required.",
+    message: t("ledger.applies-to-is-required", "Applies to is required."),
   }),
   isActive: z.boolean(),
 });
@@ -71,7 +80,7 @@ export type VatCodeFormValues = z.infer<typeof vatCodeSchema>;
 
 export const vatRateSchema = z
   .object({
-    ratePct: rateDecimal("Rate %"),
+    ratePct: rateDecimal(t("ledger.rate", "Rate %")),
     validFrom: z.string(),
     validTo: z.string(),
   })
@@ -84,7 +93,7 @@ export const vatRateSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["validTo"],
-        message: "Valid to must not be before valid from.",
+        message: t("ledger.valid-to-must-not-be-before-valid", "Valid to must not be before valid from."),
       });
     }
   });
@@ -108,7 +117,7 @@ export const determinationRuleSchema = z
         "PAYMENT",
         "MANUAL_JOURNAL",
       ],
-      { message: "Transaction type is required." },
+      { message: t("ledger.transaction-type-is-required", "Transaction type is required.") },
     ),
     role: z.enum(
       [
@@ -133,9 +142,9 @@ export const determinationRuleSchema = z
         "FREIGHT_IN",
         "FREIGHT_OUT",
       ],
-      { message: "Role is required." },
+      { message: t("ledger.role-is-required", "Role is required.") },
     ),
-    accountId: z.string().min(1, "Account is required."),
+    accountId: z.string().min(1, t("ledger.account-is-required", "Account is required.")),
     warehouseId: z.string(),
     productCategoryId: z.string(),
     productId: z.string(),
@@ -149,24 +158,24 @@ export const determinationRuleSchema = z
       .pipe(
         z
           .string()
-          .max(2, "Country must be 2 characters.")
+          .max(2, t("ledger.country-must-be-2-characters", "Country must be 2 characters."))
           .refine(
             (value) => value === "" || /^[A-Z]{2}$/.test(value),
-            "Country must be 2 characters.",
+            t("ledger.country-must-be-2-characters", "Country must be 2 characters."),
           ),
       ),
     priority: z
       .string()
       .trim()
       .refine((value) => /^-?\d+$/.test(value), {
-        message: "Priority must be a whole number.",
+        message: t("ledger.priority-must-be-a-whole-number", "Priority must be a whole number."),
       }),
     validFrom: z.string(),
     validTo: z.string(),
     notes: z
       .string()
       .trim()
-      .max(500, "Notes must be 500 characters or fewer."),
+      .max(500, t("ledger.notes-must-be-500-characters-or-fewer", "Notes must be 500 characters or fewer.")),
     isActive: z.boolean(),
   })
   .superRefine((values, ctx) => {
@@ -174,7 +183,7 @@ export const determinationRuleSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["validTo"],
-        message: "Valid to must not be before valid from.",
+        message: t("ledger.valid-to-must-not-be-before-valid", "Valid to must not be before valid from."),
       });
     }
   });
@@ -188,15 +197,15 @@ export const dimensionSchema = z.object({
   code: z
     .string()
     .trim()
-    .min(1, "Code is required.")
-    .max(50, "Code must be 50 characters or fewer."),
+    .min(1, t("common.code-is-required", "Code is required."))
+    .max(50, t("ledger.code-must-be-50-characters-or-fewer", "Code must be 50 characters or fewer.")),
   name: z
     .string()
     .trim()
-    .min(1, "Name is required.")
-    .max(100, "Name must be 100 characters or fewer."),
+    .min(1, t("common.name-is-required", "Name is required."))
+    .max(100, t("common.name-must-be-100-characters-or-fewer", "Name must be 100 characters or fewer.")),
   requiredFor: z.enum(["NONE", "PL_ONLY", "ALL"], {
-    message: "Required for is required.",
+    message: t("ledger.required-for-is-required", "Required for is required."),
   }),
   defaultValueId: z.string(),
   isActive: z.boolean(),
@@ -209,13 +218,13 @@ export const dimensionValueSchema = z.object({
   code: z
     .string()
     .trim()
-    .min(1, "Code is required.")
-    .max(50, "Code must be 50 characters or fewer."),
+    .min(1, t("common.code-is-required", "Code is required."))
+    .max(50, t("ledger.code-must-be-50-characters-or-fewer", "Code must be 50 characters or fewer.")),
   name: z
     .string()
     .trim()
-    .min(1, "Name is required.")
-    .max(100, "Name must be 100 characters or fewer."),
+    .min(1, t("common.name-is-required", "Name is required."))
+    .max(100, t("common.name-must-be-100-characters-or-fewer", "Name must be 100 characters or fewer.")),
   isActive: z.boolean(),
 });
 

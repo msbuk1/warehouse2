@@ -107,8 +107,7 @@ each) and two spacings (comfy and compact). The default is light and comfy.
   `language` cookie before any screen that uses it runs.
 - `npm run labels` rebuilds the catalogue in
   `backend/app/domains/labels/catalogue.json`. `npm run lint` checks it, and
-  fails on text typed straight into a screen that has been converted. Those are
-  listed in `CONVERTED` in `scripts/labels.mjs`; add each area as it is done.
+  fails on text typed straight into a screen.
 - `node scripts/labels.mjs --wrap [file ...]` turns typed text into labels. Use it
   to convert a screen, or after merging a branch that adds typed text.
   `--unsure` lists text it left alone. Read its changes before committing.

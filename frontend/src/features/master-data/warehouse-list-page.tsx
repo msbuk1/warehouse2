@@ -19,6 +19,7 @@ import {
   isUnauthenticated,
 } from "@/features/master-data/errors";
 import { warehousesQueryOptions } from "@/features/master-data/queries";
+import { t } from "@/lib/labels";
 
 export interface WarehouseListPageProps {
   canEdit: boolean;
@@ -61,13 +62,19 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "warehouse"],
       });
-      showToast("Warehouse deactivated. Locations and history remain.");
+      showToast(t(
+        "master-data.warehouse-deactivated-locations-and-history-remain",
+        "Warehouse deactivated. Locations and history remain.",
+      ));
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The warehouse could not be deactivated."),
+        apiErrorMessage(error, t(
+          "master-data.the-warehouse-could-not-be-deactivated",
+          "The warehouse could not be deactivated.",
+        )),
       );
     },
   });
@@ -75,12 +82,12 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
   const columns: DataTableColumn<WarehouseRecord>[] = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: (row) => (
         <Link
           className="row-link"
@@ -93,16 +100,16 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
     },
     {
       key: "active",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -110,7 +117,7 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
             to="/master-data/warehouses/$warehouseId"
             params={{ warehouseId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -121,7 +128,7 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              Deactivate
+              {t("common.action-deactivate", "Deactivate")}
             </button>
           ) : null}
         </span>
@@ -134,30 +141,33 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
   return (
     <>
       <PageHeader
-        title="Warehouses"
-        subtitle="Sites · Codes · Active state"
-        breadcrumbs={[{ label: "Master data" }, { label: "Warehouses" }]}
+        title={t("master-data.warehouses", "Warehouses")}
+        subtitle={t("master-data.sites-codes-active-state", "Sites · Codes · Active state")}
+        breadcrumbs={[{ label: t("common.master-data-2", "Master data") }, { label: t("master-data.warehouses", "Warehouses") }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/master-data/warehouses/new">
-              New warehouse
+              {t("master-data.new-warehouse", "New warehouse")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="warehouse-list-read-only">
-              Read only · warehouse:warehouse:edit required
+              {t(
+                "master-data.read-only-warehouse-warehouse-edit-required",
+                "Read only · warehouse:warehouse:edit required",
+              )}
             </span>
           )
         }
       />
       <Panel aria-labelledby="warehouses-title">
         <PanelHead
-          title="Warehouse master"
+          title={t("master-data.warehouse-master", "Warehouse master")}
           id="warehouses-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Warehouse filters"
+          aria-label={t("master-data.warehouse-filters", "Warehouse filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -173,17 +183,17 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="warehouse-search">Search</label>
+            <label htmlFor="warehouse-search">{t("common.search", "Search")}</label>
             <Input
               id="warehouse-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search code or name"
+              placeholder={t("common.search-code-or-name", "Search code or name")}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="warehouse-status">Status</label>
+            <label htmlFor="warehouse-status">{t("common.status", "Status")}</label>
             <Select
               id="warehouse-status"
               value={statusInput}
@@ -193,13 +203,13 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
                 )
               }
             >
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="all">{t("common.all", "All")}</option>
+              <option value="active">{t("common.active", "Active")}</option>
+              <option value="inactive">{t("common.inactive", "Inactive")}</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -208,28 +218,31 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading warehouses</strong>
-            Reading the warehouse master.
+            <strong>{t("master-data.loading-warehouses", "Loading warehouses")}</strong>
+            {t("master-data.reading-the-warehouse-master", "Reading the warehouse master.")}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The warehouse list could not be loaded.",
+                t(
+                  "master-data.the-warehouse-list-could-not-be-loaded",
+                  "The warehouse list could not be loaded.",
+                ),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -239,12 +252,15 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Warehouses with code, name and active status."
-            emptyTitle={filterActive ? "No matching warehouses" : "No warehouses"}
+            caption={t(
+              "master-data.warehouses-with-code-name-and-active-status",
+              "Warehouses with code, name and active status.",
+            )}
+            emptyTitle={filterActive ? t("master-data.no-matching-warehouses", "No matching warehouses") : t("master-data.no-warehouses", "No warehouses")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No warehouses have been created yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t("master-data.no-warehouses-have-been-created-yet", "No warehouses have been created yet.")
             }
           />
         )}
@@ -255,20 +271,24 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="warehouses"
+              unit={t("master-data.warehouses-2", "warehouses")}
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="Deactivate warehouse"
+        title={t("master-data.deactivate-warehouse", "Deactivate warehouse")}
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. Locations and stock history remain.`
+            ? t(
+              "master-data.pending-deactivate-pending-deactivate2-locations-and-stock-h",
+              "{pendingDeactivate} · {pendingDeactivate2}. Locations and stock history remain.",
+              { pendingDeactivate: pendingDeactivate.code, pendingDeactivate2: pendingDeactivate.name },
+            )
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

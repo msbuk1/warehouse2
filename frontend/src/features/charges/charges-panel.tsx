@@ -16,6 +16,7 @@ import { useToast } from "@/components/ui/toast";
 import { apiErrorMessage } from "@/features/ledger/errors";
 import { formatMoneyGBP, sumDecimalStrings } from "@/features/ledger/format";
 import { vatCodesQueryOptions } from "@/features/ledger/queries";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 import {
   calculateCharge,
@@ -48,19 +49,19 @@ export interface SharedChargesPanelProps {
 const definitionPickerColumns: EntityPickerColumn<ChargeDefinitionOut>[] = [
   {
     key: "code",
-    header: "Code",
+    header: t("common.code", "Code"),
     render: (row) => <span className="sku">{row.code}</span>,
   },
   {
     key: "description",
-    header: "Description",
+    header: t("common.description", "Description"),
     render: (row) => row.description ?? "—",
   },
-  { key: "basis", header: "Basis", render: (row) => sentenceCase(row.basis) },
-  { key: "appliesPer", header: "Applies per", render: (row) => sentenceCase(row.applies_per) },
+  { key: "basis", header: t("common.basis", "Basis"), render: (row) => sentenceCase(row.basis) },
+  { key: "appliesPer", header: t("common.applies-per", "Applies per"), render: (row) => sentenceCase(row.applies_per) },
   {
     key: "rate",
-    header: "Rate",
+    header: t("common.rate", "Rate"),
     numeric: true,
     render: (row) => trimDecimalZeros(row.rate),
   },
@@ -88,7 +89,7 @@ export function SharedChargesPanel({
   canEdit,
   canOverride,
   ordinal,
-  title = "Document charges",
+  title = t("charges.document-charges", "Document charges"),
 }: SharedChargesPanelProps) {
   const { showToast } = useToast();
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -153,11 +154,11 @@ export function SharedChargesPanel({
       };
       onChange([...value, snapshot]);
       setPanelError(null);
-      showToast("Charge added.");
+      showToast(t("charges.charge-added", "Charge added."));
     },
     onError: (error) => {
       setPanelError(
-        apiErrorMessage(error, "The charge could not be calculated."),
+        apiErrorMessage(error, t("charges.the-charge-could-not-be-calculated", "The charge could not be calculated.")),
       );
     },
   });
@@ -168,7 +169,7 @@ export function SharedChargesPanel({
   const columns: DataTableColumn<DocumentChargeSnapshot>[] = [
     {
       key: "charge",
-      header: "Charge",
+      header: t("common.charge", "Charge"),
       render: (row) => (
         <span>
           <span className="sku">{row.definition_code}</span>
@@ -176,7 +177,7 @@ export function SharedChargesPanel({
           {row.applies_per === "ORDER" ? (
             <span className="cell-sub" data-testid="charge-billed-once">
               {" "}
-              billed once
+              {t("charges.billed-once", "billed once")}
             </span>
           ) : null}
         </span>
@@ -184,19 +185,19 @@ export function SharedChargesPanel({
     },
     {
       key: "basisQuantity",
-      header: "Basis qty",
+      header: t("common.basis-qty", "Basis qty"),
       numeric: true,
       render: (row) => trimDecimalZeros(row.basis_quantity),
     },
     {
       key: "rate",
-      header: "Rate",
+      header: t("common.rate", "Rate"),
       numeric: true,
       render: (row) => trimDecimalZeros(row.rate),
     },
     {
       key: "amount",
-      header: "Amount",
+      header: t("common.amount", "Amount"),
       numeric: true,
       render: (row) => (
         <span>
@@ -204,7 +205,7 @@ export function SharedChargesPanel({
           {row.is_overridden ? (
             <span className="cell-sub" data-testid="charge-overridden">
               {" "}
-              overridden
+              {t("charges.overridden", "overridden")}
             </span>
           ) : null}
           {row.override_reason ? (
@@ -215,7 +216,7 @@ export function SharedChargesPanel({
     },
     {
       key: "vat",
-      header: "VAT",
+      header: t("common.vat", "VAT"),
       render: (row) => {
         const code = row.vat_code_id ? vatCodeById.get(row.vat_code_id) : undefined;
         const rate =
@@ -230,15 +231,15 @@ export function SharedChargesPanel({
     },
     {
       key: "account",
-      header: "Account",
+      header: t("common.account", "Account"),
       render: (row) =>
         row.account_code
           ? `${row.account_code} — ${row.account_name ?? ""}`
-          : "Not set",
+          : t("common.not-set", "Not set"),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row, index) => (
         <span className="row-actions">
           {canOverride ? (
@@ -260,7 +261,7 @@ export function SharedChargesPanel({
                   onChange(next);
                 }}
               >
-                Reset
+                {t("common.action-reset", "Reset")}
               </button>
             ) : (
               <button
@@ -274,7 +275,7 @@ export function SharedChargesPanel({
                   setOverrideError(null);
                 }}
               >
-                Override
+                {t("charges.action-override", "Override")}
               </button>
             )
           ) : null}
@@ -287,7 +288,7 @@ export function SharedChargesPanel({
                 onChange(value.filter((_, entryIndex) => entryIndex !== index))
               }
             >
-              Remove
+              {t("common.action-remove", "Remove")}
             </button>
           ) : null}
         </span>
@@ -310,11 +311,11 @@ export function SharedChargesPanel({
       return;
     }
     if (!overrideReasonValid) {
-      setOverrideError("A reason is required.");
+      setOverrideError(t("common.a-reason-is-required", "A reason is required."));
       return;
     }
     if (!overrideAmountValid) {
-      setOverrideError("Amount must be 0 or more, at most 2 decimal places.");
+      setOverrideError(t("charges.amount-must-be-0-or-more-at", "Amount must be 0 or more, at most 2 decimal places."));
       return;
     }
     const next = value.map((entry, index) =>
@@ -329,7 +330,7 @@ export function SharedChargesPanel({
     );
     onChange(next);
     setOverrideIndex(null);
-    showToast("Charge overridden.");
+    showToast(t("charges.charge-overridden", "Charge overridden."));
   };
 
   return (
@@ -341,7 +342,7 @@ export function SharedChargesPanel({
       <div className="form-section-head">
         {ordinal ? <span className="ordinal">{ordinal}</span> : null}
         <h2 id="document-charges-title">{title}</h2>
-        <span className="panel-meta">{sentenceCase(side)} charges</span>
+        <span className="panel-meta">{t("charges.side-charges", "{side} charges", { side: sentenceCase(side) })}</span>
       </div>
       {panelError ? (
         <div className="panel-body">
@@ -354,14 +355,20 @@ export function SharedChargesPanel({
         columns={columns}
         rows={value}
         getRowKey={(row) => row.charge_definition_id}
-        caption="Document charges with basis quantity, rate, amount, VAT and posting account, calculated by the server."
-        emptyTitle="No charges"
-        emptyMessage="Add a charge definition to calculate a document charge."
+        caption={t(
+          "charges.document-charges-with-basis-quantity-rate-amount",
+          "Document charges with basis quantity, rate, amount, VAT and posting account, calculated by the server.",
+        )}
+        emptyTitle={t("common.no-charges", "No charges")}
+        emptyMessage={t(
+          "charges.add-a-charge-definition-to-calculate-a",
+          "Add a charge definition to calculate a document charge.",
+        )}
       />
       <div className="panel-foot">
-        <span>{value.length} charges</span>
+        <span>{t("charges.count-charges", "{count} charges", { count: value.length })}</span>
         <span data-testid="charges-panel-total">
-          Total net {formatMoneyGBP(totalNet)}
+          {t("charges.total-net-total-net", "Total net {totalNet}", { totalNet: formatMoneyGBP(totalNet) })}
         </span>
         {canEdit ? (
           <Button
@@ -372,17 +379,21 @@ export function SharedChargesPanel({
               setPickerOpen(true);
             }}
           >
-            {calculate.isPending ? "Calculating…" : "Add charge"}
+            {calculate.isPending ? t("charges.action-calculating", "Calculating…") : t("charges.add-charge", "Add charge")}
           </Button>
         ) : null}
       </div>
 
       <EntityPicker
         open={pickerOpen}
-        title="Select charge definition"
-        searchLabel="Search charge definitions"
-        searchPlaceholder="Search code or description"
-        caption={`Active ${side} charge definitions that are effective on the document date.`}
+        title={t("charges.select-charge-definition", "Select charge definition")}
+        searchLabel={t("charges.search-charge-definitions", "Search charge definitions")}
+        searchPlaceholder={t("charges.search-code-or-description", "Search code or description")}
+        caption={t(
+          "charges.active-side-charge-definitions-that-are-effective",
+          "Active {side} charge definitions that are effective on the document date.",
+          { side },
+        )}
         records={definitionsQuery.data?.data ?? []}
         getKey={(row) => row.id}
         getSearchText={(row) =>
@@ -392,16 +403,19 @@ export function SharedChargesPanel({
         loading={definitionsQuery.isPending}
         error={
           definitionsQuery.isError
-            ? "The charge definitions could not be loaded."
+            ? t(
+              "charges.the-charge-definitions-could-not-be-loaded",
+              "The charge definitions could not be loaded.",
+            )
             : undefined
         }
         addedKeys={value.map((row) => row.charge_definition_id)}
-        emptyMessage="No active charge definitions"
+        emptyMessage={t("charges.no-active-charge-definitions", "No active charge definitions")}
         onSelect={(row) => {
           if (
             value.some((entry) => entry.charge_definition_id === row.id)
           ) {
-            setPanelError("Charge already added.");
+            setPanelError(t("charges.charge-already-added", "Charge already added."));
             return;
           }
           calculate.mutate(row);
@@ -419,17 +433,20 @@ export function SharedChargesPanel({
           <>
             <div className="dialog-head">
               <div className="dialog-head-main">
-                <span className="dialog-eyebrow">Amount override</span>
+                <span className="dialog-eyebrow">{t("charges.amount-override", "Amount override")}</span>
                 <h2 id="charge-override-title" className="dialog-title">
-                  Override charge
+                  {t("charges.override-charge", "Override charge")}
                 </h2>
                 <p className="dialog-sub">
-                  {overrideTarget.definition_code} · Calculated{" "}
-                  {formatMoneyGBP(overrideTarget.amount)}
+                  {overrideTarget.definition_code} · {t(
+                    "charges.calculated-amount",
+                    "Calculated {amount}",
+                    { amount: formatMoneyGBP(overrideTarget.amount) },
+                  )}
                 </p>
               </div>
               <IconButton
-                label="Close override dialog"
+                label={t("charges.close-override-dialog", "Close override dialog")}
                 size="sm"
                 onClick={() => setOverrideIndex(null)}
               >
@@ -443,14 +460,17 @@ export function SharedChargesPanel({
                 </div>
               ) : null}
               <Field
-                label="Override amount"
+                label={t("charges.override-amount", "Override amount")}
                 htmlFor="charge-override-amount"
                 required
-                hint="GBP · 0 or more · Replaces the calculated amount"
+                hint={t(
+                  "charges.gbp-0-or-more-replaces-the-calculated",
+                  "GBP · 0 or more · Replaces the calculated amount",
+                )}
                 error={
                   overrideAmountValid
                     ? undefined
-                    : "Amount must be 0 or more, at most 2 decimal places."
+                    : t("charges.amount-must-be-0-or-more-at", "Amount must be 0 or more, at most 2 decimal places.")
                 }
               >
                 <Input
@@ -462,21 +482,21 @@ export function SharedChargesPanel({
                 />
               </Field>
               <Field
-                label="Reason"
+                label={t("common.reason", "Reason")}
                 htmlFor="charge-override-reason"
                 required
-                hint="Required · Stored with the override"
+                hint={t("charges.required-stored-with-the-override", "Required · Stored with the override")}
                 error={
                   overrideReasonValid
                     ? undefined
-                    : "A reason is required."
+                    : t("common.a-reason-is-required", "A reason is required.")
                 }
               >
                 <Input
                   id="charge-override-reason"
                   autoComplete="off"
                   maxLength={255}
-                  placeholder="e.g. Agreed freight with carrier"
+                  placeholder={t("charges.e-g-agreed-freight-with-carrier", "e.g. Agreed freight with carrier")}
                   value={overrideReason}
                   onChange={(event) => setOverrideReason(event.target.value)}
                 />
@@ -484,7 +504,7 @@ export function SharedChargesPanel({
             </div>
             <div className="dialog-foot">
               <Button onClick={() => setOverrideIndex(null)}>
-                Cancel
+                {t("common.action-cancel", "Cancel")}
               </Button>
               <Button
                 variant="primary"
@@ -492,7 +512,7 @@ export function SharedChargesPanel({
                 data-testid="charge-override-confirm"
                 onClick={confirmOverride}
               >
-                Override
+                {t("charges.action-override", "Override")}
               </Button>
             </div>
           </>

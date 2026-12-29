@@ -10,6 +10,7 @@ import {
   formatMoneyGBP,
   todayISODate,
 } from "@/features/ledger/format";
+import { t } from "@/lib/labels";
 import { DimensionControls } from "./dimension-controls";
 import { cleanExportParams } from "./format";
 import { GlTreeTable, TotalsStrip } from "./gl-tree-table";
@@ -110,23 +111,33 @@ export function BalanceSheetPage({
   };
 
   const dimensionSummary = meta?.dimension_code
-    ? ` · Dimension ${meta.dimension_code}, ${meta.dimension_mode ?? ""}`
+    ? ` · ${t(
+      "reporting.dimension-dimension-code-dimension-mode",
+      "Dimension {dimensionCode}, {dimensionMode}",
+      { dimensionCode: meta.dimension_code, dimensionMode: meta.dimension_mode ?? "" },
+    )}`
     : "";
   const printSummary = meta
-    ? `As at ${formatDate(meta.as_at)}${
-        meta.show_comparatives && meta.comparative_as_at
-          ? ` · Comparative as at ${formatDate(meta.comparative_as_at)}`
-          : ""
-      }${dimensionSummary}`
-    : "Loading";
+    ? t("reporting.as-at-as-at-comparative-as-at-dimension-summary", "As at {asAt}{comparativeAsAt}{dimensionSummary}", { asAt: formatDate(meta.as_at), comparativeAsAt: meta.show_comparatives && meta.comparative_as_at
+          ? ` · ${t(
+            "reporting.comparative-as-at-comparative-as-at",
+            "Comparative as at {comparativeAsAt}",
+            { comparativeAsAt: formatDate(meta.comparative_as_at) },
+          )}`
+          : "", dimensionSummary })
+    : t("common.loading", "Loading");
 
   return (
     <ReportShell
-      title="Balance sheet"
+      title={t("reporting.balance-sheet", "Balance sheet")}
       subtitle={
         meta
-          ? `As at ${formatDate(meta.as_at)} · Assets = liabilities + equity`
-          : "Posted journals only"
+          ? t(
+            "reporting.as-at-as-at-assets-liabilities-equity",
+            "As at {asAt} · Assets = liabilities + equity",
+            { asAt: formatDate(meta.as_at) },
+          )
+          : t("reporting.posted-journals-only", "Posted journals only")
       }
       printSummary={printSummary}
       exportRequest={
@@ -148,10 +159,10 @@ export function BalanceSheetPage({
           : null
       }
       paramsPanel={
-        <Panel aria-label="Balance sheet parameters">
+        <Panel aria-label={t("reporting.balance-sheet-parameters", "Balance sheet parameters")}>
           <form
             className="filter-bar"
-            aria-label="Balance sheet parameters"
+            aria-label={t("reporting.balance-sheet-parameters", "Balance sheet parameters")}
             onSubmit={(event) => {
               event.preventDefault();
               apply();
@@ -159,19 +170,19 @@ export function BalanceSheetPage({
           >
             <DateField
               id="bs-as-at"
-              label="As at"
+              label={t("reporting.as-at", "As at")}
               value={asAtInput}
               onChange={setAsAtInput}
             />
             <ToggleField
               id="bs-comparatives"
-              label="Show comparatives"
+              label={t("reporting.show-comparatives", "Show comparatives")}
               checked={comparativesInput}
               onChange={setComparativesInput}
             />
             <ToggleField
               id="bs-show-zeros"
-              label="Show zero lines"
+              label={t("reporting.show-zero-lines", "Show zero lines")}
               checked={showZerosInput}
               onChange={setShowZerosInput}
             />
@@ -191,16 +202,16 @@ export function BalanceSheetPage({
     >
       <Panel aria-labelledby="balance-sheet-title">
         <PanelHead
-          title="Balance sheet"
+          title={t("reporting.balance-sheet", "Balance sheet")}
           id="balance-sheet-title"
-          meta={data ? `${data.pagination.total} rows` : "Loading"}
+          meta={data ? t("reporting.total-rows", "{total} rows", { total: data.pagination.total }) : t("common.loading", "Loading")}
         />
         {query.isPending ? (
-          <ReportLoading label="Reading assets, liabilities and equity." />
+          <ReportLoading label={t("reporting.reading-assets-liabilities-and-equity", "Reading assets, liabilities and equity.")} />
         ) : query.isError ? (
           <ReportError
             error={query.error}
-            fallback="The balance sheet could not be loaded."
+            fallback={t("reporting.the-balance-sheet-could-not-be-loaded", "The balance sheet could not be loaded.")}
             onRetry={() => void query.refetch()}
           />
         ) : data ? (
@@ -209,42 +220,42 @@ export function BalanceSheetPage({
               <TotalsStrip
                 items={[
                   {
-                    label: "Total assets",
+                    label: t("reporting.total-assets", "Total assets"),
                     value: formatMoneyGBP(data.totals.total_assets),
                     testId: "bs-total-assets",
                   },
                   {
-                    label: "Total liabilities",
+                    label: t("reporting.total-liabilities", "Total liabilities"),
                     value: formatMoneyGBP(data.totals.total_liabilities),
                     testId: "bs-total-liabilities",
                   },
                   {
-                    label: "Total equity",
+                    label: t("reporting.total-equity", "Total equity"),
                     value: formatMoneyGBP(data.totals.total_equity),
                     testId: "bs-total-equity",
                   },
                   {
-                    label: "Profit to date",
+                    label: t("reporting.profit-to-date", "Profit to date"),
                     value: formatMoneyGBP(
                       data.totals.profit_for_period_to_date,
                     ),
                     testId: "bs-profit-to-date",
                   },
                   {
-                    label: "Liabilities + equity",
+                    label: t("reporting.liabilities-equity", "Liabilities + equity"),
                     value: formatMoneyGBP(
                       data.totals.total_liabilities_and_equity,
                     ),
                     testId: "bs-total-ly-equity",
                   },
                   {
-                    label: "Balance check",
+                    label: t("reporting.balance-check", "Balance check"),
                     value: balanced ? (
                       <StatusPill tone="success" done>
-                        Balanced
+                        {t("reporting.balanced", "Balanced")}
                       </StatusPill>
                     ) : (
-                      <StatusPill tone="danger">Out of balance</StatusPill>
+                      <StatusPill tone="danger">{t("reporting.out-of-balance", "Out of balance")}</StatusPill>
                     ),
                     testId: "bs-balanced",
                   },
@@ -253,16 +264,19 @@ export function BalanceSheetPage({
             </PanelBody>
             <GlTreeTable
               rows={data.data}
-              caption="Balance sheet with assets, liabilities, equity and profit for the period to date inside equity."
+              caption={t(
+                "reporting.balance-sheet-with-assets-liabilities-equity-and",
+                "Balance sheet with assets, liabilities, equity and profit for the period to date inside equity.",
+              )}
               columns={[
                 {
                   key: "amount",
                   header: (
                     <>
-                      Amount
+                      {t("common.amount", "Amount")}
                       {meta ? (
                         <span className="cell-sub">
-                          As at {formatDate(meta.as_at)}
+                          {t("common.as-at-as-at", "As at {asAt}", { asAt: formatDate(meta.as_at) })}
                         </span>
                       ) : null}
                     </>
@@ -275,11 +289,14 @@ export function BalanceSheetPage({
                         key: "comparative",
                         header: (
                           <>
-                            Comparative
+                            {t("reporting.comparative", "Comparative")}
                             {meta?.comparative_as_at ? (
                               <span className="cell-sub">
-                                Prior year as at{" "}
-                                {formatDate(meta.comparative_as_at)}
+                                {t(
+                                  "reporting.prior-year-as-at-comparative-as-at",
+                                  "Prior year as at {comparativeAsAt}",
+                                  { comparativeAsAt: formatDate(meta.comparative_as_at) },
+                                )}
                               </span>
                             ) : null}
                           </>
@@ -298,8 +315,11 @@ export function BalanceSheetPage({
                   filled={{ asAt: meta?.as_at }}
                 />
               )}
-              emptyTitle="No data for period"
-              emptyMessage="No posted balance-sheet journals up to the as-at date."
+              emptyTitle={t("reporting.no-data-for-period", "No data for period")}
+              emptyMessage={t(
+                "reporting.no-posted-balance-sheet-journals-up-to",
+                "No posted balance-sheet journals up to the as-at date.",
+              )}
             />
             <PanelFoot>
               <Pagination
@@ -309,7 +329,7 @@ export function BalanceSheetPage({
                 onPageChange={(page) =>
                   onSearchChange({ ...search, page })
                 }
-                unit="rows"
+                unit={t("common.rows", "rows")}
               />
             </PanelFoot>
           </>

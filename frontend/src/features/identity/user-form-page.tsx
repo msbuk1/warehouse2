@@ -22,18 +22,19 @@ import {
   rolesQueryOptions,
   userQueryOptions,
 } from "@/features/identity/queries";
+import { t } from "@/lib/labels";
 
 const schema = z.object({
-  login: z.string().trim().min(1, "Login is required.").max(50),
-  displayName: z.string().trim().min(1, "Display name is required.").max(100),
+  login: z.string().trim().min(1, t("identity.login-is-required", "Login is required.")).max(50),
+  displayName: z.string().trim().min(1, t("identity.display-name-is-required", "Display name is required.")).max(100),
   // Amendment: optional email for alerts/notifications; empty -> null.
   email: z
     .string()
     .trim()
-    .max(255, "Email must be 255 characters or fewer.")
+    .max(255, t("identity.email-must-be-255-characters-or-fewer", "Email must be 255 characters or fewer."))
     .refine(
       (value) => value.trim() === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()),
-      "Email must be a valid email address.",
+      t("identity.email-must-be-a-valid-email-address", "Email must be a valid email address."),
     ),
   password: z.string(),
   isActive: z.boolean(),
@@ -161,14 +162,17 @@ export function UserFormPage({
     mutationFn: () => resetUserMfa(userId ?? ""),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: identityKeys.user(userId ?? "") });
-      showToast("MFA credential reset. The user must enrol again at next sign-in.");
+      showToast(t(
+        "identity.mfa-credential-reset-the-user-must-enrol",
+        "MFA credential reset. The user must enrol again at next sign-in.",
+      ));
     },
     onError: (error) => {
       if (isReauthenticationRequired(error)) {
         setReauthOpen(true);
         return;
       }
-      setFormError(error instanceof ApiError ? error.message : "MFA reset failed.");
+      setFormError(error instanceof ApiError ? error.message : t("identity.mfa-reset-failed", "MFA reset failed."));
     },
   });
 
@@ -197,7 +201,10 @@ export function UserFormPage({
         const sodOverrideReason = values.sodOverrideReason.trim();
         if (grantsChanged && values.grantReason.trim().length < 3) {
           setFormError(
-            "A reason of at least 3 characters is required when explicit grants change.",
+            t(
+              "identity.a-reason-of-at-least-3-characters",
+              "A reason of at least 3 characters is required when explicit grants change.",
+            ),
           );
           return;
         }
@@ -207,7 +214,10 @@ export function UserFormPage({
           sodOverrideReason.length < 3
         ) {
           setFormError(
-            "A segregation-of-duties override reason is required when the change introduces both create and approve duties.",
+            t(
+              "identity.a-segregation-of-duties-override-reason-is",
+              "A segregation-of-duties override reason is required when the change introduces both create and approve duties.",
+            ),
           );
           return;
         }
@@ -240,13 +250,19 @@ export function UserFormPage({
         const grantReason = values.grantReason.trim();
         if (canGrant && values.permissionCodes.length > 0 && grantReason.length < 3) {
           setFormError(
-            "A reason of at least 3 characters is required when explicit grants are selected.",
+            t(
+              "identity.a-reason-of-at-least-3-characters-2",
+              "A reason of at least 3 characters is required when explicit grants are selected.",
+            ),
           );
           return;
         }
         if (sodConflict && values.sodOverrideReason.trim().length < 3) {
           setFormError(
-            "A segregation-of-duties override reason is required when the effective permissions include both create and approve duties.",
+            t(
+              "identity.a-segregation-of-duties-override-reason-is-2",
+              "A segregation-of-duties override reason is required when the effective permissions include both create and approve duties.",
+            ),
           );
           return;
         }
@@ -274,34 +290,34 @@ export function UserFormPage({
         );
       }
       await queryClient.invalidateQueries({ queryKey: ["identity", "users"] });
-      showToast(editing ? "User updated." : "User created.");
+      showToast(editing ? t("identity.user-updated", "User updated.") : t("identity.user-created", "User created."));
       void navigate({ to: "/admin/users" });
     } catch (error) {
       if (isReauthenticationRequired(error)) {
         setReauthOpen(true);
         return;
       }
-      setFormError(error instanceof ApiError ? error.message : "Save failed.");
+      setFormError(error instanceof ApiError ? error.message : t("identity.save-failed", "Save failed."));
     }
   });
 
-  const title = editing ? "Edit user" : "New user";
+  const title = editing ? t("identity.edit-user", "Edit user") : t("identity.new-user", "New user");
   const canResetMfa = editing && userQuery.data?.mfa_enrolled;
 
   return (
     <>
       <PageHeader
         title={title}
-        subtitle="Login · Roles · MFA · Location scope"
+        subtitle={t("identity.login-roles-mfa-location-scope", "Login · Roles · MFA · Location scope")}
         breadcrumbs={[
-          { label: "System" },
-          { label: "Users", to: "/admin/users" },
+          { label: t("common.system", "System") },
+          { label: t("identity.users", "Users"), to: "/admin/users" },
           { label: title },
         ]}
         actions={
           <>
             <Link className="btn" to="/admin/users">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canManage ? (
               <Button
@@ -310,11 +326,14 @@ export function UserFormPage({
                 form="user-form"
                 disabled={isSubmitting}
               >
-                {isSubmitting ? "Saving…" : "Save"}
+                {isSubmitting ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="user-read-only">
-                Read only · identity:users:manage required
+                {t(
+                  "identity.read-only-identity-users-manage-required",
+                  "Read only · identity:users:manage required",
+                )}
               </span>
             )}
           </>
@@ -330,12 +349,12 @@ export function UserFormPage({
             ) : null}
           </div>
           <Panel aria-labelledby="user-details-title">
-            <PanelHead title="Identity" id="user-details-title" meta="01" />
+            <PanelHead title={t("common.identity", "Identity")} id="user-details-title" meta="01" />
             <PanelBody>
               <div className="form-section identity-form-section">
                 <div className="form-grid identity-form-grid">
                   <Field
-                    label="Login"
+                    label={t("identity.login", "Login")}
                     htmlFor="user-login"
                     required
                     error={errors.login?.message}
@@ -348,7 +367,7 @@ export function UserFormPage({
                     />
                   </Field>
                   <Field
-                    label="Display name"
+                    label={t("identity.display-name", "Display name")}
                     htmlFor="user-display-name"
                     required
                     error={errors.displayName?.message}
@@ -360,9 +379,12 @@ export function UserFormPage({
                     />
                   </Field>
                   <Field
-                    label="Email"
+                    label={t("common.email", "Email")}
                     htmlFor="user-email"
-                    hint="Optional · Alerts and notifications only · Login stays the identifier"
+                    hint={t(
+                      "identity.optional-alerts-and-notifications-only-login-stays",
+                      "Optional · Alerts and notifications only · Login stays the identifier",
+                    )}
                     error={errors.email?.message}
                   >
                     <Input
@@ -375,10 +397,10 @@ export function UserFormPage({
                   </Field>
                   {!editing ? (
                     <Field
-                      label="Password"
+                      label={t("identity.password", "Password")}
                       htmlFor="user-password"
                       required
-                      hint="At least 12 characters"
+                      hint={t("identity.at-least-12-characters", "At least 12 characters")}
                       error={errors.password?.message}
                     >
                       <Input
@@ -388,19 +410,22 @@ export function UserFormPage({
                         {...register("password", {
                           validate: (value) =>
                             value.length >= 12 ||
-                            "The password must be at least 12 characters.",
+                            t("identity.the-password-must-be-at-least-12", "The password must be at least 12 characters."),
                         })}
                       />
                     </Field>
                   ) : null}
                   <Field
-                    label="Location scope"
+                    label={t("identity.location-scope", "Location scope")}
                     htmlFor="user-location-scope"
-                    hint="Comma-separated location codes. Leave blank for all locations."
+                    hint={t(
+                      "identity.comma-separated-location-codes-leave-blank-for",
+                      "Comma-separated location codes. Leave blank for all locations.",
+                    )}
                   >
                     <Input
                       id="user-location-scope"
-                      placeholder="WH1, WH2"
+                      placeholder={t("identity.wh1-wh2", "WH1, WH2")}
                       disabled={!canManage}
                       {...register("locationScope")}
                     />
@@ -411,7 +436,7 @@ export function UserFormPage({
                       disabled={!canManage}
                       {...register("isActive")}
                     />
-                    <span>Active</span>
+                    <span>{t("common.active", "Active")}</span>
                   </label>
                   <label className="check-row">
                     <input
@@ -419,17 +444,23 @@ export function UserFormPage({
                       disabled={!canManage}
                       {...register("mfaRequired")}
                     />
-                    <span>Require MFA regardless of role</span>
+                    <span>{t("identity.require-mfa-regardless-of-role", "Require MFA regardless of role")}</span>
                   </label>
                 </div>
                 {showSodOverride ? (
                   <Field
-                    label="SoD override reason"
+                    label={t("identity.so-d-override-reason", "SoD override reason")}
                     htmlFor="user-sod-override-reason"
                     hint={
                       sodConflict
-                        ? "The effective permissions include create and approve duties. Record why this is safe."
-                        : "Required if the server finds a create and approve conflict in a hidden role bundle."
+                        ? t(
+                          "identity.the-effective-permissions-include-create-and-approve",
+                          "The effective permissions include create and approve duties. Record why this is safe.",
+                        )
+                        : t(
+                          "identity.required-if-the-server-finds-a-create",
+                          "Required if the server finds a create and approve conflict in a hidden role bundle.",
+                        )
                     }
                     className="field--full"
                   >
@@ -445,23 +476,30 @@ export function UserFormPage({
           </Panel>
 
           <Panel aria-labelledby="user-roles-title">
-            <PanelHead title="Roles" id="user-roles-title" meta="02" />
+            <PanelHead title={t("identity.roles", "Roles")} id="user-roles-title" meta="02" />
             <PanelBody>
               {!canViewRoles ? (
                 <div className="empty-state" data-testid="roles-scope-missing">
-                  Role catalogue requires identity:roles:view.
+                  {t(
+                    "identity.role-catalogue-requires-identity-roles-view",
+                    "Role catalogue requires identity:roles:view.",
+                  )}
                   {(userQuery.data?.roles ?? []).length > 0
-                    ? ` Assigned: ${userQuery.data?.roles.map((role) => role.code).join(", ")}.`
+                    ? ` ${t(
+                      "identity.assigned-role",
+                      "Assigned: {role}.",
+                      { role: userQuery.data?.roles.map((role) => role.code).join(", ") },
+                    )}`
                     : ""}
                 </div>
               ) : rolesQuery.isPending ? (
-                <div className="empty-state">Loading roles…</div>
+                <div className="empty-state">{t("identity.loading-roles", "Loading roles…")}</div>
               ) : rolesQuery.isError ? (
                 <div className="error-state" role="alert">
-                  Roles could not be loaded.
+                  {t("identity.roles-could-not-be-loaded", "Roles could not be loaded.")}
                 </div>
               ) : assignableRoles.length === 0 ? (
-                <div className="empty-state">No roles available.</div>
+                <div className="empty-state">{t("identity.no-roles-available", "No roles available.")}</div>
               ) : (
                 <div className="role-check-grid" data-testid="user-role-grid">
                   {assignableRoles.map((role) => (
@@ -474,7 +512,7 @@ export function UserFormPage({
                       />
                       <span>
                         {role.code} · {role.name}
-                        {role.requires_mfa ? " · MFA" : ""}
+                        {role.requires_mfa ? ` · ${t("identity.mfa", "MFA")}` : ""}
                       </span>
                     </label>
                   ))}
@@ -483,14 +521,14 @@ export function UserFormPage({
             </PanelBody>
             {editing ? (
               <PanelFoot>
-                <span>MFA credential</span>
+                <span>{t("identity.mfa-credential", "MFA credential")}</span>
                 <Button
                   type="button"
                   variant="danger"
                   disabled={!canManage || !canResetMfa || resetMfa.isPending}
                   onClick={() => resetMfa.mutate()}
                 >
-                  Reset MFA
+                  {t("identity.reset-mfa", "Reset MFA")}
                 </Button>
               </PanelFoot>
             ) : null}
@@ -499,16 +537,19 @@ export function UserFormPage({
           {canGrant ? (
             <Panel aria-labelledby="user-grants-title" className="identity-span">
               <PanelHead
-                title="Direct permission grants"
+                title={t("identity.direct-permission-grants", "Direct permission grants")}
                 id="user-grants-title"
-                meta="Explicit · Audited"
+                meta={t("identity.explicit-audited", "Explicit · Audited")}
               />
               <PanelBody>
                 {permissionsQuery.isPending ? (
-                  <div className="empty-state">Loading permissions…</div>
+                  <div className="empty-state">{t("identity.loading-permissions", "Loading permissions…")}</div>
                 ) : permissionsQuery.isError ? (
                   <div className="error-state" role="alert">
-                    The permission catalogue could not be loaded.
+                    {t(
+                      "identity.the-permission-catalogue-could-not-be-loaded",
+                      "The permission catalogue could not be loaded.",
+                    )}
                   </div>
                 ) : (
                   <>
@@ -520,9 +561,12 @@ export function UserFormPage({
                       name={permissionField.field.name}
                     />
                     <Field
-                      label="Grant reason"
+                      label={t("identity.grant-reason", "Grant reason")}
                       htmlFor="user-grant-reason"
-                      hint="Required when explicit grants are selected or change"
+                      hint={t(
+                        "identity.required-when-explicit-grants-are-selected-or",
+                        "Required when explicit grants are selected or change",
+                      )}
                       className="field--full identity-panel-field"
                     >
                       <Input
@@ -541,7 +585,10 @@ export function UserFormPage({
       <ReauthDialog
         open={reauthOpen}
         onClose={() => setReauthOpen(false)}
-        onAuthenticated={() => showToast("Re-authenticated. Submit the change again.")}
+        onAuthenticated={() => showToast(t(
+          "identity.re-authenticated-submit-the-change-again",
+          "Re-authenticated. Submit the change again.",
+        ))}
       />
     </>
   );

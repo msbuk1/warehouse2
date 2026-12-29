@@ -33,6 +33,7 @@ import {
   warehouseSchema,
   type WarehouseFormValues,
 } from "@/features/master-data/schemas";
+import { t } from "@/lib/labels";
 
 export interface WarehouseFormPageProps {
   warehouseId?: string;
@@ -120,7 +121,10 @@ export function WarehouseFormPage({
         const currentEtag = warehouseQuery.data?.etag;
         if (!currentEtag) {
           throw new Error(
-            "The record ETag is not available. Reload the record and try again.",
+            t(
+              "common.the-record-etag-is-not-available-reload",
+              "The record ETag is not available. Reload the record and try again.",
+            ),
           );
         }
         return updateWarehouse(
@@ -150,7 +154,7 @@ export function WarehouseFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "warehouse"],
       });
-      showToast(editing ? "Warehouse updated." : "Warehouse created.");
+      showToast(editing ? t("master-data.warehouse-updated", "Warehouse updated.") : t("master-data.warehouse-created", "Warehouse created."));
       void navigate({ to: "/master-data/warehouses" });
     },
     onError: (error) => {
@@ -161,7 +165,7 @@ export function WarehouseFormPage({
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "code") {
-          const message = apiErrorMessage(error, "The code already exists.");
+          const message = apiErrorMessage(error, t("common.the-code-already-exists", "The code already exists."));
           setError("code", { type: "server", message });
           setFormError(message);
           return;
@@ -169,13 +173,16 @@ export function WarehouseFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "The warehouse changed since this form was loaded.",
+            t(
+              "master-data.the-warehouse-changed-since-this-form-was",
+              "The warehouse changed since this form was loaded.",
+            ),
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "The warehouse could not be saved."),
+        apiErrorMessage(error, t("master-data.the-warehouse-could-not-be-saved", "The warehouse could not be saved.")),
       );
     },
   });
@@ -183,7 +190,7 @@ export function WarehouseFormPage({
   const deactivate = useMutation({
     mutationFn: () => {
       if (!warehouseId) {
-        throw new Error("No warehouse selected.");
+        throw new Error(t("master-data.no-warehouse-selected", "No warehouse selected."));
       }
       return deactivateWarehouse(warehouseId);
     },
@@ -191,13 +198,19 @@ export function WarehouseFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "warehouses"],
       });
-      showToast("Warehouse deactivated. Locations and history remain.");
+      showToast(t(
+        "master-data.warehouse-deactivated-locations-and-history-remain",
+        "Warehouse deactivated. Locations and history remain.",
+      ));
       setDeactivateOpen(false);
       void navigate({ to: "/master-data/warehouses" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The warehouse could not be deactivated."),
+        apiErrorMessage(error, t(
+          "master-data.the-warehouse-could-not-be-deactivated",
+          "The warehouse could not be deactivated.",
+        )),
       );
     },
   });
@@ -220,26 +233,30 @@ export function WarehouseFormPage({
     }
   };
 
-  const title = editing ? (warehouse?.code ?? "Edit warehouse") : "New warehouse";
+  const title = editing ? (warehouse?.code ?? t("master-data.edit-warehouse", "Edit warehouse")) : t("master-data.new-warehouse", "New warehouse");
   const subtitle = editing
-    ? `${warehouse?.name ?? "Warehouse master"} · Last updated ${formatStamp(warehouse?.updated_at)}`
-    : "Create a warehouse site";
+    ? t(
+      "master-data.warehouse-last-updated-updated-at",
+      "{warehouse} · Last updated {updatedAt}",
+      { warehouse: warehouse?.name ?? t("master-data.warehouse-master", "Warehouse master"), updatedAt: formatStamp(warehouse?.updated_at) },
+    )
+    : t("master-data.create-a-warehouse-site", "Create a warehouse site");
 
   if (editing && warehouseQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="Edit warehouse"
-          subtitle="Loading warehouse record"
+          title={t("master-data.edit-warehouse", "Edit warehouse")}
+          subtitle={t("master-data.loading-warehouse-record", "Loading warehouse record")}
           breadcrumbs={[
-            { label: "Master data" },
-            { label: "Warehouses", to: "/master-data/warehouses" },
-            { label: "Edit" },
+            { label: t("common.master-data-2", "Master data") },
+            { label: t("master-data.warehouses", "Warehouses"), to: "/master-data/warehouses" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading warehouse</strong>
-          Reading the warehouse master.
+          <strong>{t("master-data.loading-warehouse", "Loading warehouse")}</strong>
+          {t("master-data.reading-the-warehouse-master", "Reading the warehouse master.")}
         </div>
       </>
     );
@@ -249,29 +266,29 @@ export function WarehouseFormPage({
     return (
       <>
         <PageHeader
-          title="Edit warehouse"
-          subtitle="The warehouse could not be loaded"
+          title={t("master-data.edit-warehouse", "Edit warehouse")}
+          subtitle={t("master-data.the-warehouse-could-not-be-loaded", "The warehouse could not be loaded")}
           breadcrumbs={[
-            { label: "Master data" },
-            { label: "Warehouses", to: "/master-data/warehouses" },
-            { label: "Edit" },
+            { label: t("common.master-data-2", "Master data") },
+            { label: t("master-data.warehouses", "Warehouses"), to: "/master-data/warehouses" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <Panel aria-labelledby="warehouse-load-error">
-          <PanelHead title="Warehouse" id="warehouse-load-error" />
+          <PanelHead title={t("common.warehouse", "Warehouse")} id="warehouse-load-error" />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 warehouseQuery.error,
-                "The warehouse could not be loaded.",
+                t("master-data.the-warehouse-could-not-be-loaded-2", "The warehouse could not be loaded."),
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void warehouseQuery.refetch()}>
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
               <Link className="btn" to="/master-data/warehouses">
-                Back to warehouses
+                {t("master-data.back-to-warehouses", "Back to warehouses")}
               </Link>
             </div>
           </PanelBody>
@@ -286,15 +303,15 @@ export function WarehouseFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "Master data" },
-          { label: "Warehouses", to: "/master-data/warehouses" },
+          { label: t("common.master-data-2", "Master data") },
+          { label: t("master-data.warehouses", "Warehouses"), to: "/master-data/warehouses" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/master-data/warehouses">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -303,11 +320,14 @@ export function WarehouseFormPage({
                 form="warehouse-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="warehouse-read-only">
-                Read only · warehouse:warehouse:edit required
+                {t(
+                  "master-data.read-only-warehouse-warehouse-edit-required",
+                  "Read only · warehouse:warehouse:edit required",
+                )}
               </span>
             )}
           </>
@@ -330,7 +350,7 @@ export function WarehouseFormPage({
                 {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    Reload record
+                    {t("common.reload-record", "Reload record")}
                   </Button>
                 </div>
               </div>
@@ -342,15 +362,15 @@ export function WarehouseFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="warehouse-identity">Identity</h2>
-                <span className="panel-meta">Site master</span>
+                <h2 id="warehouse-identity">{t("common.identity", "Identity")}</h2>
+                <span className="panel-meta">{t("master-data.site-master", "Site master")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Code"
+                  label={t("common.code", "Code")}
                   htmlFor="warehouse-code"
                   required
-                  hint={editing ? "Immutable after use" : "e.g. MAIN, NORTH"}
+                  hint={editing ? t("master-data.immutable-after-use", "Immutable after use") : t("master-data.e-g-main-north", "e.g. MAIN, NORTH")}
                   error={errors.code?.message}
                 >
                   <Input
@@ -361,7 +381,7 @@ export function WarehouseFormPage({
                   />
                 </Field>
                 <Field
-                  label="Name"
+                  label={t("common.name", "Name")}
                   htmlFor="warehouse-name"
                   required
                   error={errors.name?.message}
@@ -374,9 +394,12 @@ export function WarehouseFormPage({
                   />
                 </Field>
                 <Field
-                  label="Address"
+                  label={t("master-data.address", "Address")}
                   htmlFor="warehouse-address"
-                  hint="Optional · Postal address for this site"
+                  hint={t(
+                    "master-data.optional-postal-address-for-this-site",
+                    "Optional · Postal address for this site",
+                  )}
                   error={errors.address?.message}
                   className="field--full"
                 >
@@ -389,9 +412,12 @@ export function WarehouseFormPage({
                   />
                 </Field>
                 <Field
-                  label="Goods-in instructions"
+                  label={t("master-data.goods-in-instructions", "Goods-in instructions")}
                   htmlFor="warehouse-goods-in"
-                  hint="Optional · What suppliers need to know, such as opening hours or booking a slot"
+                  hint={t(
+                    "master-data.optional-what-suppliers-need-to-know-such",
+                    "Optional · What suppliers need to know, such as opening hours or booking a slot",
+                  )}
                   error={errors.goodsInInstructions?.message}
                   className="field--full"
                 >
@@ -404,9 +430,9 @@ export function WarehouseFormPage({
                   />
                 </Field>
                 <Field
-                  label="Active"
+                  label={t("common.active", "Active")}
                   htmlFor="warehouse-active"
-                  hint="Inactive sites block new documents"
+                  hint={t("master-data.inactive-sites-block-new-documents", "Inactive sites block new documents")}
                   className="field--full"
                 >
                   <label className="check-control" htmlFor="warehouse-active">
@@ -416,7 +442,7 @@ export function WarehouseFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "On" : "Off"}</span>
+                    <span>{isActive ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
               </div>
@@ -438,30 +464,30 @@ export function WarehouseFormPage({
             />
           </div>
 
-          <aside className="rail" aria-label="Warehouse record rail">
+          <aside className="rail" aria-label={t("master-data.warehouse-record-rail", "Warehouse record rail")}>
             <Panel aria-labelledby="warehouse-status-title">
               <PanelHead
-                title="Status"
+                title={t("common.status", "Status")}
                 id="warehouse-status-title"
-                meta="Master data"
+                meta={t("common.master-data-2", "Master data")}
               />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "Active" : "Inactive"}
+                    {isActive ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>Code</dt>
-                    <dd>{warehouse?.code ?? "New"}</dd>
+                    <dt>{t("common.code", "Code")}</dt>
+                    <dd>{warehouse?.code ?? t("common.new", "New")}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Created</dt>
+                    <dt>{t("common.created", "Created")}</dt>
                     <dd>{formatStamp(warehouse?.created_at)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Updated</dt>
+                    <dt>{t("common.updated", "Updated")}</dt>
                     <dd>{formatStamp(warehouse?.updated_at)}</dd>
                   </div>
                 </dl>
@@ -471,14 +497,16 @@ export function WarehouseFormPage({
             {editing && canEdit && warehouse?.is_active ? (
               <Panel aria-labelledby="warehouse-danger-title">
                 <PanelHead
-                  title="Danger zone"
+                  title={t("common.danger-zone", "Danger zone")}
                   id="warehouse-danger-title"
-                  meta="Audited"
+                  meta={t("common.audited", "Audited")}
                 />
                 <div className="danger-zone">
                   <p>
-                    Deactivation blocks new documents. Locations and stock
-                    history remain.
+                    {t(
+                      "master-data.deactivation-blocks-new-documents-locations-and-stock",
+                      "Deactivation blocks new documents. Locations and stock history remain.",
+                    )}
                   </p>
                   <Button
                     variant="danger"
@@ -488,7 +516,7 @@ export function WarehouseFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    Deactivate
+                    {t("common.action-deactivate", "Deactivate")}
                   </Button>
                 </div>
               </Panel>
@@ -499,13 +527,17 @@ export function WarehouseFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="Deactivate warehouse"
+        title={t("master-data.deactivate-warehouse", "Deactivate warehouse")}
         description={
           warehouse
-            ? `${warehouse.code} · ${warehouse.name}. Locations and history remain.`
+            ? t(
+              "master-data.warehouse-warehouse2-locations-and-history-remain",
+              "{warehouse} · {warehouse2}. Locations and history remain.",
+              { warehouse: warehouse.code, warehouse2: warehouse.name },
+            )
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

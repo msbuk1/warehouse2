@@ -11,6 +11,7 @@ import {
 } from "@/features/ledger/format";
 import type { CustomerOut } from "@/features/partners/api";
 import type { ApiResult } from "@/lib/api/client";
+import { t } from "@/lib/labels";
 import type { SalesOrderOut } from "./api";
 import { BILLING_ADDRESS_STATUSES } from "./constants";
 import { apiErrorMessage } from "./errors";
@@ -47,7 +48,7 @@ function customerAddress(customer: CustomerOut) {
 }
 
 function oneLine(parts: Array<string | null | undefined>): string {
-  return parts.filter(Boolean).join(", ") || "No address entered";
+  return parts.filter(Boolean).join(", ") || t("sales.no-address-entered", "No address entered");
 }
 
 function isFullyInvoiced(order: SalesOrderOut): boolean {
@@ -92,11 +93,11 @@ export function BillingAddressPanel({
     onSuccess: (result) => {
       onUpdated(result);
       setConfirmOpen(false);
-      showToast("Billing address updated on this order.");
+      showToast(t("sales.billing-address-updated-on-this-order", "Billing address updated on this order."));
     },
     onError: (failure) => {
       setError(
-        apiErrorMessage(failure, "The billing address could not be updated."),
+        apiErrorMessage(failure, t("sales.the-billing-address-could-not-be-updated", "The billing address could not be updated.")),
       );
     },
   });
@@ -104,17 +105,19 @@ export function BillingAddressPanel({
   return (
     <Panel aria-labelledby="so-billing-address-title">
       <PanelHead
-        title="Billing address"
+        title={t("sales.billing-address", "Billing address")}
         id="so-billing-address-title"
-        meta="On invoices"
+        meta={t("sales.on-invoices", "On invoices")}
       />
       <PanelBody>
         <p data-testid="so-billing-address">{oneLine(saved)}</p>
         {changed && updatable ? (
           <>
             <p className="cell-sub">
-              The customer’s billing address has changed since this order was
-              saved.
+              {t(
+                "sales.the-customers-billing-address-has-changed-since",
+                "The customer’s billing address has changed since this order was saved.",
+              )}
             </p>
             {canEdit ? (
               <div className="form-actions">
@@ -125,7 +128,7 @@ export function BillingAddressPanel({
                     setConfirmOpen(true);
                   }}
                 >
-                  Update billing address
+                  {t("sales.update-billing-address", "Update billing address")}
                 </Button>
               </div>
             ) : null}
@@ -134,10 +137,14 @@ export function BillingAddressPanel({
       </PanelBody>
       <ConfirmDialog
         open={confirmOpen}
-        title="Update billing address"
-        description={`New invoices for ${order.document_number} will use: ${oneLine(current ?? [])}. Issued invoices do not change.`}
-        confirmLabel="Update address"
-        busyLabel="Updating…"
+        title={t("sales.update-billing-address", "Update billing address")}
+        description={t(
+          "sales.new-invoices-for-document-number-will-use-current",
+          "New invoices for {documentNumber} will use: {current}. Issued invoices do not change.",
+          { documentNumber: order.document_number, current: oneLine(current ?? []) },
+        )}
+        confirmLabel={t("sales.update-address", "Update address")}
+        busyLabel={t("sales.action-updating", "Updating…")}
         busy={update.isPending}
         error={error}
         onConfirm={() => update.mutate()}

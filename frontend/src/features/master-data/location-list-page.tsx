@@ -25,6 +25,7 @@ import {
   locationsQueryOptions,
   warehousesQueryOptions,
 } from "@/features/master-data/queries";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface LocationListPageProps {
@@ -103,13 +104,16 @@ export function LocationListPage({ canEdit }: LocationListPageProps) {
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "location"],
       });
-      showToast("Location deactivated. Stock and history remain.");
+      showToast(t(
+        "master-data.location-deactivated-stock-and-history-remain",
+        "Location deactivated. Stock and history remain.",
+      ));
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The location could not be deactivated."),
+        apiErrorMessage(error, t("master-data.the-location-could-not-be-deactivated", "The location could not be deactivated.")),
       );
     },
   });
@@ -117,42 +121,42 @@ export function LocationListPage({ canEdit }: LocationListPageProps) {
   const columns: DataTableColumn<LocationRecord>[] = [
     {
       key: "warehouse",
-      header: "Warehouse",
+      header: t("common.warehouse", "Warehouse"),
       render: (row) => warehouseNames.get(row.warehouse_id) ?? "—",
     },
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: (row) => row.name ?? "—",
     },
     {
       key: "zone",
-      header: "Zone",
+      header: t("master-data.zone", "Zone"),
       render: (row) => row.zone ?? "—",
     },
     {
       key: "rack",
-      header: "Rack",
+      header: t("master-data.rack", "Rack"),
       render: (row) => row.rack ?? "—",
     },
     {
       key: "shelf",
-      header: "Shelf",
+      header: t("master-data.shelf", "Shelf"),
       render: (row) => row.shelf ?? "—",
     },
     {
       key: "capacity",
-      header: "Capacity",
+      header: t("master-data.capacity", "Capacity"),
       render: (row) => capacityLabel(row),
     },
     {
       key: "type",
-      header: "Type",
+      header: t("common.type", "Type"),
       render: (row) => {
         const virtual = row.location_type
           ? isVirtualLocationType(row.location_type)
@@ -160,8 +164,8 @@ export function LocationListPage({ canEdit }: LocationListPageProps) {
         const label = row.location_type
           ? sentenceCase(row.location_type)
           : row.is_virtual
-            ? "Virtual"
-            : "Sellable";
+            ? t("master-data.virtual", "Virtual")
+            : t("master-data.sellable", "Sellable");
         return (
           <StatusPill tone={virtual ? "warning" : "default"}>{label}</StatusPill>
         );
@@ -169,16 +173,16 @@ export function LocationListPage({ canEdit }: LocationListPageProps) {
     },
     {
       key: "active",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -186,7 +190,7 @@ export function LocationListPage({ canEdit }: LocationListPageProps) {
             to="/master-data/locations/$locationId"
             params={{ locationId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -197,7 +201,7 @@ export function LocationListPage({ canEdit }: LocationListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              Deactivate
+              {t("common.action-deactivate", "Deactivate")}
             </button>
           ) : null}
         </span>
@@ -215,30 +219,36 @@ export function LocationListPage({ canEdit }: LocationListPageProps) {
   return (
     <>
       <PageHeader
-        title="Locations"
-        subtitle="Warehouse · Zone / rack / shelf · Virtual and sellable"
-        breadcrumbs={[{ label: "Master data" }, { label: "Locations" }]}
+        title={t("master-data.locations", "Locations")}
+        subtitle={t(
+          "master-data.warehouse-zone-rack-shelf-virtual-and-sellable",
+          "Warehouse · Zone / rack / shelf · Virtual and sellable",
+        )}
+        breadcrumbs={[{ label: t("common.master-data-2", "Master data") }, { label: t("master-data.locations", "Locations") }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/master-data/locations/new">
-              New location
+              {t("master-data.new-location", "New location")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="location-list-read-only">
-              Read only · warehouse:location:edit required
+              {t(
+                "master-data.read-only-warehouse-location-edit-required",
+                "Read only · warehouse:location:edit required",
+              )}
             </span>
           )
         }
       />
       <Panel aria-labelledby="locations-title">
         <PanelHead
-          title="Location master"
+          title={t("master-data.location-master", "Location master")}
           id="locations-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Location filters"
+          aria-label={t("master-data.location-filters", "Location filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -257,23 +267,23 @@ export function LocationListPage({ canEdit }: LocationListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="location-search">Search</label>
+            <label htmlFor="location-search">{t("common.search", "Search")}</label>
             <Input
               id="location-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search code or name"
+              placeholder={t("common.search-code-or-name", "Search code or name")}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="location-warehouse">Warehouse</label>
+            <label htmlFor="location-warehouse">{t("common.warehouse", "Warehouse")}</label>
             <Select
               id="location-warehouse"
               value={warehouseInput}
               onChange={(event) => setWarehouseInput(event.target.value)}
             >
-              <option value="">All</option>
+              <option value="">{t("common.all", "All")}</option>
               {(warehousesQuery.data?.data ?? []).map((warehouse) => (
                 <option key={warehouse.id} value={warehouse.id}>
                   {warehouse.code} · {warehouse.name}
@@ -282,7 +292,7 @@ export function LocationListPage({ canEdit }: LocationListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="location-type">Type</label>
+            <label htmlFor="location-type">{t("common.type", "Type")}</label>
             <Select
               id="location-type"
               value={typeInput}
@@ -290,13 +300,13 @@ export function LocationListPage({ canEdit }: LocationListPageProps) {
                 setTypeInput(event.target.value as TypeFilter)
               }
             >
-              <option value="all">All</option>
-              <option value="sellable">Sellable only</option>
-              <option value="virtual">Virtual only</option>
+              <option value="all">{t("common.all", "All")}</option>
+              <option value="sellable">{t("master-data.sellable-only", "Sellable only")}</option>
+              <option value="virtual">{t("master-data.virtual-only", "Virtual only")}</option>
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="location-status">Status</label>
+            <label htmlFor="location-status">{t("common.status", "Status")}</label>
             <Select
               id="location-status"
               value={statusInput}
@@ -306,13 +316,13 @@ export function LocationListPage({ canEdit }: LocationListPageProps) {
                 )
               }
             >
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="all">{t("common.all", "All")}</option>
+              <option value="active">{t("common.active", "Active")}</option>
+              <option value="inactive">{t("common.inactive", "Inactive")}</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -329,28 +339,28 @@ export function LocationListPage({ canEdit }: LocationListPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading locations</strong>
-            Reading the location master.
+            <strong>{t("master-data.loading-locations", "Loading locations")}</strong>
+            {t("master-data.reading-the-location-master", "Reading the location master.")}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The location list could not be loaded.",
+                t("master-data.the-location-list-could-not-be-loaded", "The location list could not be loaded."),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -360,12 +370,15 @@ export function LocationListPage({ canEdit }: LocationListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Locations with warehouse, code, name, zone, rack, shelf, capacity, virtual flag and active status. Virtual locations are excluded from sellable picking."
-            emptyTitle={filterActive ? "No matching locations" : "No locations"}
+            caption={t(
+              "master-data.locations-with-warehouse-code-name-zone-rack",
+              "Locations with warehouse, code, name, zone, rack, shelf, capacity, virtual flag and active status. Virtual locations are excluded from sellable picking.",
+            )}
+            emptyTitle={filterActive ? t("master-data.no-matching-locations", "No matching locations") : t("master-data.no-locations", "No locations")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No locations have been created yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t("master-data.no-locations-have-been-created-yet", "No locations have been created yet.")
             }
           />
         )}
@@ -376,20 +389,20 @@ export function LocationListPage({ canEdit }: LocationListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="locations"
+              unit={t("master-data.locations-2", "locations")}
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="Deactivate location"
+        title={t("master-data.deactivate-location", "Deactivate location")}
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code}. Stock and history remain; picking excludes inactive locations.`
+            ? t("master-data.confirm-deactivate-location-in-list", "{code}. Stock and history remain; picking excludes inactive locations.", { code: pendingDeactivate.code })
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

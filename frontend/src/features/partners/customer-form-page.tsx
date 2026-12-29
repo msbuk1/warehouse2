@@ -29,6 +29,7 @@ import { AccountHistorySection } from "@/features/credit-control/account-history
 import type { FulfilmentMethodOut } from "@/features/fulfilment-methods/api";
 import { fulfilmentMethodSummary } from "@/features/fulfilment-methods/labels";
 import { fulfilmentMethodsQueryOptions } from "@/features/fulfilment-methods/queries";
+import { t } from "@/lib/labels";
 import {
   createCustomer,
   deactivateCustomer,
@@ -135,65 +136,65 @@ function formatStamp(value: string | undefined): string {
 const paymentTermPickerColumns: EntityPickerColumn<PaymentTermOut>[] = [
   {
     key: "code",
-    header: "Code",
+    header: t("common.code", "Code"),
     render: (term) => <span className="sku">{term.code}</span>,
   },
   {
     key: "name",
-    header: "Term",
+    header: t("partners.term", "Term"),
     render: (term) => term.name,
   },
   {
     key: "days",
-    header: "Days",
+    header: t("partners.days", "Days"),
     numeric: true,
     render: (term) => `${term.days}`,
   },
   {
     key: "status",
-    header: "Status",
-    render: (term) => (term.is_active ? "Active" : "Inactive"),
+    header: t("common.status", "Status"),
+    render: (term) => (term.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")),
   },
 ];
 
 const customerGroupPickerColumns: EntityPickerColumn<CustomerGroupOut>[] = [
   {
     key: "code",
-    header: "Code",
+    header: t("common.code", "Code"),
     render: (group) => <span className="sku">{group.code}</span>,
   },
   {
     key: "name",
-    header: "Group",
+    header: t("partners.group", "Group"),
     render: (group) => group.name,
   },
   {
     key: "status",
-    header: "Status",
-    render: (group) => (group.is_active ? "Active" : "Inactive"),
+    header: t("common.status", "Status"),
+    render: (group) => (group.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")),
   },
 ];
 
 const fulfilmentMethodPickerColumns: EntityPickerColumn<FulfilmentMethodOut>[] = [
   {
     key: "code",
-    header: "Code",
+    header: t("common.code", "Code"),
     render: (method) => <span className="sku">{method.code}</span>,
   },
   {
     key: "name",
-    header: "Name",
+    header: t("common.name", "Name"),
     render: (method) => method.name,
   },
   {
     key: "summary",
-    header: "Settings",
+    header: t("common.settings", "Settings"),
     render: (method) => fulfilmentMethodSummary(method),
   },
   {
     key: "status",
-    header: "Status",
-    render: (method) => (method.is_active ? "Active" : "Inactive"),
+    header: t("common.status", "Status"),
+    render: (method) => (method.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")),
   },
 ];
 
@@ -287,7 +288,7 @@ export function CustomerFormPage({
         customer?.payment_term_id === selectedPaymentTermId
       ? selectedPaymentTermId
       : paymentTermsQuery.isPending && canViewPaymentTerms
-        ? "Loading…"
+        ? t("common.loading-2", "Loading…")
         : "";
 
   const selectedCustomerGroup = (customerGroupsQuery.data?.data ?? []).find(
@@ -299,7 +300,7 @@ export function CustomerFormPage({
         customer?.customer_group_id === selectedCustomerGroupId
       ? selectedCustomerGroupId
       : customerGroupsQuery.isPending && canViewCustomerGroups
-        ? "Loading…"
+        ? t("common.loading-2", "Loading…")
         : "";
 
   const selectedFulfilmentMethod = (
@@ -311,7 +312,7 @@ export function CustomerFormPage({
         customer?.fulfilment_method_id === selectedFulfilmentMethodId
       ? selectedFulfilmentMethodId
       : fulfilmentMethodsQuery.isPending && canViewFulfilmentMethods
-        ? "Loading…"
+        ? t("common.loading-2", "Loading…")
         : "";
 
   useEffect(() => {
@@ -349,7 +350,10 @@ export function CustomerFormPage({
         const currentEtag = customerQuery.data?.etag;
         if (!currentEtag) {
           throw new Error(
-            "The record ETag is not available. Reload the record and try again.",
+            t(
+              "common.the-record-etag-is-not-available-reload",
+              "The record ETag is not available. Reload the record and try again.",
+            ),
           );
         }
         return updateCustomer(customerId, base, currentEtag);
@@ -363,7 +367,7 @@ export function CustomerFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["partners", "delivery-addresses"],
       });
-      showToast(editing ? "Customer updated." : "Customer created.");
+      showToast(editing ? t("partners.customer-updated", "Customer updated.") : t("partners.customer-created", "Customer created."));
       void navigate({ to: "/master-data/customers" });
     },
     onError: (error) => {
@@ -374,7 +378,7 @@ export function CustomerFormPage({
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "code") {
-          const message = apiErrorMessage(error, "The code already exists.");
+          const message = apiErrorMessage(error, t("common.the-code-already-exists", "The code already exists."));
           setError("code", { type: "server", message });
           setFormError(message);
           return;
@@ -382,31 +386,34 @@ export function CustomerFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "The customer changed since this form was loaded.",
+            t(
+              "partners.the-customer-changed-since-this-form-was",
+              "The customer changed since this form was loaded.",
+            ),
           ),
         );
         return;
       }
-      setFormError(apiErrorMessage(error, "The customer could not be saved."));
+      setFormError(apiErrorMessage(error, t("partners.the-customer-could-not-be-saved", "The customer could not be saved.")));
     },
   });
 
   const deactivate = useMutation({
     mutationFn: () => {
       if (!customerId) {
-        throw new Error("No customer selected.");
+        throw new Error(t("partners.no-customer-selected", "No customer selected."));
       }
       return deactivateCustomer(customerId);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["partners", "customers"] });
-      showToast("Customer deactivated. History remains.");
+      showToast(t("partners.customer-deactivated-history-remains", "Customer deactivated. History remains."));
       setDeactivateOpen(false);
       void navigate({ to: "/master-data/customers" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The customer could not be deactivated."),
+        apiErrorMessage(error, t("partners.the-customer-could-not-be-deactivated", "The customer could not be deactivated.")),
       );
     },
   });
@@ -414,27 +421,30 @@ export function CustomerFormPage({
   const creditHoldMutation = useMutation({
     mutationFn: (reason: string) => {
       if (!customerId) {
-        throw new Error("No customer selected.");
+        throw new Error(t("partners.no-customer-selected", "No customer selected."));
       }
       return setCustomerCreditHold(customerId, !creditHold, reason.trim());
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["partners", "customers"] });
       void queryClient.invalidateQueries({ queryKey: ["partners", "customer"] });
-      showToast(creditHold ? "Credit hold lifted." : "Credit hold placed.");
+      showToast(creditHold ? t("partners.credit-hold-lifted", "Credit hold lifted.") : t("partners.credit-hold-placed", "Credit hold placed."));
       setHoldDialogOpen(false);
       setHoldError(null);
     },
     onError: (error) => {
       setHoldError(
-        apiErrorMessage(error, "The credit hold could not be changed."),
+        apiErrorMessage(error, t("partners.the-credit-hold-could-not-be-changed", "The credit hold could not be changed.")),
       );
     },
   });
 
   const confirmCreditHold = (reason: string) => {
     if (reason.trim().length < 3) {
-      setHoldError("A reason of at least 3 characters is required.");
+      setHoldError(t(
+        "partners.a-reason-of-at-least-3-characters",
+        "A reason of at least 3 characters is required.",
+      ));
       return;
     }
     setHoldError(null);
@@ -459,26 +469,30 @@ export function CustomerFormPage({
     }
   };
 
-  const title = editing ? (customer?.code ?? "Edit customer") : "New customer";
+  const title = editing ? (customer?.code ?? t("partners.edit-customer", "Edit customer")) : t("partners.new-customer", "New customer");
   const subtitle = editing
-    ? `${customer?.name ?? "Customer master"} · Last updated ${formatStamp(customer?.updated_at)}`
-    : "Create a customer master record";
+    ? t(
+      "partners.customer-last-updated-updated-at",
+      "{customer} · Last updated {updatedAt}",
+      { customer: customer?.name ?? t("partners.customer-master", "Customer master"), updatedAt: formatStamp(customer?.updated_at) },
+    )
+    : t("partners.create-a-customer-master-record", "Create a customer master record");
 
   if (editing && customerQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="Edit customer"
-          subtitle="Loading customer record"
+          title={t("partners.edit-customer", "Edit customer")}
+          subtitle={t("partners.loading-customer-record", "Loading customer record")}
           breadcrumbs={[
-            { label: "Master data" },
-            { label: "Customers", to: "/master-data/customers" },
-            { label: "Edit" },
+            { label: t("common.master-data-2", "Master data") },
+            { label: t("partners.customers", "Customers"), to: "/master-data/customers" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading customer</strong>
-          Reading the customer master.
+          <strong>{t("partners.loading-customer", "Loading customer")}</strong>
+          {t("partners.reading-the-customer-master", "Reading the customer master.")}
         </div>
       </>
     );
@@ -488,30 +502,30 @@ export function CustomerFormPage({
     return (
       <>
         <PageHeader
-          title="Edit customer"
-          subtitle="The customer could not be loaded"
+          title={t("partners.edit-customer", "Edit customer")}
+          subtitle={t("partners.the-customer-could-not-be-loaded", "The customer could not be loaded")}
           breadcrumbs={[
-            { label: "Master data" },
-            { label: "Customers", to: "/master-data/customers" },
-            { label: "Edit" },
+            { label: t("common.master-data-2", "Master data") },
+            { label: t("partners.customers", "Customers"), to: "/master-data/customers" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <Panel aria-labelledby="customer-load-error">
-          <PanelHead title="Customer" id="customer-load-error" meta="!" />
+          <PanelHead title={t("common.customer", "Customer")} id="customer-load-error" meta="!" />
           <PanelBody>
             <div className="error-state" role="alert">
               {" "}
               {apiErrorMessage(
                 customerQuery.error,
-                "The customer could not be loaded.",
+                t("partners.the-customer-could-not-be-loaded-2", "The customer could not be loaded."),
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void customerQuery.refetch()}>
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
               <Link className="btn" to="/master-data/customers">
-                Back to customers
+                {t("partners.back-to-customers", "Back to customers")}
               </Link>
             </div>
           </PanelBody>
@@ -526,15 +540,15 @@ export function CustomerFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "Master data" },
-          { label: "Customers", to: "/master-data/customers" },
+          { label: t("common.master-data-2", "Master data") },
+          { label: t("partners.customers", "Customers"), to: "/master-data/customers" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/master-data/customers">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -543,11 +557,14 @@ export function CustomerFormPage({
                 form="customer-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="customer-read-only">
-                Read only · partners:customer:edit required
+                {t(
+                  "partners.read-only-partners-customer-edit-required",
+                  "Read only · partners:customer:edit required",
+                )}
               </span>
             )}
           </>
@@ -570,7 +587,7 @@ export function CustomerFormPage({
                 {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    Reload record
+                    {t("common.reload-record", "Reload record")}
                   </Button>
                 </div>
               </div>
@@ -579,15 +596,15 @@ export function CustomerFormPage({
             <section className="form-section" aria-labelledby="customer-identity">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="customer-identity">Identity</h2>
-                <span className="panel-meta">Customer master</span>
+                <h2 id="customer-identity">{t("common.identity", "Identity")}</h2>
+                <span className="panel-meta">{t("partners.customer-master", "Customer master")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Code"
+                  label={t("common.code", "Code")}
                   htmlFor="customer-code"
                   required
-                  hint={editing ? "Immutable after use" : "e.g. CUS-001"}
+                  hint={editing ? t("partners.immutable-after-use", "Immutable after use") : t("partners.e-g-cus-001", "e.g. CUS-001")}
                   error={errors.code?.message}
                 >
                   <Input
@@ -598,7 +615,7 @@ export function CustomerFormPage({
                   />
                 </Field>
                 <Field
-                  label="Name"
+                  label={t("common.name", "Name")}
                   htmlFor="customer-name"
                   required
                   error={errors.name?.message}
@@ -611,10 +628,10 @@ export function CustomerFormPage({
                   />
                 </Field>
                 <Field
-                  label="Currency"
+                  label={t("common.currency", "Currency")}
                   htmlFor="customer-currency"
                   required
-                  hint="GBP in V1"
+                  hint={t("partners.gbp-in-v1", "GBP in V1")}
                   error={errors.currency?.message}
                 >
                   <Input
@@ -625,9 +642,12 @@ export function CustomerFormPage({
                   />
                 </Field>
                 <Field
-                  label="Active"
+                  label={t("common.active", "Active")}
                   htmlFor="customer-active"
-                  hint="Inactive customers cannot receive new orders"
+                  hint={t(
+                    "partners.inactive-customers-cannot-receive-new-orders",
+                    "Inactive customers cannot receive new orders",
+                  )}
                 >
                   <label className="check-control" htmlFor="customer-active">
                     <input
@@ -636,7 +656,7 @@ export function CustomerFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "On" : "Off"}</span>
+                    <span>{isActive ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
               </div>
@@ -645,25 +665,34 @@ export function CustomerFormPage({
             <section className="form-section" aria-labelledby="customer-credit">
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="customer-credit">Payment &amp; credit</h2>
-                <span className="panel-meta">Limits · Holds</span>
+                <h2 id="customer-credit">{t("partners.payment-credit", "Payment & credit")}</h2>
+                <span className="panel-meta">{t("partners.limits-holds", "Limits · Holds")}</span>
               </div>
               <div className="form-grid">
                 <LookupField
                   id="customer-payment-term"
-                  label="Payment term"
+                  label={t("partners.payment-term", "Payment term")}
                   value={paymentTermDisplay}
-                  placeholder="Open the record picker"
+                  placeholder={t("common.open-the-record-picker", "Open the record picker")}
                   disabled={!canEdit || !canViewPaymentTerms}
                   hint={
                     canViewPaymentTerms
-                      ? "Optional · Foreign keys are picked, never typed."
-                      : "The payment term catalogue requires partners:payment-term:view."
+                      ? t(
+                        "partners.optional-foreign-keys-are-picked-never-typed",
+                        "Optional · Foreign keys are picked, never typed.",
+                      )
+                      : t(
+                        "partners.the-payment-term-catalogue-requires-partners-payment",
+                        "The payment term catalogue requires partners:payment-term:view.",
+                      )
                   }
                   error={
                     errors.paymentTermId?.message ??
                     (canViewPaymentTerms && paymentTermsQuery.isError
-                      ? "The payment term catalogue could not be loaded."
+                      ? t(
+                        "partners.the-payment-term-catalogue-could-not-be",
+                        "The payment term catalogue could not be loaded.",
+                      )
                       : undefined)
                   }
                   onBrowse={() => setPaymentTermPickerOpen(true)}
@@ -675,24 +704,33 @@ export function CustomerFormPage({
                           })
                       : undefined
                   }
-                  browseLabel="Browse payment terms"
+                  browseLabel={t("partners.browse-payment-terms", "Browse payment terms")}
                   testId="customer-payment-term-display"
                 />
                 <LookupField
                   id="customer-customer-group"
-                  label="Customer group"
+                  label={t("common.customer-group", "Customer group")}
                   value={customerGroupDisplay}
-                  placeholder="Open the record picker"
+                  placeholder={t("common.open-the-record-picker", "Open the record picker")}
                   disabled={!canEdit || !canViewCustomerGroups}
                   hint={
                     canViewCustomerGroups
-                      ? "Optional · Carries the default price list in V1."
-                      : "The customer group catalogue requires partners:customer-group:view."
+                      ? t(
+                        "partners.optional-carries-the-default-price-list-in",
+                        "Optional · Carries the default price list in V1.",
+                      )
+                      : t(
+                        "partners.the-customer-group-catalogue-requires-partners-customer",
+                        "The customer group catalogue requires partners:customer-group:view.",
+                      )
                   }
                   error={
                     errors.customerGroupId?.message ??
                     (canViewCustomerGroups && customerGroupsQuery.isError
-                      ? "The customer group catalogue could not be loaded."
+                      ? t(
+                        "partners.the-customer-group-catalogue-could-not-be",
+                        "The customer group catalogue could not be loaded.",
+                      )
                       : undefined)
                   }
                   onBrowse={() => setCustomerGroupPickerOpen(true)}
@@ -704,24 +742,33 @@ export function CustomerFormPage({
                           })
                       : undefined
                   }
-                  browseLabel="Browse customer groups"
+                  browseLabel={t("common.browse-customer-groups", "Browse customer groups")}
                   testId="customer-group-display"
                 />
                 <LookupField
                   id="customer-fulfilment-method"
-                  label="Fulfilment method"
+                  label={t("common.fulfilment-method", "Fulfilment method")}
                   value={fulfilmentMethodDisplay}
-                  placeholder="Company default"
+                  placeholder={t("common.company-default", "Company default")}
                   disabled={!canEdit || !canViewFulfilmentMethods}
                   hint={
                     canViewFulfilmentMethods
-                      ? "Optional · New orders inherit it; blank uses the company default."
-                      : "The fulfilment method settings require sales:fulfilment-method:view."
+                      ? t(
+                        "partners.optional-new-orders-inherit-it-blank-uses",
+                        "Optional · New orders inherit it; blank uses the company default.",
+                      )
+                      : t(
+                        "partners.the-fulfilment-method-settings-require-sales-fulfilment",
+                        "The fulfilment method settings require sales:fulfilment-method:view.",
+                      )
                   }
                   error={
                     errors.fulfilmentMethodId?.message ??
                     (canViewFulfilmentMethods && fulfilmentMethodsQuery.isError
-                      ? "The fulfilment methods could not be loaded."
+                      ? t(
+                        "common.the-fulfilment-methods-could-not-be-loaded",
+                        "The fulfilment methods could not be loaded.",
+                      )
                       : undefined)
                   }
                   onBrowse={() => setFulfilmentMethodPickerOpen(true)}
@@ -733,17 +780,21 @@ export function CustomerFormPage({
                           })
                       : undefined
                   }
-                  browseLabel="Browse fulfilment methods"
+                  browseLabel={t("partners.browse-fulfilment-methods", "Browse fulfilment methods")}
                   testId="customer-fulfilment-method-display"
                 />
                 <Field
-                  label="Credit limit, GBP"
+                  label={t("partners.credit-limit-gbp", "Credit limit, GBP")}
                   htmlFor="customer-credit-limit"
                   required
                   hint={
                     creditLimit.trim()
-                      ? `Formatted ${formatMoneyGBP(creditLimit)}`
-                      : "Decimal string · 0 or more"
+                      ? t(
+                        "partners.formatted-credit-limit",
+                        "Formatted {creditLimit}",
+                        { creditLimit: formatMoneyGBP(creditLimit) },
+                      )
+                      : t("partners.decimal-string-0-or-more", "Decimal string · 0 or more")
                   }
                   error={errors.creditLimit?.message}
                 >
@@ -756,9 +807,9 @@ export function CustomerFormPage({
                   />
                 </Field>
                 <Field
-                  label="Credit hold"
+                  label={t("partners.credit-hold", "Credit hold")}
                   htmlFor="customer-credit-hold-status"
-                  hint="Blocks new order acknowledgements"
+                  hint={t("partners.blocks-new-order-acknowledgements", "Blocks new order acknowledgements")}
                 >
                   <div className="form-actions-inline">
                     <span
@@ -766,7 +817,7 @@ export function CustomerFormPage({
                       data-testid="customer-credit-hold-status"
                     >
                       <StatusPill tone={creditHold ? "danger" : "success"}>
-                        {creditHold ? "On hold" : "Clear"}
+                        {creditHold ? t("partners.on-hold", "On hold") : t("partners.clear", "Clear")}
                       </StatusPill>
                     </span>
                     {editing && canHoldCustomer ? (
@@ -778,25 +829,28 @@ export function CustomerFormPage({
                           setHoldDialogOpen(true);
                         }}
                       >
-                        {creditHold ? "Lift hold" : "Place hold"}
+                        {creditHold ? t("partners.lift-hold", "Lift hold") : t("partners.place-hold", "Place hold")}
                       </Button>
                     ) : null}
                   </div>
                 </Field>
                 <Field
-                  label="Default company bank account"
+                  label={t("partners.default-company-bank-account", "Default company bank account")}
                   htmlFor="customer-default-bank-account"
-                  hint="Settles customer receipts when the entry does not pick one · Clearable"
+                  hint={t(
+                    "partners.settles-customer-receipts-when-the-entry-does",
+                    "Settles customer receipts when the entry does not pick one · Clearable",
+                  )}
                   error={errors.defaultBankAccountId?.message}
                 >
                   <Select
                     id="customer-default-bank-account"
-                    aria-label="Default company bank account"
+                    aria-label={t("partners.default-company-bank-account", "Default company bank account")}
                     data-testid="customer-default-bank-account"
                     disabled={!canEdit}
                     {...register("defaultBankAccountId")}
                   >
-                    <option value="">No default bank account</option>
+                    <option value="">{t("partners.no-default-bank-account", "No default bank account")}</option>
                     {(bankAccountsQuery.data?.data ?? []).map((account) => (
                       <option key={account.id} value={account.id}>
                         {account.name}
@@ -819,12 +873,12 @@ export function CustomerFormPage({
             <section className="form-section" aria-labelledby="customer-tax">
               <div className="form-section-head">
                 <span className="ordinal">03</span>
-                <h2 id="customer-tax">Tax &amp; contact</h2>
-                <span className="panel-meta">VAT · Contacts</span>
+                <h2 id="customer-tax">{t("partners.tax-contact", "Tax & contact")}</h2>
+                <span className="panel-meta">{t("partners.vat-contacts", "VAT · Contacts")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="VAT registration number"
+                  label={t("partners.vat-registration-number", "VAT registration number")}
                   htmlFor="customer-vat"
                   error={errors.vatRegistrationNumber?.message}
                 >
@@ -836,9 +890,12 @@ export function CustomerFormPage({
                   />
                 </Field>
                 <Field
-                  label="Tax status"
+                  label={t("partners.tax-status", "Tax status")}
                   htmlFor="customer-tax-status"
-                  hint="Informational only · VAT behaviour comes from the default VAT code"
+                  hint={t(
+                    "partners.informational-only-vat-behaviour-comes-from-the",
+                    "Informational only · VAT behaviour comes from the default VAT code",
+                  )}
                   error={errors.taxStatus?.message}
                 >
                   <Input
@@ -850,25 +907,25 @@ export function CustomerFormPage({
                 </Field>
                 <VatCodePicker
                   id="customer-vat-code"
-                  label="Default VAT code"
+                  label={t("partners.default-vat-code", "Default VAT code")}
                   value={selectedVatCodeId}
                   onChange={(id) =>
                     setValue("vatCodeId", id, { shouldValidate: true })
                   }
                   canViewVatCodes={canViewVatCodes}
                   disabled={!canEdit}
-                  placeholder="No default VAT code"
+                  placeholder={t("partners.no-default-vat-code", "No default VAT code")}
                   fallbackLabel={
                     selectedVatCodeId && customer?.vat_code_id === selectedVatCodeId
                       ? selectedVatCodeId
                       : undefined
                   }
                   error={errors.vatCodeId?.message}
-                  browseLabel="Browse VAT codes"
+                  browseLabel={t("common.browse-vat-codes", "Browse VAT codes")}
                   testId="customer-vat-code-display"
                 />
                 <Field
-                  label="Email"
+                  label={t("common.email", "Email")}
                   htmlFor="customer-email"
                   error={errors.email?.message}
                 >
@@ -881,7 +938,7 @@ export function CustomerFormPage({
                   />
                 </Field>
                 <Field
-                  label="Phone"
+                  label={t("common.phone", "Phone")}
                   htmlFor="customer-phone"
                   error={errors.phone?.message}
                 >
@@ -898,26 +955,26 @@ export function CustomerFormPage({
             <section className="form-section" aria-labelledby="customer-address">
               <div className="form-section-head">
                 <span className="ordinal">04</span>
-                <h2 id="customer-address">Billing address</h2>
-                <span className="panel-meta">Used on invoices and statements</span>
+                <h2 id="customer-address">{t("partners.billing-address", "Billing address")}</h2>
+                <span className="panel-meta">{t("partners.used-on-invoices-and-statements", "Used on invoices and statements")}</span>
               </div>
               <div className="form-grid">
-                <Field label="Address line 1" htmlFor="customer-address-line1" error={errors.addressLine1?.message}>
+                <Field label={t("common.address-line-1", "Address line 1")} htmlFor="customer-address-line1" error={errors.addressLine1?.message}>
                   <Input id="customer-address-line1" autoComplete="off" disabled={!canEdit} {...register("addressLine1")} />
                 </Field>
-                <Field label="Address line 2" htmlFor="customer-address-line2" error={errors.addressLine2?.message}>
+                <Field label={t("partners.address-line-2", "Address line 2")} htmlFor="customer-address-line2" error={errors.addressLine2?.message}>
                   <Input id="customer-address-line2" autoComplete="off" disabled={!canEdit} {...register("addressLine2")} />
                 </Field>
-                <Field label="City" htmlFor="customer-city" error={errors.city?.message}>
+                <Field label={t("partners.city", "City")} htmlFor="customer-city" error={errors.city?.message}>
                   <Input id="customer-city" autoComplete="off" disabled={!canEdit} {...register("city")} />
                 </Field>
-                <Field label="County" htmlFor="customer-county" error={errors.county?.message}>
+                <Field label={t("partners.county", "County")} htmlFor="customer-county" error={errors.county?.message}>
                   <Input id="customer-county" autoComplete="off" disabled={!canEdit} {...register("county")} />
                 </Field>
-                <Field label="Postcode" htmlFor="customer-postcode" error={errors.postcode?.message}>
+                <Field label={t("common.postcode", "Postcode")} htmlFor="customer-postcode" error={errors.postcode?.message}>
                   <Input id="customer-postcode" autoComplete="off" disabled={!canEdit} {...register("postcode")} />
                 </Field>
-                <Field label="Country code" htmlFor="customer-country-code" hint="ISO alpha-2 code (e.g. GB)" error={errors.countryCode?.message}>
+                <Field label={t("partners.country-code", "Country code")} htmlFor="customer-country-code" hint={t("partners.iso-alpha-2-code-e-g-gb", "ISO alpha-2 code (e.g. GB)")} error={errors.countryCode?.message}>
                   <Input id="customer-country-code" autoComplete="off" maxLength={2} disabled={!canEdit} {...register("countryCode")} />
                 </Field>
               </div>
@@ -933,7 +990,7 @@ export function CustomerFormPage({
               recordType="customer"
               recordId={customerId ?? ""}
               editing={editing}
-              partnerLabel={customer ? `${customer.code} · ${customer.name}` : "Customer"}
+              partnerLabel={customer ? `${customer.code} · ${customer.name}` : t("common.customer", "Customer")}
               hasBankDetails={customer?.has_bank_details ?? false}
               accountNumberMasked={customer?.account_number_masked ?? null}
               canViewBankDetails={canViewBankDetails}
@@ -975,38 +1032,38 @@ export function CustomerFormPage({
             ) : null}
           </div>
 
-          <aside className="rail" aria-label="Customer record rail">
+          <aside className="rail" aria-label={t("partners.customer-record-rail", "Customer record rail")}>
             <Panel aria-labelledby="customer-status-title">
-              <PanelHead title="Status" id="customer-status-title" meta="Master data" />
+              <PanelHead title={t("common.status", "Status")} id="customer-status-title" meta={t("common.master-data-2", "Master data")} />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "Active" : "Inactive"}
+                    {isActive ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>Code</dt>
-                    <dd>{customer?.code ?? "New"}</dd>
+                    <dt>{t("common.code", "Code")}</dt>
+                    <dd>{customer?.code ?? t("common.new", "New")}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Credit limit</dt>
+                    <dt>{t("partners.credit-limit", "Credit limit")}</dt>
                     <dd>{formatMoneyGBP(creditLimit)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Credit hold</dt>
-                    <dd>{creditHold ? "On hold" : "Clear"}</dd>
+                    <dt>{t("partners.credit-hold", "Credit hold")}</dt>
+                    <dd>{creditHold ? t("partners.on-hold", "On hold") : t("partners.clear", "Clear")}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Bank account</dt>
+                    <dt>{t("common.bank-account", "Bank account")}</dt>
                     <dd>{customer ? maskedBankLabel(customer) : "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Created</dt>
+                    <dt>{t("common.created", "Created")}</dt>
                     <dd>{formatStamp(customer?.created_at)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Updated</dt>
+                    <dt>{t("common.updated", "Updated")}</dt>
                     <dd>{formatStamp(customer?.updated_at)}</dd>
                   </div>
                 </dl>
@@ -1016,13 +1073,16 @@ export function CustomerFormPage({
             {editing && canEdit && customer?.is_active ? (
               <Panel aria-labelledby="customer-danger-title">
                 <PanelHead
-                  title="Danger zone"
+                  title={t("common.danger-zone", "Danger zone")}
                   id="customer-danger-title"
-                  meta="Audited"
+                  meta={t("common.audited", "Audited")}
                 />
                 <div className="danger-zone">
                   <p>
-                    Deactivation blocks new orders. History remains.
+                    {t(
+                      "partners.deactivation-blocks-new-orders-history-remains",
+                      "Deactivation blocks new orders. History remains.",
+                    )}
                   </p>
                   <Button
                     variant="danger"
@@ -1032,7 +1092,7 @@ export function CustomerFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    Deactivate
+                    {t("common.action-deactivate", "Deactivate")}
                   </Button>
                 </div>
               </Panel>
@@ -1043,10 +1103,13 @@ export function CustomerFormPage({
 
       <EntityPicker
         open={paymentTermPickerOpen}
-        title="Select payment term"
-        searchLabel="Search payment terms"
-        searchPlaceholder="Search code or name"
-        caption="Payment terms with code, name, days and status."
+        title={t("partners.select-payment-term", "Select payment term")}
+        searchLabel={t("partners.search-payment-terms", "Search payment terms")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t(
+          "partners.payment-terms-with-code-name-days-and",
+          "Payment terms with code, name, days and status.",
+        )}
         records={paymentTermsQuery.data?.data ?? []}
         getKey={(term) => term.id}
         getSearchText={(term) => `${term.code} ${term.name}`}
@@ -1054,7 +1117,10 @@ export function CustomerFormPage({
         loading={paymentTermsQuery.isPending}
         error={
           paymentTermsQuery.isError
-            ? "The payment term catalogue could not be loaded."
+            ? t(
+              "partners.the-payment-term-catalogue-could-not-be",
+              "The payment term catalogue could not be loaded.",
+            )
             : undefined
         }
         addedKeys={selectedPaymentTermId ? [selectedPaymentTermId] : []}
@@ -1067,10 +1133,13 @@ export function CustomerFormPage({
 
       <EntityPicker
         open={customerGroupPickerOpen}
-        title="Select customer group"
-        searchLabel="Search customer groups"
-        searchPlaceholder="Search code or name"
-        caption="Customer groups with code, name and status."
+        title={t("common.select-customer-group", "Select customer group")}
+        searchLabel={t("partners.search-customer-groups", "Search customer groups")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t(
+          "partners.customer-groups-with-code-name-and-status",
+          "Customer groups with code, name and status.",
+        )}
         records={customerGroupsQuery.data?.data ?? []}
         getKey={(group) => group.id}
         getSearchText={(group) => `${group.code} ${group.name}`}
@@ -1078,7 +1147,10 @@ export function CustomerFormPage({
         loading={customerGroupsQuery.isPending}
         error={
           customerGroupsQuery.isError
-            ? "The customer group catalogue could not be loaded."
+            ? t(
+              "partners.the-customer-group-catalogue-could-not-be",
+              "The customer group catalogue could not be loaded.",
+            )
             : undefined
         }
         addedKeys={selectedCustomerGroupId ? [selectedCustomerGroupId] : []}
@@ -1091,10 +1163,13 @@ export function CustomerFormPage({
 
       <EntityPicker
         open={fulfilmentMethodPickerOpen}
-        title="Select fulfilment method"
-        searchLabel="Search fulfilment methods"
-        searchPlaceholder="Search code or name"
-        caption="Active fulfilment methods. New orders inherit the customer's method."
+        title={t("partners.select-fulfilment-method", "Select fulfilment method")}
+        searchLabel={t("common.search-fulfilment-methods", "Search fulfilment methods")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t(
+          "partners.active-fulfilment-methods-new-orders-inherit-the",
+          "Active fulfilment methods. New orders inherit the customer's method.",
+        )}
         records={fulfilmentMethodsQuery.data?.data ?? []}
         getKey={(method) => method.id}
         getSearchText={(method) => `${method.code} ${method.name}`}
@@ -1102,7 +1177,10 @@ export function CustomerFormPage({
         loading={fulfilmentMethodsQuery.isPending}
         error={
           fulfilmentMethodsQuery.isError
-            ? "The fulfilment methods could not be loaded."
+            ? t(
+              "common.the-fulfilment-methods-could-not-be-loaded",
+              "The fulfilment methods could not be loaded.",
+            )
             : undefined
         }
         addedKeys={selectedFulfilmentMethodId ? [selectedFulfilmentMethodId] : []}
@@ -1115,15 +1193,18 @@ export function CustomerFormPage({
 
       <ReasonDialog
         open={holdDialogOpen}
-        title={creditHold ? "Lift credit hold" : "Place credit hold"}
+        title={creditHold ? t("partners.lift-credit-hold", "Lift credit hold") : t("partners.place-credit-hold", "Place credit hold")}
         subject={
           customer
             ? `${customer.code} · ${customer.name}`
             : undefined
         }
-        note="A reason of at least 3 characters is required and is audited."
-        confirmLabel={creditHold ? "Lift hold" : "Place hold"}
-        busyLabel="Working…"
+        note={t(
+          "partners.a-reason-of-at-least-3-characters-2",
+          "A reason of at least 3 characters is required and is audited.",
+        )}
+        confirmLabel={creditHold ? t("partners.lift-hold", "Lift hold") : t("partners.place-hold", "Place hold")}
+        busyLabel={t("common.action-working", "Working…")}
         busy={creditHoldMutation.isPending}
         error={holdError}
         onConfirm={confirmCreditHold}
@@ -1137,13 +1218,17 @@ export function CustomerFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="Deactivate customer"
+        title={t("partners.deactivate-customer", "Deactivate customer")}
         description={
           customer
-            ? `${customer.code} · ${customer.name}. History remains.`
+            ? t(
+              "partners.customer-customer2-history-remains",
+              "{customer} · {customer2}. History remains.",
+              { customer: customer.code, customer2: customer.name },
+            )
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

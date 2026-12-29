@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
+import { t } from "@/lib/labels";
 
 export interface ReverseJournalDialogProps {
   open: boolean;
@@ -56,16 +57,18 @@ function ReverseJournalBody({
     <>
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">Confirm</span>
+          <span className="dialog-eyebrow">{t("common.confirm", "Confirm")}</span>
           <h2 id={titleId} className="dialog-title">
-            Reverse journal
+            {t("ledger.reverse-journal", "Reverse journal")}
           </h2>
           <p className="dialog-sub">
-            {journalLabel}. A linked reversing journal is posted and this
-            journal becomes reversed. It cannot be reversed again.
+            {journalLabel}{t(
+              "ledger.a-linked-reversing-journal-is-posted-and",
+              ". A linked reversing journal is posted and this journal becomes reversed. It cannot be reversed again.",
+            )}
           </p>
         </div>
-        <IconButton label="Close reversal confirmation" size="sm" onClick={onClose}>
+        <IconButton label={t("ledger.close-reversal-confirmation", "Close reversal confirmation")} size="sm" onClick={onClose}>
           <X aria-hidden="true" />
         </IconButton>
       </div>
@@ -76,27 +79,27 @@ function ReverseJournalBody({
           </div>
         ) : null}
         <div className="field">
-          <label htmlFor={descriptionId}>Reversal description, optional</label>
+          <label htmlFor={descriptionId}>{t("ledger.reversal-description-optional", "Reversal description, optional")}</label>
           <Input
             id={descriptionId}
             value={description}
             autoComplete="off"
             disabled={busy}
-            placeholder="e.g. Posted in error"
+            placeholder={t("ledger.e-g-posted-in-error", "e.g. Posted in error")}
             onChange={(event) => setDescription(event.target.value)}
           />
         </div>
       </div>
       <div className="dialog-foot">
         <Button onClick={onClose} disabled={busy}>
-          Cancel
+          {t("common.action-cancel", "Cancel")}
         </Button>
         <Button
           variant="danger"
           disabled={busy}
           onClick={() => onConfirm(description.trim())}
         >
-          {busy ? "Working…" : "Reverse"}
+          {busy ? t("common.action-working", "Working…") : t("common.action-reverse", "Reverse")}
         </Button>
       </div>
     </>

@@ -1,5 +1,6 @@
 import type { EntityPickerColumn } from "@/components/ui/entity-picker";
 import type { SupplierOut } from "@/features/partners/api";
+import { t } from "@/lib/labels";
 
 /**
  * Record-picker columns for the purchase-order screens. Product columns
@@ -18,19 +19,19 @@ export function supplierPickerColumns(
   return [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
-    { key: "name", header: "Supplier", render: (row) => row.name },
+    { key: "name", header: t("common.supplier", "Supplier"), render: (row) => row.name },
     {
       key: "terms",
-      header: "Terms",
+      header: t("common.terms", "Terms"),
       secondary: true,
       render: (row) => paymentTermLabel(row.payment_term_id),
     },
     {
       key: "location",
-      header: "Location",
+      header: t("common.location", "Location"),
       secondary: true,
       render: (row) =>
         [row.city, row.postcode].filter(Boolean).join(" ") || "—",

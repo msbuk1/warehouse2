@@ -10,6 +10,8 @@ import {
   type QueryViewOut,
 } from "./api";
 
+import { t } from "@/lib/labels";
+
 /**
  * Visual builder state and conversion to the backend definition
  * (feature 22, QRY-02). One approved view per query; values stay as
@@ -109,25 +111,36 @@ export function toBuilderDefinition(
 /** Client-side checks mirroring the server compiler's basic rules. */
 export function validateBuilderState(state: BuilderState): string | null {
   if (!state.view) {
-    return "Choose a reporting cube.";
+    return t("query-writer.choose-a-reporting-cube", "Choose a reporting cube.");
   }
   const hasOutput =
     state.fields.length > 0 ||
     state.groupBy.length > 0 ||
     state.aggregates.length > 0;
   if (!hasOutput) {
-    return "Add at least one field, group by or aggregate.";
+    return t(
+      "query-writer.add-at-least-one-field-group-by",
+      "Add at least one field, group by or aggregate.",
+    );
   }
   for (const row of state.filters) {
     if (!row.field) {
-      return "A filter needs a column.";
+      return t("query-writer.a-filter-needs-a-column", "A filter needs a column.");
     }
     if (row.operator === "in_list") {
       if (splitList(row.valuesText).length === 0) {
-        return `Filter on ${row.field} needs at least one value.`;
+        return t(
+          "query-writer.filter-on-field-needs-at-least-one",
+          "Filter on {field} needs at least one value.",
+          { field: row.field },
+        );
       }
     } else if (operatorNeedsValue(row.operator) && row.value.trim() === "") {
-      return `Filter on ${row.field} needs a value.`;
+      return t(
+        "query-writer.filter-on-field-needs-a-value",
+        "Filter on {field} needs a value.",
+        { field: row.field },
+      );
     }
   }
   return null;

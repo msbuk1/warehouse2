@@ -38,6 +38,7 @@ import {
   releaseAllocationAndInvalidate,
   shipmentsForOrderQueryOptions,
 } from "./queries";
+import { t, tx } from "@/lib/labels";
 import { codeLabel } from "@/lib/wording";
 
 export interface AllocationSectionProps {
@@ -165,11 +166,13 @@ export function AllocationSection({
   );
 
   const verdict = useMemo(() => orderAllocationVerdict(lines ?? []), [lines]);
-  const verdictText = `Fully allocated ${verdict.fullyAllocated} · Partly ${verdict.partlyAllocated} · Short ${verdict.short}${
-    compareDecimalStrings(verdict.shortfall, "0") > 0
-      ? ` (short ${formatQuantity(verdict.shortfall)} units)`
-      : ""
-  }`;
+  const verdictText = t("fulfilment.fully-allocated-fully-allocated-partly-partly-allocated-shor", "Fully allocated {fullyAllocated} · Partly {partlyAllocated} · Short {short}{shortfall}", { fullyAllocated: verdict.fullyAllocated, partlyAllocated: verdict.partlyAllocated, short: verdict.short, shortfall: compareDecimalStrings(verdict.shortfall, "0") > 0
+      ? ` ${t(
+        "fulfilment.short-shortfall-units",
+        "(short {shortfall} units)",
+        { shortfall: formatQuantity(verdict.shortfall) },
+      )}`
+      : "" });
   const shipmentRows = shipmentsQuery.data?.data ?? [];
 
   const allocations = useMemo(() => {
@@ -206,7 +209,7 @@ export function AllocationSection({
       setLastRun(run);
     } catch (error) {
       setAllocateError(
-        apiErrorMessage(error, "The allocation could not be run."),
+        apiErrorMessage(error, t("fulfilment.the-allocation-could-not-be-run", "The allocation could not be run.")),
       );
     } finally {
       setAllocateBusy(false);
@@ -228,7 +231,7 @@ export function AllocationSection({
       setLastRun(null);
     } catch (error) {
       setReleaseError(
-        apiErrorMessage(error, "The allocation could not be released."),
+        apiErrorMessage(error, t("fulfilment.the-allocation-could-not-be-released", "The allocation could not be released.")),
       );
     } finally {
       setReleaseBusy(false);
@@ -259,7 +262,7 @@ export function AllocationSection({
       }
     } catch (error) {
       setCreateError(
-        apiErrorMessage(error, "The shipment could not be created."),
+        apiErrorMessage(error, t("fulfilment.the-shipment-could-not-be-created", "The shipment could not be created.")),
       );
     } finally {
       setCreateBusy(false);
@@ -269,12 +272,12 @@ export function AllocationSection({
   const lineColumns: DataTableColumn<SalesOrderLineOut>[] = [
     {
       key: "lineNumber",
-      header: "Line",
+      header: t("common.line", "Line"),
       render: (row) => String(row.line_number).padStart(2, "0"),
     },
     {
       key: "sku",
-      header: "SKU",
+      header: t("common.sku", "SKU"),
       render: (row) => (
         <span>
           <span className="sku">{row.product_sku}</span>
@@ -293,8 +296,15 @@ export function AllocationSection({
                 const key = `${row.product_id}|${row.warehouse_id ?? ""}`;
                 const figures = stockByPair.get(key);
                 return figures
-                  ? `On hand ${formatQuantity(figures.onHand)} · Reserved (all orders) ${formatQuantity(figures.allocated)} · Available ${formatQuantity(figures.available)}`
-                  : "On hand — · Reserved (all orders) — · Available —";
+                  ? t(
+                    "fulfilment.on-hand-on-hand-reserved-all-orders-allocated",
+                    "On hand {onHand} · Reserved (all orders) {allocated} · Available {available}",
+                    { onHand: formatQuantity(figures.onHand), allocated: formatQuantity(figures.allocated), available: formatQuantity(figures.available) },
+                  )
+                  : t(
+                    "fulfilment.on-hand-reserved-all-orders-available",
+                    "On hand — · Reserved (all orders) — · Available —",
+                  );
               })()}
             </span>
           ) : null}
@@ -303,31 +313,31 @@ export function AllocationSection({
     },
     {
       key: "ordered",
-      header: "Ordered",
+      header: t("common.ordered", "Ordered"),
       numeric: true,
       render: (row) => formatQuantity(row.quantity),
     },
     {
       key: "allocated",
-      header: "Allocated",
+      header: t("common.allocated", "Allocated"),
       numeric: true,
       render: (row) => formatQuantity(row.quantity_allocated),
     },
     {
       key: "fulfilled",
-      header: "Fulfilled",
+      header: t("fulfilment.fulfilled", "Fulfilled"),
       numeric: true,
       render: (row) => formatQuantity(row.quantity_fulfilled),
     },
     {
       key: "outstanding",
-      header: "Outstanding",
+      header: t("fulfilment.outstanding", "Outstanding"),
       numeric: true,
       render: (row) => formatQuantity(lineOutstanding(row)),
     },
     {
       key: "state",
-      header: "Allocation state",
+      header: t("fulfilment.allocation-state", "Allocation state"),
       render: (row) => {
         const state = derivedLineAllocationState(row);
         const percent = lineAllocationPercent(row);
@@ -342,7 +352,11 @@ export function AllocationSection({
             <span
               className="allocation-progress"
               role="progressbar"
-              aria-label={`Allocated ${percent}% of line ${row.line_number}`}
+              aria-label={t(
+                "fulfilment.allocated-percent-of-line-line-number",
+                "Allocated {percent}% of line {lineNumber}",
+                { percent, lineNumber: row.line_number },
+              )}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={percent}
@@ -359,13 +373,13 @@ export function AllocationSection({
     },
     {
       key: "shortfall",
-      header: "Shortfall",
+      header: t("fulfilment.shortfall", "Shortfall"),
       render: (row) => {
         const shortfall = lineShortfall(row);
         return compareDecimalStrings(shortfall, "0") > 0 ? (
           <span data-testid={`line-shortfall-${row.line_number}`}>
             <StatusPill tone="danger">
-              Short {formatQuantity(shortfall)}
+              {t("fulfilment.short-shortfall", "Short {shortfall}", { shortfall: formatQuantity(shortfall) })}
             </StatusPill>
           </span>
         ) : (
@@ -378,7 +392,7 @@ export function AllocationSection({
   const allocationColumns: DataTableColumn<AllocationOut>[] = [
     {
       key: "lineNumber",
-      header: "Line",
+      header: t("common.line", "Line"),
       render: (row) =>
         row.line_number !== null
           ? String(row.line_number).padStart(2, "0")
@@ -386,30 +400,30 @@ export function AllocationSection({
     },
     {
       key: "sku",
-      header: "SKU",
+      header: t("common.sku", "SKU"),
       render: (row) => (
         <span className="sku">{productSkuForLine(linesById, row)}</span>
       ),
     },
     {
       key: "location",
-      header: "Location",
+      header: t("common.location", "Location"),
       render: (row) => row.location_code ?? "—",
     },
     {
       key: "lotSerial",
-      header: "Lot / serial",
+      header: t("common.lot-serial", "Lot / serial"),
       render: (row) => lotSerialLabel(row),
     },
     {
       key: "quantity",
-      header: "Stock qty",
+      header: t("fulfilment.stock-qty", "Stock qty"),
       numeric: true,
       render: (row) => formatQuantity(row.quantity),
     },
     {
       key: "lineState",
-      header: "Line state",
+      header: t("fulfilment.line-state", "Line state"),
       render: (row) => (
         <span className="cell-sub">
           {row.line_allocation_state
@@ -420,7 +434,7 @@ export function AllocationSection({
     },
     {
       key: "state",
-      header: "State",
+      header: t("fulfilment.state", "State"),
       render: (row) => (
         <StatusPill tone={allocationStateTone(row.state)}>
           {allocationStateLabel(row.state)}
@@ -429,19 +443,23 @@ export function AllocationSection({
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("common.actions", "Actions"),
       render: (row) =>
         canRelease && row.state === "ACTIVE" ? (
           <Button
             type="button"
             size="sm"
-            aria-label={`Release allocation on line ${row.line_number ?? ""} at ${row.location_code ?? ""}`}
+            aria-label={t(
+              "fulfilment.release-allocation-on-line-line-number-at-location-code",
+              "Release allocation on line {lineNumber} at {locationCode}",
+              { lineNumber: row.line_number ?? "", locationCode: row.location_code ?? "" },
+            )}
             onClick={() => {
               setReleaseError(null);
               setReleaseTarget(row);
             }}
           >
-            Release
+            {t("common.action-release", "Release")}
           </Button>
         ) : (
           "—"
@@ -452,17 +470,17 @@ export function AllocationSection({
   const shipmentColumns: DataTableColumn<ShipmentListOut>[] = [
     {
       key: "documentNumber",
-      header: "Shipment #",
+      header: t("fulfilment.shipment", "Shipment #"),
       render: (row) => <span className="sku">{row.document_number}</span>,
     },
     {
       key: "warehouse",
-      header: "Warehouse",
+      header: t("common.warehouse", "Warehouse"),
       render: (row) => row.warehouse_code ?? "—",
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.status === "DISPATCHED" ? "success" : "warning"}>
           {row.status}
@@ -471,35 +489,39 @@ export function AllocationSection({
     },
     {
       key: "carrier",
-      header: "Carrier / tracking",
+      header: t("fulfilment.carrier-tracking", "Carrier / tracking"),
       render: (row) =>
         [row.carrier, row.tracking_number].filter(Boolean).join(" · ") || "—",
     },
     {
       key: "dispatchDate",
-      header: "Dispatched",
+      header: t("fulfilment.dispatched", "Dispatched"),
       render: (row) => row.dispatch_date ?? "—",
     },
     {
       key: "invoiceable",
-      header: "Invoiceable",
+      header: t("fulfilment.invoiceable", "Invoiceable"),
       render: (row) => (
         <span data-testid={`so-shipment-invoiceable-${row.id}`}>
-          {row.is_invoiceable ? "Yes" : "No"}
+          {row.is_invoiceable ? t("common.yes", "Yes") : t("common.no", "No")}
         </span>
       ),
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("common.actions", "Actions"),
       render: (row) => (
         <Link
           className="row-action"
           to="/sales/shipments/$shipmentId"
           params={{ shipmentId: row.id }}
-          aria-label={`Open shipment ${row.document_number}`}
+          aria-label={t(
+            "fulfilment.open-shipment-document-number",
+            "Open shipment {documentNumber}",
+            { documentNumber: row.document_number },
+          )}
         >
-          Open
+          {t("common.open", "Open")}
         </Link>
       ),
     },
@@ -513,12 +535,16 @@ export function AllocationSection({
     <>
       <Panel aria-labelledby="fulfilment-allocations-title">
         <PanelHead
-          title="Allocations"
+          title={t("common.allocations", "Allocations")}
           id="fulfilment-allocations-title"
           meta={
             canViewAllocations
-              ? `${activeAllocations.length} active · Reservation only`
-              : "Reservation only"
+              ? t(
+                "fulfilment.active-allocations-active-reservation-only",
+                "{activeAllocations} active · Reservation only",
+                { activeAllocations: activeAllocations.length },
+              )
+              : t("fulfilment.reservation-only", "Reservation only")
           }
         />
         <PanelBody>
@@ -534,14 +560,19 @@ export function AllocationSection({
                 className="allocation-verdict-date"
                 data-testid="allocation-required-date"
               >
-                Required date {requiredDate ?? "—"}
+                {t(
+                  "fulfilment.required-date-required-date",
+                  "Required date {requiredDate}",
+                  { requiredDate: requiredDate ?? "—" },
+                )}
               </span>
             </div>
           ) : null}
           <p className="cell-sub">
-            Allocation is a reservation only — no stock movement. On hand,
-            reserved (all orders) and available are different figures and are
-            shown separately.
+            {t(
+              "fulfilment.allocation-is-a-reservation-only-no-stock",
+              "Allocation is a reservation only — no stock movement. On hand, reserved (all orders) and available are different figures and are shown separately.",
+            )}
           </p>
           {lines && lines.length > 0 ? (
             <div data-testid="allocation-line-summary">
@@ -549,9 +580,12 @@ export function AllocationSection({
                 columns={lineColumns}
                 rows={lines}
                 getRowKey={(row) => row.id}
-                caption="Sales order lines with ordered, allocated, fulfilled and outstanding quantities, derived allocation state and shortfall."
-                emptyTitle="No lines"
-                emptyMessage="This order has no lines."
+                caption={t(
+                  "fulfilment.sales-order-lines-with-ordered-allocated-fulfilled",
+                  "Sales order lines with ordered, allocated, fulfilled and outstanding quantities, derived allocation state and shortfall.",
+                )}
+                emptyTitle={t("common.no-lines", "No lines")}
+                emptyMessage={t("fulfilment.this-order-has-no-lines", "This order has no lines.")}
               />
             </div>
           ) : null}
@@ -559,21 +593,24 @@ export function AllocationSection({
           {lastRun ? (
             <div data-testid="allocation-run-results">
               <p className="cell-sub">
-                <strong>Last allocate run</strong> — shortfalls never block;
-                outstanding lines stay backordered.
+                {tx(
+                  "fulfilment.value-shortfalls-never-block-outstanding-lines-stay",
+                  "{value} — shortfalls never block; outstanding lines stay backordered.",
+                  { value: <strong>{t("fulfilment.last-allocate-run", "Last allocate run")}</strong> },
+                )}
               </p>
               <ul className="checks-list">
                 {lastRun.results.map((result) => (
                   <li key={result.line_id}>
                     <span>
-                      Line {String(result.line_number).padStart(2, "0")}:
-                      requested {formatQuantity(result.requested_quantity)} ·
-                      allocated {formatQuantity(result.allocated_quantity)} ·
-                      shortfall {formatQuantity(result.shortfall_quantity)}
-                      {compareDecimalStrings(result.shortfall_quantity, "0") >
+                      {t("fulfilment.line-value-requested-requested-quantity-allocated-allocated", "Line {value}: requested {requestedQuantity} · allocated {allocatedQuantity} · shortfall {shortfallQuantity}{shortfallQuantity2}", { value: String(result.line_number).padStart(2, "0"), requestedQuantity: formatQuantity(result.requested_quantity), allocatedQuantity: formatQuantity(result.allocated_quantity), shortfallQuantity: formatQuantity(result.shortfall_quantity), shortfallQuantity2: compareDecimalStrings(result.shortfall_quantity, "0") >
                       0
-                        ? ` — shortfall ${formatQuantity(result.shortfall_quantity)} on line ${result.line_number}`
-                        : ""}
+                        ? ` ${t(
+                          "fulfilment.shortfall-shortfall-quantity-on-line-line-number",
+                          "— shortfall {shortfallQuantity} on line {lineNumber}",
+                          { shortfallQuantity: formatQuantity(result.shortfall_quantity), lineNumber: result.line_number },
+                        )}`
+                        : "" })}
                     </span>
                   </li>
                 ))}
@@ -595,7 +632,7 @@ export function AllocationSection({
           {createdNumbers.length > 0 ? (
             <div data-testid="created-shipments">
               <p className="cell-sub">
-                <strong>Shipments created</strong>
+                <strong>{t("fulfilment.shipments-created", "Shipments created")}</strong>
               </p>
               <ul className="checks-list">
                 {createdNumbers.map((shipment) => (
@@ -621,7 +658,7 @@ export function AllocationSection({
                 disabled={allocateBusy}
                 onClick={() => void handleAllocate()}
               >
-                {allocateBusy ? "Allocating…" : "Allocate"}
+                {allocateBusy ? t("common.action-allocating", "Allocating…") : t("fulfilment.action-allocate", "Allocate")}
               </Button>
             ) : null}
             {showCreateShipment ? (
@@ -633,7 +670,7 @@ export function AllocationSection({
                   setCreateOpen(true);
                 }}
               >
-                Create shipment
+                {t("fulfilment.create-shipment", "Create shipment")}
               </Button>
             ) : null}
           </div>
@@ -643,26 +680,26 @@ export function AllocationSection({
             data-testid="allocations-reservations-section"
           >
             <summary data-testid="allocations-reservations-toggle">
-              <span>Reservations</span>
+              <span>{t("fulfilment.reservations", "Reservations")}</span>
               <span className="cell-sub">
                 {canViewAllocations
                   ? allocationsQuery.isPending
-                    ? "Loading"
-                    : `${allocations.length} ${allocations.length === 1 ? "row" : "rows"}`
-                  : "Permission needed"}
+                    ? t("common.loading", "Loading")
+                    : `${allocations.length} ${allocations.length === 1 ? t("fulfilment.row", "row") : t("common.rows", "rows")}`
+                  : t("fulfilment.permission-needed", "Permission needed")}
               </span>
             </summary>
             {canViewAllocations ? (
               allocationsQuery.isPending ? (
                 <div className="empty-state">
-                  <strong>Loading allocations</strong>
-                  Reading reservations for this order.
+                  <strong>{t("fulfilment.loading-allocations", "Loading allocations")}</strong>
+                  {t("fulfilment.reading-reservations-for-this-order", "Reading reservations for this order.")}
                 </div>
               ) : allocationsQuery.isError ? (
                 <div className="error-state" role="alert">
                   {apiErrorMessage(
                     allocationsQuery.error,
-                    "The allocations could not be loaded.",
+                    t("fulfilment.the-allocations-could-not-be-loaded", "The allocations could not be loaded."),
                   )}
                 </div>
               ) : (
@@ -670,14 +707,23 @@ export function AllocationSection({
                   columns={allocationColumns}
                   rows={allocations}
                   getRowKey={(row) => row.id}
-                  caption="Allocation reservations with line, SKU, location, lot or serial, stock quantity and state."
-                  emptyTitle="No allocations"
-                  emptyMessage="No stock has been reserved for this order yet. Run allocation to reserve outstanding lines."
+                  caption={t(
+                    "fulfilment.allocation-reservations-with-line-sku-location-lot",
+                    "Allocation reservations with line, SKU, location, lot or serial, stock quantity and state.",
+                  )}
+                  emptyTitle={t("common.no-allocations", "No allocations")}
+                  emptyMessage={t(
+                    "fulfilment.no-stock-has-been-reserved-for-this",
+                    "No stock has been reserved for this order yet. Run allocation to reserve outstanding lines.",
+                  )}
                 />
               )
             ) : (
               <p className="cell-sub">
-                Allocation rows need sales:allocation:view.
+                {t(
+                  "fulfilment.allocation-rows-need-sales-allocation-view",
+                  "Allocation rows need sales:allocation:view.",
+                )}
               </p>
             )}
           </details>
@@ -688,23 +734,23 @@ export function AllocationSection({
               data-testid="allocations-shipments-section"
             >
               <summary data-testid="allocations-shipments-toggle">
-                <span>Shipments</span>
+                <span>{t("fulfilment.shipments", "Shipments")}</span>
                 <span className="cell-sub">
                   {shipmentsQuery.isPending
-                    ? "Loading"
-                    : `${shipmentRows.length} ${shipmentRows.length === 1 ? "shipment" : "shipments"}`}
+                    ? t("common.loading", "Loading")
+                    : `${shipmentRows.length} ${shipmentRows.length === 1 ? t("fulfilment.shipment-2", "shipment") : t("fulfilment.shipments-2", "shipments")}`}
                 </span>
               </summary>
               {shipmentsQuery.isPending ? (
                 <div className="empty-state">
-                  <strong>Loading shipments</strong>
-                  Reading shipments for this order.
+                  <strong>{t("fulfilment.loading-shipments", "Loading shipments")}</strong>
+                  {t("fulfilment.reading-shipments-for-this-order", "Reading shipments for this order.")}
                 </div>
               ) : shipmentsQuery.isError ? (
                 <div className="error-state" role="alert">
                   {apiErrorMessage(
                     shipmentsQuery.error,
-                    "The shipments could not be loaded.",
+                    t("fulfilment.the-shipments-could-not-be-loaded", "The shipments could not be loaded."),
                   )}
                 </div>
               ) : (
@@ -712,9 +758,15 @@ export function AllocationSection({
                   columns={shipmentColumns}
                   rows={shipmentRows}
                   getRowKey={(row) => row.id}
-                  caption="Shipments raised from this sales order with warehouse, status, carrier, tracking, dispatch date and invoiceable state."
-                  emptyTitle="No shipments"
-                  emptyMessage="No shipment has been created from these allocations yet."
+                  caption={t(
+                    "fulfilment.shipments-raised-from-this-sales-order-with",
+                    "Shipments raised from this sales order with warehouse, status, carrier, tracking, dispatch date and invoiceable state.",
+                  )}
+                  emptyTitle={t("fulfilment.no-shipments", "No shipments")}
+                  emptyMessage={t(
+                    "fulfilment.no-shipment-has-been-created-from-these",
+                    "No shipment has been created from these allocations yet.",
+                  )}
                 />
               )}
             </details>
@@ -724,14 +776,18 @@ export function AllocationSection({
 
       <ConfirmDialog
         open={releaseTarget !== null}
-        title="Release allocation"
+        title={t("fulfilment.release-allocation", "Release allocation")}
         description={
           releaseTarget
-            ? `Release ${formatQuantity(releaseTarget.quantity)} from ${releaseTarget.location_code ?? "this location"}${releaseTarget.line_number !== null ? ` · Line ${releaseTarget.line_number}` : ""}? The quantity returns to available stock. This is not a stock movement.`
+            ? t(
+              "fulfilment.release-quantity-from-location-code-line-number-the-quantity",
+              "Release {quantity} from {locationCode}{lineNumber}? The quantity returns to available stock. This is not a stock movement.",
+              { quantity: formatQuantity(releaseTarget.quantity), locationCode: releaseTarget.location_code ?? t("fulfilment.this-location", "this location"), lineNumber: releaseTarget.line_number !== null ? ` · ${t("fulfilment.line-line-number", "Line {lineNumber}", { lineNumber: releaseTarget.line_number })}` : "" },
+            )
             : undefined
         }
-        confirmLabel="Release"
-        busyLabel="Releasing…"
+        confirmLabel={t("common.action-release", "Release")}
+        busyLabel={t("common.action-releasing", "Releasing…")}
         busy={releaseBusy}
         error={releaseError}
         onConfirm={() => void handleReleaseConfirm()}
@@ -745,10 +801,14 @@ export function AllocationSection({
 
       <ConfirmDialog
         open={createOpen}
-        title="Create shipment"
-        description={`Create one packed shipment per warehouse from the active allocations on this order (${activeAllocations.length} active allocations). Picking and packing happen on each shipment.`}
-        confirmLabel="Create shipment"
-        busyLabel="Creating…"
+        title={t("fulfilment.create-shipment", "Create shipment")}
+        description={t(
+          "fulfilment.create-one-packed-shipment-per-warehouse-from",
+          "Create one packed shipment per warehouse from the active allocations on this order ({activeAllocations} active allocations). Picking and packing happen on each shipment.",
+          { activeAllocations: activeAllocations.length },
+        )}
+        confirmLabel={t("fulfilment.create-shipment", "Create shipment")}
+        busyLabel={t("common.action-creating", "Creating…")}
         busy={createBusy}
         error={createError}
         onConfirm={() => void handleCreateConfirm()}

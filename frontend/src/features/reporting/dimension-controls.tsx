@@ -5,6 +5,7 @@ import {
   dimensionsQueryOptions,
   dimensionValuesQueryOptions,
 } from "@/features/ledger/queries";
+import { t } from "@/lib/labels";
 
 export interface DimensionControlsProps {
   dimensionId: string;
@@ -43,7 +44,7 @@ export function DimensionControls({
   return (
     <>
       <div className="filter-field">
-        <label htmlFor={`${idPrefix}-dimension`}>Dimension</label>
+        <label htmlFor={`${idPrefix}-dimension`}>{t("reporting.dimension", "Dimension")}</label>
         <Select
           id={`${idPrefix}-dimension`}
           value={dimensionId}
@@ -53,7 +54,7 @@ export function DimensionControls({
             onValueChange("");
           }}
         >
-          <option value="">None</option>
+          <option value="">{t("common.none", "None")}</option>
           {dimensions.map((dimension) => (
             <option key={dimension.id} value={dimension.id}>
               {dimension.code} · {dimension.name}
@@ -62,7 +63,7 @@ export function DimensionControls({
         </Select>
       </div>
       <div className="filter-field">
-        <label htmlFor={`${idPrefix}-dimension-mode`}>Dimension mode</label>
+        <label htmlFor={`${idPrefix}-dimension-mode`}>{t("reporting.dimension-mode", "Dimension mode")}</label>
         <Select
           id={`${idPrefix}-dimension-mode`}
           value={mode}
@@ -73,20 +74,20 @@ export function DimensionControls({
           }}
         >
           <option value="">—</option>
-          <option value="group">Group by</option>
-          <option value="filter">Filter to value</option>
+          <option value="group">{t("reporting.group-by", "Group by")}</option>
+          <option value="filter">{t("reporting.filter-to-value", "Filter to value")}</option>
         </Select>
       </div>
       {mode === "filter" ? (
         <div className="filter-field">
-          <label htmlFor={`${idPrefix}-dimension-value`}>Dimension value</label>
+          <label htmlFor={`${idPrefix}-dimension-value`}>{t("reporting.dimension-value", "Dimension value")}</label>
           <Select
             id={`${idPrefix}-dimension-value`}
             value={valueId}
             disabled={!dimensionId || valuesQuery.isPending}
             onChange={(event) => onValueChange(event.target.value)}
           >
-            <option value="">All values</option>
+            <option value="">{t("reporting.all-values", "All values")}</option>
             {values.map((entry) => (
               <option key={entry.id} value={entry.id}>
                 {entry.code} · {entry.name}

@@ -40,6 +40,7 @@ import {
 import { reminderStatusTone } from "./constants";
 import { apiErrorMessage, isConflict, isUnauthenticated } from "./errors";
 import { reminderQueryOptions, remindersQueryOptions } from "./queries";
+import { t } from "@/lib/labels";
 import { plainCase, sentenceCase } from "@/lib/wording";
 
 export interface SuggestionsPageProps {
@@ -52,10 +53,10 @@ const PAGE_SIZE = 20;
 const customerColumns: EntityPickerColumn<CustomerOut>[] = [
   {
     key: "code",
-    header: "Code",
+    header: t("common.code", "Code"),
     render: (c) => <span className="sku">{c.code}</span>,
   },
-  { key: "name", header: "Customer", render: (c) => c.name },
+  { key: "name", header: t("common.customer", "Customer"), render: (c) => c.name },
 ];
 
 function triggerDownload(blob: Blob, filename: string): void {
@@ -140,14 +141,17 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
     mutationFn: runRemindersNow,
     onSuccess: () => {
       setRunMessage(null);
-      showToast("Suggestion run queued.");
+      showToast(t("credit-control.suggestion-run-queued", "Suggestion run queued."));
       invalidateReminders();
     },
     onError: (error) => {
       setRunMessage(
         isConflict(error)
-          ? "A suggestion run is already queued."
-          : apiErrorMessage(error, "The suggestion run could not be queued."),
+          ? t("credit-control.a-suggestion-run-is-already-queued", "A suggestion run is already queued.")
+          : apiErrorMessage(error, t(
+            "credit-control.the-suggestion-run-could-not-be-queued",
+            "The suggestion run could not be queued.",
+          )),
       );
     },
   });
@@ -157,7 +161,7 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
   const release = useMutation({
     mutationFn: (id: string) => releaseReminder(id),
     onSuccess: () => {
-      showToast("Reminder released and issued.");
+      showToast(t("credit-control.reminder-released-and-issued", "Reminder released and issued."));
       setReleaseTarget(null);
       setReleaseError(null);
       invalidateReminders();
@@ -166,7 +170,7 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
       // 422 (no covered invoice remains) and 409 (not SUGGESTED) are
       // shown plainly in the confirm dialog.
       setReleaseError(
-        apiErrorMessage(error, "The reminder could not be released."),
+        apiErrorMessage(error, t("credit-control.the-reminder-could-not-be-released", "The reminder could not be released.")),
       );
     },
   });
@@ -177,14 +181,14 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
     mutationFn: (input: { id: string; reason: string }) =>
       cancelReminder(input.id, input.reason),
     onSuccess: () => {
-      showToast("Reminder cancelled.");
+      showToast(t("credit-control.reminder-cancelled", "Reminder cancelled."));
       setCancelTarget(null);
       setCancelError(null);
       invalidateReminders();
     },
     onError: (error) => {
       setCancelError(
-        apiErrorMessage(error, "The reminder could not be cancelled."),
+        apiErrorMessage(error, t("credit-control.the-reminder-could-not-be-cancelled", "The reminder could not be cancelled.")),
       );
     },
   });
@@ -196,10 +200,13 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
     try {
       const { blob, filename } = await downloadReminderPdf(id);
       triggerDownload(blob, filename);
-      showToast("Reminder letter downloaded.");
+      showToast(t("credit-control.reminder-letter-downloaded", "Reminder letter downloaded."));
     } catch (error) {
       showToast(
-        apiErrorMessage(error, "The reminder letter could not be downloaded."),
+        apiErrorMessage(error, t(
+          "credit-control.the-reminder-letter-could-not-be-downloaded",
+          "The reminder letter could not be downloaded.",
+        )),
       );
     } finally {
       setDownloadingId("");
@@ -216,13 +223,13 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
   const invoiceColumns: DataTableColumn<ReminderInvoiceOut>[] = [
     {
       key: "number",
-      header: "Invoice",
+      header: t("common.invoice-2", "Invoice"),
       render: (row) => row.sales_invoice_number ?? row.sales_invoice_id,
     },
-    { key: "due", header: "Due", render: (row) => row.due_date ?? "—" },
+    { key: "due", header: t("credit-control.due", "Due"), render: (row) => row.due_date ?? "—" },
     {
       key: "open",
-      header: "Open amount",
+      header: t("credit-control.open-amount", "Open amount"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.open_amount_snapshot),
     },
@@ -231,7 +238,7 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
     ...invoiceColumns,
     {
       key: "reason",
-      header: "Reason",
+      header: t("common.reason", "Reason"),
       render: (row) =>
         row.exclusion_reason
           ? `${sentenceCase(row.coverage_status)} · ${plainCase(row.exclusion_reason.replaceAll("_", " "), false)}`
@@ -242,18 +249,22 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
   const columns: DataTableColumn<ReminderOut>[] = [
     {
       key: "customer",
-      header: "Customer",
+      header: t("common.customer", "Customer"),
       render: (row) => customerLabel(row.customer_id),
     },
     {
       key: "step",
-      header: "Step",
+      header: t("credit-control.step", "Step"),
       numeric: true,
-      render: (row) => `${row.step_days_overdue} days`,
+      render: (row) => t(
+        "credit-control.step-days-overdue-days",
+        "{stepDaysOverdue} days",
+        { stepDaysOverdue: row.step_days_overdue },
+      ),
     },
     {
       key: "covered",
-      header: "Invoices covered",
+      header: t("credit-control.invoices-covered", "Invoices covered"),
       numeric: true,
       render: (row) => {
         const detail = detailById.get(row.id);
@@ -265,7 +276,7 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
     },
     {
       key: "overdue",
-      header: "Overdue total",
+      header: t("credit-control.overdue-total", "Overdue total"),
       numeric: true,
       render: (row) => {
         const detail = detailById.get(row.id);
@@ -274,19 +285,19 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
     },
     {
       key: "generated",
-      header: "Generated",
+      header: t("credit-control.generated", "Generated"),
       render: (row) => row.generation_date,
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={reminderStatusTone(row.status)}>{row.status}</StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <button
@@ -295,7 +306,7 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
             data-testid={`reminder-detail-${row.id}`}
             onClick={() => setSelectedId(row.id)}
           >
-            Detail
+            {t("credit-control.action-detail", "Detail")}
           </button>
           {row.status === "SUGGESTED" && canRelease ? (
             <button
@@ -307,7 +318,7 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
                 setReleaseTarget(row);
               }}
             >
-              Release
+              {t("common.action-release", "Release")}
             </button>
           ) : row.status === "SUGGESTED" && canSuggest ? (
             <button
@@ -319,7 +330,7 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
                 setCancelTarget(row);
               }}
             >
-              Cancel
+              {t("common.action-cancel", "Cancel")}
             </button>
           ) : row.status === "ISSUED" ? (
             <button
@@ -329,7 +340,7 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
               disabled={downloadingId === row.id}
               onClick={() => void handleDownload(row.id)}
             >
-              Download
+              {t("common.action-download", "Download")}
             </button>
           ) : null}
         </span>
@@ -340,9 +351,12 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
   return (
     <>
       <PageHeader
-        title="Credit control"
-        subtitle="Reminder suggestions · Nothing is sent until a suggestion is released"
-        breadcrumbs={[{ label: "Sales" }, { label: "Credit control" }]}
+        title={t("credit-control.credit-control", "Credit control")}
+        subtitle={t(
+          "credit-control.reminder-suggestions-nothing-is-sent-until-a",
+          "Reminder suggestions · Nothing is sent until a suggestion is released",
+        )}
+        breadcrumbs={[{ label: t("common.sales", "Sales") }, { label: t("credit-control.credit-control", "Credit control") }]}
         actions={
           canSuggest ? (
             <Button
@@ -351,11 +365,14 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
               disabled={runNow.isPending}
               onClick={() => runNow.mutate()}
             >
-              {runNow.isPending ? "Queuing…" : "Run suggestions now"}
+              {runNow.isPending ? t("credit-control.action-queuing", "Queuing…") : t("credit-control.run-suggestions-now", "Run suggestions now")}
             </Button>
           ) : (
             <span className="cell-sub" data-testid="reminders-run-read-only">
-              Read only · sales:reminder:suggest required to run
+              {t(
+                "credit-control.read-only-sales-reminder-suggest-required-to",
+                "Read only · sales:reminder:suggest required to run",
+              )}
             </span>
           )
         }
@@ -363,7 +380,7 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
 
       <div className="form-actions-inline" style={{ marginBottom: 10 }}>
         <Link className="btn" to="/sales/credit-control/policies">
-          Policies and templates
+          {t("credit-control.policies-and-templates", "Policies and templates")}
         </Link>
       </div>
 
@@ -379,13 +396,13 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
 
       <Panel aria-labelledby="reminders-title">
         <PanelHead
-          title="Reminder suggestions"
+          title={t("credit-control.reminder-suggestions", "Reminder suggestions")}
           id="reminders-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Reminder filters"
+          aria-label={t("credit-control.reminder-filters", "Reminder filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -396,38 +413,38 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
           }}
         >
           <div className="filter-field">
-            <label htmlFor="reminder-filter-status">Status</label>
+            <label htmlFor="reminder-filter-status">{t("common.status", "Status")}</label>
             <Select
               id="reminder-filter-status"
               value={statusInput}
               onChange={(e) => setStatusInput(e.target.value)}
             >
-              <option value="SUGGESTED">Suggested</option>
-              <option value="ISSUED">Issued</option>
-              <option value="CANCELLED">Cancelled</option>
-              <option value="all">All</option>
+              <option value="SUGGESTED">{t("credit-control.suggested", "Suggested")}</option>
+              <option value="ISSUED">{t("credit-control.issued", "Issued")}</option>
+              <option value="CANCELLED">{t("common.cancelled", "Cancelled")}</option>
+              <option value="all">{t("common.all", "All")}</option>
             </Select>
           </div>
           <div className="filter-field">
             <LookupField
               id="reminder-filter-customer"
-              label="Customer"
+              label={t("common.customer", "Customer")}
               value={
                 filterCustomer
                   ? `${filterCustomer.code} · ${filterCustomer.name}`
                   : ""
               }
-              placeholder="All customers"
+              placeholder={t("common.all-customers", "All customers")}
               onBrowse={() => setFilterPickerOpen(true)}
               onClear={
                 filterCustomer ? () => setFilterCustomer(null) : undefined
               }
-              browseLabel="Browse customers"
+              browseLabel={t("common.browse-customers", "Browse customers")}
               testId="reminder-filter-customer-display"
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setStatusInput("SUGGESTED");
@@ -436,29 +453,32 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
 
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading suggestions</strong>
-            Reading reminder suggestions.
+            <strong>{t("credit-control.loading-suggestions", "Loading suggestions")}</strong>
+            {t("credit-control.reading-reminder-suggestions", "Reading reminder suggestions.")}
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The reminder list could not be loaded.",
+                t(
+                  "credit-control.the-reminder-list-could-not-be-loaded",
+                  "The reminder list could not be loaded.",
+                ),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -468,9 +488,15 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
             columns={columns}
             rows={rows}
             getRowKey={(row) => row.id}
-            caption="Reminder suggestions with customer, step days, invoices covered, overdue total, generation date and status."
-            emptyTitle="No suggestions"
-            emptyMessage="No reminders match the current filters. Run suggestions to create some."
+            caption={t(
+              "credit-control.reminder-suggestions-with-customer-step-days-invoices",
+              "Reminder suggestions with customer, step days, invoices covered, overdue total, generation date and status.",
+            )}
+            emptyTitle={t("credit-control.no-suggestions", "No suggestions")}
+            emptyMessage={t(
+              "credit-control.no-reminders-match-the-current-filters-run",
+              "No reminders match the current filters. Run suggestions to create some.",
+            )}
           />
         )}
         {query.data ? (
@@ -480,7 +506,7 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="reminders"
+              unit={t("credit-control.reminders", "reminders")}
             />
           </PanelFoot>
         ) : null}
@@ -494,21 +520,22 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">Reminder</span>
+            <span className="dialog-eyebrow">{t("credit-control.reminder", "Reminder")}</span>
             <h2 id={detailTitleId} className="dialog-title">
-              Reminder detail
+              {t("credit-control.reminder-detail", "Reminder detail")}
             </h2>
             {selected ? (
               <p className="dialog-sub">
-                {customerLabel(selected.customer_id)} · Step{" "}
-                {selected.step_days_overdue} days · Generated{" "}
-                {selected.generation_date} · Overdue{" "}
-                {formatMoneyGBP(selected.overdue_amount)}
+                {customerLabel(selected.customer_id)} · {t(
+                  "credit-control.step-step-days-overdue-days-generated-generation-date-overdu",
+                  "Step {stepDaysOverdue} days · Generated {generationDate} · Overdue {overdueAmount}",
+                  { stepDaysOverdue: selected.step_days_overdue, generationDate: selected.generation_date, overdueAmount: formatMoneyGBP(selected.overdue_amount) },
+                )}
               </p>
             ) : null}
           </div>
           <IconButton
-            label="Close reminder detail"
+            label={t("credit-control.close-reminder-detail", "Close reminder detail")}
             size="sm"
             onClick={() => setSelectedId("")}
           >
@@ -518,13 +545,13 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
         <div className="dialog-body">
           {selectedQuery.isPending ? (
             <div className="empty-state">
-              <strong>Loading reminder</strong>
+              <strong>{t("credit-control.loading-reminder", "Loading reminder")}</strong>
             </div>
           ) : selectedQuery.isError ? (
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 selectedQuery.error,
-                "The reminder could not be loaded.",
+                t("credit-control.the-reminder-could-not-be-loaded", "The reminder could not be loaded."),
               )}
             </div>
           ) : selected ? (
@@ -534,36 +561,50 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
                   {selected.status}
                 </StatusPill>{" "}
                 {selected.template_code
-                  ? `Template ${selected.template_code}`
+                  ? t(
+                    "credit-control.template-template-code",
+                    "Template {templateCode}",
+                    { templateCode: selected.template_code },
+                  )
                   : ""}
                 {selected.cancel_reason
-                  ? ` · Cancelled: ${selected.cancel_reason}`
+                  ? ` · ${t(
+                    "credit-control.cancelled-cancel-reason",
+                    "Cancelled: {cancelReason}",
+                    { cancelReason: selected.cancel_reason },
+                  )}`
                   : ""}
               </p>
-              <h3>Covered invoices</h3>
+              <h3>{t("credit-control.covered-invoices", "Covered invoices")}</h3>
               <DataTable
                 columns={invoiceColumns}
                 rows={covered}
                 getRowKey={(row) => row.id}
-                caption="Invoices covered by this reminder."
-                emptyTitle="None covered"
-                emptyMessage="No invoice is currently covered."
+                caption={t("credit-control.invoices-covered-by-this-reminder", "Invoices covered by this reminder.")}
+                emptyTitle={t("credit-control.none-covered", "None covered")}
+                emptyMessage={t("credit-control.no-invoice-is-currently-covered", "No invoice is currently covered.")}
               />
-              <h3>Excluded and dropped</h3>
+              <h3>{t("credit-control.excluded-and-dropped", "Excluded and dropped")}</h3>
               <DataTable
                 columns={excludedColumns}
                 rows={notCovered}
                 getRowKey={(row) => row.id}
-                caption="Invoices excluded from this reminder, or dropped at release revalidation, with reasons."
-                emptyTitle="None excluded"
-                emptyMessage="No invoices were excluded or dropped."
+                caption={t(
+                  "credit-control.invoices-excluded-from-this-reminder-or-dropped",
+                  "Invoices excluded from this reminder, or dropped at release revalidation, with reasons.",
+                )}
+                emptyTitle={t("credit-control.none-excluded", "None excluded")}
+                emptyMessage={t(
+                  "credit-control.no-invoices-were-excluded-or-dropped",
+                  "No invoices were excluded or dropped.",
+                )}
               />
             </>
           ) : null}
         </div>
         {selected ? (
           <div className="dialog-foot">
-            <Button onClick={() => setSelectedId("")}>Close</Button>
+            <Button onClick={() => setSelectedId("")}>{t("common.action-close", "Close")}</Button>
             {selected.status === "SUGGESTED" && canRelease ? (
               <Button
                 variant="primary"
@@ -573,7 +614,7 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
                   setReleaseTarget(selected);
                 }}
               >
-                Release
+                {t("common.action-release", "Release")}
               </Button>
             ) : null}
             {selected.status === "SUGGESTED" && canSuggest ? (
@@ -584,7 +625,7 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
                   setCancelTarget(selected);
                 }}
               >
-                Cancel
+                {t("common.action-cancel", "Cancel")}
               </Button>
             ) : null}
             {selected.status === "ISSUED" ? (
@@ -595,8 +636,8 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
                 onClick={() => void handleDownload(selected.id)}
               >
                 {downloadingId === selected.id
-                  ? "Downloading…"
-                  : "Download letter"}
+                  ? t("common.action-downloading", "Downloading…")
+                  : t("credit-control.download-letter", "Download letter")}
               </Button>
             ) : null}
           </div>
@@ -605,14 +646,14 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
 
       <ConfirmDialog
         open={releaseTarget !== null}
-        title="Release reminder"
+        title={t("credit-control.release-reminder", "Release reminder")}
         description={
           releaseTarget
-            ? `${customerLabel(releaseTarget.customer_id)}. Releasing revalidates every covered invoice, renders the letter and issues it.`
+            ? t("credit-control.confirm-release", "{customer}. Releasing revalidates every covered invoice, renders the letter and issues it.", { customer: customerLabel(releaseTarget.customer_id) })
             : ""
         }
-        confirmLabel="Release"
-        busyLabel="Releasing…"
+        confirmLabel={t("common.action-release", "Release")}
+        busyLabel={t("common.action-releasing", "Releasing…")}
         busy={release.isPending}
         error={releaseError}
         onConfirm={() => {
@@ -628,13 +669,16 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
 
       <ReasonDialog
         open={cancelTarget !== null}
-        title="Cancel reminder"
+        title={t("credit-control.cancel-reminder", "Cancel reminder")}
         subject={
           cancelTarget ? customerLabel(cancelTarget.customer_id) : undefined
         }
-        note="A reason is required and is recorded on the suggestion."
-        confirmLabel="Cancel reminder"
-        busyLabel="Cancelling…"
+        note={t(
+          "credit-control.a-reason-is-required-and-is-recorded-2",
+          "A reason is required and is recorded on the suggestion.",
+        )}
+        confirmLabel={t("credit-control.cancel-reminder", "Cancel reminder")}
+        busyLabel={t("common.action-cancelling", "Cancelling…")}
         busy={cancel.isPending}
         error={cancelError}
         onConfirm={(reason) => {
@@ -651,10 +695,10 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
 
       <EntityPicker
         open={filterPickerOpen}
-        title="Select customer"
-        searchLabel="Search customers"
-        searchPlaceholder="Search code or name"
-        caption="Customers with code, name and status."
+        title={t("common.select-customer", "Select customer")}
+        searchLabel={t("common.search-customers", "Search customers")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t("credit-control.customers-with-code-name-and-status", "Customers with code, name and status.")}
         records={customersQuery.data?.data ?? []}
         getKey={(c) => c.id}
         getSearchText={(c) => `${c.code} ${c.name}`}
@@ -662,7 +706,7 @@ export function SuggestionsPage({ canSuggest, canRelease }: SuggestionsPageProps
         loading={customersQuery.isPending}
         error={
           customersQuery.isError
-            ? "The customer list could not be loaded."
+            ? t("common.the-customer-list-could-not-be-loaded", "The customer list could not be loaded.")
             : undefined
         }
         addedKeys={filterCustomer ? [filterCustomer.id] : []}

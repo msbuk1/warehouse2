@@ -11,6 +11,7 @@ import type {
   ProductRecord,
   ProductTypeRecord,
 } from "@/lib/api/catalog";
+import { t, tn } from "@/lib/labels";
 import {
   addPriceListRange,
   addPriceListRangeProducts,
@@ -105,11 +106,11 @@ function RangeCard({
         valid_to: result.data.valid_to,
       }));
       setDateError(null);
-      showToast("Range dates updated.");
+      showToast(t("pricing.range-dates-updated", "Range dates updated."));
     },
     onError: (error) => {
       setDateError(
-        apiErrorMessage(error, "The range dates could not be updated."),
+        apiErrorMessage(error, t("pricing.the-range-dates-could-not-be-updated", "The range dates could not be updated.")),
       );
     },
   });
@@ -124,7 +125,7 @@ function RangeCard({
   const handleSaveDates = () => {
     setDateError(null);
     if (validFrom && validTo && validTo < validFrom) {
-      setDateError("Valid to must be on or after valid from.");
+      setDateError(t("pricing.valid-to-must-be-on-or-after", "Valid to must be on or after valid from."));
       return;
     }
     saveDates.mutate();
@@ -153,25 +154,27 @@ function RangeCard({
               ) : (
                 <ChevronRight aria-hidden="true" />
               )}
-              <span>Range {index + 1}</span>
+              <span>{t("pricing.range-index", "Range {index}", { index: index + 1 })}</span>
             </button>
           </h3>
           <span className="panel-meta">
             {rangePeriodLabel(range.valid_from, range.valid_to)}
           </span>
           <span className="panel-meta">
-            {productCount} product{productCount === 1 ? "" : "s"} ·{" "}
-            {breakCount} break{breakCount === 1 ? "" : "s"}
+            {[
+              tn("pricing.product-count", productCount, { one: "{count} product", other: "{count} products" }),
+              tn("pricing.break-count", breakCount, { one: "{count} break", other: "{count} breaks" }),
+            ].join(" · ")}
           </span>
         </div>
         {canEdit ? (
           <Button
             size="sm"
-            aria-label={`Remove range ${index + 1}`}
+            aria-label={t("pricing.remove-range-index", "Remove range {index}", { index: index + 1 })}
             data-testid={`price-list-range-${index}-remove`}
             onClick={onRequestRemove}
           >
-            Remove range
+            {t("pricing.remove-range", "Remove range")}
           </Button>
         ) : null}
       </div>
@@ -185,12 +188,12 @@ function RangeCard({
                   className="mini-label"
                   htmlFor={`${idPrefix}-range-${index}-valid-from`}
                 >
-                  Valid from
+                  {t("common.valid-from", "Valid from")}
                 </label>
                 <Input
                   id={`${idPrefix}-range-${index}-valid-from`}
                   type="date"
-                  aria-label={`Valid from for range ${index + 1}`}
+                  aria-label={t("pricing.valid-from-for-range-index", "Valid from for range {index}", { index: index + 1 })}
                   data-testid={`price-list-range-${index}-valid-from`}
                   value={validFrom}
                   disabled={!canEdit || saveDates.isPending}
@@ -202,12 +205,12 @@ function RangeCard({
                   className="mini-label"
                   htmlFor={`${idPrefix}-range-${index}-valid-to`}
                 >
-                  Valid to
+                  {t("common.valid-to", "Valid to")}
                 </label>
                 <Input
                   id={`${idPrefix}-range-${index}-valid-to`}
                   type="date"
-                  aria-label={`Valid to for range ${index + 1}`}
+                  aria-label={t("pricing.valid-to-for-range-index", "Valid to for range {index}", { index: index + 1 })}
                   data-testid={`price-list-range-${index}-valid-to`}
                   value={validTo}
                   disabled={!canEdit || saveDates.isPending}
@@ -223,14 +226,14 @@ function RangeCard({
                   data-testid={`price-list-range-${index}-save-dates`}
                   onClick={handleSaveDates}
                 >
-                  {saveDates.isPending ? "Saving…" : "Save dates"}
+                  {saveDates.isPending ? t("common.action-saving", "Saving…") : t("pricing.save-dates", "Save dates")}
                 </Button>
                 <Button
                   size="sm"
                   data-testid={`price-list-range-${index}-add-products`}
                   onClick={onAddProducts}
                 >
-                  Add products
+                  {t("pricing.add-products", "Add products")}
                 </Button>
               </div>
             ) : null}
@@ -248,7 +251,7 @@ function RangeCard({
             priceListId={priceListId}
             rangeId={range.id}
             rangeIndex={index}
-            rangeLabel={`range ${index + 1}`}
+            rangeLabel={t("pricing.range-index-2", "range {index}", { index: index + 1 })}
             canEdit={canEdit}
           />
         </div>
@@ -305,10 +308,10 @@ export function PriceListRangesSection({
       setOpenIds((previous) => ({ ...previous, [result.data.id]: true }));
       setNewRange(null);
       setNewRangeError(null);
-      showToast("Range added.");
+      showToast(t("pricing.range-added", "Range added."));
     },
     onError: (error) => {
-      setNewRangeError(apiErrorMessage(error, "The range could not be added."));
+      setNewRangeError(apiErrorMessage(error, t("pricing.the-range-could-not-be-added", "The range could not be added.")));
     },
   });
 
@@ -327,11 +330,11 @@ export function PriceListRangesSection({
       });
       setRangeToRemove(null);
       setRemoveError(null);
-      showToast("Range removed.");
+      showToast(t("pricing.range-removed", "Range removed."));
     },
     onError: (error) => {
       setRemoveError(
-        apiErrorMessage(error, "The range could not be removed."),
+        apiErrorMessage(error, t("pricing.the-range-could-not-be-removed", "The range could not be removed.")),
       );
     },
   });
@@ -375,22 +378,30 @@ export function PriceListRangesSection({
       });
       setProductsRangeId(null);
       setProductsError(null);
-      const addedLabel = `${added.length} product${added.length === 1 ? "" : "s"}`;
+      const addedLabel = tn("pricing.count-products", added.length, { one: "{count} product", other: "{count} products" });
       if (added.length === 0) {
         showToast(
-          `No products added. ${skipped.length} already in this range.`,
+          t(
+            "pricing.no-products-added-skipped-already-in-this",
+            "No products added. {skipped} already in this range.",
+            { skipped: skipped.length },
+          ),
         );
       } else if (skipped.length > 0) {
         showToast(
-          `Added ${addedLabel}. Skipped ${skipped.length} already in this range.`,
+          t(
+            "pricing.added-added-label-skipped-skipped-already-in-this",
+            "Added {addedLabel}. Skipped {skipped} already in this range.",
+            { addedLabel, skipped: skipped.length },
+          ),
         );
       } else {
-        showToast(`Added ${addedLabel}.`);
+        showToast(t("pricing.added-added-label", "Added {addedLabel}.", { addedLabel }));
       }
     },
     onError: (error) => {
       setProductsError(
-        apiErrorMessage(error, "The products could not be added."),
+        apiErrorMessage(error, t("pricing.the-products-could-not-be-added", "The products could not be added.")),
       );
     },
   });
@@ -408,7 +419,7 @@ export function PriceListRangesSection({
     const validTo = newRange.validTo.trim();
     setNewRangeError(null);
     if (validFrom && validTo && validTo < validFrom) {
-      setNewRangeError("Valid to must be on or after valid from.");
+      setNewRangeError(t("pricing.valid-to-must-be-on-or-after", "Valid to must be on or after valid from."));
       return;
     }
     addRange.mutate({
@@ -421,8 +432,10 @@ export function PriceListRangesSection({
     <div className="price-list-tree" data-testid="price-list-tree">
       <div className="price-list-tree-head">
         <p className="cell-sub">
-          Effective dates live on each range. Open a range to search, page and
-          edit products; base price applies at min qty 1.
+          {t(
+            "pricing.effective-dates-live-on-each-range-open",
+            "Effective dates live on each range. Open a range to search, page and edit products; base price applies at min qty 1.",
+          )}
         </p>
         {canEdit ? (
           <Button
@@ -434,7 +447,7 @@ export function PriceListRangesSection({
               setNewRange({ validFrom: "", validTo: "" });
             }}
           >
-            Add range
+            {t("pricing.add-range", "Add range")}
           </Button>
         ) : null}
       </div>
@@ -448,19 +461,19 @@ export function PriceListRangesSection({
             handleAddRange();
           }}
         >
-          <h3>New range</h3>
+          <h3>{t("pricing.new-range", "New range")}</h3>
           <div className="price-list-range-dates">
             <div className="price-list-inline-field">
               <label
                 className="mini-label"
                 htmlFor={`${idPrefix}-new-range-valid-from`}
               >
-                Valid from
+                {t("common.valid-from", "Valid from")}
               </label>
               <Input
                 id={`${idPrefix}-new-range-valid-from`}
                 type="date"
-                aria-label="Valid from for new range"
+                aria-label={t("pricing.valid-from-for-new-range", "Valid from for new range")}
                 data-testid="price-list-new-range-valid-from"
                 value={newRange.validFrom}
                 disabled={addRange.isPending}
@@ -474,12 +487,12 @@ export function PriceListRangesSection({
                 className="mini-label"
                 htmlFor={`${idPrefix}-new-range-valid-to`}
               >
-                Valid to
+                {t("common.valid-to", "Valid to")}
               </label>
               <Input
                 id={`${idPrefix}-new-range-valid-to`}
                 type="date"
-                aria-label="Valid to for new range"
+                aria-label={t("pricing.valid-to-for-new-range", "Valid to for new range")}
                 data-testid="price-list-new-range-valid-to"
                 value={newRange.validTo}
                 disabled={addRange.isPending}
@@ -491,7 +504,7 @@ export function PriceListRangesSection({
           </div>
           <div className="form-actions-inline">
             <Button type="submit" disabled={addRange.isPending}>
-              {addRange.isPending ? "Adding…" : "Add range"}
+              {addRange.isPending ? t("common.action-adding", "Adding…") : t("pricing.add-range", "Add range")}
             </Button>
             <Button
               type="button"
@@ -501,7 +514,7 @@ export function PriceListRangesSection({
                 setNewRangeError(null);
               }}
             >
-              Cancel
+              {t("common.action-cancel", "Cancel")}
             </Button>
           </div>
           {newRangeError ? (
@@ -518,9 +531,11 @@ export function PriceListRangesSection({
 
       {ranges.length === 0 ? (
         <div className="empty-state" data-testid="price-list-tree-empty">
-          <strong>No effective ranges</strong>
-          Add a range to price products. Saving with no ranges keeps the price
-          list empty.
+          <strong>{t("pricing.no-effective-ranges", "No effective ranges")}</strong>
+          {t(
+            "pricing.add-a-range-to-price-products-saving",
+            "Add a range to price products. Saving with no ranges keeps the price list empty.",
+          )}
         </div>
       ) : (
         ranges.map((range, index) => (
@@ -575,20 +590,21 @@ export function PriceListRangesSection({
 
       <ConfirmDialog
         open={rangeToRemove !== null}
-        title="Remove range"
+        title={t("pricing.remove-range", "Remove range")}
         description={
           rangeToRemove
-            ? `${rangePeriodLabel(
-                rangeToRemove.valid_from,
-                rangeToRemove.valid_to,
-              )} · ${priceListRangeProductCount(rangeToRemove)} product${
-                priceListRangeProductCount(rangeToRemove) === 1 ? "" : "s"
-              } · ${priceListRangeBreakCount(rangeToRemove)} quantity break${
-                priceListRangeBreakCount(rangeToRemove) === 1 ? "" : "s"
-              } will be removed from this price list.`
+            ? t(
+              "pricing.range-will-be-removed",
+              "{range} · {products} · {breaks} will be removed from this price list.",
+              {
+                range: rangePeriodLabel(rangeToRemove.valid_from, rangeToRemove.valid_to),
+                products: tn("pricing.product-count", priceListRangeProductCount(rangeToRemove), { one: "{count} product", other: "{count} products" }),
+                breaks: tn("pricing.quantity-break-count", priceListRangeBreakCount(rangeToRemove), { one: "{count} quantity break", other: "{count} quantity breaks" }),
+              },
+            )
             : undefined
         }
-        confirmLabel="Remove range"
+        confirmLabel={t("pricing.remove-range", "Remove range")}
         busy={removeRange.isPending}
         error={removeError}
         onConfirm={() => {

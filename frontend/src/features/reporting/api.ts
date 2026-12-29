@@ -3,6 +3,7 @@ import {
   apiRequest,
   ApiError,
 } from "@/lib/api/client";
+import { t } from "@/lib/labels";
 
 /**
  * Hand-written client for feature 21 (reporting and dashboard). Types
@@ -1030,7 +1031,7 @@ export async function downloadReportExport(
     headers: { Accept: "text/csv" },
   });
   if (!response.ok) {
-    let message = response.statusText || "The export download failed.";
+    let message = response.statusText || t("reporting.the-export-download-failed", "The export download failed.");
     let code = `http_${response.status}`;
     try {
       const payload = (await response.json()) as {

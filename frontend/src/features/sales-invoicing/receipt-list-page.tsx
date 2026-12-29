@@ -21,6 +21,7 @@ import {
   paymentStatusTone,
 } from "@/features/purchasing/payment-constants";
 import { paymentsQueryOptions } from "@/features/purchasing/payment-queries";
+import { t } from "@/lib/labels";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { RECEIPT_PAGE_SIZE } from "./constants";
 
@@ -75,12 +76,12 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
   const columns: DataTableColumn<PaymentListOut>[] = [
     {
       key: "documentNumber",
-      header: "Receipt #",
+      header: t("sales-invoicing.receipt", "Receipt #"),
       render: (row) => <span className="sku">{row.document_number}</span>,
     },
     {
       key: "customer",
-      header: "Customer",
+      header: t("common.customer", "Customer"),
       render: (row) => {
         const customer = row.customer_id ? customerById.get(row.customer_id) : undefined;
         return customer ? `${customer.code} · ${customer.name}` : "—";
@@ -88,7 +89,7 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
     },
     {
       key: "method",
-      header: "Method",
+      header: t("sales-invoicing.method", "Method"),
       render: (row) => {
         const method = methodById.get(row.payment_method_id);
         return method ? `${method.code} · ${method.name}` : "—";
@@ -96,53 +97,57 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={paymentStatusTone(row.status)}>
           {paymentStatusLabel(row.status)}
         </StatusPill>
       ),
     },
-    { key: "documentDate", header: "Bank date", render: (row) => row.document_date },
+    { key: "documentDate", header: t("sales-invoicing.bank-date", "Bank date"), render: (row) => row.document_date },
     {
       key: "accountingDate",
-      header: "Accounting date",
+      header: t("common.accounting-date", "Accounting date"),
       render: (row) => (
         <>
           {row.accounting_date}
-          {row.is_late ? <span className="cell-sub"> Late</span> : null}
+          {row.is_late ? <span className="cell-sub"> {t("sales-invoicing.late", "Late")}</span> : null}
         </>
       ),
     },
     {
       key: "amount",
-      header: "Amount",
+      header: t("common.amount", "Amount"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.amount),
     },
     {
       key: "allocated",
-      header: "Allocated",
+      header: t("common.allocated", "Allocated"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.allocated_amount),
     },
     {
       key: "unallocated",
-      header: "To credit",
+      header: t("sales-invoicing.to-credit", "To credit"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.unallocated_amount),
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("common.actions", "Actions"),
       render: (row) => (
         <Link
           className="row-action"
           to="/sales/customer-receipts/$paymentId"
           params={{ paymentId: row.id }}
-          aria-label={`Open ${row.document_number}`}
+          aria-label={t(
+            "common.open-document-number",
+            "Open {documentNumber}",
+            { documentNumber: row.document_number },
+          )}
         >
-          Open
+          {t("common.open", "Open")}
         </Link>
       ),
     },
@@ -153,26 +158,29 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
   return (
     <>
       <PageHeader
-        title="Customer receipts"
-        subtitle="Order to cash · Money in from customers with allocations"
-        breadcrumbs={[{ label: "Banking" }, { label: "Customer receipts" }]}
+        title={t("sales-invoicing.customer-receipts", "Customer receipts")}
+        subtitle={t(
+          "sales-invoicing.order-to-cash-money-in-from-customers",
+          "Order to cash · Money in from customers with allocations",
+        )}
+        breadcrumbs={[{ label: t("common.banking", "Banking") }, { label: t("sales-invoicing.customer-receipts", "Customer receipts") }]}
         actions={
           canCreate ? (
             <Link className="btn btn-primary" to="/sales/customer-receipts/new">
-              New receipt
+              {t("sales-invoicing.new-receipt", "New receipt")}
             </Link>
           ) : null
         }
       />
       <Panel aria-labelledby="receipt-list-title">
         <PanelHead
-          title="Customer receipt worklist"
+          title={t("sales-invoicing.customer-receipt-worklist", "Customer receipt worklist")}
           id="receipt-list-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Customer receipt filters"
+          aria-label={t("sales-invoicing.customer-receipt-filters", "Customer receipt filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -187,7 +195,7 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
         >
           <div className="filter-field filter-search">
             <label className="sr-only" htmlFor="receipt-list-search">
-              Search customer receipts
+              {t("sales-invoicing.search-customer-receipts", "Search customer receipts")}
             </label>
             <span className="search-combo">
               <span className="search-lead" aria-hidden="true">
@@ -196,21 +204,21 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
               <Input
                 id="receipt-list-search"
                 type="search"
-                placeholder="Search receipt number"
+                placeholder={t("sales-invoicing.search-receipt-number", "Search receipt number")}
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
               />
             </span>
           </div>
           <div className="filter-field">
-            <label htmlFor="receipt-list-customer">Customer</label>
+            <label htmlFor="receipt-list-customer">{t("common.customer", "Customer")}</label>
             <Select
               id="receipt-list-customer"
-              aria-label="Customer"
+              aria-label={t("common.customer", "Customer")}
               value={customerInput}
               onChange={(event) => setCustomerInput(event.target.value)}
             >
-              <option value="">All customers</option>
+              <option value="">{t("common.all-customers", "All customers")}</option>
               {(customersQuery.data?.data ?? []).map((customer) => (
                 <option key={customer.id} value={customer.id}>
                   {customer.code} · {customer.name}
@@ -219,10 +227,10 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="receipt-list-status">Status</label>
+            <label htmlFor="receipt-list-status">{t("common.status", "Status")}</label>
             <Select
               id="receipt-list-status"
-              aria-label="Receipt status"
+              aria-label={t("sales-invoicing.receipt-status", "Receipt status")}
               value={statusInput}
               onChange={(event) => setStatusInput(event.target.value)}
             >
@@ -234,27 +242,27 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="receipt-list-date-from">From</label>
+            <label htmlFor="receipt-list-date-from">{t("common.from", "From")}</label>
             <Input
               id="receipt-list-date-from"
-              aria-label="Bank date from"
+              aria-label={t("sales-invoicing.bank-date-from", "Bank date from")}
               type="date"
               value={dateFromInput}
               onChange={(event) => setDateFromInput(event.target.value)}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="receipt-list-date-to">To</label>
+            <label htmlFor="receipt-list-date-to">{t("common.to", "To")}</label>
             <Input
               id="receipt-list-date-to"
-              aria-label="Bank date to"
+              aria-label={t("sales-invoicing.bank-date-to", "Bank date to")}
               type="date"
               value={dateToInput}
               onChange={(event) => setDateToInput(event.target.value)}
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -266,25 +274,28 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading customer receipts</strong>
-            Reading the receipt worklist.
+            <strong>{t("sales-invoicing.loading-customer-receipts", "Loading customer receipts")}</strong>
+            {t("sales-invoicing.reading-the-receipt-worklist", "Reading the receipt worklist.")}
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              {apiErrorMessage(query.error, "The customer receipt list could not be loaded.")}
+              {apiErrorMessage(query.error, t(
+                "sales-invoicing.the-customer-receipt-list-could-not-be",
+                "The customer receipt list could not be loaded.",
+              ))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -294,12 +305,18 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Customer receipts with customer, payment method, status, bank and accounting dates and allocated and credit amounts."
-            emptyTitle={filterActive ? "No matching receipts" : "No customer receipts"}
+            caption={t(
+              "sales-invoicing.customer-receipts-with-customer-payment-method-status",
+              "Customer receipts with customer, payment method, status, bank and accounting dates and allocated and credit amounts.",
+            )}
+            emptyTitle={filterActive ? t("sales-invoicing.no-matching-receipts", "No matching receipts") : t("sales-invoicing.no-customer-receipts", "No customer receipts")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No customer receipts have been posted yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t(
+                  "sales-invoicing.no-customer-receipts-have-been-posted-yet",
+                  "No customer receipts have been posted yet.",
+                )
             }
           />
         )}
@@ -310,7 +327,7 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="customer receipts"
+              unit={t("sales-invoicing.customer-receipts-2", "customer receipts")}
             />
           </PanelFoot>
         ) : null}

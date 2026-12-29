@@ -13,6 +13,7 @@ import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { formatMoneyGBP } from "@/features/ledger/format";
 import { suppliersQueryOptions } from "@/features/partners/queries";
+import { t } from "@/lib/labels";
 import type { PurchaseInvoiceListOut } from "./invoice-api";
 import {
   INVOICE_LATE_FILTER_OPTIONS,
@@ -92,17 +93,17 @@ export function PurchaseInvoiceListPage({ canCreate }: PurchaseInvoiceListPagePr
   const columns: DataTableColumn<PurchaseInvoiceListOut>[] = [
     {
       key: "documentNumber",
-      header: "Invoice #",
+      header: t("common.invoice", "Invoice #"),
       render: (row) => <span className="sku">{row.document_number}</span>,
     },
     {
       key: "invoiceReference",
-      header: "Supplier ref",
+      header: t("purchasing.supplier-ref", "Supplier ref"),
       render: (row) => row.invoice_reference,
     },
     {
       key: "purchaseOrder",
-      header: "PO #",
+      header: t("purchasing.po", "PO #"),
       render: (row) =>
         row.purchase_order_number ? (
           <Link
@@ -118,7 +119,7 @@ export function PurchaseInvoiceListPage({ canCreate }: PurchaseInvoiceListPagePr
     },
     {
       key: "supplier",
-      header: "Supplier",
+      header: t("common.supplier", "Supplier"),
       render: (row) => {
         const supplier = supplierById.get(row.supplier_id);
         return supplier ? `${supplier.code} · ${supplier.name}` : "—";
@@ -126,7 +127,7 @@ export function PurchaseInvoiceListPage({ canCreate }: PurchaseInvoiceListPagePr
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={invoiceStatusTone(row.status)} done={row.status === "PAID"}>
           {invoiceStatusLabel(row.status)}
@@ -135,7 +136,7 @@ export function PurchaseInvoiceListPage({ canCreate }: PurchaseInvoiceListPagePr
     },
     {
       key: "matchResult",
-      header: "Match",
+      header: t("purchasing.match", "Match"),
       render: (row) => (
         <StatusPill tone={matchResultTone(row.match_result)} done={row.match_result === "MATCHED"}>
           {matchResultLabel(row.match_result)}
@@ -144,18 +145,18 @@ export function PurchaseInvoiceListPage({ canCreate }: PurchaseInvoiceListPagePr
     },
     {
       key: "documentDate",
-      header: "Document date",
+      header: t("common.document-date", "Document date"),
       render: (row) => row.document_date,
     },
     {
       key: "accountingDate",
-      header: "Accounting date",
+      header: t("common.accounting-date", "Accounting date"),
       render: (row) => (
         <>
           {row.accounting_date}
           {row.is_late ? (
             <span className="cell-sub" data-testid={`invoice-late-${row.id}`}>
-              Late
+              {t("purchasing.late", "Late")}
             </span>
           ) : null}
         </>
@@ -163,21 +164,25 @@ export function PurchaseInvoiceListPage({ canCreate }: PurchaseInvoiceListPagePr
     },
     {
       key: "grandTotal",
-      header: "Total",
+      header: t("common.total", "Total"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.grand_total),
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("common.actions", "Actions"),
       render: (row) => (
         <Link
           className="row-action"
           to="/purchasing/purchase-invoices/$purchaseInvoiceId"
           params={{ purchaseInvoiceId: row.id }}
-          aria-label={`Open ${row.document_number}`}
+          aria-label={t(
+            "common.open-document-number",
+            "Open {documentNumber}",
+            { documentNumber: row.document_number },
+          )}
         >
-          Open
+          {t("common.open", "Open")}
         </Link>
       ),
     },
@@ -188,9 +193,12 @@ export function PurchaseInvoiceListPage({ canCreate }: PurchaseInvoiceListPagePr
   return (
     <>
       <PageHeader
-        title="Purchase invoices"
-        subtitle="Purchase to pay · Supplier invoices and three-way match"
-        breadcrumbs={[{ label: "Purchasing" }, { label: "Purchase invoices" }]}
+        title={t("purchasing.purchase-invoices", "Purchase invoices")}
+        subtitle={t(
+          "purchasing.purchase-to-pay-supplier-invoices-and-three",
+          "Purchase to pay · Supplier invoices and three-way match",
+        )}
+        breadcrumbs={[{ label: t("purchasing.purchasing", "Purchasing") }, { label: t("purchasing.purchase-invoices", "Purchase invoices") }]}
         actions={
           canCreate ? (
             <Link
@@ -198,20 +206,20 @@ export function PurchaseInvoiceListPage({ canCreate }: PurchaseInvoiceListPagePr
               to="/purchasing/purchase-invoices/new"
               search={{ purchaseOrderId: undefined }}
             >
-              New invoice
+              {t("purchasing.new-invoice", "New invoice")}
             </Link>
           ) : null
         }
       />
       <Panel aria-labelledby="invoice-list-title">
         <PanelHead
-          title="Purchase invoice worklist"
+          title={t("purchasing.purchase-invoice-worklist", "Purchase invoice worklist")}
           id="invoice-list-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Purchase invoice filters"
+          aria-label={t("purchasing.purchase-invoice-filters", "Purchase invoice filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -228,7 +236,7 @@ export function PurchaseInvoiceListPage({ canCreate }: PurchaseInvoiceListPagePr
         >
           <div className="filter-field filter-search">
             <label className="sr-only" htmlFor="invoice-list-search">
-              Search purchase invoices
+              {t("purchasing.search-purchase-invoices", "Search purchase invoices")}
             </label>
             <span className="search-combo">
               <span className="search-lead" aria-hidden="true">
@@ -237,21 +245,21 @@ export function PurchaseInvoiceListPage({ canCreate }: PurchaseInvoiceListPagePr
               <Input
                 id="invoice-list-search"
                 type="search"
-                placeholder="Search number or supplier ref"
+                placeholder={t("purchasing.search-number-or-supplier-ref", "Search number or supplier ref")}
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
               />
             </span>
           </div>
           <div className="filter-field">
-            <label htmlFor="invoice-list-po">Purchase order</label>
+            <label htmlFor="invoice-list-po">{t("common.purchase-order", "Purchase order")}</label>
             <Select
               id="invoice-list-po"
-              aria-label="Purchase order"
+              aria-label={t("common.purchase-order", "Purchase order")}
               value={poInput}
               onChange={(event) => setPoInput(event.target.value)}
             >
-              <option value="">All POs</option>
+              <option value="">{t("purchasing.all-pos", "All POs")}</option>
               {(purchaseOrdersQuery.data?.data ?? []).map((po) => (
                 <option key={po.id} value={po.id}>
                   {po.document_number} · {po.supplier_name ?? po.supplier_code ?? "—"}
@@ -260,10 +268,10 @@ export function PurchaseInvoiceListPage({ canCreate }: PurchaseInvoiceListPagePr
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="invoice-list-status">Status</label>
+            <label htmlFor="invoice-list-status">{t("common.status", "Status")}</label>
             <Select
               id="invoice-list-status"
-              aria-label="Invoice status"
+              aria-label={t("purchasing.invoice-status", "Invoice status")}
               value={statusInput}
               onChange={(event) => setStatusInput(event.target.value)}
             >
@@ -275,10 +283,10 @@ export function PurchaseInvoiceListPage({ canCreate }: PurchaseInvoiceListPagePr
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="invoice-list-match">Match</label>
+            <label htmlFor="invoice-list-match">{t("purchasing.match", "Match")}</label>
             <Select
               id="invoice-list-match"
-              aria-label="Match result"
+              aria-label={t("purchasing.match-result", "Match result")}
               value={matchInput}
               onChange={(event) => setMatchInput(event.target.value)}
             >
@@ -290,10 +298,10 @@ export function PurchaseInvoiceListPage({ canCreate }: PurchaseInvoiceListPagePr
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="invoice-list-late">Timing</label>
+            <label htmlFor="invoice-list-late">{t("purchasing.timing", "Timing")}</label>
             <Select
               id="invoice-list-late"
-              aria-label="Late flag"
+              aria-label={t("purchasing.late-flag", "Late flag")}
               value={lateInput}
               onChange={(event) => setLateInput(event.target.value)}
             >
@@ -305,27 +313,27 @@ export function PurchaseInvoiceListPage({ canCreate }: PurchaseInvoiceListPagePr
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="invoice-list-date-from">From</label>
+            <label htmlFor="invoice-list-date-from">{t("common.from", "From")}</label>
             <Input
               id="invoice-list-date-from"
-              aria-label="Document date from"
+              aria-label={t("purchasing.document-date-from", "Document date from")}
               type="date"
               value={dateFromInput}
               onChange={(event) => setDateFromInput(event.target.value)}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="invoice-list-date-to">To</label>
+            <label htmlFor="invoice-list-date-to">{t("common.to", "To")}</label>
             <Input
               id="invoice-list-date-to"
-              aria-label="Document date to"
+              aria-label={t("purchasing.document-date-to", "Document date to")}
               type="date"
               value={dateToInput}
               onChange={(event) => setDateToInput(event.target.value)}
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -339,25 +347,28 @@ export function PurchaseInvoiceListPage({ canCreate }: PurchaseInvoiceListPagePr
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading purchase invoices</strong>
-            Reading the invoice worklist.
+            <strong>{t("purchasing.loading-purchase-invoices", "Loading purchase invoices")}</strong>
+            {t("purchasing.reading-the-invoice-worklist", "Reading the invoice worklist.")}
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              {apiErrorMessage(query.error, "The purchase invoice list could not be loaded.")}
+              {apiErrorMessage(query.error, t(
+                "purchasing.the-purchase-invoice-list-could-not-be",
+                "The purchase invoice list could not be loaded.",
+              ))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -367,12 +378,18 @@ export function PurchaseInvoiceListPage({ canCreate }: PurchaseInvoiceListPagePr
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Purchase invoices with supplier reference, purchase order, supplier, status, match result, document and accounting dates and totals."
-            emptyTitle={filterActive ? "No matching purchase invoices" : "No purchase invoices"}
+            caption={t(
+              "purchasing.purchase-invoices-with-supplier-reference-purchase-order",
+              "Purchase invoices with supplier reference, purchase order, supplier, status, match result, document and accounting dates and totals.",
+            )}
+            emptyTitle={filterActive ? t("purchasing.no-matching-purchase-invoices", "No matching purchase invoices") : t("purchasing.no-purchase-invoices", "No purchase invoices")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No supplier invoices have been recorded yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t(
+                  "purchasing.no-supplier-invoices-have-been-recorded-yet",
+                  "No supplier invoices have been recorded yet.",
+                )
             }
           />
         )}
@@ -383,7 +400,7 @@ export function PurchaseInvoiceListPage({ canCreate }: PurchaseInvoiceListPagePr
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="purchase invoices"
+              unit={t("purchasing.purchase-invoices-2", "purchase invoices")}
             />
           </PanelFoot>
         ) : null}

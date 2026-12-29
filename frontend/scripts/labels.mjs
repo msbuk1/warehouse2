@@ -4,7 +4,7 @@
  *   node scripts/labels.mjs            rebuild the label catalogue from the code
  *   node scripts/labels.mjs --check    exit 1 when the catalogue is out of date, a
  *                                      key has two meanings, or text is typed
- *                                      straight into a converted screen
+ *                                      straight into a screen
  *   node scripts/labels.mjs --wrap [file ...]
  *                                      move text typed into screens into labels;
  *                                      safe to run again after merging a branch
@@ -12,7 +12,7 @@
  *
  * English stays beside the code that shows it: t("key", "English"). The
  * catalogue lists every key for the server, the Labels screen and translators.
- * --wrap and --check cover the screens in CONVERTED below, or the files named.
+ * --wrap and --check cover every screen, or the files named.
  * To leave a piece of text alone, put a "not a label" comment on its line or
  * the line above.
  */
@@ -43,14 +43,6 @@ const sources = program
   .getSourceFiles()
   .filter((file) => /\/src\/.*\.tsx?$/.test(file.fileName) && !/node_modules/.test(file.fileName) && !SKIP.test(file.fileName));
 const shortName = (file) => file.fileName.slice(file.fileName.indexOf("/src/") + 1);
-
-/**
- * Screens whose text has moved into labels. --check fails on typed text in
- * these only. Add each area here when it is converted; the list goes once
- * every screen is done.
- */
-const CONVERTED =
-  /^src\/(app|components|features\/(auth|labels|profile)|lib\/navigation\.ts|routes\/(__root|login|mfa|session-expired|_app\/(denied|system\/labels))\.tsx)/;
 
 const K = ts.SyntaxKind;
 const F = ts.TypeFlags;
@@ -687,7 +679,7 @@ function collectCodes() {
 for (const file of sources) collect(file);
 if (fs.existsSync("openapi.json")) collectCodes();
 
-const inScope = (file) => (named.length ? named.includes(shortName(file)) : CONVERTED.test(shortName(file)));
+const inScope = (file) => !named.length || named.includes(shortName(file));
 const targets = sources.filter(inScope);
 if (wrap || check || unsure) {
   counting = true;

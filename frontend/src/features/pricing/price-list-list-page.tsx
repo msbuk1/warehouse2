@@ -12,6 +12,7 @@ import { Panel, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { t, tn } from "@/lib/labels";
 import {
   deactivatePriceList,
   priceListProductCount,
@@ -61,13 +62,16 @@ export function PriceListListPage({ canEdit }: PriceListListPageProps) {
     mutationFn: (list: PriceListOut) => deactivatePriceList(list.id),
     onSuccess: () => {
       invalidatePriceListQueries(queryClient);
-      showToast("Price list deactivated. Order lines keep their prices.");
+      showToast(t(
+        "pricing.price-list-deactivated-order-lines-keep-their",
+        "Price list deactivated. Order lines keep their prices.",
+      ));
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The price list could not be deactivated."),
+        apiErrorMessage(error, t("pricing.the-price-list-could-not-be-deactivated", "The price list could not be deactivated.")),
       );
     },
   });
@@ -75,7 +79,7 @@ export function PriceListListPage({ canEdit }: PriceListListPageProps) {
   const columns: DataTableColumn<PriceListOut>[] = [
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: (row) => (
         <Link
           className="row-link"
@@ -88,24 +92,23 @@ export function PriceListListPage({ canEdit }: PriceListListPageProps) {
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "ranges",
-      header: "Ranges / periods",
+      header: t("pricing.ranges-periods", "Ranges / periods"),
       render: (row) => (
         <div className="price-list-period-list">
           <span className="price-list-period-count">
-            {priceListRangeCount(row)} range
-            {priceListRangeCount(row) === 1 ? "" : "s"}
+            {tn("pricing.count-ranges", priceListRangeCount(row), { one: "{count} range", other: "{count} ranges" })}
           </span>
           {row.ranges.length === 0 ? (
-            <span className="price-list-period">No effective ranges</span>
+            <span className="price-list-period">{t("pricing.no-effective-ranges", "No effective ranges")}</span>
           ) : (
             row.ranges.map((range, index) => (
               <span
@@ -121,13 +124,13 @@ export function PriceListListPage({ canEdit }: PriceListListPageProps) {
     },
     {
       key: "products",
-      header: "Products",
+      header: t("common.products", "Products"),
       numeric: true,
       render: (row) => priceListProductCount(row),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -135,7 +138,7 @@ export function PriceListListPage({ canEdit }: PriceListListPageProps) {
             to="/sales/price-lists/$priceListId"
             params={{ priceListId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -146,7 +149,7 @@ export function PriceListListPage({ canEdit }: PriceListListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              Deactivate
+              {t("common.action-deactivate", "Deactivate")}
             </button>
           ) : null}
         </span>
@@ -159,30 +162,33 @@ export function PriceListListPage({ canEdit }: PriceListListPageProps) {
   return (
     <>
       <PageHeader
-        title="Price lists"
-        subtitle="General price lists · Effective ranges · Bulk maintenance"
-        breadcrumbs={[{ label: "Sales" }, { label: "Price lists" }]}
+        title={t("pricing.price-lists", "Price lists")}
+        subtitle={t(
+          "pricing.general-price-lists-effective-ranges-bulk-maintenance",
+          "General price lists · Effective ranges · Bulk maintenance",
+        )}
+        breadcrumbs={[{ label: t("common.sales", "Sales") }, { label: t("pricing.price-lists", "Price lists") }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/sales/price-lists/new">
-              New price list
+              {t("pricing.new-price-list", "New price list")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="price-list-list-read-only">
-              Read only · sales:pricing:edit required
+              {t("pricing.read-only-sales-pricing-edit-required", "Read only · sales:pricing:edit required")}
             </span>
           )
         }
       />
       <Panel aria-labelledby="price-lists-title">
         <PanelHead
-          title="Price list master"
+          title={t("pricing.price-list-master", "Price list master")}
           id="price-lists-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Price list filters"
+          aria-label={t("pricing.price-list-filters", "Price list filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -198,17 +204,17 @@ export function PriceListListPage({ canEdit }: PriceListListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="price-list-search">Search</label>
+            <label htmlFor="price-list-search">{t("common.search", "Search")}</label>
             <Input
               id="price-list-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search name"
+              placeholder={t("common.search-name", "Search name")}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="price-list-status">Status</label>
+            <label htmlFor="price-list-status">{t("common.status", "Status")}</label>
             <Select
               id="price-list-status"
               value={statusInput}
@@ -218,13 +224,13 @@ export function PriceListListPage({ canEdit }: PriceListListPageProps) {
                 )
               }
             >
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="all">{t("common.all", "All")}</option>
+              <option value="active">{t("common.active", "Active")}</option>
+              <option value="inactive">{t("common.inactive", "Inactive")}</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -233,28 +239,28 @@ export function PriceListListPage({ canEdit }: PriceListListPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading price lists</strong>
-            Reading the price list master.
+            <strong>{t("pricing.loading-price-lists", "Loading price lists")}</strong>
+            {t("pricing.reading-the-price-list-master", "Reading the price list master.")}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The price list could not be loaded.",
+                t("pricing.the-price-list-could-not-be-loaded-2", "The price list could not be loaded."),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -264,12 +270,15 @@ export function PriceListListPage({ canEdit }: PriceListListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="General price lists with name, active status, effective ranges, product count and actions."
-            emptyTitle={filterActive ? "No matching lists" : "No price lists"}
+            caption={t(
+              "pricing.general-price-lists-with-name-active-status",
+              "General price lists with name, active status, effective ranges, product count and actions.",
+            )}
+            emptyTitle={filterActive ? t("pricing.no-matching-lists", "No matching lists") : t("pricing.no-price-lists", "No price lists")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No price lists have been created yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t("pricing.no-price-lists-have-been-created-yet", "No price lists have been created yet.")
             }
           />
         )}
@@ -280,20 +289,20 @@ export function PriceListListPage({ canEdit }: PriceListListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="lists"
+              unit={t("pricing.lists", "lists")}
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="Deactivate price list"
+        title={t("pricing.deactivate-price-list", "Deactivate price list")}
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.name}. Order lines keep their prices; the list no longer resolves for new lines.`
+            ? t("pricing.confirm-deactivate-price-list-in-list", "{name}. Order lines keep their prices; the list no longer resolves for new lines.", { name: pendingDeactivate.name })
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

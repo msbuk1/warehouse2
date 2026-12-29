@@ -14,6 +14,8 @@ import {
 } from "./api";
 import type { DocumentType, TemplateLayout } from "./schemas";
 
+import { t } from "@/lib/labels";
+
 export const documentKeys = {
   companyProfile: ["documents", "company-profile"] as const,
   templates: (params: TemplateListParams) =>
@@ -99,7 +101,7 @@ export function canvasResolveQueryOptions(
     queryKey: documentKeys.canvasResolve(templateId),
     queryFn: ({ signal }) => {
       if (!payload) {
-        return Promise.reject(new Error("No draft layout to resolve."));
+        return Promise.reject(new Error(t("documents.no-draft-layout-to-resolve", "No draft layout to resolve.")));
       }
       return resolveDraftPreview(templateId, payload.layout, payload.page, signal);
     },

@@ -47,6 +47,7 @@ import {
   journalTemplateQueryOptions,
   journalTemplatesQueryOptions,
 } from "./queries";
+import { t, tn } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface JournalEntryPageProps {
@@ -202,9 +203,9 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
   const dimensionSummary = (line: DraftLine) => {
     const setCount = Object.values(line.dimensions).filter(Boolean).length;
     if (setCount === 0) {
-      return "No dimensions set";
+      return t("ledger.no-dimensions-set", "No dimensions set");
     }
-    return `${setCount} ${setCount === 1 ? "dimension" : "dimensions"} set`;
+    return tn("ledger.count-dimensions-set", setCount, { one: "{count} dimension set", other: "{count} dimensions set" });
   };
 
   const dimensionHints: DimensionLineHint[] = [];
@@ -220,7 +221,11 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
         dimensionHints.push({
           lineIndex,
           dimension,
-          message: `Line ${lineIndex + 1}: ${dimension.code} (${dimension.name}) applies here but is not set; the dimension default will be used where configured.`,
+          message: t(
+            "ledger.line-line-index-dimension-dimension2-applies-here-but",
+            "Line {lineIndex}: {dimension} ({dimension2}) applies here but is not set; the dimension default will be used where configured.",
+            { lineIndex: lineIndex + 1, dimension: dimension.code, dimension2: dimension.name },
+          ),
         });
       }
     }
@@ -264,30 +269,34 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
 
   const checks: JournalCheck[] = [
     {
-      label: "Balanced",
+      label: t("ledger.balanced", "Balanced"),
       value: isBalanced
-        ? "Balanced"
-        : `Diff ${formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit))}`,
+        ? t("ledger.balanced", "Balanced")
+        : t(
+          "ledger.diff-total-debit",
+          "Diff {totalDebit}",
+          { totalDebit: formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit)) },
+        ),
       ok: isBalanced,
     },
     {
-      label: "Two or more lines",
+      label: t("ledger.two-or-more-lines", "Two or more lines"),
       value: String(lines.length).padStart(2, "0"),
       ok: lines.length >= 2,
     },
     {
-      label: "One-sided lines",
-      value: everyLineOneSided ? "Yes" : "No",
+      label: t("ledger.one-sided-lines", "One-sided lines"),
+      value: everyLineOneSided ? t("common.yes", "Yes") : t("common.no", "No"),
       ok: everyLineOneSided,
     },
     {
-      label: "Accounts postable",
-      value: accountsPostable ? "Yes" : "No",
+      label: t("ledger.accounts-postable", "Accounts postable"),
+      value: accountsPostable ? t("common.yes", "Yes") : t("common.no", "No"),
       ok: accountsPostable,
     },
     {
-      label: "Amounts valid",
-      value: amountsValid ? "Yes" : "No",
+      label: t("ledger.amounts-valid", "Amounts valid"),
+      value: amountsValid ? t("common.yes", "Yes") : t("common.no", "No"),
       ok: amountsValid,
     },
   ];
@@ -376,7 +385,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
       applyTemplateLines(template);
     } catch (error) {
       setFormError(
-        apiErrorMessage(error, "The template could not be loaded."),
+        apiErrorMessage(error, t("ledger.the-template-could-not-be-loaded", "The template could not be loaded.")),
       );
     } finally {
       setTemplateLoadPending(false);
@@ -419,7 +428,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: ["ledger", "journals"] });
       void queryClient.invalidateQueries({ queryKey: ["ledger", "journal"] });
-      showToast("Journal posted.");
+      showToast(t("ledger.journal-posted", "Journal posted."));
       void navigate({
         to: "/finance/journals/$journalId",
         params: { journalId: created.id },
@@ -427,7 +436,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
     },
     onError: (error) => {
       setFormError(
-        apiErrorMessage(error, "The journal could not be posted."),
+        apiErrorMessage(error, t("ledger.the-journal-could-not-be-posted", "The journal could not be posted.")),
       );
     },
   });
@@ -435,17 +444,17 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
   const pickerColumns = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row: AccountOut) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: (row: AccountOut) => row.name,
     },
     {
       key: "type",
-      header: "Type",
+      header: t("common.type", "Type"),
       render: (row: AccountOut) => sentenceCase(row.account_type),
     },
   ];
@@ -453,17 +462,17 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
   const templatePickerColumns = [
     {
       key: "name",
-      header: "Template",
+      header: t("ledger.template", "Template"),
       render: (row: JournalTemplateOut) => row.name,
     },
     {
       key: "description",
-      header: "Description",
+      header: t("common.description", "Description"),
       render: (row: JournalTemplateOut) => row.description ?? "—",
     },
     {
       key: "lines",
-      header: "Lines",
+      header: t("common.lines", "Lines"),
       numeric: true,
       render: (row: JournalTemplateOut) => String(row.lines.length),
     },
@@ -527,17 +536,17 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
     <>
       <PageHeader
         documentRail
-        title="New journal"
-        subtitle="Posts on entry · There is no draft state"
+        title={t("ledger.new-journal", "New journal")}
+        subtitle={t("ledger.posts-on-entry-there-is-no-draft", "Posts on entry · There is no draft state")}
         breadcrumbs={[
-          { label: "Finance" },
-          { label: "Journals", to: "/finance/journals" },
-          { label: "New journal" },
+          { label: t("ledger.finance", "Finance") },
+          { label: t("ledger.journals", "Journals"), to: "/finance/journals" },
+          { label: t("ledger.new-journal", "New journal") },
         ]}
         unsaved={isDirty}
         actions={
           <Link className="btn" to="/finance/journals">
-            Cancel
+            {t("common.cancel", "Cancel")}
           </Link>
         }
       />
@@ -548,38 +557,41 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
       ) : null}
       {!canPost ? (
         <div className="error-state" role="alert">
-          accounting:journal:post is required to post a journal.
+          {t(
+            "ledger.accounting-journal-post-is-required-to-post",
+            "accounting:journal:post is required to post a journal.",
+          )}
         </div>
       ) : null}
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="journal-entry-meta-title">
-            <PanelHead title="Journal" id="journal-entry-meta-title" meta="Entry" />
+            <PanelHead title={t("common.journal", "Journal")} id="journal-entry-meta-title" meta={t("common.entry", "Entry")} />
             <div className="doc-meta-grid">
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Document date</span>
+                <span className="doc-meta-label">{t("common.document-date", "Document date")}</span>
                 <Input
                   id="journal-document-date"
                   type="date"
-                  aria-label="Document date"
+                  aria-label={t("common.document-date", "Document date")}
                   value={documentDate}
                   onChange={(event) => setDocumentDate(event.target.value)}
                 />
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Accounting date</span>
+                <span className="doc-meta-label">{t("common.accounting-date", "Accounting date")}</span>
                 <span className="doc-meta-value is-dim">
-                  Resolved by the server
+                  {t("ledger.resolved-by-the-server", "Resolved by the server")}
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Description</span>
+                <span className="doc-meta-label">{t("common.description", "Description")}</span>
                 <Input
                   id="journal-description"
-                  aria-label="Journal description"
+                  aria-label={t("ledger.journal-description", "Journal description")}
                   value={description}
                   autoComplete="off"
-                  placeholder="e.g. Month end accrual"
+                  placeholder={t("ledger.e-g-month-end-accrual", "e.g. Month end accrual")}
                   onChange={(event) => setDescription(event.target.value)}
                 />
               </div>
@@ -588,9 +600,9 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
 
           <Panel aria-labelledby="journal-entry-lines-title">
             <PanelHead
-              title="Lines"
+              title={t("common.lines", "Lines")}
               id="journal-entry-lines-title"
-              meta={`${String(lines.length).padStart(2, "0")} lines`}
+              meta={t("common.count-lines", "{count} lines", { count: String(lines.length).padStart(2, "0") })}
               actions={
                 canPost ? (
                   <Button
@@ -598,7 +610,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                     disabled={templateLoadPending}
                     onClick={() => setTemplatePickerOpen(true)}
                   >
-                    Load template
+                    {t("ledger.load-template", "Load template")}
                   </Button>
                 ) : undefined
               }
@@ -606,26 +618,28 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
             <div className="table-scroll">
               <table className="data-table doc-table doc-edit-table journal-lines-table">
                 <caption className="sr-only">
-                  Journal lines with account, description, debit, credit and
-                  dimensions.
+                  {t(
+                    "ledger.journal-lines-with-account-description-debit-credit",
+                    "Journal lines with account, description, debit, credit and dimensions.",
+                  )}
                 </caption>
                 <thead>
                   <tr>
                     <th scope="col" className="col-account">
-                      Account
+                      {t("common.account", "Account")}
                     </th>
-                    <th scope="col">Description</th>
+                    <th scope="col">{t("common.description", "Description")}</th>
                     <th scope="col" className="num col-debit">
-                      Debit
+                      {t("common.debit", "Debit")}
                     </th>
                     <th scope="col" className="num col-credit">
-                      Credit
+                      {t("common.credit", "Credit")}
                     </th>
                     <th scope="col" className="col-dimensions">
-                      Dimensions
+                      {t("common.dimensions", "Dimensions")}
                     </th>
                     <th scope="col" className="col-remove">
-                      Line
+                      {t("common.line", "Line")}
                     </th>
                   </tr>
                 </thead>
@@ -640,7 +654,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                           <div className="lookup-control">
                             <Input
                               id={`journal-line-${index}-account`}
-                              aria-label={`Account for line ${index + 1}`}
+                              aria-label={t("ledger.account-for-line-index", "Account for line {index}", { index: index + 1 })}
                               readOnly
                               value={
                                 account
@@ -649,23 +663,27 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                                     ? "Loading…"
                                     : ""
                               }
-                              placeholder="Select account"
+                              placeholder={t("ledger.select-account", "Select account")}
                               onClick={() => setPickerLineIndex(index)}
                             />
                             <Button
                               type="button"
                               size="sm"
-                              aria-label={`Browse account for line ${index + 1}`}
+                              aria-label={t(
+                                "ledger.browse-account-for-line-index",
+                                "Browse account for line {index}",
+                                { index: index + 1 },
+                              )}
                               onClick={() => setPickerLineIndex(index)}
                             >
-                              Browse
+                              {t("common.action-browse", "Browse")}
                             </Button>
                           </div>
                         </td>
                         <td>
                           <Input
                             id={`journal-line-${index}-description`}
-                            aria-label={`Description for line ${index + 1}`}
+                            aria-label={t("ledger.description-for-line-index", "Description for line {index}", { index: index + 1 })}
                             value={line.description}
                             autoComplete="off"
                             onChange={(event) =>
@@ -678,7 +696,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                         <td className="num">
                           <Input
                             id={`journal-line-${index}-debit`}
-                            aria-label={`Debit for line ${index + 1}`}
+                            aria-label={t("ledger.debit-for-line-index", "Debit for line {index}", { index: index + 1 })}
                             inputMode="decimal"
                             style={{ textAlign: "right" }}
                             value={line.debit}
@@ -695,7 +713,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                         <td className="num">
                           <Input
                             id={`journal-line-${index}-credit`}
-                            aria-label={`Credit for line ${index + 1}`}
+                            aria-label={t("ledger.credit-for-line-index", "Credit for line {index}", { index: index + 1 })}
                             inputMode="decimal"
                             style={{ textAlign: "right" }}
                             value={line.credit}
@@ -718,7 +736,11 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                                 type="button"
                                 size="sm"
                                 data-testid={`journal-line-${index}-dimensions-button`}
-                                aria-label={`Dimensions for line ${index + 1}: ${dimensionSummary(line)}`}
+                                aria-label={t(
+                                  "ledger.dimensions-for-line-index-line",
+                                  "Dimensions for line {index}: {line}",
+                                  { index: index + 1, line: dimensionSummary(line) },
+                                )}
                                 onClick={() => openDimensionModal(index)}
                               >
                                 {dimensionSummary(line)}
@@ -766,15 +788,15 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                               type="button"
                               size="sm"
                               data-testid={`journal-line-${index}-copy`}
-                              aria-label={`Copy line ${index + 1}`}
+                              aria-label={t("common.copy-line-index", "Copy line {index}", { index: index + 1 })}
                               onClick={() => copyLine(index)}
                             >
-                              Copy
+                              {t("common.action-copy", "Copy")}
                             </Button>
                             <Button
                               type="button"
                               size="sm"
-                              aria-label={`Remove line ${index + 1}`}
+                              aria-label={t("common.remove-line-index", "Remove line {index}", { index: index + 1 })}
                               disabled={lines.length <= 1}
                               onClick={() =>
                                 setLines((current) =>
@@ -807,29 +829,33 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                   type="button"
                   onClick={() => setLines((current) => [...current, blankLine()])}
                 >
-                  Add line
+                  {t("common.add-line", "Add line")}
                 </Button>
               </div>
               <div className="doc-totals">
                 <dl className="totals-list">
                   <div className="totals-row">
-                    <dt>Total debit</dt>
+                    <dt>{t("ledger.total-debit", "Total debit")}</dt>
                     <dd>{formatMoneyGBP(totalDebit)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>Total credit</dt>
+                    <dt>{t("ledger.total-credit", "Total credit")}</dt>
                     <dd>{formatMoneyGBP(totalCredit)}</dd>
                   </div>
                   <div className="totals-row is-total">
-                    <dt>Difference</dt>
+                    <dt>{t("common.difference", "Difference")}</dt>
                     <dd
                       className={
                         isBalanced ? "journal-balanced" : "journal-unbalanced"
                       }
                     >
                       {isBalanced
-                        ? "Balanced"
-                        : `Out of balance ${formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit))}`}
+                        ? t("ledger.balanced", "Balanced")
+                        : t(
+                          "ledger.out-of-balance-total-debit",
+                          "Out of balance {totalDebit}",
+                          { totalDebit: formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit)) },
+                        )}
                     </dd>
                   </div>
                 </dl>
@@ -838,12 +864,12 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
           </Panel>
         </div>
 
-        <aside className="rail" aria-label="Journal checks">
+        <aside className="rail" aria-label={t("ledger.journal-checks", "Journal checks")}>
           <Panel aria-labelledby="journal-entry-checks-title">
             <PanelHead
-              title="Checks"
+              title={t("common.checks", "Checks")}
               id="journal-entry-checks-title"
-              meta="Before posting"
+              meta={t("common.before-posting", "Before posting")}
             />
             <PanelBody>
               <ul className="checks-list">
@@ -859,7 +885,10 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                 ))}
               </ul>
               <p className="checks-note">
-                A journal posts on entry. There is no draft state.
+                {t(
+                  "ledger.a-journal-posts-on-entry-there-is",
+                  "A journal posts on entry. There is no draft state.",
+                )}
               </p>
             </PanelBody>
             <PanelFoot>
@@ -872,7 +901,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                   save.mutate();
                 }}
               >
-                {save.isPending ? "Posting…" : "Post"}
+                {save.isPending ? t("common.action-posting", "Posting…") : t("ledger.action-post", "Post")}
               </Button>
             </PanelFoot>
           </Panel>
@@ -881,10 +910,10 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
 
       <EntityPicker
         open={pickerLineIndex !== null}
-        title="Select account"
-        searchLabel="Search accounts"
-        searchPlaceholder="Search code or name"
-        caption="Active accounts that can be posted to."
+        title={t("ledger.select-account", "Select account")}
+        searchLabel={t("common.search-accounts", "Search accounts")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t("ledger.active-accounts-that-can-be-posted-to", "Active accounts that can be posted to.")}
         records={postableAccounts}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name}`}
@@ -892,7 +921,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
         loading={accountsQuery.isPending}
         error={
           accountsQuery.isError
-            ? "The chart of accounts could not be loaded."
+            ? t("common.the-chart-of-accounts-could-not-be", "The chart of accounts could not be loaded.")
             : undefined
         }
         addedKeys={
@@ -900,7 +929,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
             ? [lines[pickerLineIndex].accountId]
             : []
         }
-        emptyMessage="No postable accounts"
+        emptyMessage={t("ledger.no-postable-accounts", "No postable accounts")}
         onSelect={(row) => {
           if (pickerLineIndex !== null) {
             const line = lines[pickerLineIndex];
@@ -943,10 +972,13 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
 
       <EntityPicker
         open={templatePickerOpen}
-        title="Select template"
-        searchLabel="Search templates"
-        searchPlaceholder="Search name or description"
-        caption="Active journal templates that can prefill a manual journal."
+        title={t("ledger.select-template", "Select template")}
+        searchLabel={t("ledger.search-templates", "Search templates")}
+        searchPlaceholder={t("ledger.search-name-or-description", "Search name or description")}
+        caption={t(
+          "ledger.active-journal-templates-that-can-prefill-a",
+          "Active journal templates that can prefill a manual journal.",
+        )}
         records={activeTemplates}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.name} ${row.description ?? ""}`}
@@ -954,10 +986,10 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
         loading={templatesQuery.isPending}
         error={
           templatesQuery.isError
-            ? "The templates could not be loaded."
+            ? t("ledger.the-templates-could-not-be-loaded", "The templates could not be loaded.")
             : undefined
         }
-        emptyMessage="No active templates"
+        emptyMessage={t("ledger.no-active-templates", "No active templates")}
         onSelect={handleTemplateSelect}
         onClose={() => setTemplatePickerOpen(false)}
       />
@@ -972,20 +1004,26 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
           <div className="dialog-head-main">
             <span className="dialog-eyebrow">
               {dimensionsLineIndex !== null
-                ? `Line ${dimensionsLineIndex + 1}`
+                ? t(
+                  "ledger.line-dimensions-line-index",
+                  "Line {dimensionsLineIndex}",
+                  { dimensionsLineIndex: dimensionsLineIndex + 1 },
+                )
                 : ""}
             </span>
             <h2 id={dimensionsTitleId} className="dialog-title">
-              Dimensions
+              {t("common.dimensions", "Dimensions")}
             </h2>
             <p className="dialog-sub">
               {modalAccount ? `${modalAccount.code} · ${modalAccount.name} · ` : ""}
-              Set or clear the dimensions for this line. Confirm keeps your
-              changes; Cancel leaves the line as it was.
+              {t(
+                "ledger.set-or-clear-the-dimensions-for-this",
+                "Set or clear the dimensions for this line. Confirm keeps your changes; Cancel leaves the line as it was.",
+              )}
             </p>
           </div>
           <IconButton
-            label="Close dimensions"
+            label={t("ledger.close-dimensions", "Close dimensions")}
             size="sm"
             onClick={closeDimensionModal}
           >
@@ -996,8 +1034,8 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
           {modalRows.length === 0 ? (
             <p className="dialog-sub">
               {activeDimensions.length === 0
-                ? "No dimensions are set up yet."
-                : "No dimensions apply to this line."}
+                ? t("ledger.no-dimensions-are-set-up-yet", "No dimensions are set up yet.")
+                : t("ledger.no-dimensions-apply-to-this-line", "No dimensions apply to this line.")}
             </p>
           ) : (
             modalRows.map((dimension, rowIndex) => {
@@ -1031,9 +1069,11 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                   <Select
                     id={selectId}
                     ref={rowIndex === 0 ? modalFirstSelectRef : undefined}
-                    aria-label={`${dimension.name} (${dimension.code}) for line ${
-                      (dimensionsLineIndex ?? 0) + 1
-                    }`}
+                    aria-label={t(
+                      "ledger.dimension-dimension2-for-line-dimensions-line-index",
+                      "{dimension} ({dimension2}) for line {dimensionsLineIndex}",
+                      { dimension: dimension.name, dimension2: dimension.code, dimensionsLineIndex: (dimensionsLineIndex ?? 0) + 1 },
+                    )}
                     value={selectedId}
                     onChange={(event) =>
                       setModalDimensions((current) => ({
@@ -1042,10 +1082,14 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                       }))
                     }
                   >
-                    <option value="">Not set</option>
+                    <option value="">{t("common.not-set", "Not set")}</option>
                     {selectedValue && !selectedValue.is_active ? (
                       <option value={selectedValue.id}>
-                        {selectedValue.code} · {selectedValue.name} (inactive)
+                        {selectedValue.code} · {t(
+                          "common.selected-value-inactive",
+                          "{selectedValue} (inactive)",
+                          { selectedValue: selectedValue.name },
+                        )}
                       </option>
                     ) : null}
                     {activeValues.map((row) => (
@@ -1060,28 +1104,32 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
           )}
         </div>
         <div className="dialog-foot">
-          <Button onClick={closeDimensionModal}>Cancel</Button>
+          <Button onClick={closeDimensionModal}>{t("common.action-cancel", "Cancel")}</Button>
           <Button
             variant="primary"
             data-testid="journal-line-dimensions-confirm"
             onClick={confirmDimensionModal}
           >
-            Confirm
+            {t("common.action-confirm", "Confirm")}
           </Button>
         </div>
       </Dialog>
 
       <ConfirmDialog
         open={pendingTemplate !== null}
-        title="Replace lines"
+        title={t("ledger.replace-lines", "Replace lines")}
         description={
           pendingTemplate
-            ? `Load "${pendingTemplate.name}"? The current lines will be replaced with the template lines.`
+            ? t(
+              "ledger.load-pending-template-the-current-lines-will-be",
+              "Load \"{pendingTemplate}\"? The current lines will be replaced with the template lines.",
+              { pendingTemplate: pendingTemplate.name },
+            )
             : undefined
         }
-        confirmLabel="Replace lines"
+        confirmLabel={t("ledger.replace-lines", "Replace lines")}
         busy={templateLoadPending}
-        busyLabel="Loading template…"
+        busyLabel={t("ledger.loading-template", "Loading template…")}
         onConfirm={() => {
           if (pendingTemplate) {
             void loadTemplate(pendingTemplate);

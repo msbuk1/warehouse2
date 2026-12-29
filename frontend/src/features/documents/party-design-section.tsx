@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import { apiErrorMessage, setDefaultTemplate } from "./api";
 import { invalidateDocumentQueries, templatesQueryOptions } from "./queries";
 
@@ -28,11 +29,17 @@ export function PartyDesignSection({ partyKind, partyId, ordinal = "08" }: Party
 
   const documentType =
     partyKind === "supplier" ? "purchase_order" : "sales_order_acknowledgement";
-  const title = partyKind === "supplier" ? "Purchase order design" : "Acknowledgement design";
+  const title = partyKind === "supplier" ? t("documents.purchase-order-design", "Purchase order design") : t("documents.acknowledgement-design", "Acknowledgement design");
   const standardLabel =
     partyKind === "supplier"
-      ? "No party design — standard PO template is used"
-      : "No party design — standard acknowledgement template is used";
+      ? t(
+        "documents.no-party-design-standard-po-template-is",
+        "No party design — standard PO template is used",
+      )
+      : t(
+        "documents.no-party-design-standard-acknowledgement-template-is",
+        "No party design — standard acknowledgement template is used",
+      );
 
   const templatesQuery = useQuery({
     ...templatesQueryOptions({
@@ -64,11 +71,14 @@ export function PartyDesignSection({ partyKind, partyId, ordinal = "08" }: Party
     mutationFn: (templateId: string) => setDefaultTemplate(templateId),
     onSuccess: () => {
       setError(null);
-      showToast("Party design default updated.");
+      showToast(t("documents.party-design-default-updated", "Party design default updated."));
       invalidateDocumentQueries(queryClient);
     },
     onError: (err) => {
-      setError(apiErrorMessage(err, "The party design default could not be set."));
+      setError(apiErrorMessage(err, t(
+        "documents.the-party-design-default-could-not-be",
+        "The party design default could not be set.",
+      )));
     },
   });
 
@@ -81,16 +91,19 @@ export function PartyDesignSection({ partyKind, partyId, ordinal = "08" }: Party
       <div className="form-section-head">
         <span className="ordinal">{ordinal}</span>
         <h2 id={`party-design-${partyKind}`}>{title}</h2>
-        <span className="panel-meta">Document designer</span>
+        <span className="panel-meta">{t("documents.document-designer", "Document designer")}</span>
       </div>
       <div className="form-grid">
         <Field
-          label={partyKind === "supplier" ? "PO template" : "Acknowledgement template"}
+          label={partyKind === "supplier" ? t("documents.po-template", "PO template") : t("documents.acknowledgement-template", "Acknowledgement template")}
           htmlFor={`party-design-${partyKind}-template`}
           hint={
             templates.length === 0
               ? standardLabel
-              : "Setting a template makes it this party's default design."
+              : t(
+                "documents.setting-a-template-makes-it-this-partys",
+                "Setting a template makes it this party's default design.",
+              )
           }
           error={error ?? undefined}
         >
@@ -114,18 +127,18 @@ export function PartyDesignSection({ partyKind, partyId, ordinal = "08" }: Party
             {templates.map((template) => (
               <option key={template.id} value={template.id}>
                 {template.name}
-                {template.is_default ? " default" : ""}
+                {template.is_default ? ` ${t("documents.default", "default")}` : ""}
               </option>
             ))}
           </Select>
         </Field>
         <div>
           <Link className="btn" to="/system/document-designer">
-            Open document designer
+            {t("documents.open-document-designer", "Open document designer")}
           </Link>
           {templatesQuery.isError ? (
             <p className="field-error" role="alert">
-              {apiErrorMessage(templatesQuery.error, "Templates could not be loaded.")}
+              {apiErrorMessage(templatesQuery.error, t("documents.templates-could-not-be-loaded", "Templates could not be loaded."))}
             </p>
           ) : null}
         </div>

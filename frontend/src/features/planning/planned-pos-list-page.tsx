@@ -35,6 +35,7 @@ import {
   warehousePickerColumns,
 } from "./pickers";
 import { plannedPosQueryOptions } from "./queries";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface PlannedPosListPageProps {
@@ -104,13 +105,17 @@ export function PlannedPosListPage({ canCreate }: PlannedPosListPageProps) {
   const columns: DataTableColumn<PlannedPoOut>[] = [
     {
       key: "documentNumber",
-      header: "Planned PO #",
+      header: t("planning.planned-po", "Planned PO #"),
       render: (row) => (
         <Link
           className="sku"
           to="/planning/planned-pos/$plannedPoId"
           params={{ plannedPoId: row.id }}
-          aria-label={`Open ${row.document_number}`}
+          aria-label={t(
+            "common.open-document-number",
+            "Open {documentNumber}",
+            { documentNumber: row.document_number },
+          )}
           data-testid={`planned-po-link-${row.id}`}
         >
           {row.document_number}
@@ -119,7 +124,7 @@ export function PlannedPosListPage({ canCreate }: PlannedPosListPageProps) {
     },
     {
       key: "supplier",
-      header: "Supplier",
+      header: t("common.supplier", "Supplier"),
       render: (row) => {
         const supplier = supplierById.get(row.supplier_id);
         return supplier ? (
@@ -133,7 +138,7 @@ export function PlannedPosListPage({ canCreate }: PlannedPosListPageProps) {
     },
     {
       key: "warehouse",
-      header: "Warehouse",
+      header: t("common.warehouse", "Warehouse"),
       render: (row) => {
         const warehouse = warehouseById.get(row.warehouse_id);
         return warehouse ? (
@@ -147,7 +152,7 @@ export function PlannedPosListPage({ canCreate }: PlannedPosListPageProps) {
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={plannedPoStatusTone(row.status)}>
           <span data-testid={`planned-po-status-${row.id}`}>{sentenceCase(row.status)}</span>
@@ -156,13 +161,13 @@ export function PlannedPosListPage({ canCreate }: PlannedPosListPageProps) {
     },
     {
       key: "lines",
-      header: "Lines",
+      header: t("common.lines", "Lines"),
       numeric: true,
       render: (row) => formatQuantity(`${row.lines.length}`),
     },
     {
       key: "estimate",
-      header: "Estimate",
+      header: t("planning.estimate", "Estimate"),
       numeric: true,
       render: (row) => {
         const total = plannedPoEstimatedTotal(row.lines);
@@ -171,7 +176,7 @@ export function PlannedPosListPage({ canCreate }: PlannedPosListPageProps) {
     },
     {
       key: "requestedDate",
-      header: "Requested",
+      header: t("planning.requested", "Requested"),
       render: (row) => row.requested_date ?? "—",
     },
   ];
@@ -181,63 +186,70 @@ export function PlannedPosListPage({ canCreate }: PlannedPosListPageProps) {
   return (
     <>
       <PageHeader
-        title="Planned purchase orders"
-        subtitle="Draft proposals awaiting approval and release"
-        breadcrumbs={[{ label: "Planning" }, { label: "Planned POs" }]}
+        title={t("planning.planned-purchase-orders", "Planned purchase orders")}
+        subtitle={t(
+          "planning.draft-proposals-awaiting-approval-and-release",
+          "Draft proposals awaiting approval and release",
+        )}
+        breadcrumbs={[{ label: t("planning.planning", "Planning") }, { label: t("planning.planned-pos", "Planned POs") }]}
         actions={
           canCreate ? (
             <Link className="btn btn-primary" to="/planning/planned-pos/new">
-              New planned PO
+              {t("planning.new-planned-po", "New planned PO")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="planned-po-list-read-only">
-              Read only · {PLANNED_PO_CREATE_PERMISSION} required to create
+              {t(
+                "planning.read-only-permission-required-to-create",
+                "Read only · {permission} required to create",
+                { permission: PLANNED_PO_CREATE_PERMISSION },
+              )}
             </span>
           )
         }
       />
       <HorizonBanner />
       <KpiStrip
-        label="Planned purchase order counts"
+        label={t("planning.planned-purchase-order-counts", "Planned purchase order counts")}
         items={[
           {
             index: "01",
-            label: "Draft",
+            label: t("planning.draft", "Draft"),
             value: draftCountQuery.data
               ? `${draftCountQuery.data.pagination.total}`
               : "—",
-            meta: "Editable proposals",
+            meta: t("planning.editable-proposals", "Editable proposals"),
             tone: "primary",
           },
           {
             index: "02",
-            label: "Approved",
+            label: t("common.approved", "Approved"),
             value: approvedCountQuery.data
               ? `${approvedCountQuery.data.pagination.total}`
               : "—",
-            meta: "Ready to release",
+            meta: t("planning.ready-to-release", "Ready to release"),
             tone: "success",
           },
           {
             index: "03",
-            label: "Ordered",
+            label: t("common.ordered", "Ordered"),
             value: orderedCountQuery.data
               ? `${orderedCountQuery.data.pagination.total}`
               : "—",
-            meta: "Released onto a PO",
+            meta: t("planning.released-onto-a-po", "Released onto a PO"),
             tone: "info",
           },
         ]}
       />
       <Panel aria-labelledby="planned-pos-title">
         <PanelHead
-          title="Planned PO worklist"
+          title={t("planning.planned-po-worklist", "Planned PO worklist")}
           id="planned-pos-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Planned purchase order filters"
+          aria-label={t("planning.planned-purchase-order-filters", "Planned purchase order filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -250,29 +262,29 @@ export function PlannedPosListPage({ canCreate }: PlannedPosListPageProps) {
         >
           <LookupField
             id="planned-po-filter-supplier"
-            label="Supplier"
+            label={t("common.supplier", "Supplier")}
             value={selectedSupplier ? supplierLabel(selectedSupplier) : ""}
-            placeholder="All suppliers"
+            placeholder={t("common.all-suppliers", "All suppliers")}
             onBrowse={() => setSupplierPickerOpen(true)}
             onClear={supplierInput ? () => setSupplierInput("") : undefined}
-            browseLabel="Browse planned PO filter suppliers"
+            browseLabel={t("planning.browse-planned-po-filter-suppliers", "Browse planned PO filter suppliers")}
             testId="planned-po-filter-supplier-display"
           />
           <LookupField
             id="planned-po-filter-warehouse"
-            label="Warehouse"
+            label={t("common.warehouse", "Warehouse")}
             value={selectedWarehouse ? warehouseLabel(selectedWarehouse) : ""}
-            placeholder="All warehouses"
+            placeholder={t("planning.all-warehouses", "All warehouses")}
             onBrowse={() => setWarehousePickerOpen(true)}
             onClear={warehouseInput ? () => setWarehouseInput("") : undefined}
-            browseLabel="Browse planned PO filter warehouses"
+            browseLabel={t("planning.browse-planned-po-filter-warehouses", "Browse planned PO filter warehouses")}
             testId="planned-po-filter-warehouse-display"
           />
           <div className="filter-field">
-            <label htmlFor="planned-po-filter-status">Status</label>
+            <label htmlFor="planned-po-filter-status">{t("common.status", "Status")}</label>
             <Select
               id="planned-po-filter-status"
-              aria-label="Planned PO status filter"
+              aria-label={t("planning.planned-po-status-filter", "Planned PO status filter")}
               value={statusInput}
               onChange={(event) =>
                 setStatusInput(event.target.value as PlannedPoStatus | "")
@@ -286,7 +298,7 @@ export function PlannedPosListPage({ canCreate }: PlannedPosListPageProps) {
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setStatusInput("");
@@ -296,28 +308,28 @@ export function PlannedPosListPage({ canCreate }: PlannedPosListPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading planned POs</strong>
-            Reading the planned PO worklist.
+            <strong>{t("planning.loading-planned-pos", "Loading planned POs")}</strong>
+            {t("planning.reading-the-planned-po-worklist", "Reading the planned PO worklist.")}
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The planned PO list could not be loaded.",
+                t("planning.the-planned-po-list-could-not-be", "The planned PO list could not be loaded."),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -327,12 +339,18 @@ export function PlannedPosListPage({ canCreate }: PlannedPosListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Planned purchase orders with number, supplier, warehouse, status, line count, estimated value and requested date."
-            emptyTitle={filterActive ? "No matching planned POs" : "No planned POs"}
+            caption={t(
+              "planning.planned-purchase-orders-with-number-supplier-warehouse",
+              "Planned purchase orders with number, supplier, warehouse, status, line count, estimated value and requested date.",
+            )}
+            emptyTitle={filterActive ? t("planning.no-matching-planned-pos", "No matching planned POs") : t("planning.no-planned-pos", "No planned POs")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "Create a planned PO or convert suggestions to fill this worklist."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t(
+                  "planning.create-a-planned-po-or-convert-suggestions",
+                  "Create a planned PO or convert suggestions to fill this worklist.",
+                )
             }
           />
         )}
@@ -343,17 +361,17 @@ export function PlannedPosListPage({ canCreate }: PlannedPosListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="planned POs"
+              unit={t("planning.planned-pos-2", "planned POs")}
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <EntityPicker
         open={warehousePickerOpen}
-        title="Select warehouse"
-        searchLabel="Search warehouses"
-        searchPlaceholder="Search code or name"
-        caption="Warehouses for the planned PO filter."
+        title={t("common.select-warehouse", "Select warehouse")}
+        searchLabel={t("planning.search-warehouses", "Search warehouses")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t("planning.warehouses-for-the-planned-po-filter", "Warehouses for the planned PO filter.")}
         records={warehousesQuery.data?.data ?? []}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name}`}
@@ -361,7 +379,7 @@ export function PlannedPosListPage({ canCreate }: PlannedPosListPageProps) {
         loading={warehousesQuery.isPending}
         error={
           warehousesQuery.isError
-            ? apiErrorMessage(warehousesQuery.error, "The warehouse list could not be loaded.")
+            ? apiErrorMessage(warehousesQuery.error, t("planning.the-warehouse-list-could-not-be-loaded", "The warehouse list could not be loaded."))
             : undefined
         }
         onSelect={(row) => setWarehouseInput(row.id)}
@@ -369,10 +387,10 @@ export function PlannedPosListPage({ canCreate }: PlannedPosListPageProps) {
       />
       <EntityPicker
         open={supplierPickerOpen}
-        title="Select supplier"
-        searchLabel="Search suppliers"
-        searchPlaceholder="Search code or name"
-        caption="Suppliers for the planned PO filter."
+        title={t("common.select-supplier", "Select supplier")}
+        searchLabel={t("common.search-suppliers", "Search suppliers")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t("planning.suppliers-for-the-planned-po-filter", "Suppliers for the planned PO filter.")}
         records={suppliersQuery.data?.data ?? []}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name}`}
@@ -380,7 +398,7 @@ export function PlannedPosListPage({ canCreate }: PlannedPosListPageProps) {
         loading={suppliersQuery.isPending}
         error={
           suppliersQuery.isError
-            ? apiErrorMessage(suppliersQuery.error, "The supplier list could not be loaded.")
+            ? apiErrorMessage(suppliersQuery.error, t("common.the-supplier-list-could-not-be-loaded", "The supplier list could not be loaded."))
             : undefined
         }
         onSelect={(row) => setSupplierInput(row.id)}

@@ -23,6 +23,7 @@ import {
   applyPartyCreditAndInvalidate,
   applyPartyCreditOldestFirstAndInvalidate,
 } from "@/features/purchasing/payment-queries";
+import { t, tn, tx } from "@/lib/labels";
 import {
   invoiceStatusLabel,
   invoiceStatusTone,
@@ -203,10 +204,10 @@ export function ApplyCustomerCreditDialog({
       );
       setOldestResult(applied);
       showToast(
-        `Cash allocated. ${formatMoneyGBP(applied.amount_applied)} settled ${applied.applications.length} invoice${applied.applications.length === 1 ? "" : "s"}.`,
+        tn("sales-invoicing.cash-allocated-amount-applied-settled-count-invoices", applied.applications.length, { one: "Cash allocated. {amountApplied} settled {count} invoice.", other: "Cash allocated. {amountApplied} settled {count} invoices." }, { amountApplied: formatMoneyGBP(applied.amount_applied) }),
       );
     } catch (error) {
-      setApplyError(apiErrorMessage(error, "The cash could not be allocated."));
+      setApplyError(apiErrorMessage(error, t("sales-invoicing.the-cash-could-not-be-allocated", "The cash could not be allocated.")));
     } finally {
       setApplyBusy(false);
     }
@@ -224,12 +225,16 @@ export function ApplyCustomerCreditDialog({
         amount: applyAmount.trim(),
       });
       showToast(
-        `Cash allocated. ${formatMoneyGBP(applyAmount.trim())} settled the invoice.`,
+        t(
+          "sales-invoicing.cash-allocated-apply-amount-settled-the-invoice",
+          "Cash allocated. {applyAmount} settled the invoice.",
+          { applyAmount: formatMoneyGBP(applyAmount.trim()) },
+        ),
       );
       setApplyBusy(false);
       onClose();
     } catch (error) {
-      setApplyError(apiErrorMessage(error, "The cash could not be allocated."));
+      setApplyError(apiErrorMessage(error, t("sales-invoicing.the-cash-could-not-be-allocated", "The cash could not be allocated.")));
       setApplyBusy(false);
     }
   };
@@ -248,21 +253,26 @@ export function ApplyCustomerCreditDialog({
     >
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">Allocate cash</span>
+          <span className="dialog-eyebrow">{t("sales-invoicing.allocate-cash", "Allocate cash")}</span>
           <h2 id={applyTitleId} className="dialog-title">
-            Allocate customer cash
+            {t("sales-invoicing.allocate-customer-cash", "Allocate customer cash")}
           </h2>
           <p className="dialog-sub">
-            {formatMoneyGBP(credit.remaining_amount)} remaining ·{" "}
-            {formatMoneyGBP(credit.applied_amount)} already allocated
+            {t(
+              "sales-invoicing.remaining-amount-remaining-applied-amount-already-allocated",
+              "{remainingAmount} remaining · {appliedAmount} already allocated",
+              { remainingAmount: formatMoneyGBP(credit.remaining_amount), appliedAmount: formatMoneyGBP(credit.applied_amount) },
+            )}
           </p>
           <p className="dialog-sub">
-            Settles open invoices from this cash on account. No journal posts
-            — the cash arrived when the receipt was posted.
+            {t(
+              "sales-invoicing.settles-open-invoices-from-this-cash-on",
+              "Settles open invoices from this cash on account. No journal posts — the cash arrived when the receipt was posted.",
+            )}
           </p>
         </div>
         <IconButton
-          label="Close allocate cash dialog"
+          label={t("sales-invoicing.close-allocate-cash-dialog", "Close allocate cash dialog")}
           size="sm"
           onClick={() => {
             if (!applyBusy) {
@@ -285,16 +295,16 @@ export function ApplyCustomerCreditDialog({
         ) : null}
         <dl className="apply-credit-summary" data-testid="apply-credit-balance">
           <div>
-            <dt>Cash on account to allocate</dt>
+            <dt>{t("sales-invoicing.cash-on-account-to-allocate", "Cash on account to allocate")}</dt>
             <dd data-testid="apply-credit-credit-balance">
               {formatMoneyGBP(credit.remaining_amount)}
             </dd>
           </div>
           <div>
-            <dt>Open invoices total</dt>
+            <dt>{t("sales-invoicing.open-invoices-total", "Open invoices total")}</dt>
             <dd data-testid="apply-credit-open-ar">
               {applyInvoicesQuery.isPending
-                ? "Loading…"
+                ? t("common.loading-2", "Loading…")
                 : applyInvoicesQuery.isError
                   ? "—"
                   : formatMoneyGBP(totalOpenAr)}
@@ -308,24 +318,19 @@ export function ApplyCustomerCreditDialog({
               className="doc-summary-note"
               data-testid="apply-credit-result-summary"
             >
-              Allocated {formatMoneyGBP(oldestResult.amount_applied)} across{" "}
-              {oldestResult.applications.length} invoice
-              {oldestResult.applications.length === 1 ? "" : "s"} · Remaining
-              cash {formatMoneyGBP(oldestResult.remaining_amount)}.
+              {tn("sales-invoicing.allocated-amount-applied-across-count-invoices-remaining-cas", oldestResult.applications.length, { one: "Allocated {amountApplied} across {count} invoice · Remaining cash {remainingAmount}.", other: "Allocated {amountApplied} across {count} invoices · Remaining cash {remainingAmount}." }, { amountApplied: formatMoneyGBP(oldestResult.amount_applied), remainingAmount: formatMoneyGBP(oldestResult.remaining_amount) })}
             </p>
             {compareDecimalStrings(
               oldestResult.amount_requested,
               oldestResult.amount_applied,
             ) > 0 ? (
               <p className="field-hint">
-                Requested {formatMoneyGBP(oldestResult.amount_requested)} ·{" "}
-                {formatMoneyGBP(
+                {t("sales-invoicing.requested-amount-requested-amount-requested2-remains-as-cash", "Requested {amountRequested} · {amountRequested2} remains as cash on account.", { amountRequested: formatMoneyGBP(oldestResult.amount_requested), amountRequested2: formatMoneyGBP(
                   subtractDecimal(
                     oldestResult.amount_requested,
                     oldestResult.amount_applied,
                   ),
-                )}{" "}
-                remains as cash on account.
+                ) })}
               </p>
             ) : null}
             {oldestResult.applications.length > 0 ? (
@@ -337,23 +342,26 @@ export function ApplyCustomerCreditDialog({
                   >
                     <span>{application.document_number}</span>
                     <span>
-                      Open {formatMoneyGBP(application.invoice_open_balance)} ·{" "}
-                      <strong>{formatMoneyGBP(application.amount)}</strong>
+                      {tx(
+                        "sales-invoicing.open-invoice-open-balance-amount",
+                        "Open {invoiceOpenBalance} · {amount}",
+                        { invoiceOpenBalance: formatMoneyGBP(application.invoice_open_balance), amount: <strong>{formatMoneyGBP(application.amount)}</strong> },
+                      )}
                     </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="cell-sub">No invoices were settled.</p>
+              <p className="cell-sub">{t("sales-invoicing.no-invoices-were-settled", "No invoices were settled.")}</p>
             )}
           </div>
         ) : (
           <>
             <SegmentedControl
-              label="Cash allocation mode"
+              label={t("sales-invoicing.cash-allocation-mode", "Cash allocation mode")}
               options={[
-                { value: "oldest", label: "Oldest first" },
-                { value: "manual", label: "Manual invoice" },
+                { value: "oldest", label: t("sales-invoicing.oldest-first", "Oldest first") },
+                { value: "manual", label: t("sales-invoicing.manual-invoice", "Manual invoice") },
               ]}
               value={mode}
               onChange={(value) => {
@@ -365,17 +373,18 @@ export function ApplyCustomerCreditDialog({
             {mode === "oldest" ? (
               <>
                 <p className="field-hint">
-                  Allocates to open invoices in document date order, then
-                  invoice number. Any excess over open invoices remains as cash
-                  on account.
+                  {t(
+                    "sales-invoicing.allocates-to-open-invoices-in-document-date",
+                    "Allocates to open invoices in document date order, then invoice number. Any excess over open invoices remains as cash on account.",
+                  )}
                 </p>
                 <div className="field">
                   <label htmlFor={oldestAmountId}>
-                    Amount to allocate (oldest first) *
+                    {t("sales-invoicing.amount-to-allocate-oldest-first", "Amount to allocate (oldest first) *")}
                   </label>
                   <Input
                     id={oldestAmountId}
-                    aria-label="Amount to allocate oldest first"
+                    aria-label={t("sales-invoicing.amount-to-allocate-oldest-first-2", "Amount to allocate oldest first")}
                     data-testid="apply-credit-oldest-first-amount"
                     inputMode="decimal"
                     style={{ textAlign: "right" }}
@@ -397,30 +406,31 @@ export function ApplyCustomerCreditDialog({
                   />
                   {oldestAmount.trim() !== "" && !oldestAmountValid ? (
                     <p className="field-error">
-                      Amount must be &gt; 0 with at most 2 decimals
+                      {t("sales-invoicing.amount-must-be-0-with-at-most", "Amount must be > 0 with at most 2 decimals")}
                     </p>
                   ) : oldestOverCredit ? (
                     <p className="field-error">
-                      Above the cash on account{" "}
-                      {formatMoneyGBP(credit.remaining_amount)}
+                      {t(
+                        "sales-invoicing.above-the-cash-on-account-remaining-amount",
+                        "Above the cash on account {remainingAmount}",
+                        { remainingAmount: formatMoneyGBP(credit.remaining_amount) },
+                      )}
                     </p>
                   ) : oldestOverOpenAr ? (
                     <p className="field-hint" data-testid="apply-credit-excess-hint">
-                      Cash on account {formatMoneyGBP(credit.remaining_amount)} ·
-                      remaining after allocation{" "}
-                      {remainingAfterOldest
+                      {t("sales-invoicing.cash-on-account-remaining-amount-remaining-after-allocation", "Cash on account {remainingAmount} · remaining after allocation {remainingAfterOldest} · Amount exceeds open AR by {oldestAmount} (held as cash on account)", { remainingAmount: formatMoneyGBP(credit.remaining_amount), remainingAfterOldest: remainingAfterOldest
                         ? formatMoneyGBP(remainingAfterOldest)
-                        : "—"}{" "}
-                      · Amount exceeds open AR by{" "}
-                      {formatMoneyGBP(
+                        : "—", oldestAmount: formatMoneyGBP(
                         subtractDecimal(oldestAmount.trim(), totalOpenAr),
-                      )}{" "}
-                      (held as cash on account)
+                      ) })}
                     </p>
                   ) : (
                     <p className="field-hint">
-                      Cash on account {formatMoneyGBP(credit.remaining_amount)} ·
-                      remaining after allocation{" "}
+                      {t(
+                        "sales-invoicing.cash-on-account-remaining-amount-remaining-after-allocation-2",
+                        "Cash on account {remainingAmount} · remaining after allocation",
+                        { remainingAmount: formatMoneyGBP(credit.remaining_amount) },
+                      )}{" "}
                       <span data-testid="apply-credit-remaining-after">
                         {remainingAfterOldest
                           ? formatMoneyGBP(remainingAfterOldest)
@@ -431,17 +441,17 @@ export function ApplyCustomerCreditDialog({
                 </div>
                 <div className="apply-credit-preview" data-testid="apply-credit-preview">
                   <span className="field-label">
-                    Preview · Oldest document date first
+                    {t("sales-invoicing.preview-oldest-document-date-first", "Preview · Oldest document date first")}
                   </span>
                   {applyInvoicesQuery.isPending ? (
-                    <p className="cell-sub">Loading open invoices…</p>
+                    <p className="cell-sub">{t("sales-invoicing.loading-open-invoices", "Loading open invoices…")}</p>
                   ) : applyInvoicesQuery.isError ? (
                     <p className="field-error" role="alert">
-                      Open invoices could not be loaded.
+                      {t("sales-invoicing.open-invoices-could-not-be-loaded", "Open invoices could not be loaded.")}
                     </p>
                   ) : oldestFirstInvoices.length === 0 ? (
                     <p className="field-error">
-                      No open invoices for this customer
+                      {t("sales-invoicing.no-open-invoices-for-this-customer", "No open invoices for this customer")}
                     </p>
                   ) : (
                     <ul className="apply-credit-preview-list">
@@ -459,10 +469,18 @@ export function ApplyCustomerCreditDialog({
                           </span>
                           <span className="apply-credit-preview-amounts">
                             <span>
-                              Open {formatMoneyGBP(invoice.open_balance)}
+                              {t(
+                                "sales-invoicing.open-open-balance",
+                                "Open {openBalance}",
+                                { openBalance: formatMoneyGBP(invoice.open_balance) },
+                              )}
                             </span>
                             <strong>
-                              Allocate {formatMoneyGBP(planned)}
+                              {t(
+                                "sales-invoicing.allocate-planned",
+                                "Allocate {planned}",
+                                { planned: formatMoneyGBP(planned) },
+                              )}
                             </strong>
                           </span>
                         </li>
@@ -475,11 +493,11 @@ export function ApplyCustomerCreditDialog({
               <>
                 <div className="field">
                   <label htmlFor={applyInvoiceSelectId}>
-                    Target invoice *
+                    {t("sales-invoicing.target-invoice", "Target invoice *")}
                   </label>
                   <Select
                     id={applyInvoiceSelectId}
-                    aria-label="Target sales invoice"
+                    aria-label={t("sales-invoicing.target-sales-invoice", "Target sales invoice")}
                     value={applyInvoiceId}
                     disabled={applyBusy}
                     onChange={(event) => {
@@ -489,14 +507,17 @@ export function ApplyCustomerCreditDialog({
                   >
                     <option value="">
                       {applyInvoicesQuery.isPending
-                        ? "Loading open invoices"
-                        : "Select open invoice"}
+                        ? t("sales-invoicing.loading-open-invoices-2", "Loading open invoices")
+                        : t("sales-invoicing.select-open-invoice", "Select open invoice")}
                     </option>
                     {oldestFirstInvoices.map((invoice) => (
                       <option key={invoice.id} value={invoice.id}>
                         {invoice.document_number} ·{" "}
-                        {formatMoneyGBP(invoice.open_balance)} open ·{" "}
-                        {invoiceStatusLabel(invoice.status)}
+                        {t(
+                          "sales-invoicing.open-balance-open-status",
+                          "{openBalance} open · {status}",
+                          { openBalance: formatMoneyGBP(invoice.open_balance), status: invoiceStatusLabel(invoice.status) },
+                        )}
                       </option>
                     ))}
                   </Select>
@@ -505,9 +526,11 @@ export function ApplyCustomerCreditDialog({
                       className="field-hint"
                       data-testid="apply-customer-credit-open-balance"
                     >
-                      Open balance{" "}
-                      {formatMoneyGBP(selectedApplyInvoice.open_balance)} ·
-                      status{" "}
+                      {t(
+                        "sales-invoicing.open-balance-open-balance-status",
+                        "Open balance {openBalance} · status",
+                        { openBalance: formatMoneyGBP(selectedApplyInvoice.open_balance) },
+                      )}{" "}
                       <StatusPill
                         tone={invoiceStatusTone(selectedApplyInvoice.status)}
                       >
@@ -517,15 +540,15 @@ export function ApplyCustomerCreditDialog({
                   ) : oldestFirstInvoices.length === 0 &&
                     !applyInvoicesQuery.isPending ? (
                     <p className="field-error">
-                      No open invoices for this customer
+                      {t("sales-invoicing.no-open-invoices-for-this-customer", "No open invoices for this customer")}
                     </p>
                   ) : null}
                 </div>
                 <div className="field">
-                  <label htmlFor={applyAmountId}>Amount to allocate *</label>
+                  <label htmlFor={applyAmountId}>{t("sales-invoicing.amount-to-allocate", "Amount to allocate *")}</label>
                   <Input
                     id={applyAmountId}
-                    aria-label="Amount to allocate"
+                    aria-label={t("sales-invoicing.amount-to-allocate-2", "Amount to allocate")}
                     data-testid="apply-credit-manual-amount"
                     inputMode="decimal"
                     style={{ textAlign: "right" }}
@@ -545,23 +568,31 @@ export function ApplyCustomerCreditDialog({
                   />
                   {applyAmount.trim() !== "" && !applyAmountValid ? (
                     <p className="field-error">
-                      Amount must be &gt; 0 with at most 2 decimals
+                      {t("sales-invoicing.amount-must-be-0-with-at-most", "Amount must be > 0 with at most 2 decimals")}
                     </p>
                   ) : applyOverCredit ? (
                     <p className="field-error">
-                      Above the cash on account{" "}
-                      {formatMoneyGBP(credit.remaining_amount)}
+                      {t(
+                        "sales-invoicing.above-the-cash-on-account-remaining-amount",
+                        "Above the cash on account {remainingAmount}",
+                        { remainingAmount: formatMoneyGBP(credit.remaining_amount) },
+                      )}
                     </p>
                   ) : applyOverBalance ? (
                     <p className="field-error">
-                      Above the invoice open balance{" "}
-                      {formatMoneyGBP(selectedApplyInvoice?.open_balance ?? "0")}
+                      {t(
+                        "sales-invoicing.above-the-invoice-open-balance-open-balance",
+                        "Above the invoice open balance {openBalance}",
+                        { openBalance: formatMoneyGBP(selectedApplyInvoice?.open_balance ?? "0") },
+                      )}
                     </p>
                   ) : (
                     <p className="field-hint">
-                      Cash on account {formatMoneyGBP(credit.remaining_amount)} ·
-                      bounded by the cash on account and the invoice open
-                      balance
+                      {t(
+                        "sales-invoicing.cash-on-account-remaining-amount-bounded-by-the",
+                        "Cash on account {remainingAmount} · bounded by the cash on account and the invoice open balance",
+                        { remainingAmount: formatMoneyGBP(credit.remaining_amount) },
+                      )}
                     </p>
                   )}
                 </div>
@@ -577,7 +608,7 @@ export function ApplyCustomerCreditDialog({
             data-testid="apply-credit-close-result"
             onClick={onClose}
           >
-            Close
+            {t("common.action-close", "Close")}
           </Button>
         ) : (
           <>
@@ -586,7 +617,7 @@ export function ApplyCustomerCreditDialog({
               disabled={applyBusy}
               data-testid="apply-credit-cancel"
             >
-              Cancel
+              {t("common.action-cancel", "Cancel")}
             </Button>
             {mode === "oldest" ? (
               <Button
@@ -595,7 +626,7 @@ export function ApplyCustomerCreditDialog({
                 disabled={!canSubmitOldest}
                 onClick={() => void handleApplyOldestFirst()}
               >
-                {applyBusy ? "Allocating…" : "Allocate oldest first"}
+                {applyBusy ? t("common.action-allocating", "Allocating…") : t("sales-invoicing.allocate-oldest-first", "Allocate oldest first")}
               </Button>
             ) : (
               <Button
@@ -604,7 +635,7 @@ export function ApplyCustomerCreditDialog({
                 disabled={!canApplySubmit}
                 onClick={() => void handleApplyConfirm()}
               >
-                {applyBusy ? "Allocating…" : "Allocate cash"}
+                {applyBusy ? t("common.action-allocating", "Allocating…") : t("sales-invoicing.allocate-cash", "Allocate cash")}
               </Button>
             )}
           </>

@@ -32,6 +32,7 @@ import {
 } from "@/features/sales/bulk-api";
 import { isUnauthenticated } from "@/features/sales/errors";
 import { salesOrderQueryOptions } from "@/features/sales/queries";
+import { t } from "@/lib/labels";
 import type { ShipmentListOut } from "./api";
 import {
   SHIPMENT_PAGE_SIZE,
@@ -87,12 +88,12 @@ export function ShipmentListPage({
       setDialog(null);
       setActionError(null);
       setSelectedIds([]);
-      setResult({ title: "Dispatch result", result: data });
+      setResult({ title: t("fulfilment.dispatch-result", "Dispatch result"), result: data });
       invalidateAfterSalesBulkAction(queryClient);
     },
     onError: (error) => {
       setActionError(
-        apiErrorMessage(error, "The shipments could not be dispatched."),
+        apiErrorMessage(error, t("fulfilment.the-shipments-could-not-be-dispatched", "The shipments could not be dispatched.")),
       );
     },
   });
@@ -104,12 +105,12 @@ export function ShipmentListPage({
       setDialog(null);
       setActionError(null);
       setSelectedIds([]);
-      setResult({ title: "Create invoice result", result: data });
+      setResult({ title: t("fulfilment.create-invoice-result", "Create invoice result"), result: data });
       invalidateAfterSalesBulkAction(queryClient);
     },
     onError: (error) => {
       setActionError(
-        apiErrorMessage(error, "The invoices could not be created."),
+        apiErrorMessage(error, t("fulfilment.the-invoices-could-not-be-created", "The invoices could not be created.")),
       );
     },
   });
@@ -141,12 +142,12 @@ export function ShipmentListPage({
   const columns: DataTableColumn<ShipmentListOut>[] = [
     {
       key: "documentNumber",
-      header: "Shipment #",
+      header: t("fulfilment.shipment", "Shipment #"),
       render: (row) => <span className="sku">{row.document_number}</span>,
     },
     {
       key: "salesOrder",
-      header: "SO #",
+      header: t("fulfilment.so", "SO #"),
       render: (row) =>
         soNumberById.get(row.sales_order_id) ? (
           <Link
@@ -162,17 +163,17 @@ export function ShipmentListPage({
     },
     {
       key: "customer",
-      header: "Customer",
+      header: t("common.customer", "Customer"),
       render: (row) => row.customer_name ?? "—",
     },
     {
       key: "warehouse",
-      header: "Warehouse",
+      header: t("common.warehouse", "Warehouse"),
       render: (row) => row.warehouse_code ?? "—",
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={shipmentStatusTone(row.status)} done={row.status === "DISPATCHED"}>
           {row.status}
@@ -181,39 +182,43 @@ export function ShipmentListPage({
     },
     {
       key: "carrier",
-      header: "Carrier / tracking",
+      header: t("fulfilment.carrier-tracking", "Carrier / tracking"),
       render: (row) =>
         [row.carrier, row.tracking_number].filter(Boolean).join(" · ") || "—",
     },
     {
       key: "dispatchDate",
-      header: "Dispatch date",
+      header: t("fulfilment.dispatch-date", "Dispatch date"),
       render: (row) => row.dispatch_date ?? "—",
     },
     {
       key: "invoiceable",
-      header: "Invoiceable",
+      header: t("fulfilment.invoiceable", "Invoiceable"),
       render: (row) => (
         <span data-testid={`shipment-invoiceable-${row.id}`}>
           {row.is_invoiceable ? (
-            <StatusPill tone="success">Invoiceable</StatusPill>
+            <StatusPill tone="success">{t("fulfilment.invoiceable", "Invoiceable")}</StatusPill>
           ) : (
-            <StatusPill tone="muted">Not invoiceable</StatusPill>
+            <StatusPill tone="muted">{t("fulfilment.not-invoiceable", "Not invoiceable")}</StatusPill>
           )}
         </span>
       ),
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("common.actions", "Actions"),
       render: (row) => (
         <Link
           className="row-action"
           to="/sales/shipments/$shipmentId"
           params={{ shipmentId: row.id }}
-          aria-label={`Open shipment ${row.document_number}`}
+          aria-label={t(
+            "fulfilment.open-shipment-document-number",
+            "Open shipment {documentNumber}",
+            { documentNumber: row.document_number },
+          )}
         >
-          Open
+          {t("common.open", "Open")}
         </Link>
       ),
     },
@@ -230,8 +235,8 @@ export function ShipmentListPage({
   if (canDispatch) {
     bulkActions.push({
       key: "dispatch",
-      label: "Dispatch",
-      workingLabel: "Dispatching…",
+      label: t("fulfilment.dispatch", "Dispatch"),
+      workingLabel: t("fulfilment.dispatching", "Dispatching…"),
       testId: "bulk-action-dispatch",
       onClick: () => openBulkDialog("dispatch"),
     });
@@ -239,8 +244,8 @@ export function ShipmentListPage({
   if (canInvoice) {
     bulkActions.push({
       key: "create-invoices",
-      label: "Create invoice",
-      workingLabel: "Creating invoices…",
+      label: t("fulfilment.create-invoice", "Create invoice"),
+      workingLabel: t("fulfilment.creating-invoices", "Creating invoices…"),
       testId: "bulk-action-create-invoice",
       onClick: () => openBulkDialog("create-invoices"),
     });
@@ -254,24 +259,27 @@ export function ShipmentListPage({
   return (
     <>
       <PageHeader
-        title="Shipments"
-        subtitle="Picked, packed and dispatched · Invoiceable only when dispatched"
-        breadcrumbs={[{ label: "Sales" }, { label: "Shipments" }]}
+        title={t("fulfilment.shipments", "Shipments")}
+        subtitle={t(
+          "fulfilment.picked-packed-and-dispatched-invoiceable-only-when",
+          "Picked, packed and dispatched · Invoiceable only when dispatched",
+        )}
+        breadcrumbs={[{ label: t("common.sales", "Sales") }, { label: t("fulfilment.shipments", "Shipments") }]}
         actions={
           <Link className="btn" to="/sales/allocations">
-            Allocations
+            {t("common.allocations", "Allocations")}
           </Link>
         }
       />
       <Panel aria-labelledby="shipment-worklist-title">
         <PanelHead
-          title="Shipment worklist"
+          title={t("fulfilment.shipment-worklist", "Shipment worklist")}
           id="shipment-worklist-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Shipment filters"
+          aria-label={t("fulfilment.shipment-filters", "Shipment filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -282,7 +290,7 @@ export function ShipmentListPage({
         >
           <div className="filter-field filter-search">
             <label className="sr-only" htmlFor="shipment-list-search">
-              Search shipments
+              {t("fulfilment.search-shipments", "Search shipments")}
             </label>
             <span className="search-combo">
               <span className="search-lead" aria-hidden="true">
@@ -291,7 +299,7 @@ export function ShipmentListPage({
               <Input
                 id="shipment-list-search"
                 type="search"
-                placeholder="Search shipment / carrier / tracking"
+                placeholder={t("fulfilment.search-shipment-carrier-tracking", "Search shipment / carrier / tracking")}
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
               />
@@ -299,17 +307,17 @@ export function ShipmentListPage({
           </div>
           <div className="filter-field">
             <span className="mini-label" id="shipment-list-status-label">
-              Status
+              {t("common.status", "Status")}
             </span>
             <SegmentedControl
-              label="Shipment status"
+              label={t("fulfilment.shipment-status", "Shipment status")}
               options={SHIPMENT_STATUS_FILTERS}
               value={statusInput}
               onChange={setStatusInput}
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -320,7 +328,7 @@ export function ShipmentListPage({
                 setSelectedIds([]);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
@@ -334,22 +342,22 @@ export function ShipmentListPage({
         ) : null}
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading shipments</strong>
-            Reading the shipment worklist.
+            <strong>{t("fulfilment.loading-shipments", "Loading shipments")}</strong>
+            {t("fulfilment.reading-the-shipment-worklist", "Reading the shipment worklist.")}
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The shipment list could not be loaded.",
+                t("fulfilment.the-shipment-list-could-not-be-loaded", "The shipment list could not be loaded."),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -359,12 +367,15 @@ export function ShipmentListPage({
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Shipments with sales order, customer, warehouse, status, carrier, tracking, dispatch date and invoiceable state."
-            emptyTitle={filterActive ? "No matching shipments" : "No shipments"}
+            caption={t(
+              "fulfilment.shipments-with-sales-order-customer-warehouse-status",
+              "Shipments with sales order, customer, warehouse, status, carrier, tracking, dispatch date and invoiceable state.",
+            )}
+            emptyTitle={filterActive ? t("fulfilment.no-matching-shipments", "No matching shipments") : t("fulfilment.no-shipments", "No shipments")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No shipments have been created yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t("fulfilment.no-shipments-have-been-created-yet", "No shipments have been created yet.")
             }
             selectable={canDispatch || canInvoice}
             selectedKeys={selectedIds}
@@ -381,7 +392,7 @@ export function ShipmentListPage({
                 setPage(next);
                 setSelectedIds([]);
               }}
-              unit="shipments"
+              unit={t("fulfilment.shipments-2", "shipments")}
             />
           </PanelFoot>
         ) : null}
@@ -416,7 +427,7 @@ export function ShipmentListPage({
       ) : null}
       <BulkResultDialog
         open={result !== null}
-        title={result?.title ?? "Bulk result"}
+        title={result?.title ?? t("fulfilment.bulk-result", "Bulk result")}
         result={result?.result ?? null}
         onClose={() => setResult(null)}
       />

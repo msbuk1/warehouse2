@@ -13,6 +13,7 @@ import type {
   SuggestionOut,
   SuggestionStatus,
 } from "./api";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 /**
@@ -40,24 +41,27 @@ export const PLANNED_PO_CANCEL_PERMISSION = "purchasing:planned_po:cancel";
 export const PLANNED_PO_RELEASE_PERMISSION = "purchasing:planned_po:release";
 
 export const HORIZON_TEXT =
-  "Horizon · Past actuals immutable · Present snapshot {today} · Near-future firm = confirmed orders + POs · Far-future = forecast";
+  t(
+    "planning.horizon-past-actuals-immutable-present-snapshot-today",
+    "Horizon · Past actuals immutable · Present snapshot {today} · Near-future firm = confirmed orders + POs · Far-future = forecast",
+  );
 
 export const FORECAST_PERIOD_TYPE_OPTIONS: Array<{
   value: ForecastPeriodType | "";
   label: string;
 }> = [
-  { value: "", label: "All" },
-  { value: "MONTH", label: "Month" },
-  { value: "WEEK", label: "Week" },
+  { value: "", label: t("common.all", "All") },
+  { value: "MONTH", label: t("planning.month", "Month") },
+  { value: "WEEK", label: t("planning.week", "Week") },
 ];
 
 export const FORECAST_SOURCE_OPTIONS: Array<{
   value: ForecastSource;
   label: string;
 }> = [
-  { value: "MANUAL", label: "Manual" },
-  { value: "STATISTICAL", label: "Statistical" },
-  { value: "PROMOTIONAL", label: "Promotional" },
+  { value: "MANUAL", label: t("planning.manual", "Manual") },
+  { value: "STATISTICAL", label: t("planning.statistical", "Statistical") },
+  { value: "PROMOTIONAL", label: t("planning.promotional", "Promotional") },
 ];
 
 const SOURCE_TONES: Record<ForecastSource, StatusPillTone> = {
@@ -74,11 +78,11 @@ export const SUGGESTION_STATUS_FILTER_OPTIONS: Array<{
   value: SuggestionStatus | "";
   label: string;
 }> = [
-  { value: "", label: "All" },
-  { value: "OPEN", label: "Open" },
-  { value: "SUPPRESSED", label: "Suppressed" },
-  { value: "REVIEWED", label: "Reviewed" },
-  { value: "CONVERTED", label: "Converted" },
+  { value: "", label: t("common.all", "All") },
+  { value: "OPEN", label: t("common.open", "Open") },
+  { value: "SUPPRESSED", label: t("planning.suppressed", "Suppressed") },
+  { value: "REVIEWED", label: t("planning.reviewed", "Reviewed") },
+  { value: "CONVERTED", label: t("planning.converted", "Converted") },
 ];
 
 const STATUS_TONES: Record<SuggestionStatus, StatusPillTone> = {
@@ -116,29 +120,38 @@ export function convertHint(row: SuggestionOut): string | undefined {
     return undefined;
   }
   if (row.status === "SUPPRESSED") {
-    return "Suppressed suggestions cannot be converted";
+    return t(
+      "planning.suppressed-suggestions-cannot-be-converted",
+      "Suppressed suggestions cannot be converted",
+    );
   }
   if (row.status === "CONVERTED") {
-    return "Already converted to a planned PO";
+    return t("planning.already-converted-to-a-planned-po", "Already converted to a planned PO");
   }
   if (!row.supplier_id || row.no_supplier) {
-    return "No supplier — cannot be converted";
+    return t("planning.no-supplier-cannot-be-converted", "No supplier — cannot be converted");
   }
   if (row.recommended_qty === null) {
-    return "No recommended quantity — cannot be converted";
+    return t(
+      "planning.no-recommended-quantity-cannot-be-converted",
+      "No recommended quantity — cannot be converted",
+    );
   }
-  return "Recommended quantity is zero — cannot be converted";
+  return t(
+    "planning.recommended-quantity-is-zero-cannot-be-converted",
+    "Recommended quantity is zero — cannot be converted",
+  );
 }
 
 export const PLANNED_PO_STATUS_FILTER_OPTIONS: Array<{
   value: PlannedPoStatus | "";
   label: string;
 }> = [
-  { value: "", label: "All" },
-  { value: "DRAFT", label: "Draft" },
-  { value: "APPROVED", label: "Approved" },
-  { value: "ORDERED", label: "Ordered" },
-  { value: "CANCELLED", label: "Cancelled" },
+  { value: "", label: t("common.all", "All") },
+  { value: "DRAFT", label: t("planning.draft", "Draft") },
+  { value: "APPROVED", label: t("common.approved", "Approved") },
+  { value: "ORDERED", label: t("common.ordered", "Ordered") },
+  { value: "CANCELLED", label: t("common.cancelled", "Cancelled") },
 ];
 
 const PLANNED_PO_STATUS_TONES: Record<PlannedPoStatus, StatusPillTone> = {
@@ -192,17 +205,17 @@ export function periodStartError(
 ): string | null {
   const trimmed = value.trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    return "Period start must be a date (YYYY-MM-DD)";
+    return t("planning.period-start-must-be-a-date-yyyy", "Period start must be a date (YYYY-MM-DD)");
   }
   const [yearText = "0", monthText = "1", dayText = "1"] = trimmed.split("-");
   const year = Number(yearText);
   const month = Number(monthText);
   const day = Number(dayText);
   if (periodType === "MONTH") {
-    return day === 1 ? null : "Month periods start on day 01";
+    return day === 1 ? null : t("planning.month-periods-start-on-day-01", "Month periods start on day 01");
   }
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-  return weekday === 1 ? null : "Week periods start on a Monday";
+  return weekday === 1 ? null : t("planning.week-periods-start-on-a-monday", "Week periods start on a Monday");
 }
 
 /**
@@ -217,7 +230,7 @@ export function periodStopError(
 ): string | null {
   const trimmed = value.trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    return "Period stop must be a date (YYYY-MM-DD)";
+    return t("planning.period-stop-must-be-a-date-yyyy", "Period stop must be a date (YYYY-MM-DD)");
   }
   const [yearText = "0", monthText = "1", dayText = "1"] = trimmed.split("-");
   const year = Number(yearText);
@@ -225,17 +238,17 @@ export function periodStopError(
   const day = Number(dayText);
   if (periodType === "MONTH") {
     if (day !== 1) {
-      return "Month stop must be the first day of the month";
+      return t("planning.month-stop-must-be-the-first-day", "Month stop must be the first day of the month");
     }
   } else {
     const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
     if (weekday !== 1) {
-      return "Week stop must be a Monday";
+      return t("planning.week-stop-must-be-a-monday", "Week stop must be a Monday");
     }
   }
   const start = startDate.trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(start) && trimmed < start) {
-    return "Stop date must not be before start date";
+    return t("planning.stop-date-must-not-be-before-start", "Stop date must not be before start date");
   }
   return null;
 }

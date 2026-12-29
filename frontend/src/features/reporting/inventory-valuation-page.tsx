@@ -24,6 +24,7 @@ import {
 } from "./report-page-bits";
 import { ReportShell } from "./report-shell";
 import { inventoryValuationQueryOptions } from "./queries";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface InventoryValuationSearch {
@@ -68,7 +69,7 @@ export function InventoryValuationPage({
   const columns: DataTableColumn<InventoryValuationRowOut>[] = [
     {
       key: "product",
-      header: "Product",
+      header: t("common.product", "Product"),
       render: (row) => (
         <>
           <span className="sku">{row.product_code}</span>{" "}
@@ -88,17 +89,17 @@ export function InventoryValuationPage({
     },
     {
       key: "category",
-      header: "Category",
+      header: t("common.category", "Category"),
       render: (row) => row.category_name ?? "—",
     },
     {
       key: "warehouse",
-      header: "Warehouse",
+      header: t("common.warehouse", "Warehouse"),
       render: (row) => row.warehouse_code,
     },
     {
       key: "location",
-      header: "Location",
+      header: t("common.location", "Location"),
       render: (row) => (
         <>
           {row.location_code}{" "}
@@ -108,42 +109,50 @@ export function InventoryValuationPage({
     },
     {
       key: "qty",
-      header: "Qty on hand",
+      header: t("reporting.qty-on-hand", "Qty on hand"),
       numeric: true,
       render: (row) => formatQuantity(row.qty_on_hand),
     },
     {
       key: "wac",
-      header: "WAC",
+      header: t("reporting.wac", "WAC"),
       numeric: true,
       render: (row) => formatQuantity(row.wac),
     },
     {
       key: "value",
-      header: "Value",
+      header: t("common.value", "Value"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.value),
     },
     {
       key: "flag",
-      header: "Flag",
+      header: t("reporting.flag", "Flag"),
       render: (row) =>
-        row.is_negative ? <StatusPill tone="danger">Negative</StatusPill> : "—",
+        row.is_negative ? <StatusPill tone="danger">{t("reporting.negative", "Negative")}</StatusPill> : "—",
     },
   ];
 
   return (
     <ReportShell
-      title="Inventory valuation"
+      title={t("reporting.inventory-valuation", "Inventory valuation")}
       subtitle={
         data
-          ? `As of ${formatDate(data.meta.as_of)} · On hand × WAC`
-          : "On hand × product WAC"
+          ? t(
+            "reporting.as-of-as-of-on-hand-wac",
+            "As of {asOf} · On hand × WAC",
+            { asOf: formatDate(data.meta.as_of) },
+          )
+          : t("reporting.on-hand-product-wac", "On hand × product WAC")
       }
       printSummary={
         data
-          ? `As of ${formatDate(data.meta.as_of)} · Total ${formatMoneyGBP(data.totals.total_value)}`
-          : "Loading"
+          ? t(
+            "reporting.as-of-as-of-total-total-value",
+            "As of {asOf} · Total {totalValue}",
+            { asOf: formatDate(data.meta.as_of), totalValue: formatMoneyGBP(data.totals.total_value) },
+          )
+          : t("common.loading", "Loading")
       }
       exportRequest={
         canExport
@@ -157,10 +166,10 @@ export function InventoryValuationPage({
           : null
       }
       paramsPanel={
-        <Panel aria-label="Inventory valuation parameters">
+        <Panel aria-label={t("reporting.inventory-valuation-parameters", "Inventory valuation parameters")}>
           <form
             className="filter-bar"
-            aria-label="Inventory valuation parameters"
+            aria-label={t("reporting.inventory-valuation-parameters", "Inventory valuation parameters")}
             onSubmit={(event) => {
               event.preventDefault();
               apply();
@@ -168,13 +177,13 @@ export function InventoryValuationPage({
           >
             <WarehouseSelect
               id="valuation-warehouse"
-              label="Warehouse"
+              label={t("common.warehouse", "Warehouse")}
               value={warehouseInput}
               onChange={setWarehouseInput}
             />
             <CategorySelect
               id="valuation-category"
-              label="Category"
+              label={t("common.category", "Category")}
               value={categoryInput}
               onChange={setCategoryInput}
             />
@@ -185,16 +194,19 @@ export function InventoryValuationPage({
     >
       <Panel aria-labelledby="inventory-valuation-title">
         <PanelHead
-          title="Inventory valuation"
+          title={t("reporting.inventory-valuation", "Inventory valuation")}
           id="inventory-valuation-title"
-          meta={data ? `${data.pagination.total} rows` : "Loading"}
+          meta={data ? t("reporting.total-rows", "{total} rows", { total: data.pagination.total }) : t("common.loading", "Loading")}
         />
         {query.isPending ? (
-          <ReportLoading label="Reading stock balances at WAC." />
+          <ReportLoading label={t("reporting.reading-stock-balances-at-wac", "Reading stock balances at WAC.")} />
         ) : query.isError ? (
           <ReportError
             error={query.error}
-            fallback="The inventory valuation could not be loaded."
+            fallback={t(
+              "reporting.the-inventory-valuation-could-not-be-loaded",
+              "The inventory valuation could not be loaded.",
+            )}
             onRetry={() => void query.refetch()}
           />
         ) : data ? (
@@ -203,17 +215,17 @@ export function InventoryValuationPage({
               <TotalsStrip
                 items={[
                   {
-                    label: "Total value",
+                    label: t("reporting.total-value", "Total value"),
                     value: formatMoneyGBP(data.totals.total_value),
                     testId: "valuation-total",
                   },
                   {
-                    label: "Positive value",
+                    label: t("reporting.positive-value", "Positive value"),
                     value: formatMoneyGBP(data.totals.positive_value_total),
                     testId: "valuation-positive",
                   },
                   {
-                    label: "Negative value",
+                    label: t("reporting.negative-value", "Negative value"),
                     value: formatMoneyGBP(data.totals.negative_value_total),
                     testId: "valuation-negative",
                   },
@@ -230,9 +242,11 @@ export function InventoryValuationPage({
                   role="alert"
                   data-testid="valuation-negative-callout"
                 >
-                  Negative stock value{" "}
-                  {formatMoneyGBP(data.totals.negative_value_total)} is
-                  included in the total value.
+                  {t(
+                    "reporting.negative-stock-value-negative-value-total-is-included-in",
+                    "Negative stock value {negativeValueTotal} is included in the total value.",
+                    { negativeValueTotal: formatMoneyGBP(data.totals.negative_value_total) },
+                  )}
                 </div>
               </div>
             ) : null}
@@ -242,9 +256,15 @@ export function InventoryValuationPage({
               getRowKey={(row) =>
                 `${row.product_id}:${row.warehouse_id}:${row.location_id}`
               }
-              caption="Inventory valuation by product and location with quantity on hand, weighted average cost and value."
-              emptyTitle="No stock"
-              emptyMessage="No valued stock for the current filters."
+              caption={t(
+                "reporting.inventory-valuation-by-product-and-location-with",
+                "Inventory valuation by product and location with quantity on hand, weighted average cost and value.",
+              )}
+              emptyTitle={t("reporting.no-stock", "No stock")}
+              emptyMessage={t(
+                "reporting.no-valued-stock-for-the-current-filters",
+                "No valued stock for the current filters.",
+              )}
             />
             <PanelFoot>
               <Pagination
@@ -254,7 +274,7 @@ export function InventoryValuationPage({
                 onPageChange={(page) =>
                   onSearchChange({ ...search, page })
                 }
-                unit="rows"
+                unit={t("common.rows", "rows")}
               />
             </PanelFoot>
           </>

@@ -13,6 +13,7 @@ import { bankAccountsQueryOptions } from "@/features/banking/queries";
 import { formatTimestamp } from "@/features/inventory/format";
 import { formatMoneyGBP } from "@/features/ledger/format";
 import { suppliersQueryOptions } from "@/features/partners/queries";
+import { t } from "@/lib/labels";
 import type { PaymentRunListOut } from "./api";
 import {
   PAYMENT_RUN_PAGE_SIZE,
@@ -77,13 +78,17 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
   const columns: DataTableColumn<PaymentRunListOut>[] = [
     {
       key: "documentNumber",
-      header: "Run #",
+      header: t("payment-runs.run", "Run #"),
       render: (row) => (
         <Link
           className="row-link"
           to="/purchasing/payment-runs/$paymentRunId"
           params={{ paymentRunId: row.id }}
-          aria-label={`Open ${row.document_number}`}
+          aria-label={t(
+            "common.open-document-number",
+            "Open {documentNumber}",
+            { documentNumber: row.document_number },
+          )}
         >
           <span className="sku">{row.document_number}</span>
         </Link>
@@ -91,17 +96,17 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
     },
     {
       key: "bankAccount",
-      header: "Bank account",
+      header: t("common.bank-account", "Bank account"),
       render: (row) => bankAccountById.get(row.bank_account_id)?.name ?? "—",
     },
     {
       key: "runDate",
-      header: "Run date",
+      header: t("payment-runs.run-date", "Run date"),
       render: (row) => row.run_date,
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={paymentRunStatusTone(row.status)}>
           {paymentRunStatusLabel(row.status, row.status_label)}
@@ -110,19 +115,19 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
     },
     {
       key: "paymentCount",
-      header: "Payments",
+      header: t("payment-runs.payments", "Payments"),
       numeric: true,
       render: (row) => `${row.payment_count}`,
     },
     {
       key: "totalCash",
-      header: "Cash to pay",
+      header: t("payment-runs.cash-to-pay", "Cash to pay"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.total_cash_amount),
     },
     {
       key: "createdAt",
-      header: "Created",
+      header: t("common.created", "Created"),
       render: (row) => formatTimestamp(row.created_at),
     },
   ];
@@ -132,26 +137,29 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
   return (
     <>
       <PageHeader
-        title="Payment runs"
-        subtitle="Purchase to pay · Reviewed batches with BACS output"
-        breadcrumbs={[{ label: "Banking" }, { label: "Payment runs" }]}
+        title={t("payment-runs.payment-runs", "Payment runs")}
+        subtitle={t(
+          "payment-runs.purchase-to-pay-reviewed-batches-with-bacs",
+          "Purchase to pay · Reviewed batches with BACS output",
+        )}
+        breadcrumbs={[{ label: t("common.banking", "Banking") }, { label: t("payment-runs.payment-runs", "Payment runs") }]}
         actions={
           canRun ? (
             <Link className="btn btn-primary" to="/purchasing/payment-runs/new">
-              New payment run
+              {t("payment-runs.new-payment-run", "New payment run")}
             </Link>
           ) : null
         }
       />
       <Panel aria-labelledby="payment-run-list-title">
         <PanelHead
-          title="Payment run worklist"
+          title={t("payment-runs.payment-run-worklist", "Payment run worklist")}
           id="payment-run-list-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Payment run filters"
+          aria-label={t("payment-runs.payment-run-filters", "Payment run filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -163,10 +171,10 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
           }}
         >
           <div className="filter-field">
-            <label htmlFor="payment-run-list-status">Status</label>
+            <label htmlFor="payment-run-list-status">{t("common.status", "Status")}</label>
             <Select
               id="payment-run-list-status"
-              aria-label="Payment run status"
+              aria-label={t("payment-runs.payment-run-status", "Payment run status")}
               value={statusInput}
               onChange={(event) => setStatusInput(event.target.value)}
             >
@@ -178,14 +186,14 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="payment-run-list-bank-account">Bank account</label>
+            <label htmlFor="payment-run-list-bank-account">{t("common.bank-account", "Bank account")}</label>
             <Select
               id="payment-run-list-bank-account"
-              aria-label="Bank account"
+              aria-label={t("common.bank-account", "Bank account")}
               value={bankAccountInput}
               onChange={(event) => setBankAccountInput(event.target.value)}
             >
-              <option value="">All bank accounts</option>
+              <option value="">{t("payment-runs.all-bank-accounts", "All bank accounts")}</option>
               {(bankAccountsQuery.data?.data ?? []).map((account) => (
                 <option key={account.id} value={account.id}>
                   {account.name}
@@ -194,14 +202,14 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="payment-run-list-supplier">Supplier</label>
+            <label htmlFor="payment-run-list-supplier">{t("common.supplier", "Supplier")}</label>
             <Select
               id="payment-run-list-supplier"
-              aria-label="Supplier"
+              aria-label={t("common.supplier", "Supplier")}
               value={supplierInput}
               onChange={(event) => setSupplierInput(event.target.value)}
             >
-              <option value="">All suppliers</option>
+              <option value="">{t("common.all-suppliers", "All suppliers")}</option>
               {(suppliersQuery.data?.data ?? []).map((supplier) => (
                 <option key={supplier.id} value={supplier.id}>
                   {supplier.code} · {supplier.name}
@@ -210,7 +218,7 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setStatusInput("");
@@ -220,25 +228,25 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading payment runs</strong>
-            Reading the payment run worklist.
+            <strong>{t("payment-runs.loading-payment-runs", "Loading payment runs")}</strong>
+            {t("payment-runs.reading-the-payment-run-worklist", "Reading the payment run worklist.")}
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              {apiErrorMessage(query.error, "The payment run list could not be loaded.")}
+              {apiErrorMessage(query.error, t("payment-runs.the-payment-run-list-could-not-be", "The payment run list could not be loaded."))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -248,12 +256,18 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Payment runs with bank account, run date, status, planned payment count and cash total."
-            emptyTitle={filterActive ? "No matching runs" : "No payment runs"}
+            caption={t(
+              "payment-runs.payment-runs-with-bank-account-run-date",
+              "Payment runs with bank account, run date, status, planned payment count and cash total.",
+            )}
+            emptyTitle={filterActive ? t("payment-runs.no-matching-runs", "No matching runs") : t("payment-runs.no-payment-runs", "No payment runs")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No payment runs have been proposed yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t(
+                  "payment-runs.no-payment-runs-have-been-proposed-yet",
+                  "No payment runs have been proposed yet.",
+                )
             }
           />
         )}
@@ -264,7 +278,7 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="payment runs"
+              unit={t("payment-runs.payment-runs-2", "payment runs")}
             />
           </PanelFoot>
         ) : null}

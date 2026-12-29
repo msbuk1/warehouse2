@@ -1,4 +1,5 @@
 import type { StatusPillTone } from "@/components/ui/status-pill";
+import { t } from "@/lib/labels";
 
 /**
  * Purchase-order vocabulary (feature 09). Status codes are shared with
@@ -19,13 +20,13 @@ export const PO_CLOSE_PERMISSION = "purchasing:order:close";
 export type PurchaseOrderStatus = 10 | 20 | 30 | 40 | 50 | 90 | 99;
 
 export const STATUS_LABELS: Record<number, string> = {
-  10: "Planned",
-  20: "Entered",
-  30: "Confirmed",
-  40: "Partly received",
-  50: "Received",
-  90: "Closed",
-  99: "Cancelled",
+  10: t("purchasing.planned", "Planned"),
+  20: t("purchasing.entered", "Entered"),
+  30: t("purchasing.confirmed", "Confirmed"),
+  40: t("purchasing.partly-received", "Partly received"),
+  50: t("common.received", "Received"),
+  90: t("common.closed", "Closed"),
+  99: t("common.cancelled", "Cancelled"),
 };
 
 export const STATUS_TONES: Record<number, StatusPillTone> = {
@@ -59,23 +60,23 @@ export interface WorkflowStatusStep {
 
 /** Canonical PO workflow order (DESIGN.md documents). */
 export const WORKFLOW_STEPS: WorkflowStatusStep[] = [
-  { status: 10, label: "Planned" },
-  { status: 20, label: "Entered" },
-  { status: 30, label: "Confirmed" },
-  { status: 40, label: "Partly received" },
-  { status: 50, label: "Received" },
-  { status: 90, label: "Closed" },
+  { status: 10, label: t("purchasing.planned", "Planned") },
+  { status: 20, label: t("purchasing.entered", "Entered") },
+  { status: 30, label: t("purchasing.confirmed", "Confirmed") },
+  { status: 40, label: t("purchasing.partly-received", "Partly received") },
+  { status: 50, label: t("common.received", "Received") },
+  { status: 90, label: t("common.closed", "Closed") },
 ];
 
 export const STATUS_FILTER_OPTIONS = [
-  { value: "", label: "All" },
-  { value: "10", label: "Planned" },
-  { value: "20", label: "Entered" },
-  { value: "30", label: "Confirmed" },
-  { value: "40", label: "Partly received" },
-  { value: "50", label: "Received" },
-  { value: "90", label: "Closed" },
-  { value: "99", label: "Cancelled" },
+  { value: "", label: t("common.all", "All") },
+  { value: "10", label: t("purchasing.planned", "Planned") },
+  { value: "20", label: t("purchasing.entered", "Entered") },
+  { value: "30", label: t("purchasing.confirmed", "Confirmed") },
+  { value: "40", label: t("purchasing.partly-received", "Partly received") },
+  { value: "50", label: t("common.received", "Received") },
+  { value: "90", label: t("common.closed", "Closed") },
+  { value: "99", label: t("common.cancelled", "Cancelled") },
 ];
 
 /** Product type codes whose lines never touch on-order quantities. */

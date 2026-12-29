@@ -1,14 +1,15 @@
 import type { StatusPillTone } from "@/components/ui/status-pill";
+import { t } from "@/lib/labels";
 import type { StockCountStatus } from "./api";
 
 export const STOCK_COUNT_STATUSES: { value: StockCountStatus; label: string }[] =
   [
-    { value: "DRAFT", label: "Draft" },
-    { value: "COUNTING", label: "Counting" },
-    { value: "SUBMITTED", label: "Submitted" },
-    { value: "APPROVED", label: "Approved" },
-    { value: "POSTED", label: "Posted" },
-    { value: "CANCELLED", label: "Cancelled" },
+    { value: "DRAFT", label: t("counts.draft", "Draft") },
+    { value: "COUNTING", label: t("counts.counting", "Counting") },
+    { value: "SUBMITTED", label: t("counts.submitted", "Submitted") },
+    { value: "APPROVED", label: t("common.approved", "Approved") },
+    { value: "POSTED", label: t("common.posted", "Posted") },
+    { value: "CANCELLED", label: t("common.cancelled", "Cancelled") },
   ];
 
 const STATUS_TONES: Record<StockCountStatus, StatusPillTone> = {
@@ -36,7 +37,11 @@ export function scopeSummary(session: {
 }): string {
   const products =
     session.scope_product_ids === null
-      ? "All products"
-      : `${session.scope_product_ids.length} products`;
-  return `${session.scope_location_ids.length} locations · ${products}`;
+      ? t("common.all-products", "All products")
+      : t("counts.product-count", "{count} products", { count: session.scope_product_ids.length });
+  return t(
+    "counts.scope-location-ids-locations-products",
+    "{scopeLocationIds} locations · {products}",
+    { scopeLocationIds: session.scope_location_ids.length, products },
+  );
 }

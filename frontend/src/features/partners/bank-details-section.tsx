@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import { BankDetailsDialog } from "./bank-details-dialog";
 import {
   getCustomerBankDetails,
@@ -93,11 +94,11 @@ export function BankDetailsSection({
       setBankSaveError(null);
       void queryClient.invalidateQueries({ queryKey: ["partners", recordType === "supplier" ? "suppliers" : "customers"] });
       void queryClient.invalidateQueries({ queryKey: ["partners", recordType] });
-      showToast("Bank details updated.");
+      showToast(t("partners.bank-details-updated", "Bank details updated."));
     },
     onError: (error) => {
       setBankSaveError(
-        apiErrorMessage(error, "The bank details could not be saved."),
+        apiErrorMessage(error, t("partners.the-bank-details-could-not-be-saved", "The bank details could not be saved.")),
       );
     },
   });
@@ -113,7 +114,7 @@ export function BankDetailsSection({
       setRevealedBank(details);
     } catch (error) {
       setBankError(
-        apiErrorMessage(error, "The bank details could not be loaded."),
+        apiErrorMessage(error, t("partners.the-bank-details-could-not-be-loaded", "The bank details could not be loaded.")),
       );
     } finally {
       setBankLoading(false);
@@ -133,7 +134,7 @@ export function BankDetailsSection({
         initial = await fetchDetails();
       } catch (error) {
         setBankError(
-          apiErrorMessage(error, "The bank details could not be loaded."),
+          apiErrorMessage(error, t("partners.the-bank-details-could-not-be-loaded", "The bank details could not be loaded.")),
         );
         setBankLoading(false);
         return;
@@ -151,45 +152,48 @@ export function BankDetailsSection({
     <section className="form-section" aria-labelledby={headingId}>
       <div className="form-section-head">
         <span className="ordinal">{ordinal}</span>
-        <h2 id={headingId}>Bank details</h2>
-        <span className="panel-meta">Masked · Audited</span>
+        <h2 id={headingId}>{t("partners.bank-details", "Bank details")}</h2>
+        <span className="panel-meta">{t("partners.masked-audited", "Masked · Audited")}</span>
       </div>
       {!editing ? (
         <div className="panel-body">
           <div className="empty-state">
-            <strong>Save the {recordType} first</strong>
-            Bank details become available once the{" "}
-            {recordType} exists.
+            <strong>{t("partners.save-the-record-type-first", "Save the {recordType} first", { recordType })}</strong>
+            {t(
+              "partners.bank-details-become-available-once-the-record-type",
+              "Bank details become available once the {recordType} exists.",
+              { recordType },
+            )}
           </div>
         </div>
       ) : (
         <div className="panel-body">
           <dl>
             <div className="kv">
-              <dt>Bank account</dt>
+              <dt>{t("common.bank-account", "Bank account")}</dt>
               <dd data-testid={`${recordType}-bank-masked`}>{maskedLabel}</dd>
             </div>
           </dl>
           {revealedBank ? (
             <dl data-testid={`${recordType}-bank-revealed`}>
               <div className="kv">
-                <dt>Account name</dt>
+                <dt>{t("partners.account-name", "Account name")}</dt>
                 <dd>{revealedBank.account_name ?? "—"}</dd>
               </div>
               <div className="kv">
-                <dt>Account number</dt>
+                <dt>{t("partners.account-number", "Account number")}</dt>
                 <dd>{revealedBank.account_number ?? "—"}</dd>
               </div>
               <div className="kv">
-                <dt>Sort code</dt>
+                <dt>{t("partners.sort-code", "Sort code")}</dt>
                 <dd>{revealedBank.sort_code ?? "—"}</dd>
               </div>
               <div className="kv">
-                <dt>IBAN</dt>
+                <dt>{t("partners.iban", "IBAN")}</dt>
                 <dd>{revealedBank.iban ?? "—"}</dd>
               </div>
               <div className="kv">
-                <dt>Swift / BIC</dt>
+                <dt>{t("partners.swift-bic-2", "Swift / BIC")}</dt>
                 <dd>{revealedBank.swift_bic ?? "—"}</dd>
               </div>
             </dl>
@@ -200,8 +204,10 @@ export function BankDetailsSection({
             </div>
           ) : null}
           <p className="field-hint">
-            Bank reads and changes are audited. Full values need
-            partners:banking:view; changes need partners:banking:edit.
+            {t(
+              "partners.bank-reads-and-changes-are-audited-full",
+              "Bank reads and changes are audited. Full values need partners:banking:view; changes need partners:banking:edit.",
+            )}
           </p>
           <div className="form-actions">
             {canViewBankDetails && hasBankDetails && !revealedBank ? (
@@ -210,7 +216,7 @@ export function BankDetailsSection({
                 disabled={bankLoading}
                 onClick={() => void revealBank()}
               >
-                {bankLoading ? "Loading…" : "Reveal"}
+                {bankLoading ? t("partners.action-loading", "Loading…") : t("partners.action-reveal", "Reveal")}
               </Button>
             ) : null}
             {canViewBankDetails && revealedBank ? (
@@ -221,7 +227,7 @@ export function BankDetailsSection({
                   setBankError(null);
                 }}
               >
-                Hide
+                {t("partners.action-hide", "Hide")}
               </Button>
             ) : null}
             {canEditBankDetails ? (
@@ -230,12 +236,15 @@ export function BankDetailsSection({
                 disabled={bankLoading}
                 onClick={() => void openBankEdit()}
               >
-                Edit bank details
+                {t("partners.edit-bank-details", "Edit bank details")}
               </Button>
             ) : null}
             {!canViewBankDetails && !canEditBankDetails ? (
               <span className="cell-sub">
-                Bank details require partners:banking:view
+                {t(
+                  "partners.bank-details-require-partners-banking-view",
+                  "Bank details require partners:banking:view",
+                )}
               </span>
             ) : null}
           </div>

@@ -1,4 +1,5 @@
 import { apiMutation, apiRequest, ApiError } from "@/lib/api/client";
+import { t } from "@/lib/labels";
 
 /**
  * Hand-written client for feature 25 (customer statements and credit
@@ -74,7 +75,7 @@ async function downloadPdf(
     headers: { Accept: "application/pdf" },
   });
   if (!response.ok) {
-    let message = response.statusText || "The PDF download failed.";
+    let message = response.statusText || t("credit-control.the-pdf-download-failed", "The PDF download failed.");
     let code = `http_${response.status}`;
     try {
       const payload = (await response.json()) as {

@@ -23,6 +23,7 @@ import { NON_STOCK_PRODUCT_TYPE_CODES } from "@/features/sales/constants";
 import { salesOrderQueryOptions } from "@/features/sales/queries";
 import type { SalesOrderLineOut } from "@/features/sales/api";
 import { trimDecimalZeros } from "@/features/charges/constants";
+import { t } from "@/lib/labels";
 import { apiErrorMessage } from "./errors";
 import {
   createSalesInvoiceAndInvalidate,
@@ -218,7 +219,7 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
         description: soLine.product_description,
         productTypeCode: soLine.product_type_code,
         uomCode: soLine.uom_code,
-        shippedLabel: "Non-stock — no shipment",
+        shippedLabel: t("sales-invoicing.non-stock-no-shipment", "Non-stock — no shipment"),
         invoicedBeforeLabel: `${formatQuantity(soLine.quantity_invoiced)} ${soLine.uom_code}`,
         remainingLabel: `${formatQuantity(clamped)} ${soLine.uom_code}`,
         remaining: clamped,
@@ -249,10 +250,14 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
   const lineError = (line: DraftLine): string | null => {
     const qty = line.quantity.trim();
     if (qty === "") return null;
-    if (!isValidQuantityText(qty)) return "Quantity must be a number";
-    if (compareDecimalStrings(qty, "0") < 0) return "Quantity must be 0 or more";
+    if (!isValidQuantityText(qty)) return t("sales-invoicing.quantity-must-be-a-number", "Quantity must be a number");
+    if (compareDecimalStrings(qty, "0") < 0) return t("sales-invoicing.quantity-must-be-0-or-more", "Quantity must be 0 or more");
     if (compareDecimalStrings(qty, line.remaining) > 0) {
-      return `Above remaining ${line.remainingLabel} — shipped less already invoiced`;
+      return t(
+        "sales-invoicing.above-remaining-remaining-label-shipped-less-already-invoice",
+        "Above remaining {remainingLabel} — shipped less already invoiced",
+        { remainingLabel: line.remainingLabel },
+      );
     }
     return null;
   };
@@ -272,14 +277,17 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
     for (const charge of so?.charges ?? []) {
       rows.push({
         label: charge.definition_name ?? charge.definition_code,
-        source: "Order — copied once, on the first invoice",
+        source: t(
+          "sales-invoicing.order-copied-once-on-the-first-invoice",
+          "Order — copied once, on the first invoice",
+        ),
         amount: charge.amount,
       });
     }
     for (const charge of shipment?.charges ?? []) {
       rows.push({
         label: charge.definition_name ?? charge.definition_code,
-        source: "Shipment — recalculated at dispatch",
+        source: t("sales-invoicing.shipment-recalculated-at-dispatch", "Shipment — recalculated at dispatch"),
         amount: charge.amount,
       });
     }
@@ -306,7 +314,10 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
         params: { salesInvoiceId: created.data.id },
       });
     } catch (error) {
-      setFormError(apiErrorMessage(error, "The sales invoice could not be issued."));
+      setFormError(apiErrorMessage(error, t(
+        "sales-invoicing.the-sales-invoice-could-not-be-issued",
+        "The sales invoice could not be issued.",
+      )));
     } finally {
       setBusy(false);
     }
@@ -316,47 +327,55 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
   const loading = soQuery.isPending || (shipmentId ? shipmentQuery.isPending : false);
 
   const checks = [
-    { label: "Permission", value: canIssue ? "Issue" : "Denied", ok: canIssue },
+    { label: t("common.permission", "Permission"), value: canIssue ? t("sales-invoicing.issue", "Issue") : t("common.denied", "Denied"), ok: canIssue },
     {
-      label: "Dispatched",
-      value: shipment ? (shipmentDispatched ? "Dispatched" : shipment.status) : "N/A",
+      label: t("sales-invoicing.dispatched-3", "Dispatched"),
+      value: shipment ? (shipmentDispatched ? t("sales-invoicing.dispatched-3", "Dispatched") : shipment.status) : "N/A",
       ok: shipmentDispatched,
     },
     {
-      label: "Lines",
-      value: included.length > 0 && !anyLineError ? `${included.length} lines` : "Invalid",
+      label: t("common.lines", "Lines"),
+      value: included.length > 0 && !anyLineError ? t("sales-invoicing.included-lines", "{included} lines", { included: included.length }) : t("sales-invoicing.invalid", "Invalid"),
       ok: included.length > 0 && !anyLineError,
     },
-    { label: "Document date", value: dateValid ? documentDate : "Not set", ok: dateValid },
+    { label: t("common.document-date", "Document date"), value: dateValid ? documentDate : t("common.not-set", "Not set"), ok: dateValid },
   ];
 
   return (
     <>
       <PageHeader
         documentRail
-        title="New sales invoice"
+        title={t("sales-invoicing.new-sales-invoice", "New sales invoice")}
         subtitle={
           shipment
-            ? `From ${shipment.document_number} · ${so?.document_number ?? ""}`
-            : `From ${so?.document_number ?? "sales order"} · Non-stock lines`
+            ? t(
+              "sales-invoicing.from-document-number-document-number2",
+              "From {documentNumber} · {documentNumber2}",
+              { documentNumber: shipment.document_number, documentNumber2: so?.document_number ?? "" },
+            )
+            : t(
+              "sales-invoicing.from-document-number-non-stock-lines",
+              "From {documentNumber} · Non-stock lines",
+              { documentNumber: so?.document_number ?? t("sales-invoicing.sales-order-2", "sales order") },
+            )
         }
         breadcrumbs={[
-          { label: "Sales" },
-          { label: "Sales invoices", to: "/sales/sales-invoices" },
-          { label: "New invoice" },
+          { label: t("common.sales", "Sales") },
+          { label: t("sales-invoicing.sales-invoices", "Sales invoices"), to: "/sales/sales-invoices" },
+          { label: t("sales-invoicing.new-invoice", "New invoice") },
         ]}
         actions={
           shipment ? (
             <Link className="btn" to="/sales/shipments/$shipmentId" params={{ shipmentId: shipment.id }}>
-              Back to shipment
+              {t("sales-invoicing.back-to-shipment", "Back to shipment")}
             </Link>
           ) : so ? (
             <Link className="btn" to="/sales/sales-orders/$salesOrderId" params={{ salesOrderId: so.id }}>
-              Back to order
+              {t("sales-invoicing.back-to-order", "Back to order")}
             </Link>
           ) : (
             <Link className="btn" to="/sales/sales-invoices">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
           )
         }
@@ -368,52 +387,59 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
       ) : null}
       {!canIssue ? (
         <div className="error-state" role="alert">
-          sales:invoice:issue is required to issue a sales invoice.
+          {t(
+            "sales-invoicing.sales-invoice-issue-is-required-to-issue",
+            "sales:invoice:issue is required to issue a sales invoice.",
+          )}
         </div>
       ) : null}
       {shipment && !shipmentDispatched ? (
         <div className="error-state" role="alert" data-testid="invoice-not-dispatched">
-          This shipment is not dispatched — only dispatched quantity can
-          be invoiced.
+          {t(
+            "sales-invoicing.this-shipment-is-not-dispatched-only-dispatched",
+            "This shipment is not dispatched — only dispatched quantity can be invoiced.",
+          )}
         </div>
       ) : null}
 
       <Panel aria-labelledby="invoice-entry-meta-title">
-        <PanelHead title="Invoice" id="invoice-entry-meta-title" meta="Issues on entry" />
+        <PanelHead title={t("common.invoice-2", "Invoice")} id="invoice-entry-meta-title" meta={t("sales-invoicing.issues-on-entry", "Issues on entry")} />
         <div className="doc-meta-grid">
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">Sales order</span>
+            <span className="doc-meta-label">{t("common.sales-order", "Sales order")}</span>
             <span className="doc-meta-value" data-testid="invoice-entry-so">
               {so?.document_number ?? "—"}
             </span>
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">Customer</span>
+            <span className="doc-meta-label">{t("common.customer", "Customer")}</span>
             <span className="doc-meta-value">
               {[so?.customer_code, so?.customer_name].filter(Boolean).join(" · ") || "—"}
             </span>
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">Shipment</span>
+            <span className="doc-meta-label">{t("sales-invoicing.shipment", "Shipment")}</span>
             <span className="doc-meta-value">
-              {shipment ? shipment.document_number : "— non-stock only"}
+              {shipment ? shipment.document_number : t("sales-invoicing.non-stock-only", "— non-stock only")}
             </span>
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="invoice-document-date">
-              Document date *
+              {t("sales-invoicing.document-date", "Document date *")}
             </label>
             <Input
               id="invoice-document-date"
-              aria-label="Invoice document date"
+              aria-label={t("sales-invoicing.invoice-document-date", "Invoice document date")}
               type="date"
               value={documentDate}
               disabled={!canIssue}
               onChange={(event) => setDocumentDate(event.target.value)}
             />
             <p className="field-hint">
-              Document date = accounting date (tax point). AR cutoff:
-              prior-period dates are rejected after month end.
+              {t(
+                "sales-invoicing.document-date-accounting-date-tax-point-ar",
+                "Document date = accounting date (tax point). AR cutoff: prior-period dates are rejected after month end.",
+              )}
             </p>
           </div>
         </div>
@@ -422,42 +448,48 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="invoice-entry-lines-title">
-            <PanelHead title="Lines" id="invoice-entry-lines-title" meta="Editable down only" />
+            <PanelHead title={t("common.lines", "Lines")} id="invoice-entry-lines-title" meta={t("sales-invoicing.editable-down-only", "Editable down only")} />
             {loading ? (
               <div className="empty-state">
-                <strong>Loading lines</strong>
-                Reading shipped and invoiced quantities.
+                <strong>{t("sales-invoicing.loading-lines", "Loading lines")}</strong>
+                {t(
+                  "sales-invoicing.reading-shipped-and-invoiced-quantities",
+                  "Reading shipped and invoiced quantities.",
+                )}
               </div>
             ) : soQuery.isError ? (
               <PanelBody>
                 <div className="error-state" role="alert">
-                  {apiErrorMessage(soQuery.error, "The sales order could not be loaded.")}
+                  {apiErrorMessage(soQuery.error, t("common.the-sales-order-could-not-be-loaded", "The sales order could not be loaded."))}
                 </div>
               </PanelBody>
             ) : lines.length === 0 ? (
               <div className="empty-state">
-                <strong>No invoiceable lines</strong>
-                No dispatched stock quantity remains, and no non-stock line
-                has an uninvoiced balance.
+                <strong>{t("sales-invoicing.no-invoiceable-lines", "No invoiceable lines")}</strong>
+                {t(
+                  "sales-invoicing.no-dispatched-stock-quantity-remains-and-no",
+                  "No dispatched stock quantity remains, and no non-stock line has an uninvoiced balance.",
+                )}
               </div>
             ) : (
               <div className="table-scroll">
                 <table className="data-table doc-table doc-edit-table">
                   <caption className="sr-only">
-                    Invoice lines with shipped, already invoiced and remaining
-                    quantities, copied price, discount and VAT, and the
-                    quantity to invoice now.
+                    {t(
+                      "sales-invoicing.invoice-lines-with-shipped-already-invoiced-and",
+                      "Invoice lines with shipped, already invoiced and remaining quantities, copied price, discount and VAT, and the quantity to invoice now.",
+                    )}
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">SKU</th>
-                      <th scope="col">Shipped</th>
-                      <th scope="col">Invoiced SO far</th>
-                      <th scope="col">Remaining</th>
-                      <th scope="col" className="num">Unit price</th>
-                      <th scope="col" className="num">Disc %</th>
-                      <th scope="col">VAT</th>
-                      <th scope="col" className="num">Invoice qty</th>
+                      <th scope="col">{t("common.sku", "SKU")}</th>
+                      <th scope="col">{t("common.shipped", "Shipped")}</th>
+                      <th scope="col">{t("sales-invoicing.invoiced-so-far", "Invoiced SO far")}</th>
+                      <th scope="col">{t("sales-invoicing.remaining", "Remaining")}</th>
+                      <th scope="col" className="num">{t("common.unit-price", "Unit price")}</th>
+                      <th scope="col" className="num">{t("common.disc", "Disc %")}</th>
+                      <th scope="col">{t("common.vat", "VAT")}</th>
+                      <th scope="col" className="num">{t("sales-invoicing.invoice-qty", "Invoice qty")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -482,7 +514,7 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
                           <td>
                             <Select
                               id={`invoice-line-${index}-vat`}
-                              aria-label={`VAT code for ${line.sku}`}
+                              aria-label={t("sales-invoicing.vat-code-for-sku", "VAT code for {sku}", { sku: line.sku })}
                               value={line.vatCodeId ?? ""}
                               disabled={!canIssue}
                               onChange={(event) =>
@@ -495,7 +527,7 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
                                 }))
                               }
                             >
-                              <option value="">Order snapshot</option>
+                              <option value="">{t("sales-invoicing.order-snapshot", "Order snapshot")}</option>
                               {(vatCodesQuery.data?.data ?? []).map((code) => (
                                 <option key={code.id} value={code.id}>
                                   {code.code} · {code.name}
@@ -509,7 +541,7 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
                           <td className="num col-qty">
                             <Input
                               id={`invoice-line-${index}-qty`}
-                              aria-label={`Invoice quantity for ${line.sku}`}
+                              aria-label={t("sales-invoicing.invoice-quantity-for-sku", "Invoice quantity for {sku}", { sku: line.sku })}
                               inputMode="decimal"
                               style={{ textAlign: "right" }}
                               value={line.quantity}
@@ -531,7 +563,7 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
                                 {error}
                               </p>
                             ) : (
-                              <p className="field-hint">0 = leave this line out</p>
+                              <p className="field-hint">{t("sales-invoicing.0-leave-this-line-out", "0 = leave this line out")}</p>
                             )}
                           </td>
                         </tr>
@@ -544,10 +576,13 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
           </Panel>
 
           <Panel aria-labelledby="invoice-entry-charges-title">
-            <PanelHead title="Charges copied at issue" id="invoice-entry-charges-title" meta="Read only" />
+            <PanelHead title={t("sales-invoicing.charges-copied-at-issue", "Charges copied at issue")} id="invoice-entry-charges-title" meta={t("common.read-only", "Read only")} />
             <PanelBody>
               {charges.length === 0 ? (
-                <p className="doc-summary-note">No order or shipment charges to copy.</p>
+                <p className="doc-summary-note">{t(
+                  "sales-invoicing.no-order-or-shipment-charges-to-copy",
+                  "No order or shipment charges to copy.",
+                )}</p>
               ) : (
                 <ul className="checks-list">
                   {charges.map((charge, index) => (
@@ -561,18 +596,18 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
                 </ul>
               )}
               <p className="checks-note">
-                Charges are copied server-side at issue: order charges once,
-                shipment charges from the dispatched shipment. Due date is
-                set from the customer payment terms and shown on the issued
-                invoice.
+                {t(
+                  "sales-invoicing.charges-are-copied-server-side-at-issue",
+                  "Charges are copied server-side at issue: order charges once, shipment charges from the dispatched shipment. Due date is set from the customer payment terms and shown on the issued invoice.",
+                )}
               </p>
             </PanelBody>
           </Panel>
         </div>
 
-        <aside className="rail" aria-label="Invoice checks">
+        <aside className="rail" aria-label={t("sales-invoicing.invoice-checks", "Invoice checks")}>
           <Panel aria-labelledby="invoice-entry-checks-title">
-            <PanelHead title="Checks" id="invoice-entry-checks-title" meta="Before issue" />
+            <PanelHead title={t("common.checks", "Checks")} id="invoice-entry-checks-title" meta={t("sales-invoicing.before-issue", "Before issue")} />
             <PanelBody>
               <ul className="checks-list">
                 {checks.map((check) => (
@@ -584,8 +619,10 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
                 ))}
               </ul>
               <p className="checks-note">
-                Issuing posts Dr AR / Cr revenue and VAT in one journal. COGS
-                is never posted again. An issued invoice is frozen.
+                {t(
+                  "sales-invoicing.issuing-posts-dr-ar-cr-revenue-and",
+                  "Issuing posts Dr AR / Cr revenue and VAT in one journal. COGS is never posted again. An issued invoice is frozen.",
+                )}
               </p>
             </PanelBody>
             <PanelFoot>
@@ -596,7 +633,7 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
                 data-testid="invoice-issue-submit"
                 onClick={() => void handleSubmit()}
               >
-                {busy ? "Issuing…" : "Issue invoice"}
+                {busy ? t("sales-invoicing.action-issuing", "Issuing…") : t("sales-invoicing.issue-invoice", "Issue invoice")}
               </Button>
             </PanelFoot>
           </Panel>

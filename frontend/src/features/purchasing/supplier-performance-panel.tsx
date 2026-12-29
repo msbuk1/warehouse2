@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { formatQuantity } from "@/features/inventory/format";
 import { formatMoneyGBP } from "@/features/ledger/format";
+import { t } from "@/lib/labels";
 import { apiErrorMessage } from "./errors";
 import { formatRatePercent } from "./payment-constants";
 import { supplierPerformanceQueryOptions } from "./purchase-return-queries";
@@ -33,11 +34,13 @@ export function SupplierPerformancePanel({
   if (!canView) {
     return (
       <Panel aria-labelledby="supplier-performance-title">
-        <PanelHead title="Supplier performance" id="supplier-performance-title" meta="09" />
+        <PanelHead title={t("purchasing.supplier-performance", "Supplier performance")} id="supplier-performance-title" meta="09" />
         <PanelBody>
           <p className="doc-summary-note" data-testid="performance-hidden-note">
-            Performance metrics need purchasing:performance:view. The panel
-            is hidden without it.
+            {t(
+              "purchasing.performance-metrics-need-purchasing-performance-view-the",
+              "Performance metrics need purchasing:performance:view. The panel is hidden without it.",
+            )}
           </p>
         </PanelBody>
       </Panel>
@@ -49,79 +52,98 @@ export function SupplierPerformancePanel({
   return (
     <Panel aria-labelledby="supplier-performance-title">
       <PanelHead
-        title="Supplier performance"
+        title={t("purchasing.supplier-performance", "Supplier performance")}
         id="supplier-performance-title"
-        meta={query.isPending ? "Loading" : "Derived · Read only"}
+        meta={query.isPending ? t("common.loading", "Loading") : t("purchasing.derived-read-only", "Derived · Read only")}
       />
       {query.isPending ? (
         <PanelBody>
-          <p className="doc-summary-note">Deriving performance from posted records…</p>
+          <p className="doc-summary-note">{t(
+            "purchasing.deriving-performance-from-posted-records",
+            "Deriving performance from posted records…",
+          )}</p>
         </PanelBody>
       ) : query.isError ? (
         <PanelBody>
           <div className="error-state" role="alert">
-            {apiErrorMessage(query.error, "Supplier performance could not be loaded.")}
+            {apiErrorMessage(query.error, t(
+              "purchasing.supplier-performance-could-not-be-loaded",
+              "Supplier performance could not be loaded.",
+            ))}
           </div>
           <div className="form-actions">
-            <Button onClick={() => void query.refetch()}>Retry</Button>
+            <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
           </div>
         </PanelBody>
       ) : perf ? (
         <PanelBody>
           <dl>
             <div className="kv">
-              <dt>Fill rate</dt>
+              <dt>{t("purchasing.fill-rate", "Fill rate")}</dt>
               <dd data-testid="performance-fill-rate">{formatRatePercent(perf.fill_rate)}</dd>
             </div>
             <div className="kv">
-              <dt>On-time rate</dt>
+              <dt>{t("purchasing.on-time-rate", "On-time rate")}</dt>
               <dd data-testid="performance-on-time-rate">
                 {formatRatePercent(perf.on_time_rate)}
                 <span className="cell-sub">
                   {" "}
-                  {perf.on_time_receipt_lines} of{" "}
-                  {perf.receipt_lines_with_expected_date} dated lines
+                  {t(
+                    "purchasing.on-time-receipt-lines-of-receipt-lines-with-expected-date-da",
+                    "{onTimeReceiptLines} of {receiptLinesWithExpectedDate} dated lines",
+                    { onTimeReceiptLines: perf.on_time_receipt_lines, receiptLinesWithExpectedDate: perf.receipt_lines_with_expected_date },
+                  )}
                 </span>
               </dd>
             </div>
             <div className="kv">
-              <dt>Price variance</dt>
+              <dt>{t("purchasing.price-variance", "Price variance")}</dt>
               <dd data-testid="performance-price-variance">
                 {formatMoneyGBP(perf.price_variance_amount)}
                 <span className="cell-sub">
                   {" "}
-                  {perf.price_variance_lines} variance line(s)
+                  {t(
+                    "purchasing.price-variance-lines-variance-line-s",
+                    "{priceVarianceLines} variance line(s)",
+                    { priceVarianceLines: perf.price_variance_lines },
+                  )}
                 </span>
               </dd>
             </div>
             <div className="kv">
-              <dt>Return rate</dt>
+              <dt>{t("purchasing.return-rate", "Return rate")}</dt>
               <dd data-testid="performance-return-rate">
                 {formatRatePercent(perf.return_rate)}
               </dd>
             </div>
             <div className="kv">
-              <dt>Received / ordered</dt>
+              <dt>{t("purchasing.received-ordered", "Received / ordered")}</dt>
               <dd data-testid="performance-quantities">
                 {formatQuantity(perf.received_quantity)} /{" "}
                 {formatQuantity(perf.ordered_quantity)}
                 <span className="cell-sub">
                   {" "}
-                  · Returned {formatQuantity(perf.returned_quantity)} · Invoiced{" "}
-                  {formatQuantity(perf.invoiced_quantity)}
+                  · {t(
+                    "purchasing.returned-returned-quantity-invoiced-invoiced-quantity",
+                    "Returned {returnedQuantity} · Invoiced {invoicedQuantity}",
+                    { returnedQuantity: formatQuantity(perf.returned_quantity), invoicedQuantity: formatQuantity(perf.invoiced_quantity) },
+                  )}
                 </span>
               </dd>
             </div>
             <div className="kv">
-              <dt>Credit on account</dt>
+              <dt>{t("purchasing.credit-on-account", "Credit on account")}</dt>
               <dd data-testid="performance-credit">
                 {formatMoneyGBP(perf.credit_on_account)}
               </dd>
             </div>
           </dl>
           <p className="doc-summary-note">
-            Derived from posted goods receipts, purchase invoices and
-            returns ({ordinal}). Nothing here is editable.
+            {t(
+              "purchasing.derived-from-posted-goods-receipts-purchase-invoices",
+              "Derived from posted goods receipts, purchase invoices and returns ({ordinal}). Nothing here is editable.",
+              { ordinal },
+            )}
           </p>
         </PanelBody>
       ) : null}

@@ -9,6 +9,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Panel, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import { deleteVatCode, type VatCodeOut } from "./api";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { accountsQueryOptions, vatCodesQueryOptions } from "./queries";
@@ -38,13 +39,13 @@ export function VatCodesPage({ canEdit }: VatCodesPageProps) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["ledger", "vat-codes"] });
       void queryClient.invalidateQueries({ queryKey: ["ledger", "vat-code"] });
-      showToast("VAT code deleted permanently.");
+      showToast(t("ledger.vat-code-deleted-permanently", "VAT code deleted permanently."));
       setPendingDelete(null);
       setDeleteError(null);
     },
     onError: (error) => {
       setDeleteError(
-        apiErrorMessage(error, "The VAT code could not be deleted."),
+        apiErrorMessage(error, t("ledger.the-vat-code-could-not-be-deleted", "The VAT code could not be deleted.")),
       );
     },
   });
@@ -55,12 +56,12 @@ export function VatCodesPage({ canEdit }: VatCodesPageProps) {
   const columns: DataTableColumn<VatCodeOut>[] = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: (row) => (
         <Link
           className="row-link"
@@ -73,37 +74,37 @@ export function VatCodesPage({ canEdit }: VatCodesPageProps) {
     },
     {
       key: "category",
-      header: "Category",
+      header: t("common.category", "Category"),
       render: (row) => row.category,
     },
     {
       key: "outputAccount",
-      header: "Output account",
+      header: t("ledger.output-account", "Output account"),
       render: (row) => accountLabel(row.output_account_id),
     },
     {
       key: "inputAccount",
-      header: "Input account",
+      header: t("ledger.input-account", "Input account"),
       render: (row) => accountLabel(row.input_account_id),
     },
     {
       key: "rates",
-      header: "Rates",
+      header: t("ledger.rates", "Rates"),
       numeric: true,
       render: (row) => String(row.rates.length).padStart(2, "0"),
     },
     {
       key: "active",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -111,7 +112,7 @@ export function VatCodesPage({ canEdit }: VatCodesPageProps) {
             to="/finance/vat-codes/$vatCodeId"
             params={{ vatCodeId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
           {canEdit ? (
             <button
@@ -123,7 +124,7 @@ export function VatCodesPage({ canEdit }: VatCodesPageProps) {
                 setPendingDelete(row);
               }}
             >
-              Delete
+              {t("common.action-delete", "Delete")}
             </button>
           ) : null}
         </span>
@@ -134,42 +135,42 @@ export function VatCodesPage({ canEdit }: VatCodesPageProps) {
   return (
     <>
       <PageHeader
-        title="VAT codes"
-        subtitle="Categories · Effective-dated rates"
-        breadcrumbs={[{ label: "Finance" }, { label: "VAT codes" }]}
+        title={t("ledger.vat-codes", "VAT codes")}
+        subtitle={t("ledger.categories-effective-dated-rates", "Categories · Effective-dated rates")}
+        breadcrumbs={[{ label: t("ledger.finance", "Finance") }, { label: t("ledger.vat-codes", "VAT codes") }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/finance/vat-codes/new">
-              New VAT code
+              {t("ledger.new-vat-code", "New VAT code")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="vat-list-read-only">
-              Read only · accounting:vat:edit required
+              {t("ledger.read-only-accounting-vat-edit-required", "Read only · accounting:vat:edit required")}
             </span>
           )
         }
       />
       <Panel aria-labelledby="vat-codes-title">
         <PanelHead
-          title="VAT code master"
+          title={t("ledger.vat-code-master", "VAT code master")}
           id="vat-codes-title"
-          meta={query.data ? `${query.data.data.length} records` : "Loading"}
+          meta={query.data ? t("common.count-records", "{count} records", { count: query.data.data.length }) : t("common.loading", "Loading")}
         />
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading VAT codes</strong>
-            Reading the VAT code master.
+            <strong>{t("ledger.loading-vat-codes", "Loading VAT codes")}</strong>
+            {t("ledger.reading-the-vat-code-master", "Reading the VAT code master.")}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              {apiErrorMessage(query.error, "The VAT code list could not be loaded.")}
+              {apiErrorMessage(query.error, t("ledger.the-vat-code-list-could-not-be", "The VAT code list could not be loaded."))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -179,21 +180,28 @@ export function VatCodesPage({ canEdit }: VatCodesPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="VAT codes with category, output and input accounts, effective-dated rates and active status."
-            emptyTitle="No VAT codes"
-            emptyMessage="No VAT codes have been created yet."
+            caption={t(
+              "ledger.vat-codes-with-category-output-and-input",
+              "VAT codes with category, output and input accounts, effective-dated rates and active status.",
+            )}
+            emptyTitle={t("ledger.no-vat-codes", "No VAT codes")}
+            emptyMessage={t("ledger.no-vat-codes-have-been-created-yet", "No VAT codes have been created yet.")}
           />
         )}
       </Panel>
       <ConfirmDialog
         open={pendingDelete !== null}
-        title="Delete VAT code"
+        title={t("ledger.delete-vat-code", "Delete VAT code")}
         description={
           pendingDelete
-            ? `${pendingDelete.code} · ${pendingDelete.name}. This is permanent. All its rates are deleted too. Deletion is blocked while products or partners still use this code.`
+            ? t(
+              "ledger.pending-delete-pending-delete2-this-is-permanent-all-its",
+              "{pendingDelete} · {pendingDelete2}. This is permanent. All its rates are deleted too. Deletion is blocked while products or partners still use this code.",
+              { pendingDelete: pendingDelete.code, pendingDelete2: pendingDelete.name },
+            )
             : undefined
         }
-        confirmLabel="Delete"
+        confirmLabel={t("common.action-delete", "Delete")}
         busy={deleteMutation.isPending}
         error={deleteError}
         onConfirm={() => {
