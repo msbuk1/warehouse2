@@ -136,6 +136,44 @@ class ServiceUnavailableError(AppError):
     default_message = "Service unavailable."
 
 
+class RateLimitedError(AppError):
+    """The actor's per-minute provider-call rate is exhausted (AST-11).
+
+    The rendered envelope carries ``details.error_code = "RATE_LIMITED"``
+    alongside the house ``rate_limited`` code (the query-writer pattern).
+    """
+
+    status_code = 429
+    code = "rate_limited"
+    default_message = "Too many requests just now."
+
+    def __init__(
+        self,
+        message: str | None = None,
+        details: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(message, details={"error_code": "RATE_LIMITED", **(details or {})})
+
+
+class BudgetExhaustedError(AppError):
+    """A daily assistant token budget is exhausted (AST-11).
+
+    The rendered envelope carries ``details.error_code =
+    "BUDGET_EXHAUSTED"`` alongside the house ``budget_exhausted`` code.
+    """
+
+    status_code = 429
+    code = "budget_exhausted"
+    default_message = "Daily AI budget reached."
+
+    def __init__(
+        self,
+        message: str | None = None,
+        details: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(message, details={"error_code": "BUDGET_EXHAUSTED", **(details or {})})
+
+
 class ErrorBody(BaseModel):
     """Machine-readable error payload."""
 

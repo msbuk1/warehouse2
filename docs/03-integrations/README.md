@@ -9,7 +9,7 @@ follow the rules below.
 | Integration | Documents | Status | Notes |
 |---|---|---|---|
 | Sema4.ai RPA assistant | [`rpa/0001-warehouse-rpa-assistant.md`](rpa/0001-warehouse-rpa-assistant.md), [ADR-0002](../adr/0002-adopt-sema4ai-action-server-for-warehouse-rpa.md) | Deferred (v2 candidate) | ADR-0002 was proposed, never accepted. The specification targets the old Flask API. |
-| AI chatbot | [Feature 48](<../../plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md>) is the build contract; older material in [`chatbot/`](chatbot/) supplies supporting design | v1; specified, not implemented | Feature 48 wins every conflict with the older chatbot material. Draft writes and plugins are outside its scope. |
+| AI chatbot | [Feature 48](<../../plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md>) is the build contract; [`chatbot/provider-setup.md`](chatbot/provider-setup.md) is the slice-1 provider setup guide; older material in [`chatbot/`](chatbot/) supplies supporting design | v1; specified, not implemented | Feature 48 wins every conflict with the older chatbot material. Draft writes and plugins are outside its scope. |
 
 ## What the RPA design proposed
 

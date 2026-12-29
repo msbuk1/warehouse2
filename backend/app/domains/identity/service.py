@@ -47,11 +47,13 @@ from app.domains.identity.models import (
 )
 from app.domains.identity.policy import (
     ADMINISTRATOR_CODE,
+    ADMINISTRATOR_ONLY_PERMISSIONS,
+    ADMINISTRATOR_ONLY_SCOPE_LABELS,
+    ADMINISTRATOR_ONLY_SCOPE_POLICIES,
     APPROVAL_DOCUMENT_POLICIES,
     BREAK_GLASS_CODE,
     BREAK_GLASS_WITHHELD_PERMISSIONS,
     INSPECTOR_PERMISSION,
-    THRESHOLDS_MANAGE_PERMISSION,
     ensure_not_break_glass,
     is_sensitive_permission,
 )
@@ -82,6 +84,35 @@ def ensure_location_access(actor: ActorContext, location_id: str) -> None:
         raise PermissionDeniedError(
             "This record belongs to a location outside your scope.",
             details={"location_id": location_id},
+        )
+
+
+def ensure_administrator_only_scopes(
+    codes: set[str] | frozenset[str],
+    *,
+    administrator_holder: bool,
+    holder: str,
+) -> None:
+    """Only an administrator may hold a scope in ADMINISTRATOR_ONLY_PERMISSIONS.
+
+    ``holder`` picks the wording: ``"user"`` for user grants, ``"role"`` for
+    role bundles.
+    """
+
+    for permission in sorted(set(codes) & ADMINISTRATOR_ONLY_PERMISSIONS):
+        if administrator_holder:
+            continue
+        label = ADMINISTRATOR_ONLY_SCOPE_LABELS[permission]
+        if holder == "role":
+            message = f"{label.capitalize()} may only be held by the administrator role."
+        else:
+            message = f"{label.capitalize()} may only be held by an administrator."
+        raise UnprocessableError(
+            message,
+            details={
+                "permission": permission,
+                "policy": ADMINISTRATOR_ONLY_SCOPE_POLICIES[permission],
+            },
         )
 
 
@@ -289,16 +320,11 @@ class UserService:
         granted_codes = {code.strip() for code in permission_codes or [] if code.strip()}
         assigned_roles = self._roles_for_assignment(role_codes or [])
         effective = self._permissions_for_roles(assigned_roles) | granted_codes
-        if THRESHOLDS_MANAGE_PERMISSION in effective and ADMINISTRATOR_CODE not in {
-            role.code for role in assigned_roles
-        }:
-            raise UnprocessableError(
-                "The approval-threshold scope may only be held by an administrator.",
-                details={
-                    "permission": THRESHOLDS_MANAGE_PERMISSION,
-                    "policy": "thresholds_manage_administrators_only",
-                },
-            )
+        ensure_administrator_only_scopes(
+            effective,
+            administrator_holder=ADMINISTRATOR_CODE in {role.code for role in assigned_roles},
+            holder="user",
+        )
         sod_conflicts = self._sod_conflicts(effective)
         if sod_conflicts and len(sod_reason) < 3:
             raise UnprocessableError(
@@ -437,7 +463,7 @@ class UserService:
         ensure_not_break_glass(actor, "set_user_roles")
         before = [role.code for role in self.role_summaries(user.id)]
         new_roles = self._roles_for_assignment(role_codes)
-        self._ensure_threshold_scope_survives_roles(user, new_roles)
+        self._ensure_administrator_only_scopes_survive_roles(user, new_roles)
         # Replacing normal roles preserves any active break-glass assignment.
         # Include its bundle so its permissions still count in the conflict set.
         break_glass_roles = [role for role in self.role_summaries(user.id) if role.is_break_glass]
@@ -885,35 +911,31 @@ class UserService:
             is not None
         )
 
-    def _ensure_threshold_scope_allowed(self, user: AppUser, codes: set[str]) -> None:
-        """Only an administrator may hold the approval-threshold scope."""
+    def _ensure_administrator_only_scopes_for_user(self, user: AppUser, codes: set[str]) -> None:
+        """Only an administrator may hold the administrator-only scopes."""
 
-        if THRESHOLDS_MANAGE_PERMISSION not in codes:
-            return
-        if not self._user_holds_administrator_role(user.id):
-            raise UnprocessableError(
-                "The approval-threshold scope may only be held by an administrator.",
-                details={
-                    "permission": THRESHOLDS_MANAGE_PERMISSION,
-                    "policy": "thresholds_manage_administrators_only",
-                },
-            )
+        ensure_administrator_only_scopes(
+            codes,
+            administrator_holder=self._user_holds_administrator_role(user.id),
+            holder="user",
+        )
 
-    def _ensure_threshold_scope_survives_roles(self, user: AppUser, roles: list[Role]) -> None:
-        """Do not leave a non-administrator holding the threshold scope."""
+    def _ensure_administrator_only_scopes_survive_roles(
+        self, user: AppUser, roles: list[Role]
+    ) -> None:
+        """Do not leave a non-administrator holding an administrator-only scope."""
 
         role_codes = {role.code for role in roles}
         if ADMINISTRATOR_CODE in role_codes:
             return
-        holds_scope = THRESHOLDS_MANAGE_PERMISSION in self._explicit_permission_codes(
-            user.id
-        ) or THRESHOLDS_MANAGE_PERMISSION in self._permissions_for_roles(roles)
-        if holds_scope:
+        held = self._explicit_permission_codes(user.id) | self._permissions_for_roles(roles)
+        for permission in sorted(ADMINISTRATOR_ONLY_PERMISSIONS & held):
             raise UnprocessableError(
-                "Remove the approval-threshold scope before removing the administrator role.",
+                f"Remove {ADMINISTRATOR_ONLY_SCOPE_LABELS[permission]} before removing the "
+                "administrator role.",
                 details={
-                    "permission": THRESHOLDS_MANAGE_PERMISSION,
-                    "policy": "thresholds_manage_administrators_only",
+                    "permission": permission,
+                    "policy": ADMINISTRATOR_ONLY_SCOPE_POLICIES[permission],
                 },
             )
 
@@ -976,7 +998,7 @@ class UserService:
             missing = codes - found
             if missing:
                 raise UnprocessableError(f"Unknown permissions: {', '.join(sorted(missing))}.")
-        self._ensure_threshold_scope_allowed(user, codes)
+        self._ensure_administrator_only_scopes_for_user(user, codes)
         for link in self._session.execute(
             select(UserPermission).where(UserPermission.user_id == user.id)
         ).scalars():
@@ -1807,18 +1829,11 @@ class RoleService:
         ensure_not_break_glass(actor, "create_role")
         if not code:
             raise UnprocessableError("A role code is required.")
-        if (
-            THRESHOLDS_MANAGE_PERMISSION
-            in {item.strip() for item in permission_codes if item.strip()}
-            and code != ADMINISTRATOR_CODE
-        ):
-            raise UnprocessableError(
-                "The approval-threshold scope may only be held by the administrator role.",
-                details={
-                    "permission": THRESHOLDS_MANAGE_PERMISSION,
-                    "policy": "thresholds_manage_administrators_only",
-                },
-            )
+        ensure_administrator_only_scopes(
+            {item.strip() for item in permission_codes if item.strip()},
+            administrator_holder=(code == ADMINISTRATOR_CODE),
+            holder="role",
+        )
         existing = self._session.execute(select(Role).where(Role.code == code)).scalar_one_or_none()
         if existing is not None:
             raise ConflictError("That role code already exists.")
@@ -2051,14 +2066,9 @@ class RoleService:
             missing = codes - found
             if missing:
                 raise UnprocessableError(f"Unknown permissions: {', '.join(sorted(missing))}.")
-        if THRESHOLDS_MANAGE_PERMISSION in codes and role.code != ADMINISTRATOR_CODE:
-            raise UnprocessableError(
-                "The approval-threshold scope may only be held by the administrator role.",
-                details={
-                    "permission": THRESHOLDS_MANAGE_PERMISSION,
-                    "policy": "thresholds_manage_administrators_only",
-                },
-            )
+        ensure_administrator_only_scopes(
+            codes, administrator_holder=(role.code == ADMINISTRATOR_CODE), holder="role"
+        )
         for link in self._session.execute(
             select(RolePermission).where(RolePermission.role_id == role.id)
         ).scalars():

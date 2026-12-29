@@ -13,6 +13,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from app.domains.assistant.models import (
+        AssistantConversation,
+        AssistantMessage,
+        AssistantUsageCounter,
+    )
     from app.domains.catalog.models import (
         ItemSupplier,
         Product,
@@ -124,6 +129,9 @@ __all__ = [
     "AppUser",
     "Approval",
     "ApprovalThreshold",
+    "AssistantConversation",
+    "AssistantMessage",
+    "AssistantUsageCounter",
     "AuditEvent",
     "Base",
     "ChargeDefinition",
@@ -217,6 +225,10 @@ _IDENTITY_EXPORTS = frozenset(
         "UserRole",
         "UserSession",
     }
+)
+
+_ASSISTANT_EXPORTS = frozenset(
+    {"AssistantConversation", "AssistantMessage", "AssistantUsageCounter"}
 )
 
 _CATALOG_EXPORTS = frozenset(
@@ -314,6 +326,10 @@ def __getattr__(name: str) -> Any:
         from app.models import base
 
         return getattr(base, name)
+    if name in _ASSISTANT_EXPORTS:
+        from app.domains.assistant import models as assistant_models
+
+        return getattr(assistant_models, name)
     if name in _DOCUMENTS_EXPORTS:
         from app.domains.documents import models as documents_models
 

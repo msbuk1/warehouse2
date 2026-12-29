@@ -35,12 +35,12 @@ from app.domains.identity.models import (
 )
 from app.domains.identity.policy import (
     ADMINISTRATOR_CODE,
+    ADMINISTRATOR_ONLY_PERMISSIONS,
     APPROVAL_DOCUMENT_POLICIES,
     PERMISSION_CATALOGUE,
     PERMISSION_CATALOGUE_VERSION,
     ROLE_DEFINITIONS,
     ROLE_PERMISSION_BUNDLES,
-    THRESHOLDS_MANAGE_PERMISSION,
 )
 from app.domains.platform.audit import AuditService
 
@@ -129,35 +129,36 @@ def seed_identity(
             session.add(RolePermission(role_id=role.id, permission_code=permission_code))
     session.flush()
 
-    # The approval-threshold scope is an administrator duty. Migration
-    # 20261206_0009 cleans existing data; the seed keeps it clean if a custom
-    # role or a direct grant was added after the migration.
+    # Administrator-only scopes are administrator duties. Migration
+    # 20261206_0009 cleans existing threshold data; the seed keeps it clean if
+    # a custom role or a direct grant was added after the migration. The
+    # assistant administration scope (feature 48, AST-01) follows the same
+    # rule.
     administrator_role = session.execute(
         select(Role).where(Role.code == ADMINISTRATOR_CODE)
     ).scalar_one()
-    for link in (
-        session.execute(
-            select(RolePermission)
-            .join(Role, Role.id == RolePermission.role_id)
-            .where(
-                RolePermission.permission_code == THRESHOLDS_MANAGE_PERMISSION,
-                RolePermission.role_id != administrator_role.id,
+    for permission_code in sorted(ADMINISTRATOR_ONLY_PERMISSIONS):
+        for link in (
+            session.execute(
+                select(RolePermission)
+                .join(Role, Role.id == RolePermission.role_id)
+                .where(
+                    RolePermission.permission_code == permission_code,
+                    RolePermission.role_id != administrator_role.id,
+                )
             )
-        )
-        .scalars()
-        .all()
-    ):
-        session.delete(link)
-    for grant in (
-        session.execute(
-            select(UserPermission).where(
-                UserPermission.permission_code == THRESHOLDS_MANAGE_PERMISSION
+            .scalars()
+            .all()
+        ):
+            session.delete(link)
+        for grant in (
+            session.execute(
+                select(UserPermission).where(UserPermission.permission_code == permission_code)
             )
-        )
-        .scalars()
-        .all()
-    ):
-        session.delete(grant)
+            .scalars()
+            .all()
+        ):
+            session.delete(grant)
     session.flush()
 
     # Fail-closed defaults: every allowed document type starts requiring an

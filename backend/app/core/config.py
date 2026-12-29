@@ -5,6 +5,8 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import ipaddress
+from dataclasses import dataclass
 from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit, urlunsplit
@@ -19,6 +21,8 @@ from pydantic import (
     model_validator,
 )
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.core.errors import ServiceUnavailableError
 
 _LOG_LEVELS = frozenset({"CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG", "NOTSET"})
 _LOG_LEVEL_ALIASES = {"WARN": "WARNING", "FATAL": "CRITICAL"}
@@ -38,6 +42,89 @@ _PLACEHOLDER_SECRET_MARKERS = ("replace-with", "change-me", "changeme", "placeho
 _MIN_PRODUCTION_SECRET_LENGTH = 32
 _FIELD_KEY_CONTEXT = b"warehouse2:field-encryption:v1"
 _PRODUCTION_ENVIRONMENTS = frozenset({"staging", "production"})
+
+# BYO LLM assistant (feature 48): provider capability and bound values.
+_ASSISTANT_TOOL_CHOICES = frozenset({"none", "auto", "unsupported"})
+_ASSISTANT_TOOL_ITERATION_BOUNDS = (1, 20)
+_ASSISTANT_REQUEST_TIMEOUT_BOUNDS = (10, 600)
+_LOOPBACK_HOSTNAMES = frozenset({"localhost"})
+
+
+class AssistantConfigError(ServiceUnavailableError):
+    """The assistant is disabled or its configuration fails validation (AST-01).
+
+    This is the house ``NOT_CONFIGURED`` error for the assistant: the rendered
+    envelope carries ``details.error_code = "NOT_CONFIGURED"`` (the query
+    writer pattern). ``reason`` distinguishes a disabled assistant
+    ("disabled") from values that fail the AST-02 rules ("invalid").
+    """
+
+    def __init__(self, message: str, *, reason: str = "invalid") -> None:
+        super().__init__(message, details={"error_code": "NOT_CONFIGURED"})
+        self.reason = reason
+
+
+def _is_private_host(host: str) -> bool:
+    """Return whether ``host`` is a loopback or private-network endpoint.
+
+    Keyless HTTP is allowed only for loopback and private networks (RFC1918
+    and friends, AST-02). Link-local addresses (169.254.0.0/16, fe80::/10) are
+    neither — 169.254.169.254 is the cloud instance-metadata service — so they
+    are treated as public even though CPython's ``is_private`` also covers
+    them. Named hosts are classified by their literal only:
+    anything not demonstrably private — including internal hostnames that are
+    not loopback aliases — is treated as public and needs HTTPS plus a key.
+    """
+
+    if host in _LOOPBACK_HOSTNAMES or host.endswith(".localhost"):
+        return True
+    try:
+        address: ipaddress.IPv4Address | ipaddress.IPv6Address = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        address = address.ipv4_mapped
+    return address.is_loopback or (address.is_private and not address.is_link_local)
+
+
+@dataclass(frozen=True)
+class AssistantConfig:
+    """Validated ``WAREHOUSE2_ASSISTANT_*`` provider settings (AST-02).
+
+    Built by ``Settings.assistant_config``. The API key stays a ``SecretStr``
+    and only ever leaves this object through ``masked_api_key``.
+    """
+
+    base_url: str
+    api_key: SecretStr | None
+    model: str
+    tool_choice: str
+    max_tool_iterations: int
+    request_timeout_seconds: int
+    rate_limit_per_minute: int
+    daily_token_budget: int
+    company_daily_token_budget: int
+    conversation_retention_days: int
+
+    @property
+    def is_private_endpoint(self) -> bool:
+        """Whether the endpoint is local/private rather than a cloud endpoint."""
+
+        return _is_private_host(urlsplit(self.base_url).hostname or "")
+
+    def provider_url(self) -> str:
+        """Return the single OpenAI-compatible Chat Completions URL (AST-02)."""
+
+        return f"{self.base_url.rstrip('/')}/chat/completions"
+
+    def masked_api_key(self) -> str:
+        """Return a masked display view; the key itself is never returned."""
+
+        secret = self.api_key.get_secret_value() if self.api_key is not None else ""
+        if not secret:
+            return ""
+        tail = secret[-4:] if len(secret) >= 8 else ""
+        return f"{'*' * 8}{tail}"
 
 
 class Settings(BaseSettings):
@@ -114,6 +201,25 @@ class Settings(BaseSettings):
     scrypt_n: int = Field(default=2**15, ge=2**14, le=2**20)
     scrypt_r: int = Field(default=8, ge=1, le=64)
     scrypt_p: int = Field(default=1, ge=1, le=16)
+    # BYO LLM assistant (feature 48, AST-01/AST-02/AST-11): env-only provider
+    # configuration, disabled by default. The AST-01/AST-02 safety rules are
+    # enforced on demand by ``assistant_config`` so a half-configured or
+    # misconfigured assistant answers NOT_CONFIGURED instead of failing
+    # application startup. ``tool_choice`` is the per-provider capability
+    # (``none``, ``auto`` or ``unsupported``). Zero rate limits and token
+    # budgets mean unlimited; a zero retention day count disables age expiry
+    # only (the last-50-conversations limit still applies).
+    assistant_enabled: bool = False
+    assistant_base_url: str | None = None
+    assistant_api_key: SecretStr | None = None
+    assistant_model: str | None = None
+    assistant_tool_choice: str = "auto"
+    assistant_max_tool_iterations: int = 8
+    assistant_request_timeout_seconds: int = 120
+    assistant_rate_limit_per_minute: int = 15
+    assistant_daily_token_budget: int = 0
+    assistant_company_daily_token_budget: int = 0
+    assistant_conversation_retention_days: int = 90
 
     @field_validator("database_url")
     @classmethod
@@ -228,6 +334,102 @@ class Settings(BaseSettings):
                 "query_max_limit must be greater than or equal to query_default_limit."
             )
         return self
+
+    def assistant_config(self) -> AssistantConfig:
+        """Return the validated assistant provider configuration (AST-02).
+
+        Raises ``AssistantConfigError`` — the house ``NOT_CONFIGURED`` error —
+        when the assistant is disabled or any ``WAREHOUSE2_ASSISTANT_*`` value
+        fails the AST-01/AST-02 rules: URL and model are required when
+        enabled, public and other non-private endpoints need HTTPS and a key,
+        keyless HTTP is allowed only for loopback or private-network
+        endpoints, only http/https URLs are accepted, and the timeout and
+        tool-iteration values must be in bounds. Callers let the error
+        propagate (or catch it) so endpoints answer NOT_CONFIGURED.
+        """
+
+        if not self.assistant_enabled:
+            raise AssistantConfigError("The assistant is not configured.", reason="disabled")
+        base_url = (self.assistant_base_url or "").strip()
+        model = (self.assistant_model or "").strip()
+        if not base_url:
+            raise AssistantConfigError(
+                "The assistant is not configured: WAREHOUSE2_ASSISTANT_BASE_URL is required "
+                "when the assistant is enabled."
+            )
+        if not model:
+            raise AssistantConfigError(
+                "The assistant is not configured: WAREHOUSE2_ASSISTANT_MODEL is required "
+                "when the assistant is enabled."
+            )
+        parts = urlsplit(base_url)
+        if parts.scheme not in {"http", "https"} or not parts.hostname:
+            raise AssistantConfigError(
+                "The assistant is not configured: WAREHOUSE2_ASSISTANT_BASE_URL must be an "
+                "http or https URL."
+            )
+        if self.assistant_tool_choice not in _ASSISTANT_TOOL_CHOICES:
+            allowed = ", ".join(sorted(_ASSISTANT_TOOL_CHOICES))
+            raise AssistantConfigError(
+                "The assistant is not configured: WAREHOUSE2_ASSISTANT_TOOL_CHOICE must be "
+                f"one of: {allowed}."
+            )
+        low_iterations, high_iterations = _ASSISTANT_TOOL_ITERATION_BOUNDS
+        if not low_iterations <= self.assistant_max_tool_iterations <= high_iterations:
+            raise AssistantConfigError(
+                "The assistant is not configured: WAREHOUSE2_ASSISTANT_MAX_TOOL_ITERATIONS "
+                f"must be between {low_iterations} and {high_iterations}."
+            )
+        low_timeout, high_timeout = _ASSISTANT_REQUEST_TIMEOUT_BOUNDS
+        if not low_timeout <= self.assistant_request_timeout_seconds <= high_timeout:
+            raise AssistantConfigError(
+                "The assistant is not configured: WAREHOUSE2_ASSISTANT_REQUEST_TIMEOUT_SECONDS "
+                f"must be between {low_timeout} and {high_timeout}."
+            )
+        for name, value in (
+            ("WAREHOUSE2_ASSISTANT_RATE_LIMIT_PER_MINUTE", self.assistant_rate_limit_per_minute),
+            ("WAREHOUSE2_ASSISTANT_DAILY_TOKEN_BUDGET", self.assistant_daily_token_budget),
+            (
+                "WAREHOUSE2_ASSISTANT_COMPANY_DAILY_TOKEN_BUDGET",
+                self.assistant_company_daily_token_budget,
+            ),
+            (
+                "WAREHOUSE2_ASSISTANT_CONVERSATION_RETENTION_DAYS",
+                self.assistant_conversation_retention_days,
+            ),
+        ):
+            if value < 0:
+                raise AssistantConfigError(
+                    f"The assistant is not configured: {name} must be zero or more."
+                )
+        api_key = self.assistant_api_key
+        if api_key is not None and not api_key.get_secret_value().strip():
+            api_key = None
+        # Keyless HTTP is allowed only for loopback and private networks; any
+        # other endpoint needs HTTPS and a key before data may leave (AST-02).
+        if not _is_private_host(parts.hostname):
+            if parts.scheme != "https":
+                raise AssistantConfigError(
+                    "The assistant is not configured: public and other non-private endpoints "
+                    "require an https URL."
+                )
+            if api_key is None:
+                raise AssistantConfigError(
+                    "The assistant is not configured: public and other non-private endpoints "
+                    "require an API key."
+                )
+        return AssistantConfig(
+            base_url=base_url,
+            api_key=api_key,
+            model=model,
+            tool_choice=self.assistant_tool_choice,
+            max_tool_iterations=self.assistant_max_tool_iterations,
+            request_timeout_seconds=self.assistant_request_timeout_seconds,
+            rate_limit_per_minute=self.assistant_rate_limit_per_minute,
+            daily_token_budget=self.assistant_daily_token_budget,
+            company_daily_token_budget=self.assistant_company_daily_token_budget,
+            conversation_retention_days=self.assistant_conversation_retention_days,
+        )
 
     @property
     def database_dsn(self) -> str:
