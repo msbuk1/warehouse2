@@ -1,5 +1,7 @@
 # Warehouse² AI Assistant — Redesign Spec (BYO Expert + Community Plugins)
 
+> **Status and precedence, 2026-12-29.** [Feature 48](<../../../plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md>) is the v1 build contract. It is specified but not implemented and wins every conflict with this document. This v6 document supplies only non-conflicting detail. Its phase plan is not the active build contract. Sema4/RPA remains deferred. Feature 48 requires one assistant ADR and canonical AST rules, not a new Sema4 decision.
+
 Status: decisions D1-D7 recorded 2026-12-21; amended 2026-12-22 (v6: core tools collapsed to ~5 around one guarded query tool; local-model floor documented — see Appendix A) and 2026-12-21 after comparison against the working assistant in the old repo (`msbuk1/warehouse`), reuse analysis of `msbuk1/model_bench`, Matt's model-floor decision (no compare feature, no small models), and a detail expansion (diagrams, pseudocode, data model, API/SSE/error/config references, enumerated tests, research citations §2.3) — see Appendix A · Date: 2026-12-22 (v6) · Grounded in repo `msbuk1/warehouse2` @ `c9479f5` (2026-12-20)
 
 ## 1. Purpose and positioning
@@ -37,7 +39,7 @@ query report writer (feature 22) — the assistant complements it.
 | Audit | Append-only `AuditService.record(...)` in `domains/platform/audit.py` (actor, action, entity, before/after, reason, request_id, privileged flag), written in caller's transaction. |
 | Async work | `python -m app.worker` (`backend/app/worker.py`): DB-backed job queue with leases (`worker_lease_minutes`), transactional outbox, import jobs, report exports, recurring journals, attachment cleanup. `202 + /jobs` API pattern. |
 | Idempotency | `domains/platform/idempotency.py` + `Idempotency-Key` header support in the frontend client. |
-| Reporting | Feature 21 reports + feature 22 query writer **built**: `domains/reporting/querywriter.py` — visual builder + guarded raw SELECT over 11 approved `reporting_*` views, executed under a dedicated read-only DB role (`WAREHOUSE2_REPORTING_DATABASE_URL`), row caps, statement timeout, every attempt audited, results never stored. Permissions `reports:query:view/run/save/manage`. Frontend: `frontend/src/features/query-writer/` with CodeMirror SQL editor. |
+| Reporting | Feature 21 reports + feature 22 query writer **built**: `domains/reporting/querywriter.py` — visual builder + guarded raw SELECT over approved `reporting_*` views, executed under a dedicated read-only DB role (`WAREHOUSE2_REPORTING_DATABASE_URL`), row caps, statement timeout, every attempt audited, results never stored. Permissions `reports:query:view/run/save/manage`. Frontend: `frontend/src/features/query-writer/` with CodeMirror SQL editor. |
 | Planning | Feature 18 built: forecasts, reorder policies/suggestions with input snapshots, planned POs (`domains/planning/`). |
 | Frontend | React 19.2, Vite 7, TanStack Router 1.135 + React Query 5.90, Tailwind 4, Zod 4, React Hook Form, lucide-react. Node ≥24. File routes in `frontend/src/routes/` (`_app.tsx` shell with sidebar/topbar in `components/layout/`), features in `frontend/src/features/<name>/`, API client `frontend/src/lib/api/client.ts` (fetch, cookie credentials, typed from generated `schema.d.ts` via openapi-typescript). No SSE/streaming code exists yet. |
 | Rules | `CONTEXT.md`: API-first, one aggregate one write path (X-12), deny by default, Decimal for money/quantities, every rule ID gets a test, ADRs for decisions, supersede don't delete. GBP-only v1. |
@@ -535,7 +537,7 @@ overlapping ones. So core is **five tools**; everything else is a plugin
 
 | # | Tool | Class | Backed by | Permission |
 |---|---|---|---|---|
-| 1 | `run_report_query` | read | Query-writer builder over the 11 approved `reporting_*` views, read-only reporting DB role | `reports:query:run` + per-view/column scopes (below) |
+| 1 | `run_report_query` | read | Query-writer builder over the approved `reporting_*` views, read-only reporting DB role | Existing domain view scopes for ordinary views; `assistant:finance:view` for finance columns. `reports:query:run` is not required |
 | 2 | `search_all` | read | catalog/partners/sales search, entity resolution | intersection — only entity types the actor may view |
 | 3 | `get_record` | read | Domain services, one entity by type + id/code | per-entity view scope |
 | 4 | `create_draft_purchase_order` ✎ | write | planning planned POs / purchasing | `purchasing:order:create` |
@@ -564,23 +566,29 @@ core tool. Worked mapping (illustrative; view names as built):
 ### 5.0 The query tool in detail
 
 `run_report_query` compiles through the **existing query-writer builder**
-(feature 22) over the 11 approved `reporting_*` views, executed under the
+(feature 22) over the approved `reporting_*` views, executed under the
 dedicated read-only reporting role (`WAREHOUSE2_REPORTING_DATABASE_URL`)
 with its row caps, statement timeout and audit. The model picks a view,
-columns, filters, ordering and limit from a schema summary; **it never
+fields, filters, sort and limit from a schema summary; **it never
 writes SQL** (DD-002 stands; raw-SQL mode is not exposed to the model).
 This reuses feature 22's safety story wholesale. Argument shape:
 
 ```json
 {
-  "view": "reporting_stock",
-  "columns": ["sku", "description", "location", "qty_on_hand", "reorder_point"],
-  "filters": [{"column": "location", "op": "eq", "value": "UNIT2"},
-              {"column": "qty_on_hand", "op": "lt", "column_ref": "reorder_point"}],
-  "order_by": [{"column": "qty_on_hand", "direction": "asc"}],
+  "view": "reporting_stock_balances",
+  "fields": ["product_code", "product_name", "location_code", "available", "reorder_point"],
+  "filters": [{"field": "location_code", "operator": "eq", "value": "UNIT2"},
+              {"field": "reorder_point", "operator": "is_not_null"},
+              {"field": "available", "operator": "lt", "column_ref": "reorder_point"}],
+  "sort": [{"key": "available", "direction": "asc"}],
   "limit": 50
 }
 ```
+
+Feature 48 slice 2 adds `available` (`on_hand - allocated`) and nullable
+`reorder_point` to this view through a reviewed migration. The assistant validates both
+`available` and `reorder_point` from the selected view's metadata before compiling the
+`column_ref` comparison. Rows without a reorder point are excluded from low-stock results.
 
 Rules:
 
@@ -592,13 +600,13 @@ Rules:
   actor: views/columns the actor may not see are **absent**, not merely
   refused. A request naming a hidden view/column (hallucinated or
   injected) returns a `FAILED` envelope, `PERMISSION_DENIED`, and is
-  audited. Margin/finance columns require the registered assistant
-  finance scope (D3) in addition to `reports:query:run`.
+  audited. The assistant does not require `reports:query:run`. Ordinary views use existing
+  domain view scopes, while finance columns require `assistant:finance:view`.
 - **Location scope**: where a view has a location dimension, the server
   injects the actor's `location_scope` predicate into the compiled query;
   the model cannot widen it. Views with no location dimension are
   company-wide and require a correspondingly broader scope in the
-  registry — verify each of the 11 views against this at implementation
+  registry — verify every approved view against this at implementation
   and record the outcome in the registry, not in prose.
 - **Result shaping**: server-side caps clamp any model-supplied `limit`;
   results are size-capped with the §5.1 envelope (`truncated: true`,
@@ -610,8 +618,10 @@ Rules:
   one schema the model sees (§9 prompt budget); it replaces ~25 tool
   descriptions, so net prompt size falls. Keep column descriptions
   terse; business vocabulary lives in the glossary.
-- Every attempt audited (actor, view, columns, filter hash, row count,
-  duration) like the query writer itself; results never stored.
+- Every attempt is audited (actor, view, columns, filter hash, row count,
+  duration). Query Writer history, SQL/parameter audit and logs never store
+  result rows; the owner-scoped conversation tables may retain the full tool
+  envelope under AST-08.
 
 `search_all` is entity resolution, kept separate because "the blue
 widgets from Acme" must resolve names to IDs before a query can filter
@@ -622,10 +632,8 @@ exact-code lookup (case-insensitive SKU/customer/supplier codes,
 canonicalised in the result). `get_record` fetches one entity's detail
 by type + id/code through the domain service — the tight, model-friendly
 summary a raw query row is not (line items, status, linked documents);
-per-entity view scope re-checked, location scope honoured. If
-implementation shows `get_record` adds nothing over a filtered query for
-every entity type, drop it and core is four — but order/product detail
-shaping is expected to justify it.
+per-entity view scope re-checked, location scope honoured. It remains one of
+the three read tools in feature 48.
 
 **Search/cache behaviour**: hot read tools (`search_all`, `get_record`,
 and identical `run_report_query` calls) may cache results for ~30s
@@ -1398,15 +1406,12 @@ review item, §9).
   conversation id and the page reference — it cannot supply or fabricate
   prior turns or tool results (the old server trusted client-sent history,
   including invented tool results). Only the server appends tool messages.
-- **History windowing** (amendment): the prompt window is built from
-  complete turns, **pair-aware** — an assistant `tool_calls` message and
-  its `tool` results are kept or dropped together, never orphaned or
-  split (several providers 400 on orphaned tool messages; the old code
-  truncated naively to the last 30). Dropping older turns inserts an
-  explicit truncation marker so the model knows context is missing rather
-  than silently losing it; tool results truncated for the prompt carry
-  the same explicit marker with original size (chat_findings #8, still
-  open in the old code) — never silent truncation.
+- **History windowing** (amended by feature 48): later prompts contain only
+  past user messages and final assistant answers. Old intermediate assistant
+  tool calls and their tool results are omitted together. The current turn
+  keeps every included tool-call/result pair intact and caps tool results with
+  explicit truncation markers. Dropping older turns also inserts an explicit
+  truncation marker; a follow-up may rerun a tool for fresh evidence.
 - **Stop button** (ported): cancels the turn server-side via the
   cancellation registry (§3) — generation actually stops at the
   provider, not just in the UI; client disconnect cancels the same
@@ -1472,9 +1477,10 @@ write.
   key rotation = re-enter in admin UI.
 - **Audit**: every chat turn (actor, model, tool calls with args hash,
   pending actions, confirmations, plugin invocations, provider errors,
-  token usage) via `AuditService` + conversation/message tables. Message
-  content retention is an admin setting (default: store; privacy-conscious
-  owners can set metadata-only). **No raw tool args in logs** — application
+  token usage) via `AuditService` + conversation/message tables. Feature 48
+  always stores full transcripts in owner-scoped tables until deletion or
+  expiry; there is no metadata-only conversation mode. **No raw tool args in
+  logs** — application
   logs/stderr carry tool name, args hash, actor, duration and status only
   (the old engine printed full args to stderr; that is PII in log files).
   The same applies to provider request/response bodies and plugin output.
@@ -1598,10 +1604,11 @@ All under `/api/v1`, session cookie, deny-by-default permissions.
 | Method & path | Permission | Request → Response |
 |---|---|---|
 | `GET /assistant/capabilities` | `assistant:use` | → `{configured, cloud_model, model, plugins_enabled}` |
-| `POST /assistant/chat` | `assistant:use` | `{conversation_id?, message, page?}` → SSE (§8.1) |
+| `POST /assistant/chat` | `assistant:use` | `Idempotency-Key` + `{conversation_id?, message, page?}` → SSE (§8.1) |
 | `POST /assistant/chat/{turn_id}/cancel` | `assistant:use` | → `{cancelled: true}` |
-| `GET /assistant/conversations` | `assistant:use` | → `[{id, title, updated_at}]` (own, last 50) |
-| `GET /assistant/conversations/{id}` | `assistant:use` | → `{id, title, messages[]}` owner only |
+| `GET /assistant/conversations` | `assistant:use` | → cursor page of 20 owned conversations with `next_cursor` |
+| `GET /assistant/conversations/{id}` | `assistant:use` | → owned conversation metadata only |
+| `GET /assistant/conversations/{id}/messages` | `assistant:use` | → latest-first cursor page of up to 50 messages |
 | `DELETE /assistant/conversations/{id}` | `assistant:use` | → 204; audit remains |
 | `POST /assistant/pending/{id}/confirm` | `assistant:use` + tool scope | → SSE resumed turn (§6) |
 | `POST /assistant/pending/{id}/reject` | `assistant:use` + tool scope | → SSE resumed turn |
@@ -1729,7 +1736,7 @@ tests per house rule (every rule ID gets a test — assistant rules get an
 
 | Phase | Scope | Size |
 |---|---|---|
-| 0 | ADR on ADR-0002/Sema4 position (D7) + canonical-model rules (`AST-01…`), glossary refresh, old-loop port checklist from Appendix A | 1–2d |
+| 0 | ADR on ADR-0002/Sema4 position (D7) + canonical-model rules (`AST-01…`), glossary refresh, old-loop port checklist from Appendix A. **Superseded:** feature 48 requires one assistant ADR and canonical AST rules. No new Sema4 decision is required, and Sema4/RPA remains deferred. | 1–2d |
 | 1 MVP | Provider client with resilience (§4: retry, mid-stream, malformed-args self-repair, no-arg, `[DONE]`-less, blank-answer detection, length-truncation diagnosis, per-model profiles, TTFT/tok-s/LLM-call stats) + config + capabilities + test-connection; engine loop with fingerprint dedupe/ABAB, forced summary turn, recovery ladder (§5), link sanitising, heartbeat, threadpool tool execution, stop/cancel registry, step trace; core read tools (§5: `run_report_query` with per-view/column permission registry + per-actor schema summary, `search_all` with auto-broaden, `get_record`) + TTL cache; SSE chat endpoint; panel UI with Stop button, recovery badge, per-page suggestions/validated page context; server-side conversations with pair-aware windowing; audit (no raw args in logs); rate limit; conformance harness (§9). Plugin-tool subsetting may defer to Phase 3 | 10–14d (unchanged by the v6 tool collapse, explicitly: ~20 fewer handlers to build/test is offset by the query-view permission registry, per-actor schema summary and location-predicate injection, and by `run_report_query` moving from Phase 2 into Phase 1 as the main read path; recovery/stats/cancel still add ~1–2d but de-risk provider conformance already budgeted) |
 | 2 Writes | Pending actions (mixed batches, multiple pendings, enriched + diff-style summaries, supersede semantics, review-only intent gate, write-tool rationale, confirm-resumes-conversation) + confirmation UI; approvals-inbox surface on the same machinery (§6.1); draft PO + draft sales order tools | 5–7d (unchanged; additions ride on planned pending machinery) |
 | 3 Plugins | Manifest/loader/host (subprocess JSON protocol + HTTP openapi→tools plugins, never-break-chat discovery guard), install/approve UI, callback API + tokens, secrets, example plugins ×3, migrated RPA parse plugins ×2 (§7.7), approvals-inbox UI, author guide + template, provider UI override (D2) | 12–18d |
@@ -1758,8 +1765,9 @@ provider key must be excluded from demo nightly-reset templates/secrets.
   warning) vs container-per-plugin (stronger; conflicts with no-Docker dev
   rule, fine in deployment pack). Recommend subprocess MVP, container
   option in phase 4.
-- **D5** Conversation retention default: store full transcripts vs
-  metadata-only. Recommend store, admin-configurable, per-user delete.
+- **D5** Conversation retention: **DECIDED 2026-12-29 by feature 48** — store
+  full transcripts until deletion or expiry, with per-user delete and no
+  metadata-only mode.
 - **D6** Default/example models to document: **DECIDED 2026-12-21 —
   DeepSeek V4.1 Flash or Muse Ember 1.1 via OpenCode/OpenRouter**;
   setup docs for OpenRouter and OpenCode first; small models not
@@ -1873,7 +1881,7 @@ enumerated testing strategy (§9.1–9.4).
 Fifth amendment (2026-12-22, **v6**), Matt's decision: **collapse core
 tools to ~5; document the local-model floor.** Core built-ins go from
 ~25 (v5; old repo had 30 read + 1 write) to five: `run_report_query`
-(one guarded query tool over the 11 reporting views via the existing
+(one guarded query tool over approved reporting views via the existing
 query-writer builder — model picks view/columns/filters, never writes
 SQL), `search_all` (entity resolution), `get_record` (single-entity
 detail), and the two draft-only write tools behind the confirmation
