@@ -85,7 +85,12 @@ function BankDetailsDialogBody({
 
   return (
     <form
-      onSubmit={handleSubmit(onSave)}
+      onSubmit={(event) => {
+        // React events bubble through the portal; without this the supplier
+        // or customer form around the section would be submitted as well.
+        event.stopPropagation();
+        void handleSubmit(onSave)(event);
+      }}
       noValidate
       aria-labelledby={titleId}
     >

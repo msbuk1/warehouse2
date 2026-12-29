@@ -17,11 +17,15 @@ import {
  * the attachments downloads.
  */
 
+/** Where a line's price came from (SIT-04). */
+export type PurchasePriceSource = "TYPED" | "SUPPLIER_ITEM" | "LAST_PURCHASE";
+
 export interface PurchaseOrderLineRequest {
   id?: string | null;
   product_id: string;
   quantity: string;
-  unit_cost: string;
+  /** Only a typed price: null finds it, and leaving it out keeps the saved one. */
+  unit_cost?: string | null;
   discount_percent?: string;
   expected_date?: string | null;
   vat_code_id?: string | null;
@@ -79,6 +83,8 @@ export interface PurchaseOrderLineOut {
   unit_volume_m3: string;
   quantity: string;
   unit_cost: string;
+  /** Null on lines saved before the source was recorded. */
+  price_source: PurchasePriceSource | null;
   discount_percent: string;
   expected_date: string | null;
   vat_code_id: string | null;
@@ -398,4 +404,28 @@ export async function exportPurchaseOrders(
     throw new ApiError(response.status, code, message);
   }
   return response.blob();
+}
+
+export interface PurchasePricePreviewInput {
+  supplier_id: string;
+  product_ids: string[];
+  purchase_order_id?: string | null;
+}
+
+export interface PurchasePricePreviewOut {
+  product_id: string;
+  unit_cost: string | null;
+  price_source: PurchasePriceSource | null;
+  source_order_number: string | null;
+  source_order_date: string | null;
+}
+
+/** Asks what the server would charge for these products from this supplier. */
+export function previewPurchasePrices(
+  input: PurchasePricePreviewInput,
+): Promise<PurchasePricePreviewOut[]> {
+  return apiRequest<PurchasePricePreviewOut[]>("/api/v1/purchase-pricing/preview", {
+    method: "POST",
+    body: input,
+  });
 }

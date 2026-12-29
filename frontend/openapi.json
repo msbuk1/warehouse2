@@ -10499,6 +10499,96 @@
         }
       }
     },
+    "/api/v1/incoterms": {
+      "get": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "List delivery terms",
+        "description": "A short fixed list of published rules, so it is not paged.",
+        "operationId": "list_incoterms_api_v1_incoterms_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IncotermOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Incoterms Api V1 Incoterms Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incoterms/{code}/{version}": {
+      "patch": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Offer or stop offering a delivery term",
+        "operationId": "update_incoterm_api_v1_incoterms__code___version__patch",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncotermUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncotermOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Delivery term not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/payment-terms": {
       "get": {
         "tags": [
@@ -19684,6 +19774,52 @@
         }
       }
     },
+    "/api/v1/purchase-pricing/preview": {
+      "post": {
+        "tags": [
+          "purchasing"
+        ],
+        "summary": "Preview the prices a purchase order would use",
+        "description": "Return one row per product, in the order asked for. Read-only.",
+        "operationId": "preview_purchase_prices_api_v1_purchase_pricing_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchasePricePreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PurchasePricePreviewOut"
+                  },
+                  "type": "array",
+                  "title": "Response Preview Purchase Prices Api V1 Purchase Pricing Preview Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/goods-receipts": {
       "post": {
         "tags": [
@@ -23751,6 +23887,16 @@
               "format": "uuid",
               "title": "Price List Id"
             }
+          },
+          {
+            "name": "include_products",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Include Products"
+            }
           }
         ],
         "responses": {
@@ -23795,6 +23941,16 @@
               "format": "uuid",
               "title": "Price List Id"
             }
+          },
+          {
+            "name": "include_products",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Include Products"
+            }
           }
         ],
         "requestBody": {
@@ -23820,6 +23976,576 @@
           },
           "404": {
             "description": "Price list not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/price-lists/{price_list_id}/ranges": {
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Add an effective range to a price list",
+        "operationId": "add_price_list_range_api_v1_price_lists__price_list_id__ranges_post",
+        "parameters": [
+          {
+            "name": "price_list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Price List Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceListRangeCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceListRangeOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Price list not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/price-lists/{price_list_id}/ranges/{range_id}": {
+      "patch": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Update one effective range's dates",
+        "operationId": "update_price_list_range_api_v1_price_lists__price_list_id__ranges__range_id__patch",
+        "parameters": [
+          {
+            "name": "price_list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Price List Id"
+            }
+          },
+          {
+            "name": "range_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Range Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceListRangeUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceListRangeOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Price list or range not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Remove an effective range from a price list",
+        "operationId": "delete_price_list_range_api_v1_price_lists__price_list_id__ranges__range_id__delete",
+        "parameters": [
+          {
+            "name": "price_list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Price List Id"
+            }
+          },
+          {
+            "name": "range_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Range Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Price list or range not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/price-lists/{price_list_id}/ranges/{range_id}/products": {
+      "get": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "List products in one price-list range (server paged and searched)",
+        "operationId": "list_price_list_range_products_api_v1_price_lists__price_list_id__ranges__range_id__products_get",
+        "parameters": [
+          {
+            "name": "price_list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Price List Id"
+            }
+          },
+          {
+            "name": "range_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Range Id"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_PriceListProductOut_"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Price list or range not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Bulk-add products to one price-list range",
+        "operationId": "add_price_list_range_products_api_v1_price_lists__price_list_id__ranges__range_id__products_post",
+        "parameters": [
+          {
+            "name": "price_list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Price List Id"
+            }
+          },
+          {
+            "name": "range_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Range Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceListRangeProductsAddRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceListRangeProductsAddOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Price list or range not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/price-lists/{price_list_id}/ranges/{range_id}/products/{product_row_id}": {
+      "patch": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Edit one product row's base price in place",
+        "operationId": "update_price_list_range_product_api_v1_price_lists__price_list_id__ranges__range_id__products__product_row_id__patch",
+        "parameters": [
+          {
+            "name": "price_list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Price List Id"
+            }
+          },
+          {
+            "name": "range_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Range Id"
+            }
+          },
+          {
+            "name": "product_row_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Row Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceListRangeProductUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceListProductOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Price list, range or product row not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Remove a product row from a price-list range",
+        "operationId": "delete_price_list_range_product_api_v1_price_lists__price_list_id__ranges__range_id__products__product_row_id__delete",
+        "parameters": [
+          {
+            "name": "price_list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Price List Id"
+            }
+          },
+          {
+            "name": "range_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Range Id"
+            }
+          },
+          {
+            "name": "product_row_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Row Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Price list, range or product row not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/price-lists/{price_list_id}/ranges/{range_id}/products/{product_row_id}/breaks": {
+      "put": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Replace a product row's quantity breaks as one unit",
+        "operationId": "update_price_list_range_product_breaks_api_v1_price_lists__price_list_id__ranges__range_id__products__product_row_id__breaks_put",
+        "parameters": [
+          {
+            "name": "price_list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Price List Id"
+            }
+          },
+          {
+            "name": "range_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Range Id"
+            }
+          },
+          {
+            "name": "product_row_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Row Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceListRangeProductBreaksUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceListProductOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Price list, range or product row not found."
           },
           "422": {
             "description": "Validation Error",
@@ -44608,6 +45334,77 @@
         "title": "ImportRowErrorResponse",
         "description": "One row/field error in a batch report."
       },
+      "IncotermOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "description": "The edition, such as 2020"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "transport_mode": {
+            "type": "string",
+            "enum": [
+              "ANY",
+              "SEA"
+            ],
+            "title": "Transport Mode",
+            "description": "SEA includes inland waterway"
+          },
+          "seller_unloads": {
+            "type": "boolean",
+            "title": "Seller Unloads"
+          },
+          "requires_named_place": {
+            "type": "boolean",
+            "title": "Requires Named Place"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "row_version": {
+            "type": "integer",
+            "title": "Row Version",
+            "description": "Sent back as If-Match"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "version",
+          "name",
+          "transport_mode",
+          "seller_unloads",
+          "requires_named_place",
+          "is_active",
+          "row_version"
+        ],
+        "title": "IncotermOut",
+        "description": "One delivery rule from the Incoterms list (SIT-06)."
+      },
+      "IncotermUpdateRequest": {
+        "properties": {
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "is_active"
+        ],
+        "title": "IncotermUpdateRequest",
+        "description": "Only the active flag can change: the rules are the ICC's."
+      },
       "InspectorColumnOut": {
         "properties": {
           "key": {
@@ -45019,6 +45816,42 @@
             ],
             "title": "Order Multiple"
           },
+          "incoterm_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Location"
+          },
           "is_default": {
             "type": "boolean",
             "title": "Is Default",
@@ -45113,6 +45946,39 @@
             ],
             "title": "Order Multiple"
           },
+          "incoterm_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Location"
+          },
           "is_default": {
             "type": "boolean",
             "title": "Is Default"
@@ -45155,6 +46021,9 @@
           "currency_code",
           "moq",
           "order_multiple",
+          "incoterm_code",
+          "incoterm_version",
+          "incoterm_location",
           "is_default",
           "is_active",
           "version",
@@ -45236,6 +46105,42 @@
               }
             ],
             "title": "Order Multiple"
+          },
+          "incoterm_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Location"
           },
           "is_default": {
             "anyOf": [
@@ -48848,6 +49753,26 @@
         ],
         "title": "Page[PriceListOut]"
       },
+      "Page_PriceListProductOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PriceListProductOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[PriceListProductOut]"
+      },
       "Page_ProductBarcodeOut_": {
         "properties": {
           "data": {
@@ -52144,6 +53069,22 @@
             ],
             "title": "Estimated Unit Cost"
           },
+          "price_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "TYPED",
+                  "SUPPLIER_ITEM",
+                  "LAST_PURCHASE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Source"
+          },
           "notes": {
             "anyOf": [
               {
@@ -52176,6 +53117,7 @@
           "quantity",
           "required_date",
           "estimated_unit_cost",
+          "price_source",
           "notes",
           "source_suggestion_id"
         ],
@@ -52184,6 +53126,19 @@
       },
       "PlannedPurchaseOrderLineRequest": {
         "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "The saved line this one replaces, so that it keeps its price"
+          },
           "product_id": {
             "type": "string",
             "format": "uuid",
@@ -52226,7 +53181,8 @@
                 "type": "null"
               }
             ],
-            "title": "Estimated Unit Cost"
+            "title": "Estimated Unit Cost",
+            "description": "Send a price only when the planner typed it. Leave it out to find the price, or to keep the price the line has. Null finds the price again."
           },
           "notes": {
             "anyOf": [
@@ -52966,6 +53922,38 @@
         "title": "PriceListProductOut",
         "description": "One product in a price-list range with its base price and breaks."
       },
+      "PriceListRangeCreateRequest": {
+        "properties": {
+          "valid_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PriceListRangeCreateRequest",
+        "description": "Add one effective date range to an existing price list."
+      },
       "PriceListRangeInput": {
         "properties": {
           "valid_from": {
@@ -53042,6 +54030,16 @@
             },
             "type": "array",
             "title": "Products"
+          },
+          "product_count": {
+            "type": "integer",
+            "title": "Product Count",
+            "default": 0
+          },
+          "break_count": {
+            "type": "integer",
+            "title": "Break Count",
+            "default": 0
           }
         },
         "type": "object",
@@ -53052,7 +54050,122 @@
           "products"
         ],
         "title": "PriceListRangeOut",
-        "description": "One effective date range of a price list with its products."
+        "description": "One effective date range of a price list with its products.\n\n``product_count`` and ``break_count`` always cover the whole range, even\nwhen ``products`` is omitted by a summary read (``include_products=false``)\nor the range-products grid is filtered to one page."
+      },
+      "PriceListRangeProductBreaksUpdateRequest": {
+        "properties": {
+          "breaks": {
+            "items": {
+              "$ref": "#/components/schemas/PriceListBreakInput"
+            },
+            "type": "array",
+            "title": "Breaks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PriceListRangeProductBreaksUpdateRequest",
+        "description": "Replace every quantity break for one product row as one unit."
+      },
+      "PriceListRangeProductUpdateRequest": {
+        "properties": {
+          "unit_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Unit Price"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "unit_price"
+        ],
+        "title": "PriceListRangeProductUpdateRequest",
+        "description": "Inline edit of one product row in a range (base price only)."
+      },
+      "PriceListRangeProductsAddOut": {
+        "properties": {
+          "added": {
+            "items": {
+              "$ref": "#/components/schemas/PriceListProductOut"
+            },
+            "type": "array",
+            "title": "Added"
+          },
+          "skipped_product_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Skipped Product Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "added",
+          "skipped_product_ids"
+        ],
+        "title": "PriceListRangeProductsAddOut",
+        "description": "Products added to a range and requested products already present."
+      },
+      "PriceListRangeProductsAddRequest": {
+        "properties": {
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/PriceListProductInput"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Products"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "products"
+        ],
+        "title": "PriceListRangeProductsAddRequest",
+        "description": "Bulk-add product rows to one range."
+      },
+      "PriceListRangeUpdateRequest": {
+        "properties": {
+          "valid_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PriceListRangeUpdateRequest",
+        "description": "Change one range's effective dates; omitted fields are unchanged."
       },
       "PriceListUpdateRequest": {
         "properties": {
@@ -57478,6 +58591,22 @@
             "type": "string",
             "title": "Unit Cost"
           },
+          "price_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "TYPED",
+                  "SUPPLIER_ITEM",
+                  "LAST_PURCHASE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Source"
+          },
           "discount_percent": {
             "type": "string",
             "title": "Discount Percent"
@@ -57642,6 +58771,7 @@
           "unit_volume_m3",
           "quantity",
           "unit_cost",
+          "price_source",
           "discount_percent",
           "expected_date",
           "vat_code_id",
@@ -57702,9 +58832,13 @@
               },
               {
                 "type": "string"
+              },
+              {
+                "type": "null"
               }
             ],
-            "title": "Unit Cost"
+            "title": "Unit Cost",
+            "description": "Send a price only when the buyer typed it. Leave it out to find the price, or to keep the price of an existing line. Null finds the price again."
           },
           "discount_percent": {
             "anyOf": [
@@ -57801,8 +58935,7 @@
         "type": "object",
         "required": [
           "product_id",
-          "quantity",
-          "unit_cost"
+          "quantity"
         ],
         "title": "PurchaseOrderLineRequest",
         "description": "One order line; `id` echoes an existing line on PATCH (closed-line matching)."
@@ -58970,6 +60103,121 @@
         "type": "object",
         "title": "PurchaseOrderUpdateRequest",
         "description": "PATCH a purchase order; omitted fields are unchanged, lines/charges replace wholesale."
+      },
+      "PurchasePricePreviewOut": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Cost"
+          },
+          "price_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "TYPED",
+                  "SUPPLIER_ITEM",
+                  "LAST_PURCHASE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Source"
+          },
+          "source_order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Order Number"
+          },
+          "source_order_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Order Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "unit_cost",
+          "price_source",
+          "source_order_number",
+          "source_order_date"
+        ],
+        "title": "PurchasePricePreviewOut",
+        "description": "One product's price, or nulls when it has none."
+      },
+      "PurchasePricePreviewRequest": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Supplier Id"
+          },
+          "product_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Product Ids"
+          },
+          "currency_code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency Code",
+            "default": "GBP"
+          },
+          "purchase_order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Order Id",
+            "description": "The order being edited, which is not its own last purchase"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "product_ids"
+        ],
+        "title": "PurchasePricePreviewRequest",
+        "description": "Ask what a supplier's products would cost on an order."
       },
       "PurchaseReturnCreateRequest": {
         "properties": {
@@ -72882,6 +74130,42 @@
             ],
             "title": "Lead Time Days"
           },
+          "incoterm_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Location"
+          },
           "address_line1": {
             "anyOf": [
               {
@@ -73070,6 +74354,42 @@
             ],
             "title": "Order Multiple"
           },
+          "incoterm_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Location"
+          },
           "is_default": {
             "type": "boolean",
             "title": "Is Default",
@@ -73170,6 +74490,39 @@
             ],
             "title": "Order Multiple"
           },
+          "incoterm_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Location"
+          },
           "is_default": {
             "type": "boolean",
             "title": "Is Default"
@@ -73235,6 +74588,9 @@
           "currency_code",
           "moq",
           "order_multiple",
+          "incoterm_code",
+          "incoterm_version",
+          "incoterm_location",
           "is_default",
           "is_active",
           "version",
@@ -73340,6 +74696,39 @@
               }
             ],
             "title": "Lead Time Days"
+          },
+          "incoterm_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Location"
           },
           "address_line1": {
             "anyOf": [
@@ -73484,6 +74873,9 @@
           "email",
           "phone",
           "lead_time_days",
+          "incoterm_code",
+          "incoterm_version",
+          "incoterm_location",
           "address_line1",
           "address_line2",
           "city",
@@ -73770,6 +75162,42 @@
               }
             ],
             "title": "Lead Time Days"
+          },
+          "incoterm_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Code"
+          },
+          "incoterm_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Version"
+          },
+          "incoterm_location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoterm Location"
           },
           "address_line1": {
             "anyOf": [
@@ -76565,6 +77993,18 @@
             ],
             "title": "Address"
           },
+          "goods_in_instructions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goods In Instructions"
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active",
@@ -76605,6 +78045,17 @@
             ],
             "title": "Address"
           },
+          "goods_in_instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goods In Instructions"
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active"
@@ -76638,6 +78089,7 @@
           "code",
           "name",
           "address",
+          "goods_in_instructions",
           "is_active",
           "version",
           "created_by",
@@ -76687,6 +78139,18 @@
               }
             ],
             "title": "Address"
+          },
+          "goods_in_instructions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goods In Instructions"
           },
           "is_active": {
             "anyOf": [

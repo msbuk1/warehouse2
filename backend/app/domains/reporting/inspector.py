@@ -163,7 +163,8 @@ class InspectorService:
                     spec.link.table,
                     row[f"{spec.key}__code"] if spec.link.code_column else None,
                     row[f"{spec.key}__name"],
-                    self._actor.has_permission(spec.link.view_permission),
+                    spec.link.view_permission is not None
+                    and self._actor.has_permission(spec.link.view_permission),
                 )
             values[spec.key] = FieldValue(value, link)
         return values

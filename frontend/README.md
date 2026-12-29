@@ -103,7 +103,7 @@ each) and two spacings (comfy and compact). The default is light and comfy.
 ## Labels and languages
 
 - On-screen text uses `t`, `tn` or `tx` from `src/lib/labels.ts`, with the
-  English beside the key (ADR-0053). That file loads the label text for the
+  English beside the key (ADR-0054). That file loads the label text for the
   `language` cookie before any screen that uses it runs.
 - `npm run labels` rebuilds the catalogue in
   `backend/app/domains/labels/catalogue.json`. `npm run lint` checks it, and

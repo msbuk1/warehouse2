@@ -54,6 +54,8 @@ from app.domains.purchasing.orders.schemas import (
     PurchaseOrderReasonRequest,
     PurchaseOrderSummaryOut,
     PurchaseOrderUpdateRequest,
+    PurchasePricePreviewOut,
+    PurchasePricePreviewRequest,
     status_label,
 )
 from app.domains.purchasing.orders.services import (
@@ -64,8 +66,10 @@ from app.domains.purchasing.orders.services import (
     earliest_expected_date,
     received_pct,
 )
+from app.domains.purchasing.pricing import PurchasePricingService
 
 router = APIRouter(prefix="/purchase-orders", tags=["purchasing"])
+pricing_router = APIRouter(prefix="/purchase-pricing", tags=["purchasing"])
 
 _VIEW = "purchasing:order:view"
 _CREATE = "purchasing:order:create"
@@ -221,6 +225,7 @@ def _line_inputs(lines: list[PurchaseOrderLineRequest]) -> list[LineInput]:
             product_id=line.product_id,
             quantity=line.quantity,
             unit_cost=line.unit_cost,
+            find_price="unit_cost" in line.model_fields_set and line.unit_cost is None,
             discount_percent=line.discount_percent,
             expected_date=line.expected_date,
             vat_code_id=line.vat_code_id,
@@ -657,3 +662,38 @@ def close_short_purchase_order_line(
 
 
 __all__ = ["router"]
+
+
+@pricing_router.post(
+    "/preview",
+    response_model=list[PurchasePricePreviewOut],
+    summary="Preview the prices a purchase order would use",
+)
+def preview_purchase_prices(
+    payload: PurchasePricePreviewRequest,
+    session: Annotated[Session, Depends(get_db)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_VIEW))],
+) -> list[PurchasePricePreviewOut]:
+    """Return one row per product, in the order asked for. Read-only."""
+
+    prices = PurchasePricingService(session).resolve(
+        supplier_id=payload.supplier_id,
+        product_ids=payload.product_ids,
+        currency_code=payload.currency_code,
+        exclude_order_id=payload.purchase_order_id,
+    )
+    rows = []
+    for product_id in payload.product_ids:
+        price = prices.get(product_id)
+        rows.append(
+            PurchasePricePreviewOut.model_validate(
+                {
+                    "product_id": product_id,
+                    "unit_cost": price.unit_cost if price else None,
+                    "price_source": price.source if price else None,
+                    "source_order_number": price.order_number if price else None,
+                    "source_order_date": price.order_date if price else None,
+                }
+            )
+        )
+    return rows

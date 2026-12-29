@@ -68,6 +68,7 @@ from app.domains.labels.routes import router as labels_router
 from app.domains.partners.routes import (
     customer_groups_router,
     customers_router,
+    incoterms_router,
     payment_methods_router,
     payment_terms_router,
     suppliers_router,
@@ -79,6 +80,7 @@ from app.domains.planning.routes import router as planning_policies_router
 from app.domains.planning.routes import suggestions_router as planning_suggestions_router
 from app.domains.platform.attachments.routes import router as attachments_router
 from app.domains.purchasing.invoices.routes import router as purchase_invoices_router
+from app.domains.purchasing.orders.routes import pricing_router as purchase_pricing_router
 from app.domains.purchasing.orders.routes import router as purchase_orders_router
 from app.domains.purchasing.receiving.routes import (
     discrepancies_router as receiving_discrepancies_router,
@@ -143,6 +145,7 @@ router.include_router(planned_pos_router)
 router.include_router(suppliers_router)
 router.include_router(customers_router)
 router.include_router(customer_groups_router)
+router.include_router(incoterms_router)
 router.include_router(payment_terms_router)
 router.include_router(payment_methods_router)
 router.include_router(fulfilment_methods_router)
@@ -169,6 +172,7 @@ router.include_router(stock_counts_router)
 router.include_router(lots_router)
 router.include_router(serials_router)
 router.include_router(purchase_orders_router)
+router.include_router(purchase_pricing_router)
 router.include_router(goods_receipts_router)
 router.include_router(receiving_discrepancies_router)
 router.include_router(purchase_invoices_router)

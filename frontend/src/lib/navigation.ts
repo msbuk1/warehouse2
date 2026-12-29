@@ -15,6 +15,8 @@ export type NavPath =
   | "/master-data/product-categories"
   | "/master-data/product-types"
   | "/master-data/suppliers"
+  | "/master-data/supplier-items"
+  | "/master-data/delivery-terms"
   | "/master-data/customers"
   | "/master-data/customer-groups"
   | "/master-data/payment-terms"
@@ -126,6 +128,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: t("common.product-categories", "Product Categories"), to: "/master-data/product-categories" },
       { label: t("common.product-types", "Product Types"), to: "/master-data/product-types" },
       { label: t("common.suppliers", "Suppliers"), to: "/master-data/suppliers" },
+      { label: t("common.supplier-items", "Supplier items"), to: "/master-data/supplier-items" },
+      { label: t("common.delivery-terms", "Delivery terms"), to: "/master-data/delivery-terms" },
       { label: t("common.customers", "Customers"), to: "/master-data/customers" },
       { label: t("common.customer-groups", "Customer Groups"), to: "/master-data/customer-groups" },
       { label: t("common.payment-terms", "Payment Terms"), to: "/master-data/payment-terms" },

@@ -149,6 +149,16 @@ class PriceListRange(Base, TimestampMixin):
         order_by="PriceListProduct.product_id, PriceListProduct.id",
     )
 
+    @property
+    def product_count(self) -> int:
+        """Number of products in this range (summary for grid headers)."""
+        return len(self.products)
+
+    @property
+    def break_count(self) -> int:
+        """Number of quantity breaks across this range's products."""
+        return sum(len(product.breaks) for product in self.products)
+
     __table_args__ = (
         CheckConstraint(_VALIDITY_SQL, name="validity_range_consistent"),
         Index("ix_price_list_range_price_list_id", "price_list_id"),

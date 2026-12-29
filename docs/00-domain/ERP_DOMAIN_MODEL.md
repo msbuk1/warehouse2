@@ -133,7 +133,7 @@ flowchart LR
 | INS-04 | The inspector is read-only. It cannot change a record. | `INV` |
 | INS-05 | Every stored field of a declared record type has one sensitivity: Open, Restricted or Hidden. Open fields may appear in reporting views, exports and the record inspector; Restricted fields only in the inspector, with the permission named on the field; Hidden fields are named without a value. A column that nobody has declared fails the tests and is never shown. | `INV` |
 | INS-06 | Queries and exports from the inspector use Query Writer's requests, so its validation, read-only role, limits, history and audit apply (QRY-03 to QRY-08). There is no second way to run SQL. | `INV` |
-| INS-07 | A generated reporting view holds the Open fields of its record type, with the code and name of each linked record, and nothing else. It is created only by a reviewed migration; the running application never changes a view. | `INV` |
+| INS-07 | A generated reporting view holds the Open fields of its record type, with the code and name of each linked record, and nothing else. Documents have no generated view (ADR-0052). It is created only by a reviewed migration; the running application never changes a view. | `INV` |
 
 ## 3. Record to Report (R2R)
 
@@ -790,9 +790,12 @@ flowchart LR
 | P2I-14 | `on_order` is updated transactionally when POs are confirmed, received, cancelled or closed. It is never manually editable except through an audited correction. | `INV` |
 | P2I-15 | Backorders and active allocations feed `committed`; reports must show on-hand, allocated, available, on-order and projected separately; `committed = allocated + open backordered qty`, derived and never stored. | `CALC` |
 | P2I-16 | The planning horizon is explicit: past actuals are immutable; present is a snapshot; near-future firm plans are approved POs/orders; far-future is forecast/tentative. | `POL` |
-| P2I-36 | `item_supplier(product_id, supplier_id, supplier_part_number?, lead_time_days?, unit_cost?, currency_code, moq?, order_multiple?, is_default, is_active)` is the supplier item: unique per (`product_id`, `supplier_id`), with at most one default per product, which must be active. `currency_code` is GBP until feature 32. `product.default_supplier_id` is derived from the default row; its storage shape is the implementer's choice, the semantics are fixed here. | `INV` |
+| P2I-36 | `item_supplier(product_id, supplier_id, supplier_part_number?, lead_time_days?, unit_cost?, currency_code, moq?, order_multiple?, incoterm_code?, incoterm_version?, incoterm_location?, is_default, is_active)` is the supplier item: unique per (`product_id`, `supplier_id`), with at most one default per product, which must be active. `currency_code` is GBP until feature 32. `product.default_supplier_id` is derived from the default row; its storage shape is the implementer's choice, the semantics are fixed here. | `INV` |
 | SIT-01 | There is one supplier item for each supplier and product, and it is the only place that holds what differs by supplier. One supplier part number on two products is allowed with a warning, because a supplier may sell one part that is stocked in two ways. | `INV` |
 | SIT-02 | A blank field on a supplier item means "use the general value", never zero. Every optional field can be cleared. | `POL` |
+| SIT-03 | A purchase order line's price is found by one service in one order: typed, agreement (reserved), supplier item, supplier price list (reserved), last purchase. The first step with a price wins, prices are never compared, and only the order's own currency counts. A line with no price is refused, on an order and on release (ADR-0053). | `INV` |
+| SIT-04 | Each purchase order line records where its price came from: Typed, Supplier item or Last purchase. A blank source means it was not recorded. The price and source stay until the supplier, product or currency changes, and a typed price stays even then. | `INV` |
+| SIT-06 | Delivery terms are picked from the `incoterm` list, never typed, and stored as the rule's code, its version and a named place. The list is the ICC's: a new edition is added by a migration, and a rule can only be deactivated. A deactivated rule cannot be newly picked, but a record that already has it keeps it. | `INV` |
 | SIT-07 | Setting, changing or clearing an agreed purchase price needs `catalog:supplier-price:edit`. Permission to edit products is not enough. | `POL` |
 
 ### 6.5 Inventory execution rules

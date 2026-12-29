@@ -33,6 +33,12 @@ from app.domains.catalog.models import (
     Uom,
 )
 from app.domains.finance.ledger.models import VatCode
+from app.domains.partners.incoterms import (
+    INCOTERM_FIELDS,
+    IncotermChoice,
+    IncotermService,
+    incoterm_snapshot,
+)
 from app.domains.partners.models import Supplier
 from app.domains.platform.audit import AuditService
 from app.domains.platform.listing import parse_bool, parse_filter_terms, parse_sort, parse_uuid
@@ -1540,6 +1546,9 @@ class ItemSupplierService:
         unit_cost: Decimal | int | str | None = None,
         moq: Decimal | int | str | None = None,
         order_multiple: Decimal | int | str | None = None,
+        incoterm_code: str | None = None,
+        incoterm_version: str | None = None,
+        incoterm_location: str | None = None,
         is_default: bool = False,
         is_active: bool = True,
         can_edit_price: bool,
@@ -1581,6 +1590,9 @@ class ItemSupplierService:
             is_active=is_active,
             created_by=actor,
             updated_by=actor,
+        )
+        IncotermService(self._session).apply(
+            row, IncotermChoice(incoterm_code, incoterm_version, incoterm_location)
         )
         self._session.add(row)
         try:
@@ -1631,6 +1643,8 @@ class ItemSupplierService:
             row.moq = self._validate_moq(changes["moq"])
         if "order_multiple" in changes:
             row.order_multiple = self._validate_order_multiple(changes["order_multiple"])
+        if INCOTERM_FIELDS & changes.keys():
+            IncotermService(self._session).apply(row, IncotermChoice.from_fields(changes))
         is_active, is_default = changes.get("is_active"), changes.get("is_default")
         if is_active is not None:
             row.is_active = is_active
@@ -1774,6 +1788,7 @@ class ItemSupplierService:
             "currency_code": row.currency_code,
             "moq": row.moq,
             "order_multiple": row.order_multiple,
+            **incoterm_snapshot(row),
             "is_default": row.is_default,
             "is_active": row.is_active,
             "version": row.version,

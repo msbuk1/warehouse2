@@ -1,8 +1,9 @@
 # Feature 41 — Supplier Items, Delivery Terms and Goods-in Instructions
 
 **Status:** APPROVED 2026-12-27 on pull request 32, with the amendments below
-included. In progress: slice 1's server side is built (the fields, price
-permission, clearing and API). Its screens follow.
+included. Built, server and screens: slice 1
+(supplier item record), slice 2 (delivery terms), slice 3 (goods-in
+instructions) and slice 4 (prices, ADR-0053). Slices 5 and 6 follow.
 
 **Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
 
@@ -176,9 +177,9 @@ screen, the API and planned purchase orders. The first step with a price wins.
 |---|---|---|---|
 | 1 | **Typed price** | The buyer enters a price on the line | Exists |
 | 2 | **Agreement** | The line is linked to an approved agreement | Reserved for feature 42. Not built here |
-| 3 | **Supplier item** | An active supplier item has an agreed price | Exists in the browser only. Moves to the server |
+| 3 | **Supplier item** | An active supplier item has an agreed price | Exists |
 | 4 | **Supplier price list** | The supplier has a list covering the date and quantity | Reserved. Feature 31 price lists are for sales only |
-| 5 | **Last purchase price** | A confirmed order with this supplier has the product, at more than £0.00. Cancelled orders do not count | New |
+| 5 | **Last purchase price** | A confirmed order with this supplier has the product, at more than £0.00. Cancelled orders do not count | Exists |
 | 6 | **No price** | Nothing above has one | The buyer must type one |
 
 - **When two steps have a price:** the higher step wins outright. Prices are never

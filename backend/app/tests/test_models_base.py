@@ -61,6 +61,7 @@ def test_metadata_contains_the_platform_tables() -> None:
         "goods_receipt_line",
         "idempotency_key",
         "import_batch",
+        "incoterm",
         "inventory_balance",
         "inventory_lot",
         "inventory_lot_balance",

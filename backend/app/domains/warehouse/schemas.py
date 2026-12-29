@@ -9,6 +9,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.domains.warehouse.models import GOODS_IN_INSTRUCTIONS_MAX_LENGTH
+
 LocationType = Literal["STANDARD", "BULK", "PICKING", "STAGING", "DAMAGED", "QC_HOLD", "IN_TRANSIT"]
 
 
@@ -21,6 +23,7 @@ class WarehouseOut(BaseModel):
     code: str
     name: str
     address: str | None
+    goods_in_instructions: str | None
     is_active: bool
     version: int
     created_by: str
@@ -35,6 +38,9 @@ class WarehouseCreateRequest(BaseModel):
     code: str = Field(min_length=1, max_length=30)
     name: str = Field(min_length=1, max_length=100)
     address: str | None = Field(default=None, max_length=1000)
+    goods_in_instructions: str | None = Field(
+        default=None, max_length=GOODS_IN_INSTRUCTIONS_MAX_LENGTH
+    )
     is_active: bool = True
 
 
@@ -44,6 +50,9 @@ class WarehouseUpdateRequest(BaseModel):
     code: str | None = Field(default=None, min_length=1, max_length=30)
     name: str | None = Field(default=None, min_length=1, max_length=100)
     address: str | None = Field(default=None, max_length=1000)
+    goods_in_instructions: str | None = Field(
+        default=None, max_length=GOODS_IN_INSTRUCTIONS_MAX_LENGTH
+    )
     is_active: bool | None = None
 
 

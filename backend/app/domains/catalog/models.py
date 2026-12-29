@@ -27,6 +27,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.domains.partners.models import IncotermMixin, incoterm_table_args
 from app.domains.platform.money import Money
 from app.domains.platform.quantity import Measurement, Quantity
 from app.models.base import Base, MasterDataMixin, master_data_table_args
@@ -273,7 +274,7 @@ class ProductBarcode(Base, MasterDataMixin):
     )
 
 
-class ItemSupplier(Base, MasterDataMixin):
+class ItemSupplier(Base, MasterDataMixin, IncotermMixin):
     """The supplier item: what differs by supplier for one product (P2I-36, SIT-01).
 
     A blank optional field means "use the general value", never zero (SIT-02).
@@ -316,6 +317,7 @@ class ItemSupplier(Base, MasterDataMixin):
         UniqueConstraint(
             "product_id", "supplier_id", name="uq_item_supplier_product_id_supplier_id"
         ),
+        *incoterm_table_args("item_supplier"),
         CheckConstraint(
             "lead_time_days IS NULL OR lead_time_days >= 0", name="lead_time_non_negative"
         ),

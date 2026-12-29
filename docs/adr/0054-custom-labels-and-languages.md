@@ -1,6 +1,6 @@
-# ADR 0053: Custom Labels and Languages
+# ADR 0054: Custom Labels and Languages
 
-- **Status:** Proposed (2026-12-28, awaiting the product owner's agreement)
+- **Status:** Accepted (2026-12-29, issue 131)
 - **Date:** 2026-12-28
 - **Deciders:** Product owner
 - **Related:** `DESIGN.md`, feature 38 (stage 2), ADR-0050
@@ -44,7 +44,7 @@ doubles. On-screen text is typed straight into about 250 frontend files.
 
 ## Consequences
 
-- Migration `20261228_0071` adds two tables and one column. Going back deletes
+- Migration `20261229_0074` adds two tables and one column. Going back deletes
   all company text.
 - Roles need the identity seed run again to pick up `labels:manage`.
 - Nearly every screen file changes. Until all are converted, a user who picks

@@ -179,6 +179,7 @@ class WarehouseService:
         code: str,
         name: str,
         address: str | None = None,
+        goods_in_instructions: str | None = None,
         is_active: bool = True,
         request_id: str | None = None,
     ) -> Warehouse:
@@ -192,6 +193,7 @@ class WarehouseService:
             code=normalised,
             name=name.strip(),
             address=address.strip() or None if address is not None else None,
+            goods_in_instructions=(goods_in_instructions or "").strip() or None,
             is_active=is_active,
             created_by=actor,
             updated_by=actor,
@@ -223,6 +225,7 @@ class WarehouseService:
         code: str | None = None,
         name: str | None = None,
         address: str | None = None,
+        goods_in_instructions: str | None = None,
         is_active: bool | None = None,
         request_id: str | None = None,
     ) -> Warehouse:
@@ -247,6 +250,8 @@ class WarehouseService:
             warehouse.name = name.strip()
         if address is not None:
             warehouse.address = address.strip() or None
+        if goods_in_instructions is not None:
+            warehouse.goods_in_instructions = goods_in_instructions.strip() or None
         if is_active is not None:
             warehouse.is_active = is_active
         warehouse.version += 1
@@ -269,6 +274,7 @@ class WarehouseService:
             "code": warehouse.code,
             "name": warehouse.name,
             "address": warehouse.address,
+            "goods_in_instructions": warehouse.goods_in_instructions,
             "is_active": warehouse.is_active,
             "version": warehouse.version,
         }

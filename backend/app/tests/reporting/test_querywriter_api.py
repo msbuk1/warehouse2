@@ -24,6 +24,14 @@ from app.domains.platform.models import AuditEvent
 from app.domains.reporting.querywriter import APPROVED_VIEWS, introspect_views
 from app.domains.reporting.record_types import RECORD_TYPES
 from app.tests.identity.conftest import create_role, create_user, sign_in
+from app.tests.sales.test_sales_invoices import (
+    credit_line,
+    inv_line,
+    issue_credit_note,
+    issue_invoice_ok,
+    sales_world,
+    shipped_order,
+)
 from app.worker import process_once
 
 BASE = "/api/v1/reports/query"
@@ -211,6 +219,8 @@ def test_INS_06_panel_query_is_validated_and_audited(
             wanted = {f"{record_type}_id", "party_id"}
             if view == main == "reporting_sales_invoice_lines":
                 wanted = {"invoice_id"}
+            elif view == "reporting_allocations" and record_type == "sales_invoice":
+                continue  # needs two columns: see the credit note test below
             names = {c.name for c in columns} & wanted
             assert names or view != main
             for column in names:
@@ -232,6 +242,40 @@ def test_INS_06_panel_query_is_validated_and_audited(
     ).all()
     assert audited.count("query.run_succeeded") == ran
     assert audited.count("query.run_blocked") == 1
+
+
+def test_INS_06_settlements_query_finds_an_invoice_and_its_credit_note(
+    reporting_client: TestClient,
+    admin_client: TestClient,
+    reporting_session: Session,
+    platform_engine: Engine,
+    reporting_role_grants: str | None,
+) -> None:
+    if reporting_role_grants is None:
+        pytest.skip("no reporting DSN configured")
+    world = sales_world(admin_client, reporting_session)
+    order, shipment = shipped_order(admin_client, world)
+    invoice = issue_invoice_ok(
+        admin_client, order, [inv_line(order, shipment["lines"][0]["id"], "5")]
+    )
+    credited = issue_credit_note(admin_client, invoice["id"], [credit_line(invoice, "1")])
+    assert credited.status_code == 201, credited.text
+    note = credited.json()
+    _reporter(reporting_client, reporting_session, platform_engine, "reporter-notes")
+
+    # The popup's own query: an applied credit note is the allocation itself, and
+    # sales_invoice_id is the invoice it was applied to.
+    sql = (
+        "SELECT * FROM reporting_allocations\n"
+        "WHERE sales_invoice_id = :record_id OR allocation_id = :record_id"
+    )
+    for record_id in (invoice["id"], note["id"]):
+        body = {"mode": "RAW", "sql": sql, "params": {"record_id": record_id}}
+        response = reporting_client.post(f"{BASE}/run", json=body)
+        assert response.status_code == 200, response.text
+        (row,) = response.json()["rows"]
+        assert row["kind"] == "CREDIT_NOTE_APPLICATION"
+        assert row["credit_note_number"] == note["document_number"]
 
 
 # --- QRY-06: owner privacy and sharing -------------------------------------
