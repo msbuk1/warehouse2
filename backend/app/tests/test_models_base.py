@@ -45,6 +45,7 @@ def test_metadata_contains_the_platform_tables() -> None:
         "company_currency_setting",
         "company_document_profile",
         "company_email_setting",
+        "company_setting",
         "currency",
         "customer",
         "customer_bank_details",
