@@ -166,7 +166,7 @@ def etag_for_version(version: int) -> str:
 _ETAG_ENCODING_SUFFIX = re.compile(r"-(?:gzip|zstd|br|deflate|identity)$", re.IGNORECASE)
 
 
-def _normalise_etag_tag(value: str) -> str:
+def normalise_etag_tag(value: str) -> str:
     """Return the opaque version tag, ignoring proxy encoding suffixes.
 
     A compressing reverse proxy such as Caddy rewrites a response ETag from
@@ -190,7 +190,7 @@ def if_match_matches(header_value: str | None, current_version: int) -> bool:
     if header_value.strip() == "*":
         return True
     current = str(current_version)
-    return any(_normalise_etag_tag(candidate) == current for candidate in header_value.split(","))
+    return any(normalise_etag_tag(candidate) == current for candidate in header_value.split(","))
 
 
 def ensure_if_match(header_value: str | None, current_version: int) -> None:
