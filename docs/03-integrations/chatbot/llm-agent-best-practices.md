@@ -1,6 +1,6 @@
 # LLM agent best practices: research note for feature 48
 
-Date: 2026-12-29. Scope: research input for feature 48 (BYO LLM plumbing and read-only assistant) and `assistant-redesign-spec.md` v6. All sources are primary and accessed 2026-12-29; `[S1]` markers point to the source list with title, URL and version or date. It does not amend feature 48 or the spec.
+Date: 2026-12-29. Scope: research input for [feature 48](<../../../plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md>) (BYO LLM plumbing and read-only assistant) and `assistant-redesign-spec.md` v6. All sources are primary and accessed 2026-12-29; `[S1]` markers point to the source list with title, URL and version or date. It does not amend feature 48 or the spec. The gap list in §6 is dated research input, not current requirements. Feature 48 records the resolutions.
 
 ## 1. LLM application security
 
@@ -26,7 +26,7 @@ Sending business data to a cloud endpoint makes the provider a processor. UK GDP
 
 ## 3. Enterprise assistant architecture
 
-**Authorisation.** OWASP says to execute tools in the user's context, enforce policy in code, and keep authorisation independent of hidden context [S3][S4]. Feature 48's permission and location checks belong in query compilation. The built reporting code (`backend/app/domains/reporting/`) has no location-scope handling or per-view/column registry, so spec §5.0 is new work on feature 22's path. The query writer also records statement text and filter values on every run; AST-05 forbids raw tool arguments in logs, so assistant queries need a redacted audit path.
+**Authorisation.** OWASP says to execute tools in the user's context, enforce policy in code, and keep authorisation independent of hidden context [S3][S4]. Feature 48's permission and location checks belong in query compilation. The built reporting code (`backend/app/domains/reporting/`) has no location-scope handling or per-view/column registry, so spec §5.0 is new work on feature 22's path. The query writer also records statement text and filter values on every run; AST-06 forbids raw tool arguments in logs, so assistant queries need a redacted audit path.
 
 **Read-only database role.** The existing checks for `default_transaction_read_only = on`, `statement_timeout` and a row cap are the right pattern [S28]. PostgreSQL `statement_timeout` aborts slow statements and belongs per session, not globally, and `GRANT SELECT` can cover tables, views or individual columns; owners and superusers bypass these controls [S29]. Use a dedicated role with CONNECT and SELECT on approved reporting views only, a per-session timeout and bounded `work_mem`. Row-level security adds pooled-connection complexity, so view-layer filtering stays the main control.
 
@@ -64,7 +64,7 @@ Roles, likely shared hats in a small team: a security and DPIA reviewer with leg
 
 1. **`tool_choice` portability.** Ollama lists `tool_choice` as unsupported while §4 relies on `auto` and §5.5 on `none`. Omit `tools` and `tool_choice` on the summary turn and test a server that rejects the field.
 2. **Duplicate and parallel tool calls.** OpenAI defaults to parallel calls, and §5.5 dedupes calls while keeping one result, leaving call ids without results. Return a duplicate-suppressed result for dropped calls and decide whether batch reads run concurrently.
-3. **Query-writer gap.** Location-scope injection and the per-view and per-column registry do not exist in the built reporting code. Query runs also store statement text and filter values, which AST-05 says must not be logged; choose a redacted audit path.
+3. **Query-writer gap.** Location-scope injection and the per-view and per-column registry do not exist in the built reporting code. Query runs also store statement text and filter values, which AST-06 says must not be logged; choose a redacted audit path.
 4. **Refusals and content filters.** §9.3 has no code for provider refusals, content-filter finishes or calls discarded after schema-enforcement failure. Add them as non-retryable and never execute calls from a refused response.
 5. **Retry details.** Add jitter, parse `Retry-After` as seconds or HTTP-date, skip retries on 400, 401, 403, 404 and 422, and count retry wait against the turn timeout.
 6. **Budget defaults and accounting.** `ASSISTANT_DAILY_TOKEN_BUDGET=0` is unlimited and usage is missing on interrupted streams. Choose a finite default, count input tokens, estimate missing usage, and make the counter atomic.

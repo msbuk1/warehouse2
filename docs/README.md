@@ -66,7 +66,7 @@ docs/
 ├── 03-integrations/
 │   ├── README.md                      integration status and rules
 │   ├── rpa/                           Sema4.ai RPA specification (deferred)
-│   └── chatbot/                       AI assistant design set (deferred)
+│   └── chatbot/                       supporting assistant design; feature 48 is v1
 ├── 90-reference/
 │   ├── README.md                      what is here and why
 │   ├── DESIGN.md                      historical UI patterns
@@ -80,6 +80,11 @@ docs/
     ├── inventory-planning/            old planning plans and dashboards
     └── *.md                           old context, logic, workflows and reviews
 ```
+
+[Feature 48](<../plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md>)
+is the v1 build contract for the BYO LLM plumbing and read-only assistant. It is specified
+but not implemented. The older `03-integrations/chatbot/` material is supporting design and
+is subordinate to feature 48.
 
 `adr/` stays at the docs root because `AGENTS.md` and the agent skill convention expect
 `docs/adr/`. It is a process record, not part of the numbered doc sets.
@@ -100,7 +105,8 @@ docs/
 | `02-reviews/2026-09-07-architecture-review.html` | Point-in-time RPA/sales duplication review | Cross-cutting | Reference |
 | `03-integrations/README.md` | Integration status, rules and deferrals | Integrations | Active |
 | `03-integrations/rpa/0001-warehouse-rpa-assistant.md` | RPA PO-ingestion and approval specification | O2C, P2P | Deferred |
-| `03-integrations/chatbot/*` | Chatbot design, findings, plans and glossary | Integrations | Deferred |
+| [Feature 48 specification](<../plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md>) | Build contract for the BYO LLM plumbing and read-only assistant | Integrations | Active; v1, specified and not implemented |
+| `03-integrations/chatbot/*` | Older assistant design, research, plans and glossary supporting feature 48 | Integrations | Reference; subordinate to feature 48 |
 | `90-reference/README.md` | Reference index | — | Active |
 | `90-reference/DESIGN.md` | Historical UI/design patterns | UI | Reference |
 | `90-reference/query-builder-research.md` | Query-builder technology research | Reporting | Reference |
@@ -141,6 +147,7 @@ The canonical model uses stable IDs in the form `PREFIX-NN`:
 | `O2C` | Order to Cash | 37 |
 | `P2P` | Procure to Pay | 25 |
 | `P2I` | Plan to Inventory | 35 |
+| `AST` | [Read-only AI assistant](00-domain/ERP_DOMAIN_MODEL.md#27-read-only-ai-assistant) | 13 |
 | `DEC` | Canonical decisions and open sign-off items | 32 |
 
 Use the IDs directly in tests, tickets, ADRs and commit messages, for example

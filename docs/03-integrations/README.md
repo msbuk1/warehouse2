@@ -1,16 +1,15 @@
 # Integrations
 
-Integration designs are retained here for reference. **Neither RPA nor the chatbot is in the
-v1 build.** They are deferred until the core API and approval model are stable; feature 48
-proposes the BYO LLM plumbing and a read-only chat assistant as two slices. If either is
-promoted, it must follow the rules below.
+Feature 48 is the v1 specification for the BYO LLM plumbing and read-only chat assistant.
+It is specified but not implemented. Sema4.ai RPA remains deferred. Implementations must
+follow the rules below.
 
 ## Status
 
 | Integration | Documents | Status | Notes |
 |---|---|---|---|
 | Sema4.ai RPA assistant | [`rpa/0001-warehouse-rpa-assistant.md`](rpa/0001-warehouse-rpa-assistant.md), [ADR-0002](../adr/0002-adopt-sema4ai-action-server-for-warehouse-rpa.md) | Deferred (v2 candidate) | ADR-0002 was proposed, never accepted. The specification targets the old Flask API. |
-| AI chatbot | [`chatbot/`](chatbot/) — design, findings, features, implementation and sprint plans, glossary | Deferred (read-only candidate); feature 48 proposed | Feature 48 covers only the BYO provider plumbing and a read-only assistant; draft writes and plugins follow later. |
+| AI chatbot | [Feature 48](<../../plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md>) is the build contract; older material in [`chatbot/`](chatbot/) supplies supporting design | v1; specified, not implemented | Feature 48 wins every conflict with the older chatbot material. Draft writes and plugins are outside its scope. |
 
 ## What the RPA design proposed
 
@@ -31,15 +30,17 @@ and Sema4 packaging are tied to the reference implementation and must be redesig
 - Read queries over warehouse data; write operations limited to drafts.
 - A warehouse glossary to ground the model's vocabulary.
 
-If revived, start read-only. Any write tool must call a command endpoint with an idempotency
-key and return a draft for approval.
+Feature 48 starts read-only. Any later write tool must call a command endpoint with an
+idempotency key and return a draft for approval.
 
 ## Integration rules
 
-These are not optional, even for internal assistants:
+These rules are mandatory for external integrations. The in-process feature 48 assistant
+follows AST-01…AST-13 instead:
 
-1. **API-only.** Integrations consume `/api/v1` or domain events; they never connect to the
-   database (X-22).
+1. **API-only.** External integrations consume `/api/v1` or domain events; they never connect
+   to the database (X-22). The only assistant exception is the structured, permissioned
+   reporting-role executor in AST-06, which never uses the application database role.
 2. **Authenticated and scoped.** Every integration has its own service identity and the
    minimum permissions it needs (X-13, X-14). No shared administrator account.
 3. **Idempotent.** Every write carries an idempotency key; retries return the original result
