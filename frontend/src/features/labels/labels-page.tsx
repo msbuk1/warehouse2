@@ -22,6 +22,7 @@ import {
 } from "./api";
 import { LanguagesPanel } from "./languages-panel";
 import { labelKeys, labelsQueryOptions, languagesQueryOptions } from "./queries";
+import { TranslationFilesPanel } from "./translation-files-panel";
 
 const PAGE_SIZE = 25;
 /** Longer text gets a box that shows more than one line. */
@@ -335,6 +336,16 @@ export function LabelsPage() {
           </PanelFoot>
         ) : null}
       </Panel>
+      <TranslationFilesPanel
+        key={language}
+        language={language}
+        languageName={languageName}
+        onImported={() => {
+          setDrafts({});
+          setErrors({});
+          if (language === currentLanguage()) setReloadToSee(true);
+        }}
+      />
       {languages.data ? (
         <LanguagesPanel
           languages={languages.data}

@@ -484,7 +484,7 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
                     <tr>
                       <th scope="col">{t("common.sku", "SKU")}</th>
                       <th scope="col">{t("common.shipped", "Shipped")}</th>
-                      <th scope="col">{t("sales-invoicing.invoiced-so-far", "Invoiced SO far")}</th>
+                      <th scope="col">{t("sales-invoicing.invoiced-so-far", "Invoiced so far")}</th>
                       <th scope="col">{t("sales-invoicing.remaining", "Remaining")}</th>
                       <th scope="col" className="num">{t("common.unit-price", "Unit price")}</th>
                       <th scope="col" className="num">{t("common.disc", "Disc %")}</th>

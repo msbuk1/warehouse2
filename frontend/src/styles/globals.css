@@ -2341,6 +2341,12 @@ html[data-document-rail="hidden"] .document-layout > .rail {
 /* Issue 111: columns fit their content, for a table that mostly shows text.
    Fixed layout gives columns without a width an equal share, so long text
    runs into the next one. */
+/* Columns have a fixed width, so a longer label wraps instead of spilling out. */
+.doc-table:not(.doc-table-auto) thead th {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
 .doc-table.doc-table-auto {
   table-layout: auto;
 }
@@ -7132,14 +7138,14 @@ dialog.inspector-query {
 }
 
 /* Custom labels screen (feature 38) */
-.label-source,
-.label-edit {
+.data-table .label-source,
+.data-table .label-edit {
   min-width: 16rem;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-.label-edit {
+.data-table .label-edit {
   width: 45%;
 }
 

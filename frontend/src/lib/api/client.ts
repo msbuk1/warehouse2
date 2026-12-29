@@ -110,7 +110,7 @@ function isErrorResponse(value: unknown): value is ErrorResponse {
   );
 }
 
-async function parseError(response: Response): Promise<ApiError> {
+export async function parseError(response: Response): Promise<ApiError> {
   let payload: unknown = null;
   try {
     payload = await response.json();
@@ -182,7 +182,9 @@ async function performRequest<T>(
     }
   }
   headers.set("Accept", "application/json");
-  if (body !== undefined) {
+  // A file is sent as it is; anything else is sent as JSON.
+  const isFile = body instanceof Blob;
+  if (body !== undefined && !isFile) {
     headers.set("Content-Type", "application/json");
   }
   if (idempotencyKey) {
@@ -193,7 +195,7 @@ async function performRequest<T>(
     credentials: "include",
     ...init,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined || isFile ? body : JSON.stringify(body),
   });
 
   if (!response.ok) {

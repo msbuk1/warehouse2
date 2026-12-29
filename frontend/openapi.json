@@ -1877,6 +1877,168 @@
         }
       }
     },
+    "/api/v1/labels/translations/{language}": {
+      "get": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Download a translation file (XLIFF 1.2)",
+        "description": "``missing`` holds labels with no translation or whose English has changed since.",
+        "operationId": "export_translations_api_v1_labels_translations__language__get",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 12,
+              "title": "Language"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "missing",
+                "all"
+              ],
+              "type": "string",
+              "default": "missing",
+              "title": "Scope"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/x-xliff+xml": {}
+            }
+          },
+          "404": {
+            "description": "Language not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Save the translations in a file",
+        "description": "Every entry is checked again here, so nothing relies on an earlier check.",
+        "operationId": "import_translations_api_v1_labels_translations__language__post",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 12,
+              "title": "Language"
+            }
+          },
+          {
+            "name": "replace_existing",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Replace Existing"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationImportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The file cannot be read or is for another language."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "An XLIFF 1.2 file.",
+          "content": {
+            "application/x-xliff+xml": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/labels/translations/{language}/check": {
+      "post": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Check a translation file without saving it",
+        "operationId": "check_translations_api_v1_labels_translations__language__check_post",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 12,
+              "title": "Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationImportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The file cannot be read or is for another language."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "An XLIFF 1.2 file.",
+          "content": {
+            "application/x-xliff+xml": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/labels": {
       "get": {
         "tags": [
@@ -76835,6 +76997,124 @@
         ],
         "title": "TraceMovementOut",
         "description": "One stock log movement of the traced lot/serial, oldest first."
+      },
+      "TranslationEntryOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "english": {
+            "type": "string",
+            "title": "English"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "current_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Text"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "added",
+              "updated",
+              "replaced",
+              "kept",
+              "unchanged",
+              "blank",
+              "unknown",
+              "outdated",
+              "invalid",
+              "duplicate"
+            ],
+            "title": "Outcome"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "english",
+          "text",
+          "current_text",
+          "outcome",
+          "reason"
+        ],
+        "title": "TranslationEntryOut",
+        "description": "What the import does with one entry of a translation file."
+      },
+      "TranslationImportOut": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "is_saved": {
+            "type": "boolean",
+            "title": "Is Saved"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "added",
+                "updated",
+                "replaced",
+                "kept",
+                "unchanged",
+                "blank",
+                "unknown",
+                "outdated",
+                "invalid",
+                "duplicate"
+              ]
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/TranslationEntryOut"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "entries_total": {
+            "type": "integer",
+            "title": "Entries Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "is_saved",
+          "counts",
+          "entries",
+          "entries_total"
+        ],
+        "title": "TranslationImportOut"
       },
       "TrialBalanceBucketTotalOut": {
         "properties": {

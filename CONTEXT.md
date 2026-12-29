@@ -7,7 +7,7 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–22, 24–25, 27, 28, 30, 40 and 41 are implemented. Feature 38 is in progress (Stage 1 done; Stage 2 label store slice 1 built; remainder of Stage 2 and Stage 3 not started). Feature 48 is in progress (slice 1 provider plumbing built; slice 2 read-only assistant not started). Features 23 and 26 are not started; 00 go-live is not started and built last. Status per feature is tracked in
+Features 01–22, 24–25, 27, 28, 30, 38, 40 and 41 are implemented. Feature 48 is in progress (slice 1 provider plumbing built; slice 2 read-only assistant not started). Features 23 and 26 are not started; 00 go-live is not started and built last. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -348,7 +348,7 @@ Features 01–22, 24–25, 27, 28, 30, 40 and 41 are implemented. Feature 38 is 
     `backend/app/domains/partners/incoterms.py`, `backend/app/domains/warehouse/`
     goods-in fields; screens under `frontend/src/features/supplier-items/` and
     `frontend/src/features/partners/delivery-terms-page.tsx`).
-  - **38 Modern interface, themes and custom labels — Stage 1 done, Stage 2 built**
+  - **38 Modern interface, themes and custom labels — all three stages built**
     — four themes (standard and colour-blind, light and dark), comfy/compact spacing,
     plain wording on every screen with `frontend/scripts/plain-wording.mjs --check`,
     user menu and User profile page. Stage 2: `label_language`
@@ -357,7 +357,7 @@ Features 01–22, 24–25, 27, 28, 30, 40 and 41 are implemented. Feature 38 is 
     text, shipped translations and English. Every screen
     uses labels, and administrators reword or translate them at `/system/labels`
     (`backend/app/domains/labels/`, `frontend/src/lib/labels.ts`; ADR-0054).
-    Remaining: Stage 3 XLIFF export/import.
+    XLIFF 1.2 files go out to translators from the same screen and come back checked.
   - Alembic head is `20261229_0075` (latest: 0075 assistant provider plumbing, 0074 custom labels; 0068–0073 supplier
     items, invoice order links, delivery terms/goods-in, purchase price source and
     printed supplier details; earlier examples: 0064 inspector setting, 0058 replaces
@@ -367,9 +367,8 @@ Features 01–22, 24–25, 27, 28, 30, 40 and 41 are implemented. Feature 38 is 
     `warehouse2_reporting` exists on the dev database (grants applied per
     `docs/reporting-role.sql` plus SELECT on the four 0047 views; DSN in
     `WAREHOUSE2_REPORTING_DATABASE_URL`).
-- **Next:** remaining before go-live: 23 (bulk master data import), 26 (budgets),
-  48 slice 2 (read-only AI assistant; slice 1 provider plumbing is built), and feature 38
-  Stage 3 (translation files); 00 go-live remains last. Feature 48 design was grilled and decided on
+- **Next:** remaining before go-live: 23 (bulk master data import), 26 (budgets)
+  and 48 slice 2 (read-only AI assistant; slice 1 provider plumbing is built); 00 go-live remains last. Feature 48 design was grilled and decided on
   2026-12-29 (`plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md`;
   research in `docs/03-integrations/chatbot/llm-agent-best-practices.md`). All decision
   gates (DEC-01…DEC-33) are now recorded (ADR-0032…0045 closed the remaining ones,
