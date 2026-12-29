@@ -64,6 +64,7 @@ from app.domains.inventory.counts.routes import router as stock_counts_router
 from app.domains.inventory.lots.routes import router as lots_router
 from app.domains.inventory.lots.routes import serials_router
 from app.domains.inventory.stock.routes import router as stock_router
+from app.domains.labels.routes import router as labels_router
 from app.domains.partners.routes import (
     customer_groups_router,
     customers_router,
@@ -120,6 +121,7 @@ from app.domains.warehouse.routes import (
 router = APIRouter()
 router.include_router(health.router)
 router.include_router(identity_router)
+router.include_router(labels_router)
 router.include_router(jobs.router)
 router.include_router(documents.router)
 router.include_router(imports.router)

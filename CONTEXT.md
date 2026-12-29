@@ -339,6 +339,11 @@ Features 01–22, 24–25, 27, 28, 30 and 40 are implemented. The rest of the pl
     no bulk credit override, credit notes/receipts out of scope
     (`backend/app/domains/sales/bulk*.py`; plan
     `plans/warehouse2-erp-core/features/30 - bulk sales-chain actions.md`).
+  - **38 Custom labels, label store (stage 2, slice 1)**: `label_language` and
+    `label_text` hold a company's own on-screen text by language and key, with
+    `app_user.language` and the `labels:manage` permission. The server resolves
+    company text, shipped translations and English. No screen uses it yet
+    (`backend/app/domains/labels/`; ADR-0054).
   - Alembic head is `20261227_0058` (0058 replaces COBALT and PETROL with
     `standard` and `colour-blind`; 0053 adds `app_user.density`; 0048 unified the price-list
     hierarchy for feature 31; 0047 added the reporting document cubes), permission catalogue

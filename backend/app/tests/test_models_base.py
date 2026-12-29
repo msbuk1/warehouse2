@@ -73,6 +73,8 @@ def test_metadata_contains_the_platform_tables() -> None:
         "journal_line_dimension",
         "journal_template",
         "journal_template_line",
+        "label_language",
+        "label_text",
         "location",
         "message_template",
         "mfa_credential",

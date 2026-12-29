@@ -1707,6 +1707,442 @@
         }
       }
     },
+    "/api/v1/labels/text/{language}": {
+      "get": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Get on-screen text for a language",
+        "description": "Public, because the sign-in page needs it. It holds on-screen text only.",
+        "operationId": "get_label_texts_api_v1_labels_text__language__get",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 12,
+              "title": "Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelTextsOut"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The browser's copy is up to date."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/labels/languages": {
+      "get": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "List languages",
+        "operationId": "list_languages_api_v1_labels_languages_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LanguageOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Languages Api V1 Labels Languages Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Add a language",
+        "operationId": "create_language_api_v1_labels_languages_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LanguageCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LanguageOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The language has already been added."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/labels/languages/{language}": {
+      "patch": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Rename a language or switch it on or off",
+        "operationId": "update_language_api_v1_labels_languages__language__patch",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 12,
+              "title": "Language"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LanguageUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LanguageOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Language not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/labels": {
+      "get": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "List labels in one language",
+        "operationId": "list_labels_api_v1_labels_get",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 12,
+              "default": "en",
+              "title": "Language"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "area",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Area"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "changed",
+                "untranslated",
+                "review"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "State"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_LabelOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/labels/{key}/texts/{language}": {
+      "put": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Set the company's text for a label",
+        "operationId": "set_label_text_api_v1_labels__key__texts__language__put",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "title": "Key"
+            }
+          },
+          {
+            "name": "language",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 12,
+              "title": "Language"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabelTextRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Label or language not found."
+          },
+          "409": {
+            "description": "Someone else has changed the label."
+          },
+          "422": {
+            "description": "The text is blank, too long or missing a placeholder."
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Reset a label to its default text",
+        "description": "Remove the company's text for this language only (UI-05).",
+        "operationId": "reset_label_text_api_v1_labels__key__texts__language__delete",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "title": "Key"
+            }
+          },
+          {
+            "name": "language",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 12,
+              "title": "Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Someone else has changed the label."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/jobs/{job_id}": {
       "get": {
         "tags": [
@@ -34503,6 +34939,17 @@
             "type": "boolean",
             "title": "Inspector Enabled"
           },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
           "break_glass": {
             "items": {
               "$ref": "#/components/schemas/ActiveBreakGlassOut"
@@ -34537,6 +34984,7 @@
           "theme_mode",
           "density",
           "inspector_enabled",
+          "language",
           "break_glass",
           "reauthenticated_until"
         ],
@@ -41526,6 +41974,18 @@
               }
             ],
             "title": "Inspector Enabled"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 12
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
           }
         },
         "type": "object",
@@ -42397,7 +42857,7 @@
           "entered_at"
         ],
         "title": "ExchangeRateOut",
-        "description": "An exchange rate: units of foreign currency per \u00a31 (FX-02)."
+        "description": "An exchange rate: units of foreign currency per £1 (FX-02)."
       },
       "ExcludeRequest": {
         "properties": {
@@ -46392,6 +46852,238 @@
         "title": "JournalTemplateUpdateRequest",
         "description": "Change template fields; supplied lines replace the set wholesale."
       },
+      "LabelOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "area": {
+            "type": "string",
+            "title": "Area"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "used_in": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Used In"
+          },
+          "placeholders": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Placeholders"
+          },
+          "max_length": {
+            "type": "integer",
+            "title": "Max Length"
+          },
+          "built_in_english": {
+            "type": "string",
+            "title": "Built In English"
+          },
+          "english": {
+            "type": "string",
+            "title": "English"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "default_text": {
+            "type": "string",
+            "title": "Default Text"
+          },
+          "is_changed": {
+            "type": "boolean",
+            "title": "Is Changed"
+          },
+          "is_translated": {
+            "type": "boolean",
+            "title": "Is Translated"
+          },
+          "needs_review": {
+            "type": "boolean",
+            "title": "Needs Review"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "area",
+          "kind",
+          "used_in",
+          "placeholders",
+          "max_length",
+          "built_in_english",
+          "english",
+          "text",
+          "default_text",
+          "is_changed",
+          "is_translated",
+          "needs_review",
+          "version",
+          "updated_at",
+          "updated_by"
+        ],
+        "title": "LabelOut"
+      },
+      "LabelTextRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "LabelTextRequest"
+      },
+      "LabelTextsOut": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "texts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Texts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "texts"
+        ],
+        "title": "LabelTextsOut",
+        "description": "Text that differs from built-in English, ready to show."
+      },
+      "LanguageCreateRequest": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 12,
+            "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2})?$",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "LanguageCreateRequest"
+      },
+      "LanguageOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "is_active",
+          "version"
+        ],
+        "title": "LanguageOut"
+      },
+      "LanguageUpdateRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "title": "LanguageUpdateRequest"
+      },
       "LayoutSections": {
         "properties": {
           "page_header": {
@@ -48880,6 +49572,26 @@
           "pagination"
         ],
         "title": "Page[JournalTemplateOut]"
+      },
+      "Page_LabelOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/LabelOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[LabelOut]"
       },
       "Page_LocationOut_": {
         "properties": {
@@ -63402,7 +64114,7 @@
           "dry_run"
         ],
         "title": "RepriceOut",
-        "description": "What a reprice did \u2014 or would do, when ``dry_run`` is set."
+        "description": "What a reprice did — or would do, when ``dry_run`` is set."
       },
       "RepriceRequest": {
         "properties": {
@@ -63453,7 +64165,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "RepriceRequest",
-        "description": "Reprice one list from the base-currency list of the same scope (32B \u00a78).\n\n``rate`` omitted resolves from the feed against ``rate_date`` (default\ntoday) and 422s with ``missing_exchange_rate`` when no rate exists in\nthe seven-day look-back. ``dry_run`` reports the same numbers and\nwrites nothing. ``price_point_rounding`` is the optional retail ladder\nfrom feature 32 answer 1 \u2014 a major-unit tail such as ``0.99`` snapped to\nthe nearest price point \u2014 and is accepted only on a tax-inclusive (RRP)\nprice list; trade lists round to the currency's minor units."
+        "description": "Reprice one list from the base-currency list of the same scope (32B §8).\n\n``rate`` omitted resolves from the feed against ``rate_date`` (default\ntoday) and 422s with ``missing_exchange_rate`` when no rate exists in\nthe seven-day look-back. ``dry_run`` reports the same numbers and\nwrites nothing. ``price_point_rounding`` is the optional retail ladder\nfrom feature 32 answer 1 — a major-unit tail such as ``0.99`` snapped to\nthe nearest price point — and is accepted only on a tax-inclusive (RRP)\nprice list; trade lists round to the currency's minor units."
       },
       "RepriceSkippedOut": {
         "properties": {
@@ -76662,6 +77374,17 @@
             ],
             "title": "Density"
           },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
           "roles": {
             "items": {
               "$ref": "#/components/schemas/RoleSummaryOut"
@@ -76726,6 +77449,7 @@
           "theme",
           "theme_mode",
           "density",
+          "language",
           "roles",
           "permissions",
           "explicit_permissions",
