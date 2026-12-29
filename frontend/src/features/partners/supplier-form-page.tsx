@@ -25,6 +25,7 @@ import { DimensionDefaultsPanel } from "@/features/ledger/dimension-defaults-pan
 import { PartyDesignSection } from "@/features/documents/party-design-section";
 import { bankAccountsQueryOptions } from "@/features/banking/queries";
 import { Select } from "@/components/ui/select";
+import { t } from "@/lib/labels";
 import { BankDetailsSection } from "./bank-details-section";
 import {
   createSupplier,
@@ -122,24 +123,24 @@ function formatStamp(value: string | undefined): string {
 const paymentTermPickerColumns: EntityPickerColumn<PaymentTermOut>[] = [
   {
     key: "code",
-    header: "Code",
+    header: t("common.code", "Code"),
     render: (term) => <span className="sku">{term.code}</span>,
   },
   {
     key: "name",
-    header: "Term",
+    header: t("partners.term", "Term"),
     render: (term) => term.name,
   },
   {
     key: "days",
-    header: "Days",
+    header: t("partners.days", "Days"),
     numeric: true,
     render: (term) => `${term.days}`,
   },
   {
     key: "status",
-    header: "Status",
-    render: (term) => (term.is_active ? "Active" : "Inactive"),
+    header: t("common.status", "Status"),
+    render: (term) => (term.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")),
   },
 ];
 
@@ -207,7 +208,7 @@ export function SupplierFormPage({
     : selectedPaymentTermId && supplier?.payment_term_id === selectedPaymentTermId
       ? selectedPaymentTermId
       : paymentTermsQuery.isPending && canViewPaymentTerms
-        ? "Loading…"
+        ? t("common.loading-2", "Loading…")
         : "";
 
   useEffect(() => {
@@ -246,7 +247,10 @@ export function SupplierFormPage({
         const currentEtag = supplierQuery.data?.etag;
         if (!currentEtag) {
           throw new Error(
-            "The record ETag is not available. Reload the record and try again.",
+            t(
+              "common.the-record-etag-is-not-available-reload",
+              "The record ETag is not available. Reload the record and try again.",
+            ),
           );
         }
         return updateSupplier(supplierId, base, currentEtag);
@@ -256,7 +260,7 @@ export function SupplierFormPage({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["partners", "suppliers"] });
       void queryClient.invalidateQueries({ queryKey: ["partners", "supplier"] });
-      showToast(editing ? "Supplier updated." : "Supplier created.");
+      showToast(editing ? t("partners.supplier-updated", "Supplier updated.") : t("partners.supplier-created", "Supplier created."));
       void navigate({ to: "/master-data/suppliers" });
     },
     onError: (error) => {
@@ -267,7 +271,7 @@ export function SupplierFormPage({
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "code") {
-          const message = apiErrorMessage(error, "The code already exists.");
+          const message = apiErrorMessage(error, t("common.the-code-already-exists", "The code already exists."));
           setError("code", { type: "server", message });
           setFormError(message);
           return;
@@ -275,31 +279,34 @@ export function SupplierFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "The supplier changed since this form was loaded.",
+            t(
+              "partners.the-supplier-changed-since-this-form-was",
+              "The supplier changed since this form was loaded.",
+            ),
           ),
         );
         return;
       }
-      setFormError(apiErrorMessage(error, "The supplier could not be saved."));
+      setFormError(apiErrorMessage(error, t("partners.the-supplier-could-not-be-saved", "The supplier could not be saved.")));
     },
   });
 
   const deactivate = useMutation({
     mutationFn: () => {
       if (!supplierId) {
-        throw new Error("No supplier selected.");
+        throw new Error(t("partners.no-supplier-selected", "No supplier selected."));
       }
       return deactivateSupplier(supplierId);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["partners", "suppliers"] });
-      showToast("Supplier deactivated. History remains.");
+      showToast(t("partners.supplier-deactivated-history-remains", "Supplier deactivated. History remains."));
       setDeactivateOpen(false);
       void navigate({ to: "/master-data/suppliers" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The supplier could not be deactivated."),
+        apiErrorMessage(error, t("partners.the-supplier-could-not-be-deactivated", "The supplier could not be deactivated.")),
       );
     },
   });
@@ -322,26 +329,30 @@ export function SupplierFormPage({
     }
   };
 
-  const title = editing ? (supplier?.code ?? "Edit supplier") : "New supplier";
+  const title = editing ? (supplier?.code ?? t("partners.edit-supplier", "Edit supplier")) : t("partners.new-supplier", "New supplier");
   const subtitle = editing
-    ? `${supplier?.name ?? "Supplier master"} · Last updated ${formatStamp(supplier?.updated_at)}`
-    : "Create a supplier master record";
+    ? t(
+      "partners.supplier-last-updated-updated-at",
+      "{supplier} · Last updated {updatedAt}",
+      { supplier: supplier?.name ?? t("partners.supplier-master", "Supplier master"), updatedAt: formatStamp(supplier?.updated_at) },
+    )
+    : t("partners.create-a-supplier-master-record", "Create a supplier master record");
 
   if (editing && supplierQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="Edit supplier"
-          subtitle="Loading supplier record"
+          title={t("partners.edit-supplier", "Edit supplier")}
+          subtitle={t("partners.loading-supplier-record", "Loading supplier record")}
           breadcrumbs={[
-            { label: "Master data" },
-            { label: "Suppliers", to: "/master-data/suppliers" },
-            { label: "Edit" },
+            { label: t("common.master-data-2", "Master data") },
+            { label: t("common.suppliers", "Suppliers"), to: "/master-data/suppliers" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading supplier</strong>
-          Reading the supplier master.
+          <strong>{t("partners.loading-supplier", "Loading supplier")}</strong>
+          {t("partners.reading-the-supplier-master", "Reading the supplier master.")}
         </div>
       </>
     );
@@ -351,29 +362,29 @@ export function SupplierFormPage({
     return (
       <>
         <PageHeader
-          title="Edit supplier"
-          subtitle="The supplier could not be loaded"
+          title={t("partners.edit-supplier", "Edit supplier")}
+          subtitle={t("partners.the-supplier-could-not-be-loaded", "The supplier could not be loaded")}
           breadcrumbs={[
-            { label: "Master data" },
-            { label: "Suppliers", to: "/master-data/suppliers" },
-            { label: "Edit" },
+            { label: t("common.master-data-2", "Master data") },
+            { label: t("common.suppliers", "Suppliers"), to: "/master-data/suppliers" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <Panel aria-labelledby="supplier-load-error">
-          <PanelHead title="Supplier" id="supplier-load-error" meta="!" />
+          <PanelHead title={t("common.supplier", "Supplier")} id="supplier-load-error" meta="!" />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 supplierQuery.error,
-                "The supplier could not be loaded.",
+                t("partners.the-supplier-could-not-be-loaded-2", "The supplier could not be loaded."),
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void supplierQuery.refetch()}>
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
               <Link className="btn" to="/master-data/suppliers">
-                Back to suppliers
+                {t("partners.back-to-suppliers", "Back to suppliers")}
               </Link>
             </div>
           </PanelBody>
@@ -388,15 +399,15 @@ export function SupplierFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "Master data" },
-          { label: "Suppliers", to: "/master-data/suppliers" },
+          { label: t("common.master-data-2", "Master data") },
+          { label: t("common.suppliers", "Suppliers"), to: "/master-data/suppliers" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/master-data/suppliers">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -405,11 +416,14 @@ export function SupplierFormPage({
                 form="supplier-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="supplier-read-only">
-                Read only · partners:supplier:edit required
+                {t(
+                  "partners.read-only-partners-supplier-edit-required",
+                  "Read only · partners:supplier:edit required",
+                )}
               </span>
             )}
           </>
@@ -432,7 +446,7 @@ export function SupplierFormPage({
                 {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    Reload record
+                    {t("common.reload-record", "Reload record")}
                   </Button>
                 </div>
               </div>
@@ -441,15 +455,15 @@ export function SupplierFormPage({
             <section className="form-section" aria-labelledby="supplier-identity">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="supplier-identity">Identity</h2>
-                <span className="panel-meta">Supplier master</span>
+                <h2 id="supplier-identity">{t("common.identity", "Identity")}</h2>
+                <span className="panel-meta">{t("partners.supplier-master", "Supplier master")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Code"
+                  label={t("common.code", "Code")}
                   htmlFor="supplier-code"
                   required
-                  hint={editing ? "Immutable after use" : "e.g. SUP-001"}
+                  hint={editing ? t("partners.immutable-after-use", "Immutable after use") : t("partners.e-g-sup-001", "e.g. SUP-001")}
                   error={errors.code?.message}
                 >
                   <Input
@@ -460,7 +474,7 @@ export function SupplierFormPage({
                   />
                 </Field>
                 <Field
-                  label="Name"
+                  label={t("common.name", "Name")}
                   htmlFor="supplier-name"
                   required
                   error={errors.name?.message}
@@ -473,10 +487,10 @@ export function SupplierFormPage({
                   />
                 </Field>
                 <Field
-                  label="Currency"
+                  label={t("common.currency", "Currency")}
                   htmlFor="supplier-currency"
                   required
-                  hint="GBP in V1"
+                  hint={t("partners.gbp-in-v1", "GBP in V1")}
                   error={errors.currency?.message}
                 >
                   <Input
@@ -487,9 +501,12 @@ export function SupplierFormPage({
                   />
                 </Field>
                 <Field
-                  label="Active"
+                  label={t("common.active", "Active")}
                   htmlFor="supplier-active"
-                  hint="Inactive suppliers cannot receive purchase orders"
+                  hint={t(
+                    "partners.inactive-suppliers-cannot-receive-purchase-orders",
+                    "Inactive suppliers cannot receive purchase orders",
+                  )}
                 >
                   <label className="check-control" htmlFor="supplier-active">
                     <input
@@ -498,7 +515,7 @@ export function SupplierFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "On" : "Off"}</span>
+                    <span>{isActive ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
               </div>
@@ -507,25 +524,34 @@ export function SupplierFormPage({
             <section className="form-section" aria-labelledby="supplier-payment">
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="supplier-payment">Payment &amp; tax</h2>
-                <span className="panel-meta">Terms · VAT</span>
+                <h2 id="supplier-payment">{t("partners.payment-tax", "Payment & tax")}</h2>
+                <span className="panel-meta">{t("partners.terms-vat", "Terms · VAT")}</span>
               </div>
               <div className="form-grid">
                 <LookupField
                   id="supplier-payment-term"
-                  label="Payment term"
+                  label={t("partners.payment-term", "Payment term")}
                   value={paymentTermDisplay}
-                  placeholder="Open the record picker"
+                  placeholder={t("common.open-the-record-picker", "Open the record picker")}
                   disabled={!canEdit || !canViewPaymentTerms}
                   hint={
                     canViewPaymentTerms
-                      ? "Optional · Foreign keys are picked, never typed."
-                      : "The payment term catalogue requires partners:payment-term:view."
+                      ? t(
+                        "partners.optional-foreign-keys-are-picked-never-typed",
+                        "Optional · Foreign keys are picked, never typed.",
+                      )
+                      : t(
+                        "partners.the-payment-term-catalogue-requires-partners-payment",
+                        "The payment term catalogue requires partners:payment-term:view.",
+                      )
                   }
                   error={
                     errors.paymentTermId?.message ??
                     (canViewPaymentTerms && paymentTermsQuery.isError
-                      ? "The payment term catalogue could not be loaded."
+                      ? t(
+                        "partners.the-payment-term-catalogue-could-not-be",
+                        "The payment term catalogue could not be loaded.",
+                      )
                       : undefined)
                   }
                   onBrowse={() => setPaymentTermPickerOpen(true)}
@@ -537,11 +563,11 @@ export function SupplierFormPage({
                           })
                       : undefined
                   }
-                  browseLabel="Browse payment terms"
+                  browseLabel={t("partners.browse-payment-terms", "Browse payment terms")}
                   testId="supplier-payment-term-display"
                 />
                 <Field
-                  label="VAT registration number"
+                  label={t("partners.vat-registration-number", "VAT registration number")}
                   htmlFor="supplier-vat"
                   error={errors.vatRegistrationNumber?.message}
                 >
@@ -553,9 +579,12 @@ export function SupplierFormPage({
                   />
                 </Field>
                 <Field
-                  label="Tax status"
+                  label={t("partners.tax-status", "Tax status")}
                   htmlFor="supplier-tax-status"
-                  hint="Informational only · VAT behaviour comes from the default VAT code"
+                  hint={t(
+                    "partners.informational-only-vat-behaviour-comes-from-the",
+                    "Informational only · VAT behaviour comes from the default VAT code",
+                  )}
                   error={errors.taxStatus?.message}
                 >
                   <Input
@@ -567,37 +596,40 @@ export function SupplierFormPage({
                 </Field>
                 <VatCodePicker
                   id="supplier-vat-code"
-                  label="Default VAT code"
+                  label={t("partners.default-vat-code", "Default VAT code")}
                   value={selectedVatCodeId}
                   onChange={(id) =>
                     setValue("vatCodeId", id, { shouldValidate: true })
                   }
                   canViewVatCodes={canViewVatCodes}
                   disabled={!canEdit}
-                  placeholder="No default VAT code"
+                  placeholder={t("partners.no-default-vat-code", "No default VAT code")}
                   fallbackLabel={
                     selectedVatCodeId && supplier?.vat_code_id === selectedVatCodeId
                       ? selectedVatCodeId
                       : undefined
                   }
                   error={errors.vatCodeId?.message}
-                  browseLabel="Browse VAT codes"
+                  browseLabel={t("common.browse-vat-codes", "Browse VAT codes")}
                   testId="supplier-vat-code-display"
                 />
                 <Field
-                  label="Default company bank account"
+                  label={t("partners.default-company-bank-account", "Default company bank account")}
                   htmlFor="supplier-default-bank-account"
-                  hint="Settles supplier payments when the entry does not pick one · Clearable"
+                  hint={t(
+                    "partners.settles-supplier-payments-when-the-entry-does",
+                    "Settles supplier payments when the entry does not pick one · Clearable",
+                  )}
                   error={errors.defaultBankAccountId?.message}
                 >
                   <Select
                     id="supplier-default-bank-account"
-                    aria-label="Default company bank account"
+                    aria-label={t("partners.default-company-bank-account", "Default company bank account")}
                     data-testid="supplier-default-bank-account"
                     disabled={!canEdit}
                     {...register("defaultBankAccountId")}
                   >
-                    <option value="">No default bank account</option>
+                    <option value="">{t("partners.no-default-bank-account", "No default bank account")}</option>
                     {(bankAccountsQuery.data?.data ?? []).map((account) => (
                       <option key={account.id} value={account.id}>
                         {account.name}
@@ -620,12 +652,12 @@ export function SupplierFormPage({
             <section className="form-section" aria-labelledby="supplier-contact">
               <div className="form-section-head">
                 <span className="ordinal">03</span>
-                <h2 id="supplier-contact">Contact &amp; delivery</h2>
-                <span className="panel-meta">Optional contacts</span>
+                <h2 id="supplier-contact">{t("partners.contact-delivery", "Contact & delivery")}</h2>
+                <span className="panel-meta">{t("partners.optional-contacts", "Optional contacts")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Email"
+                  label={t("common.email", "Email")}
                   htmlFor="supplier-email"
                   error={errors.email?.message}
                 >
@@ -638,7 +670,7 @@ export function SupplierFormPage({
                   />
                 </Field>
                 <Field
-                  label="Phone"
+                  label={t("common.phone", "Phone")}
                   htmlFor="supplier-phone"
                   error={errors.phone?.message}
                 >
@@ -650,9 +682,9 @@ export function SupplierFormPage({
                   />
                 </Field>
                 <Field
-                  label="Lead time, days"
+                  label={t("common.lead-time-days", "Lead time, days")}
                   htmlFor="supplier-lead-time"
-                  hint="Whole days · Leave blank if unknown"
+                  hint={t("partners.whole-days-leave-blank-if-unknown", "Whole days · Leave blank if unknown")}
                   error={errors.leadTimeDays?.message}
                 >
                   <Input
@@ -671,7 +703,10 @@ export function SupplierFormPage({
                     setValue("incoterm", next, { shouldDirty: true })
                   }
                   disabled={!canEdit}
-                  hint="Optional · Who arranges carriage, and to where"
+                  hint={t(
+                    "partners.optional-who-arranges-carriage-and-to-where",
+                    "Optional · Who arranges carriage, and to where",
+                  )}
                 />
               </div>
             </section>
@@ -679,26 +714,26 @@ export function SupplierFormPage({
             <section className="form-section" aria-labelledby="supplier-address">
               <div className="form-section-head">
                 <span className="ordinal">04</span>
-                <h2 id="supplier-address">Address</h2>
-                <span className="panel-meta">Postal address</span>
+                <h2 id="supplier-address">{t("partners.address", "Address")}</h2>
+                <span className="panel-meta">{t("partners.postal-address", "Postal address")}</span>
               </div>
               <div className="form-grid">
-                <Field label="Address line 1" htmlFor="supplier-address-line1" error={errors.addressLine1?.message}>
+                <Field label={t("common.address-line-1", "Address line 1")} htmlFor="supplier-address-line1" error={errors.addressLine1?.message}>
                   <Input id="supplier-address-line1" autoComplete="off" disabled={!canEdit} {...register("addressLine1")} />
                 </Field>
-                <Field label="Address line 2" htmlFor="supplier-address-line2" error={errors.addressLine2?.message}>
+                <Field label={t("partners.address-line-2", "Address line 2")} htmlFor="supplier-address-line2" error={errors.addressLine2?.message}>
                   <Input id="supplier-address-line2" autoComplete="off" disabled={!canEdit} {...register("addressLine2")} />
                 </Field>
-                <Field label="City" htmlFor="supplier-city" error={errors.city?.message}>
+                <Field label={t("partners.city", "City")} htmlFor="supplier-city" error={errors.city?.message}>
                   <Input id="supplier-city" autoComplete="off" disabled={!canEdit} {...register("city")} />
                 </Field>
-                <Field label="County" htmlFor="supplier-county" error={errors.county?.message}>
+                <Field label={t("partners.county", "County")} htmlFor="supplier-county" error={errors.county?.message}>
                   <Input id="supplier-county" autoComplete="off" disabled={!canEdit} {...register("county")} />
                 </Field>
-                <Field label="Postcode" htmlFor="supplier-postcode" error={errors.postcode?.message}>
+                <Field label={t("common.postcode", "Postcode")} htmlFor="supplier-postcode" error={errors.postcode?.message}>
                   <Input id="supplier-postcode" autoComplete="off" disabled={!canEdit} {...register("postcode")} />
                 </Field>
-                <Field label="Country code" htmlFor="supplier-country-code" hint="ISO alpha-2 code (e.g. GB)" error={errors.countryCode?.message}>
+                <Field label={t("partners.country-code", "Country code")} htmlFor="supplier-country-code" hint={t("partners.iso-alpha-2-code-e-g-gb", "ISO alpha-2 code (e.g. GB)")} error={errors.countryCode?.message}>
                   <Input id="supplier-country-code" autoComplete="off" maxLength={2} disabled={!canEdit} {...register("countryCode")} />
                 </Field>
               </div>
@@ -717,7 +752,7 @@ export function SupplierFormPage({
               recordType="supplier"
               recordId={supplierId ?? ""}
               editing={editing}
-              partnerLabel={supplier ? `${supplier.code} · ${supplier.name}` : "Supplier"}
+              partnerLabel={supplier ? `${supplier.code} · ${supplier.name}` : t("common.supplier", "Supplier")}
               hasBankDetails={supplier?.has_bank_details ?? false}
               accountNumberMasked={supplier?.account_number_masked ?? null}
               canViewBankDetails={canViewBankDetails}
@@ -757,30 +792,30 @@ export function SupplierFormPage({
             ) : null}
           </div>
 
-          <aside className="rail" aria-label="Supplier record rail">
+          <aside className="rail" aria-label={t("partners.supplier-record-rail", "Supplier record rail")}>
             <Panel aria-labelledby="supplier-status-title">
-              <PanelHead title="Status" id="supplier-status-title" meta="Master data" />
+              <PanelHead title={t("common.status", "Status")} id="supplier-status-title" meta={t("common.master-data-2", "Master data")} />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "Active" : "Inactive"}
+                    {isActive ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>Code</dt>
-                    <dd>{supplier?.code ?? "New"}</dd>
+                    <dt>{t("common.code", "Code")}</dt>
+                    <dd>{supplier?.code ?? t("common.new", "New")}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Bank account</dt>
+                    <dt>{t("common.bank-account", "Bank account")}</dt>
                     <dd>{supplier ? maskedBankLabel(supplier) : "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Created</dt>
+                    <dt>{t("common.created", "Created")}</dt>
                     <dd>{formatStamp(supplier?.created_at)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Updated</dt>
+                    <dt>{t("common.updated", "Updated")}</dt>
                     <dd>{formatStamp(supplier?.updated_at)}</dd>
                   </div>
                 </dl>
@@ -790,13 +825,16 @@ export function SupplierFormPage({
             {editing && canEdit && supplier?.is_active ? (
               <Panel aria-labelledby="supplier-danger-title">
                 <PanelHead
-                  title="Danger zone"
+                  title={t("common.danger-zone", "Danger zone")}
                   id="supplier-danger-title"
-                  meta="Audited"
+                  meta={t("common.audited", "Audited")}
                 />
                 <div className="danger-zone">
                   <p>
-                    Deactivation blocks new purchase orders. History remains.
+                    {t(
+                      "partners.deactivation-blocks-new-purchase-orders-history-remains",
+                      "Deactivation blocks new purchase orders. History remains.",
+                    )}
                   </p>
                   <Button
                     variant="danger"
@@ -806,7 +844,7 @@ export function SupplierFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    Deactivate
+                    {t("common.action-deactivate", "Deactivate")}
                   </Button>
                 </div>
               </Panel>
@@ -817,10 +855,13 @@ export function SupplierFormPage({
 
       <EntityPicker
         open={paymentTermPickerOpen}
-        title="Select payment term"
-        searchLabel="Search payment terms"
-        searchPlaceholder="Search code or name"
-        caption="Payment terms with code, name, days and status."
+        title={t("partners.select-payment-term", "Select payment term")}
+        searchLabel={t("partners.search-payment-terms", "Search payment terms")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t(
+          "partners.payment-terms-with-code-name-days-and",
+          "Payment terms with code, name, days and status.",
+        )}
         records={paymentTermsQuery.data?.data ?? []}
         getKey={(term) => term.id}
         getSearchText={(term) => `${term.code} ${term.name}`}
@@ -828,7 +869,10 @@ export function SupplierFormPage({
         loading={paymentTermsQuery.isPending}
         error={
           paymentTermsQuery.isError
-            ? "The payment term catalogue could not be loaded."
+            ? t(
+              "partners.the-payment-term-catalogue-could-not-be",
+              "The payment term catalogue could not be loaded.",
+            )
             : undefined
         }
         addedKeys={selectedPaymentTermId ? [selectedPaymentTermId] : []}
@@ -841,13 +885,17 @@ export function SupplierFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="Deactivate supplier"
+        title={t("partners.deactivate-supplier", "Deactivate supplier")}
         description={
           supplier
-            ? `${supplier.code} · ${supplier.name}. History remains.`
+            ? t(
+              "partners.supplier-supplier2-history-remains",
+              "{supplier} · {supplier2}. History remains.",
+              { supplier: supplier.code, supplier2: supplier.name },
+            )
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

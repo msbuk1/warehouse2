@@ -44,6 +44,7 @@ import {
   pickLineError,
   type PickDraftLine,
 } from "./schemas";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface ShipmentDetailPageProps {
@@ -243,9 +244,9 @@ export function ShipmentDetailPage({
           barcode: draft.barcode.trim() || null,
         })),
       );
-      showToast("Pick recorded.");
+      showToast(t("fulfilment.pick-recorded", "Pick recorded."));
     } catch (error) {
-      setPickError(apiErrorMessage(error, "The pick could not be recorded."));
+      setPickError(apiErrorMessage(error, t("fulfilment.the-pick-could-not-be-recorded", "The pick could not be recorded.")));
     } finally {
       setPickBusy(false);
     }
@@ -266,7 +267,7 @@ export function ShipmentDetailPage({
     if (!shipment || packageBusy) return;
     setPackageError(null);
     if (!isValidWeight(packageWeight)) {
-      setPackageError("Weight kg must be greater than 0");
+      setPackageError(t("fulfilment.weight-kg-must-be-greater-than-0", "Weight kg must be greater than 0"));
       return;
     }
     if (
@@ -274,7 +275,7 @@ export function ShipmentDetailPage({
       !isValidDimension(packageWidth) ||
       !isValidDimension(packageHeight)
     ) {
-      setPackageError("Dimensions must be 0 or more");
+      setPackageError(t("fulfilment.dimensions-must-be-0-or-more", "Dimensions must be 0 or more"));
       return;
     }
     setPackageBusy(true);
@@ -298,10 +299,10 @@ export function ShipmentDetailPage({
       setPackageWidth("");
       setPackageHeight("");
       setPackageDimensionsText("");
-      showToast("Package added.");
+      showToast(t("fulfilment.package-added", "Package added."));
     } catch (error) {
       setPackageError(
-        apiErrorMessage(error, "The package could not be added."),
+        apiErrorMessage(error, t("fulfilment.the-package-could-not-be-added", "The package could not be added.")),
       );
     } finally {
       setPackageBusy(false);
@@ -315,10 +316,13 @@ export function ShipmentDetailPage({
     try {
       const blob = await generatePackageLabelPdf(pkg.id);
       downloadPdfBlob(blob, `package-${pkg.package_index}.pdf`);
-      showToast("Package label PDF generated.");
+      showToast(t("fulfilment.package-label-pdf-generated", "Package label PDF generated."));
     } catch (error) {
       setLabelError(
-        apiErrorMessage(error, "The package label could not be generated."),
+        apiErrorMessage(error, t(
+          "fulfilment.the-package-label-could-not-be-generated",
+          "The package label could not be generated.",
+        )),
       );
     } finally {
       setLabelBusyId(null);
@@ -340,7 +344,7 @@ export function ShipmentDetailPage({
     setDispatchError(null);
     setDispatchFormError(null);
     if (!isValidDispatchDate(dispatchDate)) {
-      setDispatchFormError("Dispatch date is required");
+      setDispatchFormError(t("fulfilment.dispatch-date-is-required", "Dispatch date is required"));
       return;
     }
     setDispatchOpen(true);
@@ -362,10 +366,10 @@ export function ShipmentDetailPage({
         },
       );
       setDispatchOpen(false);
-      showToast("Shipment dispatched.");
+      showToast(t("fulfilment.shipment-dispatched", "Shipment dispatched."));
     } catch (error) {
       setDispatchError(
-        apiErrorMessage(error, "The shipment could not be dispatched."),
+        apiErrorMessage(error, t("fulfilment.the-shipment-could-not-be-dispatched", "The shipment could not be dispatched.")),
       );
     } finally {
       setDispatchBusy(false);
@@ -379,17 +383,17 @@ export function ShipmentDetailPage({
   const lineColumns: DataTableColumn<ShipmentLineOut>[] = [
     {
       key: "lineNumber",
-      header: "Line",
+      header: t("common.line", "Line"),
       render: (row) => String(row.line_number).padStart(2, "0"),
     },
     {
       key: "sku",
-      header: "SKU",
+      header: t("common.sku", "SKU"),
       render: (row) => <span className="sku">{row.product_sku}</span>,
     },
     {
       key: "soLine",
-      header: "SO line",
+      header: t("fulfilment.so-line", "SO line"),
       render: (row) => {
         const allocation = allocationForLine(allocationsById, row);
         return allocation?.line_number !== null && allocation !== undefined
@@ -399,13 +403,13 @@ export function ShipmentDetailPage({
     },
     {
       key: "location",
-      header: "Location",
+      header: t("common.location", "Location"),
       render: (row) =>
         allocationForLine(allocationsById, row)?.location_code ?? "—",
     },
     {
       key: "lotSerial",
-      header: "Lot / serial",
+      header: t("common.lot-serial", "Lot / serial"),
       render: (row) => {
         const allocation = allocationForLine(allocationsById, row);
         return allocation?.serial_number ?? allocation?.lot_number ?? "—";
@@ -413,18 +417,18 @@ export function ShipmentDetailPage({
     },
     {
       key: "type",
-      header: "Type",
+      header: t("common.type", "Type"),
       render: (row) => row.product_type_code,
     },
     {
       key: "allocated",
-      header: "Allocated",
+      header: t("common.allocated", "Allocated"),
       numeric: true,
       render: (row) => formatQuantity(row.quantity_allocated),
     },
     {
       key: "picked",
-      header: "Picked",
+      header: t("fulfilment.picked", "Picked"),
       numeric: true,
       render: (row) =>
         row.quantity_picked !== null
@@ -433,7 +437,7 @@ export function ShipmentDetailPage({
     },
     {
       key: "shipped",
-      header: "Shipped",
+      header: t("common.shipped", "Shipped"),
       numeric: true,
       render: (row) =>
         row.quantity_shipped !== null
@@ -442,12 +446,12 @@ export function ShipmentDetailPage({
     },
     {
       key: "shortPickReason",
-      header: "Short-pick reason",
+      header: t("fulfilment.short-pick-reason", "Short-pick reason"),
       render: (row) => row.short_pick_reason ?? "—",
     },
     {
       key: "barcode",
-      header: "Barcode",
+      header: t("common.barcode", "Barcode"),
       render: (row) => row.scanned_barcode ?? "—",
     },
   ];
@@ -455,32 +459,36 @@ export function ShipmentDetailPage({
   const packageColumns: DataTableColumn<ShipmentPackageOut>[] = [
     {
       key: "index",
-      header: "Package",
+      header: t("fulfilment.package", "Package"),
       render: (row) => String(row.package_index).padStart(2, "0"),
     },
     {
       key: "weight",
-      header: "Weight kg",
+      header: t("fulfilment.weight-kg", "Weight kg"),
       numeric: true,
       render: (row) => formatQuantity(row.weight_kg),
     },
     {
       key: "dimensions",
-      header: "Dimensions",
+      header: t("common.dimensions", "Dimensions"),
       render: (row) => dimensionsLabel(row),
     },
     {
       key: "label",
-      header: "Label",
+      header: t("fulfilment.label", "Label"),
       render: (row) => (
         <Button
           type="button"
           size="sm"
           disabled={labelBusyId === row.id}
-          aria-label={`Download package label for package ${row.package_index}`}
+          aria-label={t(
+            "fulfilment.download-package-label-for-package-package-index",
+            "Download package label for package {packageIndex}",
+            { packageIndex: row.package_index },
+          )}
           onClick={() => void handleDownloadLabel(row)}
         >
-          {labelBusyId === row.id ? "Working…" : "Label"}
+          {labelBusyId === row.id ? t("common.action-working", "Working…") : t("fulfilment.action-label", "Label")}
         </Button>
       ),
     },
@@ -490,17 +498,17 @@ export function ShipmentDetailPage({
     return (
       <>
         <PageHeader
-          title="Shipment"
-          subtitle="Loading shipment"
+          title={t("fulfilment.shipment-3", "Shipment")}
+          subtitle={t("fulfilment.loading-shipment", "Loading shipment")}
           breadcrumbs={[
-            { label: "Sales" },
-            { label: "Shipments", to: "/sales/shipments" },
-            { label: "Shipment" },
+            { label: t("common.sales", "Sales") },
+            { label: t("fulfilment.shipments", "Shipments"), to: "/sales/shipments" },
+            { label: t("fulfilment.shipment-3", "Shipment") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading shipment</strong>
-          Reading the shipment.
+          <strong>{t("fulfilment.loading-shipment", "Loading shipment")}</strong>
+          {t("fulfilment.reading-the-shipment", "Reading the shipment.")}
         </div>
       </>
     );
@@ -510,34 +518,34 @@ export function ShipmentDetailPage({
     return (
       <>
         <PageHeader
-          title="Shipment"
-          subtitle="The shipment could not be loaded"
+          title={t("fulfilment.shipment-3", "Shipment")}
+          subtitle={t("fulfilment.the-shipment-could-not-be-loaded", "The shipment could not be loaded")}
           breadcrumbs={[
-            { label: "Sales" },
-            { label: "Shipments", to: "/sales/shipments" },
-            { label: "Shipment" },
+            { label: t("common.sales", "Sales") },
+            { label: t("fulfilment.shipments", "Shipments"), to: "/sales/shipments" },
+            { label: t("fulfilment.shipment-3", "Shipment") },
           ]}
         />
         <Panel aria-labelledby="shipment-load-error-title">
-          <PanelHead title="Shipment" id="shipment-load-error-title" meta="" />
+          <PanelHead title={t("fulfilment.shipment-3", "Shipment")} id="shipment-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 shipmentQuery.error,
-                "The shipment could not be loaded.",
+                t("fulfilment.the-shipment-could-not-be-loaded-2", "The shipment could not be loaded."),
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void shipmentQuery.refetch()}>
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
               {isUnauthenticated(shipmentQuery.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
               <Link className="btn" to="/sales/shipments">
-                Back to shipments
+                {t("fulfilment.back-to-shipments", "Back to shipments")}
               </Link>
             </div>
           </PanelBody>
@@ -563,15 +571,15 @@ export function ShipmentDetailPage({
       <PageHeader
         title={shipment.document_number}
         subtitle={[
-          "Shipment",
+          t("fulfilment.shipment-name", "Shipment"),
           shipment.warehouse_code ?? undefined,
           shipment.customer_name ?? undefined,
         ]
           .filter(Boolean)
           .join(" · ")}
         breadcrumbs={[
-          { label: "Sales" },
-          { label: "Shipments", to: "/sales/shipments" },
+          { label: t("common.sales", "Sales") },
+          { label: t("fulfilment.shipments", "Shipments"), to: "/sales/shipments" },
           { label: shipment.document_number },
         ]}
         actions={
@@ -585,7 +593,7 @@ export function ShipmentDetailPage({
               </StatusPill>
             </span>
             <Link className="btn" to="/sales/shipments">
-              Back
+              {t("common.back", "Back")}
             </Link>
             {canCreateInvoice && shipment.status === "DISPATCHED" ? (
               <Link
@@ -594,7 +602,7 @@ export function ShipmentDetailPage({
                 params={{ shipmentId: shipment.id }}
                 data-testid="shipment-create-invoice"
               >
-                Create invoice
+                {t("fulfilment.create-invoice", "Create invoice")}
               </Link>
             ) : null}
           </>
@@ -604,14 +612,14 @@ export function ShipmentDetailPage({
       <div className="stack">
         <Panel aria-labelledby="shipment-meta-title">
           <PanelHead
-            title="Shipment detail"
+            title={t("fulfilment.shipment-detail", "Shipment detail")}
             id="shipment-meta-title"
-            meta={shipment.is_invoiceable ? "Invoiceable" : "Not invoiceable"}
+            meta={shipment.is_invoiceable ? t("fulfilment.invoiceable", "Invoiceable") : t("fulfilment.not-invoiceable", "Not invoiceable")}
           />
           <PanelBody>
             <dl>
               <div className="kv">
-                <dt>Sales order</dt>
+                <dt>{t("common.sales-order", "Sales order")}</dt>
                 <dd>
                   {soNumber ? (
                     <Link
@@ -627,43 +635,43 @@ export function ShipmentDetailPage({
                 </dd>
               </div>
               <div className="kv">
-                <dt>Customer</dt>
+                <dt>{t("common.customer", "Customer")}</dt>
                 <dd>{shipment.customer_name ?? "—"}</dd>
               </div>
               <div className="kv">
-                <dt>Warehouse</dt>
+                <dt>{t("common.warehouse", "Warehouse")}</dt>
                 <dd>{shipment.warehouse_code ?? "—"}</dd>
               </div>
               <div className="kv">
-                <dt>Carrier</dt>
+                <dt>{t("fulfilment.carrier", "Carrier")}</dt>
                 <dd data-testid="shipment-carrier-display">
                   {shipment.carrier ?? "—"}
                 </dd>
               </div>
               <div className="kv">
-                <dt>Tracking</dt>
+                <dt>{t("fulfilment.tracking", "Tracking")}</dt>
                 <dd data-testid="shipment-tracking-display">
                   {shipment.tracking_number ?? "—"}
                 </dd>
               </div>
               <div className="kv">
-                <dt>Dispatch date</dt>
+                <dt>{t("fulfilment.dispatch-date", "Dispatch date")}</dt>
                 <dd data-testid="shipment-dispatch-date-display">
                   {shipment.dispatch_date ?? "—"}
                 </dd>
               </div>
               <div className="kv">
-                <dt>Status</dt>
+                <dt>{t("common.status", "Status")}</dt>
                 <dd data-testid="shipment-status-display">{sentenceCase(shipment.status)}</dd>
               </div>
               <div className="kv">
-                <dt>Invoiceable</dt>
+                <dt>{t("fulfilment.invoiceable", "Invoiceable")}</dt>
                 <dd data-testid="shipment-invoiceable-display">
-                  {shipment.is_invoiceable ? "Yes" : "No"}
+                  {shipment.is_invoiceable ? t("common.yes", "Yes") : t("common.no", "No")}
                 </dd>
               </div>
               <div className="kv">
-                <dt>COGS journal</dt>
+                <dt>{t("fulfilment.cogs-journal", "COGS journal")}</dt>
                 <dd data-testid="shipment-cogs-journal">
                   {shipment.journal_entry_id ? (
                     journalNumber ? (
@@ -675,24 +683,24 @@ export function ShipmentDetailPage({
                         {journalNumber}
                       </Link>
                     ) : (
-                      "Posted"
+                      t("common.posted", "Posted")
                     )
                   ) : (
-                    "— posts at dispatch"
+                    t("fulfilment.posts-at-dispatch", "— posts at dispatch")
                   )}
                 </dd>
               </div>
               <div className="kv">
-                <dt>Stock out</dt>
-                <dd>{shipment.stock_document_id ? "Posted" : "—"}</dd>
+                <dt>{t("fulfilment.stock-out", "Stock out")}</dt>
+                <dd>{shipment.stock_document_id ? t("common.posted", "Posted") : "—"}</dd>
               </div>
               <div className="kv">
-                <dt>Delivery address</dt>
+                <dt>{t("fulfilment.delivery-address", "Delivery address")}</dt>
                 <dd>{addressLabel(shipment)}</dd>
               </div>
               {shipment.dispatched_at ? (
                 <div className="kv">
-                  <dt>Dispatched</dt>
+                  <dt>{t("fulfilment.dispatched", "Dispatched")}</dt>
                   <dd>
                     {formatTimestamp(shipment.dispatched_at)} ·{" "}
                     {shipment.dispatched_by ?? ""}
@@ -701,37 +709,42 @@ export function ShipmentDetailPage({
               ) : null}
             </dl>
             <p className="cell-sub">
-              A shipment is invoiceable only when dispatched. Dispatch posts
-              the stock out and one COGS journal for this shipment.
+              {t(
+                "fulfilment.a-shipment-is-invoiceable-only-when-dispatched",
+                "A shipment is invoiceable only when dispatched. Dispatch posts the stock out and one COGS journal for this shipment.",
+              )}
             </p>
           </PanelBody>
         </Panel>
 
         <Panel aria-labelledby="shipment-lines-title">
           <PanelHead
-            title="Shipment lines"
+            title={t("fulfilment.shipment-lines", "Shipment lines")}
             id="shipment-lines-title"
-            meta={`${shipment.lines.length} lines`}
+            meta={t("fulfilment.lines-lines", "{lines} lines", { lines: shipment.lines.length })}
           />
           <DataTable
             columns={lineColumns}
             rows={shipment.lines}
             getRowKey={(row) => row.id}
-            caption="Shipment lines with SKU, sales order line, location, lot or serial, allocated, picked and shipped quantities and short-pick reason."
-            emptyTitle="No lines"
-            emptyMessage="This shipment has no lines."
+            caption={t(
+              "fulfilment.shipment-lines-with-sku-sales-order-line",
+              "Shipment lines with SKU, sales order line, location, lot or serial, allocated, picked and shipped quantities and short-pick reason.",
+            )}
+            emptyTitle={t("common.no-lines", "No lines")}
+            emptyMessage={t("fulfilment.this-shipment-has-no-lines", "This shipment has no lines.")}
           />
         </Panel>
 
         {canViewInvoices || canCreateInvoice ? (
           <Panel aria-labelledby="shipment-invoicing-title">
             <PanelHead
-              title="Invoicing"
+              title={t("fulfilment.invoicing", "Invoicing")}
               id="shipment-invoicing-title"
               meta={
                 shipment.status === "DISPATCHED"
-                  ? "Invoiceable"
-                  : "Not invoiceable until dispatched"
+                  ? t("fulfilment.invoiceable", "Invoiceable")
+                  : t("fulfilment.not-invoiceable-until-dispatched", "Not invoiceable until dispatched")
               }
             />
             <PanelBody>
@@ -739,19 +752,21 @@ export function ShipmentDetailPage({
                 {shipment.lines.map((line) => (
                   <div className="kv" key={line.id}>
                     <dt>
-                      <span className="sku">{line.product_sku}</span> line{" "}
-                      {line.line_number} invoiced
+                      <span className="sku">{line.product_sku}</span> {t(
+                        "fulfilment.line-line-number-invoiced",
+                        "line {lineNumber} invoiced",
+                        { lineNumber: line.line_number },
+                      )}
                     </dt>
                     <dd data-testid={`shipment-invoiced-${line.id}`}>
-                      {formatQuantity(
+                      {t("fulfilment.value-of-quantity-shipped-shipped", "{value} of {quantityShipped} shipped", { value: formatQuantity(
                         invoicedBySoLine.get(line.sales_order_line_id) ?? "0",
-                      )}{" "}
-                      of {formatQuantity(line.quantity_shipped ?? "0")} shipped
+                      ), quantityShipped: formatQuantity(line.quantity_shipped ?? "0") })}
                     </dd>
                   </div>
                 ))}
                 <div className="kv">
-                  <dt>Linked invoices</dt>
+                  <dt>{t("fulfilment.linked-invoices", "Linked invoices")}</dt>
                   <dd data-testid="shipment-linked-invoices">
                     {canViewInvoices && linkedInvoices.length > 0
                       ? linkedInvoices.map((row, index) => (
@@ -766,7 +781,7 @@ export function ShipmentDetailPage({
                             </Link>
                           </span>
                         ))
-                      : "— none yet"}
+                      : t("fulfilment.none-yet", "— none yet")}
                   </dd>
                 </div>
               </dl>
@@ -777,15 +792,16 @@ export function ShipmentDetailPage({
         {isPacked && canPick ? (
           <Panel aria-labelledby="pick-station-title">
             <PanelHead
-              title="Pick station"
+              title={t("fulfilment.pick-station", "Pick station")}
               id="pick-station-title"
-              meta="By location · Lot"
+              meta={t("fulfilment.by-location-lot", "By location · Lot")}
             />
             <PanelBody>
               <p className="cell-sub">
-                Pick in location order. Picking less than allocated is a
-                short-pick: the unfulfilled allocation is released and the
-                line stays backordered.
+                {t(
+                  "fulfilment.pick-in-location-order-picking-less-than",
+                  "Pick in location order. Picking less than allocated is a short-pick: the unfulfilled allocation is released and the line stays backordered.",
+                )}
               </p>
               {pickError ? (
                 <div className="error-state" role="alert">
@@ -795,18 +811,19 @@ export function ShipmentDetailPage({
               <div className="table-scroll">
                 <table className="data-table doc-table doc-edit-table">
                   <caption className="sr-only">
-                    Pick list grouped by location then lot, with picked
-                    quantity, short-pick reason and optional barcode scan per
-                    line.
+                    {t(
+                      "fulfilment.pick-list-grouped-by-location-then-lot",
+                      "Pick list grouped by location then lot, with picked quantity, short-pick reason and optional barcode scan per line.",
+                    )}
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">SKU</th>
-                      <th scope="col">Lot / serial</th>
-                      <th scope="col" className="num">Allocated</th>
-                      <th scope="col" className="num">Picked qty</th>
-                      <th scope="col">Short-pick reason</th>
-                      <th scope="col">Barcode, optional</th>
+                      <th scope="col">{t("common.sku", "SKU")}</th>
+                      <th scope="col">{t("common.lot-serial", "Lot / serial")}</th>
+                      <th scope="col" className="num">{t("common.allocated", "Allocated")}</th>
+                      <th scope="col" className="num">{t("fulfilment.picked-qty", "Picked qty")}</th>
+                      <th scope="col">{t("fulfilment.short-pick-reason", "Short-pick reason")}</th>
+                      <th scope="col">{t("fulfilment.barcode-optional", "Barcode, optional")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -846,15 +863,19 @@ export function ShipmentDetailPage({
                       const error = pickAttempted
                         ? pickLineError(draft, line.quantity_allocated)
                         : null;
-                      const lineLabel = `${line.product_sku} line ${line.line_number}`;
+                      const lineLabel = t(
+                        "fulfilment.product-sku-line-line-number",
+                        "{productSku} line {lineNumber}",
+                        { productSku: line.product_sku, lineNumber: line.line_number },
+                      );
                       return (
                         <Fragment key={line.id}>
                           {showGroupHeader ? (
                             <tr key={`group-${line.id}`}>
                               <td colSpan={6} data-testid={`pick-group-${line.id}`}>
                                 <strong>
-                                  {locationCode ?? "Location —"}
-                                  {lotLabel ? ` · Lot ${lotLabel}` : ""}
+                                  {locationCode ?? t("fulfilment.location", "Location —")}
+                                  {lotLabel ? ` · ${t("fulfilment.lot-lot-label", "Lot {lotLabel}", { lotLabel })}` : ""}
                                 </strong>
                               </td>
                             </tr>
@@ -864,11 +885,10 @@ export function ShipmentDetailPage({
                               <span className="sku">{line.product_sku}</span>
                               <span className="cell-sub">
                                 {" "}
-                                · SO line{" "}
-                                {allocation?.line_number !== null &&
+                                · {t("fulfilment.so-line-line-number", "SO line {lineNumber}", { lineNumber: allocation?.line_number !== null &&
                                 allocation !== undefined
                                   ? allocation.line_number
-                                  : "—"}
+                                  : "—" })}
                               </span>
                             </td>
                             <td>{lotLabel ?? "—"}</td>
@@ -878,7 +898,7 @@ export function ShipmentDetailPage({
                             <td className="num col-qty">
                               <Input
                                 id={`pick-qty-${line.id}`}
-                                aria-label={`Picked quantity for ${lineLabel}`}
+                                aria-label={t("fulfilment.picked-quantity-for-line-label", "Picked quantity for {lineLabel}", { lineLabel })}
                                 inputMode="decimal"
                                 style={{ textAlign: "right" }}
                                 value={draft.quantityPicked}
@@ -894,11 +914,15 @@ export function ShipmentDetailPage({
                             <td>
                               <Input
                                 id={`pick-reason-${line.id}`}
-                                aria-label={`Short-pick reason for ${lineLabel}`}
+                                aria-label={t(
+                                  "fulfilment.short-pick-reason-for-line-label",
+                                  "Short-pick reason for {lineLabel}",
+                                  { lineLabel },
+                                )}
                                 value={draft.shortPickReason}
                                 autoComplete="off"
                                 maxLength={500}
-                                placeholder="Required when short"
+                                placeholder={t("fulfilment.required-when-short", "Required when short")}
                                 onChange={(event) =>
                                   updatePickDraft(line.id, {
                                     shortPickReason: event.target.value,
@@ -912,11 +936,11 @@ export function ShipmentDetailPage({
                             <td>
                               <Input
                                 id={`pick-barcode-${line.id}`}
-                                aria-label={`Barcode for ${lineLabel}`}
+                                aria-label={t("fulfilment.barcode-for-line-label", "Barcode for {lineLabel}", { lineLabel })}
                                 value={draft.barcode}
                                 autoComplete="off"
                                 maxLength={100}
-                                placeholder="Scan, optional"
+                                placeholder={t("fulfilment.scan-optional", "Scan, optional")}
                                 onChange={(event) =>
                                   updatePickDraft(line.id, {
                                     barcode: event.target.value,
@@ -938,17 +962,20 @@ export function ShipmentDetailPage({
                   disabled={pickBusy}
                   onClick={() => void handleRecordPick()}
                 >
-                  {pickBusy ? "Recording…" : "Record pick"}
+                  {pickBusy ? t("common.action-recording", "Recording…") : t("fulfilment.record-pick", "Record pick")}
                 </Button>
               </div>
             </PanelBody>
           </Panel>
         ) : isPacked ? (
           <Panel aria-labelledby="pick-station-title">
-            <PanelHead title="Pick station" id="pick-station-title" meta="Read only" />
+            <PanelHead title={t("fulfilment.pick-station", "Pick station")} id="pick-station-title" meta={t("common.read-only", "Read only")} />
             <PanelBody>
               <p className="cell-sub">
-                Recording picks needs warehouse:pick:execute.
+                {t(
+                  "fulfilment.recording-picks-needs-warehouse-pick-execute",
+                  "Recording picks needs warehouse:pick:execute.",
+                )}
               </p>
             </PanelBody>
           </Panel>
@@ -956,9 +983,9 @@ export function ShipmentDetailPage({
 
         <Panel aria-labelledby="pack-station-title">
           <PanelHead
-            title="Pack station"
+            title={t("fulfilment.pack-station", "Pack station")}
             id="pack-station-title"
-            meta={`${shipment.packages.length} packages`}
+            meta={t("fulfilment.packages-packages", "{packages} packages", { packages: shipment.packages.length })}
           />
           {labelError ? (
             <PanelBody>
@@ -971,9 +998,15 @@ export function ShipmentDetailPage({
             columns={packageColumns}
             rows={shipment.packages}
             getRowKey={(row) => row.id}
-            caption="Packages on this shipment with weight, dimensions and label download."
-            emptyTitle="No packages"
-            emptyMessage="No packages have been added to this shipment yet."
+            caption={t(
+              "fulfilment.packages-on-this-shipment-with-weight-dimensions",
+              "Packages on this shipment with weight, dimensions and label download.",
+            )}
+            emptyTitle={t("fulfilment.no-packages", "No packages")}
+            emptyMessage={t(
+              "fulfilment.no-packages-have-been-added-to-this",
+              "No packages have been added to this shipment yet.",
+            )}
           />
           {isPacked && canPick ? (
             <PanelBody>
@@ -983,17 +1016,17 @@ export function ShipmentDetailPage({
                 </div>
               ) : null}
               <form
-                aria-label="Add package"
+                aria-label={t("fulfilment.add-package", "Add package")}
                 onSubmit={(event) => {
                   event.preventDefault();
                   void handleAddPackage();
                 }}
               >
                 <div className="form-grid">
-                  <Field label="Weight kg" htmlFor="package-weight" required>
+                  <Field label={t("fulfilment.weight-kg", "Weight kg")} htmlFor="package-weight" required>
                     <Input
                       id="package-weight"
-                      aria-label="Package weight kg"
+                      aria-label={t("fulfilment.package-weight-kg", "Package weight kg")}
                       inputMode="decimal"
                       value={packageWeight}
                       autoComplete="off"
@@ -1001,40 +1034,40 @@ export function ShipmentDetailPage({
                       onChange={(event) => setPackageWeight(event.target.value)}
                     />
                   </Field>
-                  <Field label="Length m" htmlFor="package-length">
+                  <Field label={t("fulfilment.length-m", "Length m")} htmlFor="package-length">
                     <Input
                       id="package-length"
-                      aria-label="Package length m"
+                      aria-label={t("fulfilment.package-length-m", "Package length m")}
                       inputMode="decimal"
                       value={packageLength}
                       autoComplete="off"
                       onChange={(event) => setPackageLength(event.target.value)}
                     />
                   </Field>
-                  <Field label="Width m" htmlFor="package-width">
+                  <Field label={t("fulfilment.width-m", "Width m")} htmlFor="package-width">
                     <Input
                       id="package-width"
-                      aria-label="Package width m"
+                      aria-label={t("fulfilment.package-width-m", "Package width m")}
                       inputMode="decimal"
                       value={packageWidth}
                       autoComplete="off"
                       onChange={(event) => setPackageWidth(event.target.value)}
                     />
                   </Field>
-                  <Field label="Height m" htmlFor="package-height">
+                  <Field label={t("fulfilment.height-m", "Height m")} htmlFor="package-height">
                     <Input
                       id="package-height"
-                      aria-label="Package height m"
+                      aria-label={t("fulfilment.package-height-m", "Package height m")}
                       inputMode="decimal"
                       value={packageHeight}
                       autoComplete="off"
                       onChange={(event) => setPackageHeight(event.target.value)}
                     />
                   </Field>
-                  <Field label="Dimensions text" htmlFor="package-dimensions-text">
+                  <Field label={t("fulfilment.dimensions-text", "Dimensions text")} htmlFor="package-dimensions-text">
                     <Input
                       id="package-dimensions-text"
-                      aria-label="Package dimensions text"
+                      aria-label={t("fulfilment.package-dimensions-text", "Package dimensions text")}
                       value={packageDimensionsText}
                       autoComplete="off"
                       maxLength={200}
@@ -1046,7 +1079,7 @@ export function ShipmentDetailPage({
                 </div>
                 <div className="form-actions">
                   <Button type="submit" disabled={packageBusy}>
-                    {packageBusy ? "Adding…" : "Add package"}
+                    {packageBusy ? t("common.action-adding", "Adding…") : t("fulfilment.add-package", "Add package")}
                   </Button>
                 </div>
               </form>
@@ -1054,8 +1087,13 @@ export function ShipmentDetailPage({
           ) : (
             <PanelBody>
               <p className="cell-sub">
-                Packages are read only here
-                {isPacked ? " — adding packages needs warehouse:pick:execute." : " once dispatched."}
+                {isPacked ? t(
+                  "fulfilment.packages-are-read-only-here-adding-packages",
+                  "Packages are read only here — adding packages needs warehouse:pick:execute.",
+                ) : t(
+                  "fulfilment.packages-are-read-only-here-once-dispatched",
+                  "Packages are read only here once dispatched.",
+                )}
               </p>
             </PanelBody>
           )}
@@ -1064,21 +1102,22 @@ export function ShipmentDetailPage({
         {shipment.charges.length > 0 ? (
           <Panel aria-labelledby="shipment-charges-title">
             <PanelHead
-              title="Shipment charges"
+              title={t("fulfilment.shipment-charges", "Shipment charges")}
               id="shipment-charges-title"
-              meta="At dispatch · No GL"
+              meta={t("fulfilment.at-dispatch-no-gl", "At dispatch · No GL")}
             />
             <PanelBody>
               <p className="cell-sub">
-                Shipment-level charges recalculated on the shipped lines at
-                dispatch. No GL is posted for these charges at shipment; the
-                invoice copies them.
+                {t(
+                  "fulfilment.shipment-level-charges-recalculated-on-the-shipped",
+                  "Shipment-level charges recalculated on the shipped lines at dispatch. No GL is posted for these charges at shipment; the invoice copies them.",
+                )}
               </p>
               <DataTable
                 columns={[
                   {
                     key: "definition",
-                    header: "Charge",
+                    header: t("common.charge", "Charge"),
                     render: (row) => (
                       <span>
                         {row.definition_name ?? row.definition_code}
@@ -1086,33 +1125,33 @@ export function ShipmentDetailPage({
                       </span>
                     ),
                   },
-                  { key: "basis", header: "Basis", render: (row) => sentenceCase(row.basis) },
+                  { key: "basis", header: t("common.basis", "Basis"), render: (row) => sentenceCase(row.basis) },
                   {
                     key: "apply",
-                    header: "Applies per",
+                    header: t("common.applies-per", "Applies per"),
                     render: (row) => sentenceCase(row.applies_per),
                   },
                   {
                     key: "rate",
-                    header: "Rate",
+                    header: t("common.rate", "Rate"),
                     numeric: true,
                     render: (row) => trimDecimalZeros(row.rate),
                   },
                   {
                     key: "basisQty",
-                    header: "Basis qty",
+                    header: t("common.basis-qty", "Basis qty"),
                     numeric: true,
                     render: (row) => formatQuantity(row.basis_quantity),
                   },
                   {
                     key: "amount",
-                    header: "Amount",
+                    header: t("common.amount", "Amount"),
                     numeric: true,
                     render: (row) => formatMoneyGBP(row.amount),
                   },
                   {
                     key: "vat",
-                    header: "VAT %",
+                    header: t("fulfilment.vat", "VAT %"),
                     numeric: true,
                     render: (row) =>
                       row.vat_rate_pct ? trimDecimalZeros(row.vat_rate_pct) : "—",
@@ -1120,7 +1159,10 @@ export function ShipmentDetailPage({
                 ]}
                 rows={shipment.charges}
                 getRowKey={(row) => row.id}
-                caption="Shipment charges recalculated at dispatch with basis, rate, basis quantity, amount and VAT rate."
+                caption={t(
+                  "fulfilment.shipment-charges-recalculated-at-dispatch-with-basis",
+                  "Shipment charges recalculated at dispatch with basis, rate, basis quantity, amount and VAT rate.",
+                )}
               />
             </PanelBody>
           </Panel>
@@ -1128,7 +1170,7 @@ export function ShipmentDetailPage({
 
         {isPacked && canDispatch ? (
           <Panel aria-labelledby="dispatch-title">
-            <PanelHead title="Dispatch" id="dispatch-title" meta="Posts COGS" />
+            <PanelHead title={t("fulfilment.dispatch", "Dispatch")} id="dispatch-title" meta={t("fulfilment.posts-cogs", "Posts COGS")} />
             <PanelBody>
               {dispatchFormError ? (
                 <div className="error-state" role="alert">
@@ -1136,37 +1178,37 @@ export function ShipmentDetailPage({
                 </div>
               ) : null}
               <form
-                aria-label="Dispatch shipment"
+                aria-label={t("fulfilment.dispatch-shipment", "Dispatch shipment")}
                 onSubmit={(event) => {
                   event.preventDefault();
                   openDispatchConfirm();
                 }}
               >
                 <div className="form-grid">
-                  <Field label="Carrier" htmlFor="dispatch-carrier">
+                  <Field label={t("fulfilment.carrier", "Carrier")} htmlFor="dispatch-carrier">
                     <Input
                       id="dispatch-carrier"
-                      aria-label="Carrier"
+                      aria-label={t("fulfilment.carrier", "Carrier")}
                       value={carrier}
                       autoComplete="off"
                       maxLength={100}
                       onChange={(event) => setCarrier(event.target.value)}
                     />
                   </Field>
-                  <Field label="Tracking number" htmlFor="dispatch-tracking">
+                  <Field label={t("fulfilment.tracking-number", "Tracking number")} htmlFor="dispatch-tracking">
                     <Input
                       id="dispatch-tracking"
-                      aria-label="Tracking number"
+                      aria-label={t("fulfilment.tracking-number", "Tracking number")}
                       value={trackingNumber}
                       autoComplete="off"
                       maxLength={100}
                       onChange={(event) => setTrackingNumber(event.target.value)}
                     />
                   </Field>
-                  <Field label="Dispatch date" htmlFor="dispatch-date" required>
+                  <Field label={t("fulfilment.dispatch-date", "Dispatch date")} htmlFor="dispatch-date" required>
                     <Input
                       id="dispatch-date"
-                      aria-label="Dispatch date"
+                      aria-label={t("fulfilment.dispatch-date", "Dispatch date")}
                       type="date"
                       value={dispatchDate}
                       onChange={(event) => setDispatchDate(event.target.value)}
@@ -1174,14 +1216,17 @@ export function ShipmentDetailPage({
                   </Field>
                 </div>
                 <p className="cell-sub" data-testid="dispatch-summary">
-                  Lines: {dispatchSummaryLines || "—"}
-                  {shipment.charges.length > 0
-                    ? ` · Shipment charges ${formatMoneyGBP(chargesTotal)}`
-                    : ""}
+                  {t("fulfilment.lines-dispatch-summary-lines-charges-total", "Lines: {dispatchSummaryLines}{chargesTotal}", { dispatchSummaryLines: dispatchSummaryLines || "—", chargesTotal: shipment.charges.length > 0
+                    ? ` · ${t(
+                      "fulfilment.shipment-charges-charges-total",
+                      "Shipment charges {chargesTotal}",
+                      { chargesTotal: formatMoneyGBP(chargesTotal) },
+                    )}`
+                    : "" })}
                 </p>
                 <div className="form-actions">
                   <Button type="submit" variant="primary">
-                    Dispatch
+                    {t("fulfilment.action-dispatch", "Dispatch")}
                   </Button>
                 </div>
               </form>
@@ -1192,10 +1237,18 @@ export function ShipmentDetailPage({
 
       <ConfirmDialog
         open={dispatchOpen}
-        title="Dispatch shipment"
-        description={`Dispatch ${shipment.document_number}${carrier.trim() ? ` via ${carrier.trim()}` : ""}${trackingNumber.trim() ? ` · Tracking ${trackingNumber.trim()}` : ""} on ${dispatchDate}? Lines: ${dispatchSummaryLines || "—"}${shipment.charges.length > 0 ? ` · Shipment charges ${formatMoneyGBP(chargesTotal)}` : ""}. This posts the stock out and the COGS journal and makes the shipment invoiceable.`}
-        confirmLabel="Dispatch"
-        busyLabel="Dispatching…"
+        title={t("fulfilment.dispatch-shipment", "Dispatch shipment")}
+        description={t("fulfilment.dispatch-document-number-carrier-tracking-number-on-dispatch", "Dispatch {documentNumber}{carrier}{trackingNumber} on {dispatchDate}? Lines: {dispatchSummaryLines}{chargesTotal}. This posts the stock out and the COGS journal and makes the shipment invoiceable.", { documentNumber: shipment.document_number, carrier: carrier.trim() ? ` ${t("fulfilment.via-carrier", "via {carrier}", { carrier: carrier.trim() })}` : "", trackingNumber: trackingNumber.trim() ? ` · ${t(
+          "fulfilment.tracking-tracking-number",
+          "Tracking {trackingNumber}",
+          { trackingNumber: trackingNumber.trim() },
+        )}` : "", dispatchDate, dispatchSummaryLines: dispatchSummaryLines || "—", chargesTotal: shipment.charges.length > 0 ? ` · ${t(
+          "fulfilment.shipment-charges-charges-total",
+          "Shipment charges {chargesTotal}",
+          { chargesTotal: formatMoneyGBP(chargesTotal) },
+        )}` : "" })}
+        confirmLabel={t("fulfilment.action-dispatch", "Dispatch")}
+        busyLabel={t("fulfilment.action-dispatching", "Dispatching…")}
         busy={dispatchBusy}
         error={dispatchError}
         onConfirm={() => void handleDispatchConfirm()}

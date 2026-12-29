@@ -11,6 +11,7 @@ import { Select } from "@/components/ui/select";
 import { StatusDot } from "@/components/ui/status-dot";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import type { RecurringFrequency } from "./api";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { formatDate, todayISODate } from "./format";
@@ -43,9 +44,9 @@ export interface RecurringFormPageProps {
 type SourceMode = "template" | "lines";
 
 const FREQUENCIES: { value: RecurringFrequency; label: string }[] = [
-  { value: "MONTHLY", label: "Monthly" },
-  { value: "QUARTERLY", label: "Quarterly" },
-  { value: "ANNUAL", label: "Annual" },
+  { value: "MONTHLY", label: t("ledger.monthly", "Monthly") },
+  { value: "QUARTERLY", label: t("ledger.quarterly", "Quarterly") },
+  { value: "ANNUAL", label: t("ledger.annual", "Annual") },
 ];
 
 function dayValid(value: string): boolean {
@@ -189,12 +190,15 @@ export function RecurringFormPage({
       return createRecurringJournalAndInvalidate(queryClient, buildInput());
     },
     onSuccess: () => {
-      showToast(editing ? "Recurring journal saved." : "Recurring journal created.");
+      showToast(editing ? t("ledger.recurring-journal-saved", "Recurring journal saved.") : t("ledger.recurring-journal-created", "Recurring journal created."));
       void navigate({ to: "/finance/recurring" });
     },
     onError: (error) => {
       setFormError(
-        apiErrorMessage(error, "The recurring journal could not be saved."),
+        apiErrorMessage(error, t(
+          "ledger.the-recurring-journal-could-not-be-saved",
+          "The recurring journal could not be saved.",
+        )),
       );
     },
   });
@@ -203,7 +207,7 @@ export function RecurringFormPage({
     mutationFn: () =>
       deactivateRecurringJournalAndInvalidate(queryClient, recurringId ?? ""),
     onSuccess: () => {
-      showToast("Recurring journal deactivated.");
+      showToast(t("ledger.recurring-journal-deactivated", "Recurring journal deactivated."));
       setPendingDeactivate(false);
       void navigate({ to: "/finance/recurring" });
     },
@@ -211,7 +215,10 @@ export function RecurringFormPage({
       setDeactivateError(
         apiErrorMessage(
           error,
-          "The recurring journal could not be deactivated.",
+          t(
+            "ledger.the-recurring-journal-could-not-be-deactivated",
+            "The recurring journal could not be deactivated.",
+          ),
         ),
       );
     },
@@ -230,17 +237,17 @@ export function RecurringFormPage({
     return (
       <>
         <PageHeader
-          title="Edit recurring journal"
-          subtitle="Loading recurring journal"
+          title={t("ledger.edit-recurring-journal", "Edit recurring journal")}
+          subtitle={t("ledger.loading-recurring-journal", "Loading recurring journal")}
           breadcrumbs={[
-            { label: "Finance" },
-            { label: "Recurring", to: "/finance/recurring" },
-            { label: "Edit" },
+            { label: t("ledger.finance", "Finance") },
+            { label: t("ledger.recurring", "Recurring"), to: "/finance/recurring" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading recurring journal</strong>
-          Reading the recurring schedule.
+          <strong>{t("ledger.loading-recurring-journal", "Loading recurring journal")}</strong>
+          {t("ledger.reading-the-recurring-schedule", "Reading the recurring schedule.")}
         </div>
       </>
     );
@@ -250,34 +257,40 @@ export function RecurringFormPage({
     return (
       <>
         <PageHeader
-          title="Edit recurring journal"
-          subtitle="The recurring journal could not be loaded"
+          title={t("ledger.edit-recurring-journal", "Edit recurring journal")}
+          subtitle={t(
+            "ledger.the-recurring-journal-could-not-be-loaded",
+            "The recurring journal could not be loaded",
+          )}
           breadcrumbs={[
-            { label: "Finance" },
-            { label: "Recurring", to: "/finance/recurring" },
-            { label: "Edit" },
+            { label: t("ledger.finance", "Finance") },
+            { label: t("ledger.recurring", "Recurring"), to: "/finance/recurring" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <Panel aria-labelledby="recurring-load-error">
-          <PanelHead title="Recurring journal" id="recurring-load-error" meta="" />
+          <PanelHead title={t("ledger.recurring-journal", "Recurring journal")} id="recurring-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 recurringQuery.error,
-                "The recurring journal could not be loaded.",
+                t(
+                  "ledger.the-recurring-journal-could-not-be-loaded-2",
+                  "The recurring journal could not be loaded.",
+                ),
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void recurringQuery.refetch()}>
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
               {isUnauthenticated(recurringQuery.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
               <Link className="btn" to="/finance/recurring">
-                Back to recurring
+                {t("ledger.back-to-recurring", "Back to recurring")}
               </Link>
             </div>
           </PanelBody>
@@ -287,26 +300,26 @@ export function RecurringFormPage({
   }
 
   const title = editing
-    ? (schedule?.name ?? "Edit recurring journal")
-    : "New recurring journal";
+    ? (schedule?.name ?? t("ledger.edit-recurring-journal", "Edit recurring journal"))
+    : t("ledger.new-recurring-journal", "New recurring journal");
 
   const checks = [
-    { label: "Name", ok: nameValid, value: nameValid ? "Yes" : "No" },
+    { label: t("common.name", "Name"), ok: nameValid, value: nameValid ? t("common.yes", "Yes") : t("common.no", "No") },
     {
-      label: "Posting day 1-31",
+      label: t("ledger.posting-day-1-31", "Posting day 1-31"),
       ok: dayValid(postingDay),
-      value: dayValid(postingDay) ? "Yes" : "No",
+      value: dayValid(postingDay) ? t("common.yes", "Yes") : t("common.no", "No"),
     },
     {
-      label: "Reversal day 1-31",
+      label: t("ledger.reversal-day-1-31", "Reversal day 1-31"),
       ok: dayValid(reversalDay),
-      value: dayValid(reversalDay) ? "Yes" : "No",
+      value: dayValid(reversalDay) ? t("common.yes", "Yes") : t("common.no", "No"),
     },
-    { label: "Dates", ok: datesValid, value: datesValid ? "Yes" : "No" },
+    { label: t("ledger.dates", "Dates"), ok: datesValid, value: datesValid ? t("common.yes", "Yes") : t("common.no", "No") },
     {
-      label: "Source lines",
+      label: t("ledger.source-lines", "Source lines"),
       ok: sourceValid,
-      value: sourceValid ? "Yes" : "No",
+      value: sourceValid ? t("common.yes", "Yes") : t("common.no", "No"),
     },
   ];
 
@@ -315,17 +328,20 @@ export function RecurringFormPage({
       <PageHeader
         documentRail
         title={title}
-        subtitle="Suggestion only on the due date · Posting is the control · No approval"
+        subtitle={t(
+          "ledger.suggestion-only-on-the-due-date-posting",
+          "Suggestion only on the due date · Posting is the control · No approval",
+        )}
         breadcrumbs={[
-          { label: "Finance" },
-          { label: "Recurring", to: "/finance/recurring" },
+          { label: t("ledger.finance", "Finance") },
+          { label: t("ledger.recurring", "Recurring"), to: "/finance/recurring" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/finance/recurring">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -336,11 +352,14 @@ export function RecurringFormPage({
                   save.mutate();
                 }}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="recurring-read-only">
-                Read only · accounting:recurring:edit required
+                {t(
+                  "ledger.read-only-accounting-recurring-edit-required",
+                  "Read only · accounting:recurring:edit required",
+                )}
               </span>
             )}
           </>
@@ -354,26 +373,26 @@ export function RecurringFormPage({
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="recurring-meta-title">
-            <PanelHead title="Schedule" id="recurring-meta-title" meta="Cadence" />
+            <PanelHead title={t("ledger.schedule", "Schedule")} id="recurring-meta-title" meta={t("ledger.cadence", "Cadence")} />
             <div className="doc-meta-grid">
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Name *</span>
+                <span className="doc-meta-label">{t("ledger.name", "Name *")}</span>
                 <Input
                   id="recurring-name"
-                  aria-label="Recurring journal name"
+                  aria-label={t("ledger.recurring-journal-name", "Recurring journal name")}
                   value={name}
                   autoComplete="off"
                   disabled={!canEdit}
-                  placeholder="e.g. Monthly rent"
+                  placeholder={t("ledger.e-g-monthly-rent", "e.g. Monthly rent")}
                   aria-invalid={nameValid ? undefined : true}
                   onChange={(event) => setName(event.target.value)}
                 />
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Frequency</span>
+                <span className="doc-meta-label">{t("ledger.frequency", "Frequency")}</span>
                 <Select
                   id="recurring-frequency"
-                  aria-label="Frequency"
+                  aria-label={t("ledger.frequency", "Frequency")}
                   disabled={!canEdit}
                   value={frequency}
                   onChange={(event) =>
@@ -388,10 +407,10 @@ export function RecurringFormPage({
                 </Select>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Posting day *</span>
+                <span className="doc-meta-label">{t("ledger.posting-day-2", "Posting day *")}</span>
                 <Input
                   id="recurring-posting-day"
-                  aria-label="Posting day"
+                  aria-label={t("ledger.posting-day", "Posting day")}
                   type="number"
                   min={1}
                   max={31}
@@ -402,10 +421,10 @@ export function RecurringFormPage({
                 />
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Reversal day *</span>
+                <span className="doc-meta-label">{t("ledger.reversal-day-2", "Reversal day *")}</span>
                 <Input
                   id="recurring-reversal-day"
-                  aria-label="Reversal day"
+                  aria-label={t("ledger.reversal-day", "Reversal day")}
                   type="number"
                   min={1}
                   max={31}
@@ -416,10 +435,10 @@ export function RecurringFormPage({
                 />
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Start date *</span>
+                <span className="doc-meta-label">{t("ledger.start-date", "Start date *")}</span>
                 <Input
                   id="recurring-start-date"
-                  aria-label="Start date"
+                  aria-label={t("ledger.start-date-2", "Start date")}
                   type="date"
                   disabled={!canEdit}
                   value={startDate}
@@ -427,10 +446,10 @@ export function RecurringFormPage({
                 />
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">End date</span>
+                <span className="doc-meta-label">{t("ledger.end-date", "End date")}</span>
                 <Input
                   id="recurring-end-date"
-                  aria-label="End date"
+                  aria-label={t("ledger.end-date", "End date")}
                   type="date"
                   disabled={!canEdit}
                   value={endDate}
@@ -441,15 +460,15 @@ export function RecurringFormPage({
               {schedule ? (
                 <>
                   <div className="doc-meta-cell">
-                    <span className="doc-meta-label">Next run date</span>
+                    <span className="doc-meta-label">{t("ledger.next-run-date", "Next run date")}</span>
                     <span className="doc-meta-value">
                       {formatDate(schedule.next_run_date)}
                     </span>
                   </div>
                   <div className="doc-meta-cell">
-                    <span className="doc-meta-label">Status</span>
+                    <span className="doc-meta-label">{t("common.status", "Status")}</span>
                     <span className="doc-meta-value">
-                      {schedule.is_active ? "Active" : "Inactive"}
+                      {schedule.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                     </span>
                   </div>
                 </>
@@ -458,11 +477,11 @@ export function RecurringFormPage({
           </Panel>
 
           <Panel aria-labelledby="recurring-source-title">
-            <PanelHead title="Source" id="recurring-source-title" meta="Lines or template" />
+            <PanelHead title={t("common.source", "Source")} id="recurring-source-title" meta={t("ledger.lines-or-template", "Lines or template")} />
             <PanelBody>
               <div className="field">
                 <span className="field-label" id="recurring-source-label">
-                  Lines come from
+                  {t("ledger.lines-come-from", "Lines come from")}
                 </span>
                 <div
                   role="radiogroup"
@@ -478,7 +497,7 @@ export function RecurringFormPage({
                       disabled={!canEdit}
                       onChange={() => setSourceMode("template")}
                     />
-                    <span>Use template</span>
+                    <span>{t("ledger.use-template", "Use template")}</span>
                   </label>
                   <label className="check-control">
                     <input
@@ -489,24 +508,24 @@ export function RecurringFormPage({
                       disabled={!canEdit}
                       onChange={() => setSourceMode("lines")}
                     />
-                    <span>Use lines</span>
+                    <span>{t("ledger.use-lines", "Use lines")}</span>
                   </label>
                 </div>
               </div>
               {sourceMode === "template" ? (
                 <div className="field">
-                  <label htmlFor="recurring-template">Template *</label>
+                  <label htmlFor="recurring-template">{t("ledger.template-2", "Template *")}</label>
                   <Select
                     id="recurring-template"
-                    aria-label="Template"
+                    aria-label={t("ledger.template", "Template")}
                     disabled={!canEdit || templatesQuery.isPending}
                     value={templateId}
                     onChange={(event) => setTemplateId(event.target.value)}
                   >
                     <option value="">
                       {templatesQuery.isPending
-                        ? "Loading templates…"
-                        : "Select template"}
+                        ? t("ledger.loading-templates", "Loading templates…")
+                        : t("ledger.select-template", "Select template")}
                     </option>
                     {templateOptions.map((row) => (
                       <option key={row.id} value={row.id}>
@@ -516,13 +535,14 @@ export function RecurringFormPage({
                   </Select>
                   {templatesQuery.isError ? (
                     <p className="field-error" role="alert">
-                      The templates could not be loaded.
+                      {t("ledger.the-templates-could-not-be-loaded", "The templates could not be loaded.")}
                     </p>
                   ) : null}
                   <p className="field-hint">
-                    The template lines are copied as a snapshot when this
-                    schedule is saved. Later template changes do not change
-                    this schedule.
+                    {t(
+                      "ledger.the-template-lines-are-copied-as-a",
+                      "The template lines are copied as a snapshot when this schedule is saved. Later template changes do not change this schedule.",
+                    )}
                   </p>
                 </div>
               ) : null}
@@ -532,8 +552,8 @@ export function RecurringFormPage({
                 <TemplateLinesReadOnly lines={snapshotLines} />
               ) : (
                 <div className="empty-state">
-                  <strong>No template lines</strong>
-                  Pick a template to see its lines.
+                  <strong>{t("ledger.no-template-lines", "No template lines")}</strong>
+                  {t("ledger.pick-a-template-to-see-its-lines", "Pick a template to see its lines.")}
                 </div>
               )
             ) : (
@@ -550,9 +570,9 @@ export function RecurringFormPage({
           </Panel>
         </div>
 
-        <aside className="rail" aria-label="Recurring checks">
+        <aside className="rail" aria-label={t("ledger.recurring-checks", "Recurring checks")}>
           <Panel aria-labelledby="recurring-checks-title">
-            <PanelHead title="Checks" id="recurring-checks-title" meta="Before saving" />
+            <PanelHead title={t("common.checks", "Checks")} id="recurring-checks-title" meta={t("ledger.before-saving", "Before saving")} />
             <PanelBody>
               <ul className="checks-list">
                 {checks.map((check) => (
@@ -567,14 +587,15 @@ export function RecurringFormPage({
                 ))}
               </ul>
               <p className="checks-note">
-                A due schedule creates a suggestion on the workbench. It never
-                posts automatically. Posting a suggestion schedules one
-                automatic reversal.
+                {t(
+                  "ledger.a-due-schedule-creates-a-suggestion-on",
+                  "A due schedule creates a suggestion on the workbench. It never posts automatically. Posting a suggestion schedules one automatic reversal.",
+                )}
               </p>
               {schedule ? (
                 <p className="rail-status">
                   <StatusPill tone={schedule.is_active ? "default" : "muted"}>
-                    {schedule.is_active ? "Active" : "Inactive"}
+                    {schedule.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                 </p>
               ) : null}
@@ -589,7 +610,7 @@ export function RecurringFormPage({
                     setPendingDeactivate(true);
                   }}
                 >
-                  Deactivate
+                  {t("common.action-deactivate", "Deactivate")}
                 </Button>
               </PanelFoot>
             ) : null}
@@ -599,13 +620,13 @@ export function RecurringFormPage({
 
       <ConfirmDialog
         open={pendingDeactivate}
-        title="Deactivate recurring journal"
+        title={t("ledger.deactivate-recurring-journal", "Deactivate recurring journal")}
         description={
           schedule
-            ? `${schedule.name}. No new suggestions are created after deactivation.`
+            ? t("ledger.confirm-deactivate-schedule", "{name}. No new suggestions are created after deactivation.", { name: schedule.name })
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

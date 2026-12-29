@@ -19,6 +19,7 @@ import {
   isUnauthenticated,
 } from "@/features/master-data/errors";
 import { productTypesQueryOptions } from "@/features/master-data/queries";
+import { t } from "@/lib/labels";
 
 export interface ProductTypeListPageProps {
   canEdit: boolean;
@@ -61,13 +62,19 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "product-type"],
       });
-      showToast("Product type deactivated. Products keep their link.");
+      showToast(t(
+        "master-data.product-type-deactivated-products-keep-their-link",
+        "Product type deactivated. Products keep their link.",
+      ));
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The product type could not be deactivated."),
+        apiErrorMessage(error, t(
+          "master-data.the-product-type-could-not-be-deactivated",
+          "The product type could not be deactivated.",
+        )),
       );
     },
   });
@@ -75,12 +82,12 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
   const columns: DataTableColumn<ProductTypeRecord>[] = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: (row) => (
         <Link
           className="row-link"
@@ -93,22 +100,22 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
     },
     {
       key: "refrigeration",
-      header: "Refrigeration",
+      header: t("master-data.refrigeration", "Refrigeration"),
       render: (row) =>
-        row.requires_refrigeration ? "Yes" : "No",
+        row.requires_refrigeration ? t("common.yes", "Yes") : t("common.no", "No"),
     },
     {
       key: "active",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -116,7 +123,7 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
             to="/master-data/product-types/$typeId"
             params={{ typeId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -127,7 +134,7 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              Deactivate
+              {t("common.action-deactivate", "Deactivate")}
             </button>
           ) : null}
         </span>
@@ -140,33 +147,39 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
   return (
     <>
       <PageHeader
-        title="Product types"
-        subtitle="Codes · Names · Refrigeration requirement"
-        breadcrumbs={[{ label: "Master data" }, { label: "Product types" }]}
+        title={t("master-data.product-types", "Product types")}
+        subtitle={t(
+          "master-data.codes-names-refrigeration-requirement",
+          "Codes · Names · Refrigeration requirement",
+        )}
+        breadcrumbs={[{ label: t("common.master-data-2", "Master data") }, { label: t("master-data.product-types", "Product types") }]}
         actions={
           canEdit ? (
             <Link
               className="btn btn-primary"
               to="/master-data/product-types/new"
             >
-              New type
+              {t("master-data.new-type", "New type")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="product-type-list-read-only">
-              Read only · catalog:product:edit required
+              {t(
+                "master-data.read-only-catalog-product-edit-required",
+                "Read only · catalog:product:edit required",
+              )}
             </span>
           )
         }
       />
       <Panel aria-labelledby="product-types-title">
         <PanelHead
-          title="Type master"
+          title={t("master-data.type-master", "Type master")}
           id="product-types-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Product type filters"
+          aria-label={t("master-data.product-type-filters", "Product type filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -182,17 +195,17 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="product-type-search">Search</label>
+            <label htmlFor="product-type-search">{t("common.search", "Search")}</label>
             <Input
               id="product-type-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search code or name"
+              placeholder={t("common.search-code-or-name", "Search code or name")}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="product-type-status">Status</label>
+            <label htmlFor="product-type-status">{t("common.status", "Status")}</label>
             <Select
               id="product-type-status"
               value={statusInput}
@@ -202,13 +215,13 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
                 )
               }
             >
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="all">{t("common.all", "All")}</option>
+              <option value="active">{t("common.active", "Active")}</option>
+              <option value="inactive">{t("common.inactive", "Inactive")}</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -217,28 +230,31 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading product types</strong>
-            Reading the type master.
+            <strong>{t("master-data.loading-product-types", "Loading product types")}</strong>
+            {t("master-data.reading-the-type-master", "Reading the type master.")}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The product type list could not be loaded.",
+                t(
+                  "master-data.the-product-type-list-could-not-be",
+                  "The product type list could not be loaded.",
+                ),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -248,14 +264,20 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Product types with code, name, refrigeration requirement and active status."
+            caption={t(
+              "master-data.product-types-with-code-name-refrigeration-requirement-2",
+              "Product types with code, name, refrigeration requirement and active status.",
+            )}
             emptyTitle={
-              filterActive ? "No matching product types" : "No product types"
+              filterActive ? t("master-data.no-matching-product-types", "No matching product types") : t("master-data.no-product-types", "No product types")
             }
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No product types have been created yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t(
+                  "master-data.no-product-types-have-been-created-yet",
+                  "No product types have been created yet.",
+                )
             }
           />
         )}
@@ -266,20 +288,24 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="types"
+              unit={t("master-data.types", "types")}
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="Deactivate product type"
+        title={t("master-data.deactivate-product-type", "Deactivate product type")}
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. Products keep their link; new records cannot pick it.`
+            ? t(
+              "master-data.pending-deactivate-pending-deactivate2-products-keep-their-l",
+              "{pendingDeactivate} · {pendingDeactivate2}. Products keep their link; new records cannot pick it.",
+              { pendingDeactivate: pendingDeactivate.code, pendingDeactivate2: pendingDeactivate.name },
+            )
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

@@ -15,6 +15,7 @@ import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { formatApiErrorMessage } from "@/lib/api/client";
+import { t } from "@/lib/labels";
 import {
   deactivateFulfilmentMethod,
   setCompanyDefaultFulfilmentMethod,
@@ -79,13 +80,19 @@ export function FulfilmentMethodListPage({
       deactivateFulfilmentMethod(method.id),
     onSuccess: () => {
       invalidate();
-      showToast("Fulfilment method deactivated. Existing orders keep their route.");
+      showToast(t(
+        "fulfilment-methods.fulfilment-method-deactivated-existing-orders-keep-their",
+        "Fulfilment method deactivated. Existing orders keep their route.",
+      ));
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        formatApiErrorMessage(error, "The fulfilment method could not be deactivated."),
+        formatApiErrorMessage(error, t(
+          "fulfilment-methods.the-fulfilment-method-could-not-be-deactivated",
+          "The fulfilment method could not be deactivated.",
+        )),
       );
     },
   });
@@ -94,13 +101,19 @@ export function FulfilmentMethodListPage({
     mutationFn: (methodId: string) => setCompanyDefaultFulfilmentMethod(methodId),
     onSuccess: () => {
       invalidate();
-      showToast("Company default fulfilment method saved.");
+      showToast(t(
+        "fulfilment-methods.company-default-fulfilment-method-saved",
+        "Company default fulfilment method saved.",
+      ));
     },
     onError: (error) => {
       showToast(
         formatApiErrorMessage(
           error,
-          "The company default fulfilment method could not be saved.",
+          t(
+            "fulfilment-methods.the-company-default-fulfilment-method-could-not",
+            "The company default fulfilment method could not be saved.",
+          ),
         ),
       );
     },
@@ -109,12 +122,12 @@ export function FulfilmentMethodListPage({
   const columns: DataTableColumn<FulfilmentMethodOut>[] = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: (row) => (
         <Link
           className="row-link"
@@ -127,21 +140,21 @@ export function FulfilmentMethodListPage({
     },
     {
       key: "summary",
-      header: "Settings",
+      header: t("common.settings", "Settings"),
       render: (row) => fulfilmentMethodSummary(row),
     },
     {
       key: "active",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -149,7 +162,7 @@ export function FulfilmentMethodListPage({
             to="/master-data/fulfilment-methods/$fulfilmentMethodId"
             params={{ fulfilmentMethodId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -160,7 +173,7 @@ export function FulfilmentMethodListPage({
                 setPendingDeactivate(row);
               }}
             >
-              Deactivate
+              {t("common.action-deactivate", "Deactivate")}
             </button>
           ) : null}
         </span>
@@ -173,11 +186,14 @@ export function FulfilmentMethodListPage({
   return (
     <>
       <PageHeader
-        title="Fulfilment methods"
-        subtitle="Named sales order routing settings · Inherited by customers and orders"
+        title={t("fulfilment-methods.fulfilment-methods", "Fulfilment methods")}
+        subtitle={t(
+          "fulfilment-methods.named-sales-order-routing-settings-inherited-by",
+          "Named sales order routing settings · Inherited by customers and orders",
+        )}
         breadcrumbs={[
-          { label: "Master data" },
-          { label: "Fulfilment methods" },
+          { label: t("common.master-data-2", "Master data") },
+          { label: t("fulfilment-methods.fulfilment-methods", "Fulfilment methods") },
         ]}
         actions={
           canEdit ? (
@@ -185,11 +201,14 @@ export function FulfilmentMethodListPage({
               className="btn btn-primary"
               to="/master-data/fulfilment-methods/new"
             >
-              New fulfilment method
+              {t("fulfilment-methods.new-fulfilment-method", "New fulfilment method")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="fulfilment-method-list-read-only">
-              Read only · sales:fulfilment-method:edit required
+              {t(
+                "fulfilment-methods.read-only-sales-fulfilment-method-edit-required",
+                "Read only · sales:fulfilment-method:edit required",
+              )}
             </span>
           )
         }
@@ -197,15 +216,15 @@ export function FulfilmentMethodListPage({
 
       <Panel aria-labelledby="company-default-title">
         <PanelHead
-          title="Company default"
+          title={t("common.company-default", "Company default")}
           id="company-default-title"
-          meta={defaultMethod ? defaultMethod.code : "Loading"}
+          meta={defaultMethod ? defaultMethod.code : t("common.loading", "Loading")}
         />
         <div className="panel-body">
           <div className="form-grid">
             <LookupField
               id="company-default-fulfilment-method"
-              label="Default fulfilment method"
+              label={t("fulfilment-methods.default-fulfilment-method", "Default fulfilment method")}
               value={
                 defaultMethod
                   ? defaultMethod.name
@@ -213,11 +232,14 @@ export function FulfilmentMethodListPage({
                     ? "Loading…"
                     : ""
               }
-              placeholder="Choose a default method"
+              placeholder={t("fulfilment-methods.choose-a-default-method", "Choose a default method")}
               disabled={!canEdit || !defaultMethod}
-              hint="New sales orders for customers with no method assigned start on this one."
+              hint={t(
+                "fulfilment-methods.new-sales-orders-for-customers-with-no",
+                "New sales orders for customers with no method assigned start on this one.",
+              )}
               onBrowse={() => setDefaultPickerOpen(true)}
-              browseLabel="Browse default fulfilment method"
+              browseLabel={t("fulfilment-methods.browse-default-fulfilment-method", "Browse default fulfilment method")}
               testId="company-default-fulfilment-method"
             />
             {defaultMethod ? (
@@ -231,13 +253,13 @@ export function FulfilmentMethodListPage({
 
       <Panel aria-labelledby="fulfilment-methods-title">
         <PanelHead
-          title="Fulfilment methods"
+          title={t("fulfilment-methods.fulfilment-methods", "Fulfilment methods")}
           id="fulfilment-methods-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Fulfilment method filters"
+          aria-label={t("fulfilment-methods.fulfilment-method-filters", "Fulfilment method filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -253,17 +275,17 @@ export function FulfilmentMethodListPage({
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="fulfilment-method-search">Search</label>
+            <label htmlFor="fulfilment-method-search">{t("common.search", "Search")}</label>
             <Input
               id="fulfilment-method-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search code or name"
+              placeholder={t("common.search-code-or-name", "Search code or name")}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="fulfilment-method-status">Status</label>
+            <label htmlFor="fulfilment-method-status">{t("common.status", "Status")}</label>
             <Select
               id="fulfilment-method-status"
               value={statusInput}
@@ -273,13 +295,13 @@ export function FulfilmentMethodListPage({
                 )
               }
             >
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="all">{t("common.all", "All")}</option>
+              <option value="active">{t("common.active", "Active")}</option>
+              <option value="inactive">{t("common.inactive", "Inactive")}</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               type="button"
               onClick={() => {
@@ -289,25 +311,31 @@ export function FulfilmentMethodListPage({
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading fulfilment methods</strong>
-            Reading the fulfilment method settings.
+            <strong>{t("fulfilment-methods.loading-fulfilment-methods", "Loading fulfilment methods")}</strong>
+            {t(
+              "fulfilment-methods.reading-the-fulfilment-method-settings",
+              "Reading the fulfilment method settings.",
+            )}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
               {formatApiErrorMessage(
                 query.error,
-                "The fulfilment methods could not be loaded.",
+                t(
+                  "common.the-fulfilment-methods-could-not-be-loaded",
+                  "The fulfilment methods could not be loaded.",
+                ),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
             </div>
           </div>
         ) : (
@@ -315,12 +343,18 @@ export function FulfilmentMethodListPage({
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Fulfilment methods with code, name, settings and active status."
-            emptyTitle={filterActive ? "No matching methods" : "No fulfilment methods"}
+            caption={t(
+              "fulfilment-methods.fulfilment-methods-with-code-name-settings-and",
+              "Fulfilment methods with code, name, settings and active status.",
+            )}
+            emptyTitle={filterActive ? t("fulfilment-methods.no-matching-methods", "No matching methods") : t("fulfilment-methods.no-fulfilment-methods", "No fulfilment methods")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No fulfilment methods have been created yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t(
+                  "fulfilment-methods.no-fulfilment-methods-have-been-created-yet",
+                  "No fulfilment methods have been created yet.",
+                )
             }
           />
         )}
@@ -331,7 +365,7 @@ export function FulfilmentMethodListPage({
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="methods"
+              unit={t("fulfilment-methods.methods", "methods")}
             />
           </PanelFoot>
         ) : null}
@@ -339,38 +373,47 @@ export function FulfilmentMethodListPage({
 
       <EntityPicker
         open={defaultPickerOpen}
-        title="Select company default fulfilment method"
-        searchLabel="Search fulfilment methods"
-        searchPlaceholder="Search code or name"
-        caption="Active fulfilment methods. New orders for customers with no method start on this one."
+        title={t(
+          "fulfilment-methods.select-company-default-fulfilment-method",
+          "Select company default fulfilment method",
+        )}
+        searchLabel={t("common.search-fulfilment-methods", "Search fulfilment methods")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t(
+          "fulfilment-methods.active-fulfilment-methods-new-orders-for-customers",
+          "Active fulfilment methods. New orders for customers with no method start on this one.",
+        )}
         records={activeMethods}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name}`}
         columns={[
           {
             key: "code",
-            header: "Code",
+            header: t("common.code", "Code"),
             render: (row) => <span className="sku">{row.code}</span>,
           },
           {
             key: "name",
-            header: "Name",
+            header: t("common.name", "Name"),
             render: (row) => row.name,
           },
           {
             key: "summary",
-            header: "Settings",
+            header: t("common.settings", "Settings"),
             render: (row) => fulfilmentMethodSummary(row),
           },
         ]}
         loading={activeQuery.isPending}
         error={
           activeQuery.isError
-            ? "The fulfilment methods could not be loaded."
+            ? t(
+              "common.the-fulfilment-methods-could-not-be-loaded",
+              "The fulfilment methods could not be loaded.",
+            )
             : undefined
         }
         addedKeys={defaultMethod ? [defaultMethod.id] : []}
-        emptyMessage="No active fulfilment methods"
+        emptyMessage={t("fulfilment-methods.no-active-fulfilment-methods", "No active fulfilment methods")}
         onSelect={(row) => {
           setDefaultPickerOpen(false);
           setDefault.mutate(row.id);
@@ -380,13 +423,17 @@ export function FulfilmentMethodListPage({
 
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="Deactivate fulfilment method"
+        title={t("fulfilment-methods.deactivate-fulfilment-method", "Deactivate fulfilment method")}
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. Existing orders keep their route; new orders cannot pick it.`
+            ? t(
+              "fulfilment-methods.pending-deactivate-pending-deactivate2-existing-orders-keep",
+              "{pendingDeactivate} · {pendingDeactivate2}. Existing orders keep their route; new orders cannot pick it.",
+              { pendingDeactivate: pendingDeactivate.code, pendingDeactivate2: pendingDeactivate.name },
+            )
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

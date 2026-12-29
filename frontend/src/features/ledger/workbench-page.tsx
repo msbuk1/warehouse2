@@ -11,6 +11,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { t, tx } from "@/lib/labels";
 import type {
   JournalOut,
   RecurringJournalRunOut,
@@ -55,7 +56,7 @@ function isOverdue(run: RecurringJournalRunOut): boolean {
 }
 
 function runLabel(run: RecurringJournalRunOut): string {
-  return run.recurring_name ?? "Recurring journal";
+  return run.recurring_name ?? t("ledger.recurring-journal", "Recurring journal");
 }
 
 type HistoryRow =
@@ -164,13 +165,13 @@ export function WorkbenchPage({
         toTemplateLineInputs(input.lines),
       ),
     onSuccess: () => {
-      showToast("Suggested lines saved.");
+      showToast(t("ledger.suggested-lines-saved", "Suggested lines saved."));
       setEditingRun(null);
       setEditError(null);
     },
     onError: (error) => {
       setEditError(
-        apiErrorMessage(error, "The suggested lines could not be saved."),
+        apiErrorMessage(error, t("ledger.the-suggested-lines-could-not-be-saved", "The suggested lines could not be saved.")),
       );
     },
   });
@@ -182,13 +183,17 @@ export function WorkbenchPage({
       setLastPosted({ runLabel: runLabel(run), journal });
       showToast(
         journal.journal_number
-          ? `Journal ${journal.journal_number} posted.`
-          : "Journal posted.",
+          ? t(
+            "ledger.journal-journal-number-posted",
+            "Journal {journalNumber} posted.",
+            { journalNumber: journal.journal_number },
+          )
+          : t("ledger.journal-posted", "Journal posted."),
       );
     },
     onError: (error) => {
       setActionError(
-        apiErrorMessage(error, "The suggestion could not be posted."),
+        apiErrorMessage(error, t("ledger.the-suggestion-could-not-be-posted", "The suggestion could not be posted.")),
       );
     },
   });
@@ -197,13 +202,13 @@ export function WorkbenchPage({
     mutationFn: (input: { run: RecurringJournalRunOut; reason: string }) =>
       skipRecurringRunAndInvalidate(queryClient, input.run.id, input.reason),
     onSuccess: () => {
-      showToast("Run skipped.");
+      showToast(t("ledger.run-skipped", "Run skipped."));
       setPendingSkip(null);
       setSkipError(null);
     },
     onError: (error) => {
       setSkipError(
-        apiErrorMessage(error, "The run could not be skipped."),
+        apiErrorMessage(error, t("ledger.the-run-could-not-be-skipped", "The run could not be skipped.")),
       );
     },
   });
@@ -219,7 +224,7 @@ export function WorkbenchPage({
         input.reason,
       ),
     onSuccess: () => {
-      showToast("Scheduled reversal cancelled.");
+      showToast(t("ledger.scheduled-reversal-cancelled", "Scheduled reversal cancelled."));
       setPendingCancel(null);
       setCancelError(null);
     },
@@ -227,7 +232,10 @@ export function WorkbenchPage({
       setCancelError(
         apiErrorMessage(
           error,
-          "The scheduled reversal could not be cancelled.",
+          t(
+            "ledger.the-scheduled-reversal-could-not-be-cancelled",
+            "The scheduled reversal could not be cancelled.",
+          ),
         ),
       );
     },
@@ -243,38 +251,38 @@ export function WorkbenchPage({
   const suggestedColumns: DataTableColumn<RecurringJournalRunOut>[] = [
     {
       key: "name",
-      header: "Recurring journal",
+      header: t("ledger.recurring-journal", "Recurring journal"),
       render: (row) => runLabel(row),
     },
     {
       key: "dueDate",
-      header: "Due date",
+      header: t("common.due-date", "Due date"),
       render: (row) => formatDate(row.due_date),
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <span className="row-flags">
           <StatusPill tone={isOverdue(row) ? "warning" : "default"}>
-            Suggested
+            {t("ledger.suggested", "Suggested")}
           </StatusPill>
           {isOverdue(row) ? (
-            <StatusPill tone="warning">Overdue</StatusPill>
+            <StatusPill tone="warning">{t("common.overdue", "Overdue")}</StatusPill>
           ) : null}
         </span>
       ),
     },
     {
       key: "totalDebit",
-      header: "Debit",
+      header: t("common.debit", "Debit"),
       numeric: true,
       render: (row) =>
         formatMoneyGBP(sumDecimalStrings(row.lines.map((line) => line.debit))),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           {canEditLines ? (
@@ -283,7 +291,7 @@ export function WorkbenchPage({
               className="row-action"
               onClick={() => openEditLines(row)}
             >
-              Edit lines
+              {t("ledger.edit-lines", "Edit lines")}
             </button>
           ) : null}
           {canPost ? (
@@ -296,7 +304,7 @@ export function WorkbenchPage({
                 postRun.mutate(row);
               }}
             >
-              Post
+              {t("ledger.action-post", "Post")}
             </button>
           ) : null}
           {canSkip ? (
@@ -308,7 +316,7 @@ export function WorkbenchPage({
                 setPendingSkip(row);
               }}
             >
-              Skip
+              {t("ledger.action-skip", "Skip")}
             </button>
           ) : null}
           {!canEditLines && !canPost && !canSkip ? "—" : null}
@@ -320,7 +328,7 @@ export function WorkbenchPage({
   const exceptionColumns: DataTableColumn<ScheduledReversalOut>[] = [
     {
       key: "original",
-      header: "Original journal",
+      header: t("ledger.original-journal", "Original journal"),
       render: (row) => (
         <Link
           className="row-link"
@@ -333,17 +341,17 @@ export function WorkbenchPage({
     },
     {
       key: "dueDate",
-      header: "Due date",
+      header: t("common.due-date", "Due date"),
       render: (row) => formatDate(row.due_date),
     },
     {
       key: "status",
-      header: "Status",
-      render: () => <StatusPill tone="danger">Exception</StatusPill>,
+      header: t("common.status", "Status"),
+      render: () => <StatusPill tone="danger">{t("ledger.exception", "Exception")}</StatusPill>,
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) =>
         canCancelReversal ? (
           <span className="row-actions">
@@ -355,7 +363,7 @@ export function WorkbenchPage({
                 setPendingCancel(row);
               }}
             >
-              Cancel
+              {t("common.action-cancel", "Cancel")}
             </button>
           </span>
         ) : (
@@ -367,26 +375,26 @@ export function WorkbenchPage({
   const historyColumns: DataTableColumn<HistoryRow>[] = [
     {
       key: "kind",
-      header: "Type",
-      render: (row) => (row.kind === "RUN" ? "Run" : "Reversal"),
+      header: t("common.type", "Type"),
+      render: (row) => (row.kind === "RUN" ? t("common.run", "Run") : t("ledger.reversal", "Reversal")),
     },
     {
       key: "name",
-      header: "Item",
+      header: t("ledger.item", "Item"),
       render: (row) =>
         row.kind === "RUN"
           ? runLabel(row.run)
-          : (row.reversal.original_journal_number ?? "Original journal"),
+          : (row.reversal.original_journal_number ?? t("ledger.original-journal", "Original journal")),
     },
     {
       key: "dueDate",
-      header: "Due date",
+      header: t("common.due-date", "Due date"),
       render: (row) =>
         formatDate(row.kind === "RUN" ? row.run.due_date : row.reversal.due_date),
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => {
         const status = row.kind === "RUN" ? row.run.status : row.reversal.status;
         if (status === "POSTED") {
@@ -407,7 +415,7 @@ export function WorkbenchPage({
     },
     {
       key: "journal",
-      header: "Journal",
+      header: t("common.journal", "Journal"),
       render: (row) => {
         if (row.kind === "RUN" && row.run.journal_entry_id) {
           return (
@@ -416,7 +424,7 @@ export function WorkbenchPage({
               to="/finance/journals/$journalId"
               params={{ journalId: row.run.journal_entry_id }}
             >
-              {row.run.journal_number ?? "View journal"}
+              {row.run.journal_number ?? t("ledger.view-journal", "View journal")}
             </Link>
           );
         }
@@ -427,7 +435,7 @@ export function WorkbenchPage({
               to="/finance/journals/$journalId"
               params={{ journalId: row.reversal.posted_journal_id }}
             >
-              View posted journal
+              {t("ledger.view-posted-journal", "View posted journal")}
             </Link>
           );
         }
@@ -438,7 +446,7 @@ export function WorkbenchPage({
               to="/finance/journals/$journalId"
               params={{ journalId: row.reversal.original_journal_id }}
             >
-              {row.reversal.original_journal_number ?? "View original"}
+              {row.reversal.original_journal_number ?? t("ledger.view-original", "View original")}
             </Link>
           );
         }
@@ -471,12 +479,15 @@ export function WorkbenchPage({
   return (
     <>
       <PageHeader
-        title="Workbench"
-        subtitle="Due suggestions · Overdue items · Reversal exceptions · Posting is the control"
-        breadcrumbs={[{ label: "Finance" }, { label: "Workbench" }]}
+        title={t("ledger.workbench", "Workbench")}
+        subtitle={t(
+          "ledger.due-suggestions-overdue-items-reversal-exceptions-posting",
+          "Due suggestions · Overdue items · Reversal exceptions · Posting is the control",
+        )}
+        breadcrumbs={[{ label: t("ledger.finance", "Finance") }, { label: t("ledger.workbench", "Workbench") }]}
         actions={
           <Link className="btn" to="/finance/recurring">
-            Recurring schedules
+            {t("ledger.recurring-schedules", "Recurring schedules")}
           </Link>
         }
       />
@@ -487,28 +498,30 @@ export function WorkbenchPage({
       ) : null}
       {lastPosted ? (
         <div className="error-state" role="status" data-testid="workbench-posted">
-          Posted {lastPosted.runLabel} as{" "}
-          <Link
+          {tx("ledger.posted-run-label-as-journal-number", "Posted {runLabel} as {journalNumber}", { runLabel: lastPosted.runLabel, journalNumber: <Link
             className="row-link"
             to="/finance/journals/$journalId"
             params={{ journalId: lastPosted.journal.id }}
           >
-            {lastPosted.journal.journal_number ?? "View journal"}
-          </Link>
+            {lastPosted.journal.journal_number ?? t("ledger.view-journal", "View journal")}
+          </Link> })}
         </div>
       ) : null}
 
       {anyPending ? (
         <div className="empty-state">
-          <strong>Loading workbench</strong>
-          Reading suggested runs and scheduled reversals.
+          <strong>{t("ledger.loading-workbench", "Loading workbench")}</strong>
+          {t(
+            "ledger.reading-suggested-runs-and-scheduled-reversals",
+            "Reading suggested runs and scheduled reversals.",
+          )}
         </div>
       ) : loadError ? (
         <Panel aria-labelledby="workbench-error-title">
-          <PanelHead title="Workbench" id="workbench-error-title" meta="" />
+          <PanelHead title={t("ledger.workbench", "Workbench")} id="workbench-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              {apiErrorMessage(loadError, "The workbench could not be loaded.")}
+              {apiErrorMessage(loadError, t("ledger.the-workbench-could-not-be-loaded", "The workbench could not be loaded."))}
             </div>
             <div className="form-actions">
               <Button
@@ -518,11 +531,11 @@ export function WorkbenchPage({
                   void exceptionsQuery.refetch();
                 }}
               >
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
               {isUnauthenticated(loadError) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -532,48 +545,69 @@ export function WorkbenchPage({
         <>
           <Panel aria-labelledby="workbench-due-title">
             <PanelHead
-              title="Due & overdue"
+              title={t("ledger.due-overdue", "Due & overdue")}
               id="workbench-due-title"
-              meta={`${suggestedRuns.length} suggested`}
+              meta={t(
+                "ledger.suggested-runs-suggested",
+                "{suggestedRuns} suggested",
+                { suggestedRuns: suggestedRuns.length },
+              )}
             />
             <DataTable
               columns={suggestedColumns}
               rows={suggestedRuns}
               getRowKey={(row) => row.id}
-              caption="Suggested recurring journal runs that are due, including overdue items carried forward."
-              emptyTitle="Nothing due"
-              emptyMessage="No suggested runs are waiting. Due schedules appear here as suggestions only."
+              caption={t(
+                "ledger.suggested-recurring-journal-runs-that-are-due",
+                "Suggested recurring journal runs that are due, including overdue items carried forward.",
+              )}
+              emptyTitle={t("ledger.nothing-due", "Nothing due")}
+              emptyMessage={t(
+                "ledger.no-suggested-runs-are-waiting-due-schedules",
+                "No suggested runs are waiting. Due schedules appear here as suggestions only.",
+              )}
             />
           </Panel>
 
           <Panel aria-labelledby="workbench-exceptions-title">
             <PanelHead
-              title="Exceptions"
+              title={t("ledger.exceptions", "Exceptions")}
               id="workbench-exceptions-title"
-              meta={`${exceptionReversals.length} exceptions`}
+              meta={t(
+                "ledger.exception-reversals-exceptions",
+                "{exceptionReversals} exceptions",
+                { exceptionReversals: exceptionReversals.length },
+              )}
             />
             <PanelBody>
               <p className="checks-note">
-                A scheduled reversal due in a closed period does not post. The
-                original journal remains posted. Reopen the period so the
-                reversal can post, or cancel the reversal with a reason.
+                {t(
+                  "ledger.a-scheduled-reversal-due-in-a-closed",
+                  "A scheduled reversal due in a closed period does not post. The original journal remains posted. Reopen the period so the reversal can post, or cancel the reversal with a reason.",
+                )}
               </p>
             </PanelBody>
             <DataTable
               columns={exceptionColumns}
               rows={exceptionReversals}
               getRowKey={(row) => row.id}
-              caption="Scheduled reversals that could not post because their period is closed."
-              emptyTitle="No exceptions"
-              emptyMessage="No scheduled reversal is blocked by a closed period."
+              caption={t(
+                "ledger.scheduled-reversals-that-could-not-post-because",
+                "Scheduled reversals that could not post because their period is closed.",
+              )}
+              emptyTitle={t("ledger.no-exceptions", "No exceptions")}
+              emptyMessage={t(
+                "ledger.no-scheduled-reversal-is-blocked-by-a",
+                "No scheduled reversal is blocked by a closed period.",
+              )}
             />
           </Panel>
 
           <Panel aria-labelledby="workbench-history-title">
             <PanelHead
-              title="History"
+              title={t("ledger.history", "History")}
               id="workbench-history-title"
-              meta={`${historyRows.length} records`}
+              meta={t("ledger.history-rows-records", "{historyRows} records", { historyRows: historyRows.length })}
             />
             <DataTable
               columns={historyColumns}
@@ -581,9 +615,15 @@ export function WorkbenchPage({
               getRowKey={(row) =>
                 row.kind === "RUN" ? `run-${row.run.id}` : `rev-${row.reversal.id}`
               }
-              caption="Posted and skipped runs plus scheduled, posted and cancelled scheduled reversals."
-              emptyTitle="No history"
-              emptyMessage="No runs or scheduled reversals have been recorded yet."
+              caption={t(
+                "ledger.posted-and-skipped-runs-plus-scheduled-posted",
+                "Posted and skipped runs plus scheduled, posted and cancelled scheduled reversals.",
+              )}
+              emptyTitle={t("ledger.no-history", "No history")}
+              emptyMessage={t(
+                "ledger.no-runs-or-scheduled-reversals-have-been",
+                "No runs or scheduled reversals have been recorded yet.",
+              )}
             />
           </Panel>
         </>
@@ -616,13 +656,17 @@ export function WorkbenchPage({
 
       <ReasonDialog
         open={pendingSkip !== null}
-        title="Skip run"
+        title={t("ledger.skip-run", "Skip run")}
         subject={
           pendingSkip
-            ? `${runLabel(pendingSkip)} due ${formatDate(pendingSkip.due_date)}. The run is recorded as skipped and never posts.`
+            ? t(
+              "ledger.pending-skip-due-due-date-the-run-is-recorded",
+              "{pendingSkip} due {dueDate}. The run is recorded as skipped and never posts.",
+              { pendingSkip: runLabel(pendingSkip), dueDate: formatDate(pendingSkip.due_date) },
+            )
             : undefined
         }
-        confirmLabel="Skip run"
+        confirmLabel={t("ledger.skip-run", "Skip run")}
         busy={skipRun.isPending}
         error={skipError}
         onConfirm={(reason) => {
@@ -640,14 +684,21 @@ export function WorkbenchPage({
 
       <ReasonDialog
         open={pendingCancel !== null}
-        title="Cancel scheduled reversal"
+        title={t("ledger.cancel-scheduled-reversal", "Cancel scheduled reversal")}
         subject={
           pendingCancel
-            ? `Original journal ${pendingCancel.original_journal_number ?? pendingCancel.original_journal_id} due ${formatDate(pendingCancel.due_date)}. The original journal remains posted.`
+            ? t(
+              "ledger.original-journal-original-journal-number-due-due-date-the-or",
+              "Original journal {originalJournalNumber} due {dueDate}. The original journal remains posted.",
+              { originalJournalNumber: pendingCancel.original_journal_number ?? pendingCancel.original_journal_id, dueDate: formatDate(pendingCancel.due_date) },
+            )
             : undefined
         }
-        note="Reopen the period instead if the reversal should still post."
-        confirmLabel="Cancel reversal"
+        note={t(
+          "ledger.reopen-the-period-instead-if-the-reversal",
+          "Reopen the period instead if the reversal should still post.",
+        )}
+        confirmLabel={t("ledger.cancel-reversal", "Cancel reversal")}
         busy={cancelReversal.isPending}
         error={cancelError}
         onConfirm={(reason) => {
@@ -719,16 +770,18 @@ function EditRunLinesBody({
     <>
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">Suggestion</span>
+          <span className="dialog-eyebrow">{t("ledger.suggestion", "Suggestion")}</span>
           <h2 id={titleId} className="dialog-title">
-            Edit lines
+            {t("ledger.edit-lines", "Edit lines")}
           </h2>
           <p className="dialog-sub">
-            {runLabel}. Edits change this suggestion only, not the template
-            or the schedule.
+            {runLabel}{t(
+              "ledger.edits-change-this-suggestion-only-not-the",
+              ". Edits change this suggestion only, not the template or the schedule.",
+            )}
           </p>
         </div>
-        <IconButton label="Close edit lines" size="sm" onClick={onClose}>
+        <IconButton label={t("ledger.close-edit-lines", "Close edit lines")} size="sm" onClick={onClose}>
           <X aria-hidden="true" />
         </IconButton>
       </div>
@@ -746,19 +799,22 @@ function EditRunLinesBody({
           accountsError={accountsError}
           idPrefix="run-line"
           disabled={busy}
-          caption="Suggested run lines with account, description, debit, credit and dimensions."
+          caption={t(
+            "ledger.suggested-run-lines-with-account-description-debit",
+            "Suggested run lines with account, description, debit, credit and dimensions.",
+          )}
         />
       </div>
       <div className="dialog-foot">
         <Button onClick={onClose} disabled={busy}>
-          Cancel
+          {t("common.action-cancel", "Cancel")}
         </Button>
         <Button
           variant="primary"
           disabled={busy || !canSave}
           onClick={onSave}
         >
-          {busy ? "Saving…" : "Save lines"}
+          {busy ? t("common.action-saving", "Saving…") : t("ledger.save-lines", "Save lines")}
         </Button>
       </div>
     </>

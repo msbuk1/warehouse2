@@ -6,6 +6,7 @@ import {
   type ApiResult,
 } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
+import { t } from "@/lib/labels";
 
 /**
  * Hand-written client for feature 05 (supplier and customer master). The
@@ -61,9 +62,9 @@ export function maskedBankLabel(
   holder: Pick<SupplierOut, "has_bank_details" | "account_number_masked">,
 ): string {
   if (!holder.has_bank_details) {
-    return "No bank details on file";
+    return t("partners.no-bank-details-on-file", "No bank details on file");
   }
-  return holder.account_number_masked ?? "No bank details on file";
+  return holder.account_number_masked ?? t("partners.no-bank-details-on-file", "No bank details on file");
 }
 
 export interface SupplierCreateInput extends Partial<IncotermValues> {

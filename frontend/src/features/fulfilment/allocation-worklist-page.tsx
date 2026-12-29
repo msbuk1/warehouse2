@@ -21,6 +21,7 @@ import {
   salesOrdersQueryOptions,
 } from "@/features/sales/queries";
 import { statusLabel, statusTone } from "@/features/sales/constants";
+import { t } from "@/lib/labels";
 import { lineShortfall } from "./constants";
 import { apiErrorMessage } from "./errors";
 
@@ -110,12 +111,12 @@ export function AllocationWorklistPage({
   const columns: DataTableColumn<SalesOrderListOut>[] = [
     {
       key: "documentNumber",
-      header: "SO #",
+      header: t("fulfilment.so", "SO #"),
       render: (row) => <span className="sku">{row.document_number}</span>,
     },
     {
       key: "customer",
-      header: "Customer",
+      header: t("common.customer", "Customer"),
       render: (row) =>
         row.customer_name ? (
           <span>
@@ -130,26 +131,30 @@ export function AllocationWorklistPage({
     },
     {
       key: "warehouse",
-      header: "Warehouse",
+      header: t("common.warehouse", "Warehouse"),
       render: (row) => row.warehouse_code ?? "—",
     },
     {
       key: "required",
-      header: "Required",
+      header: t("common.required", "Required"),
       render: (row) => row.required_date ?? "—",
     },
     {
       key: "shortfall",
-      header: "Shortfall",
+      header: t("fulfilment.shortfall", "Shortfall"),
       render: (row) => {
         const shortfall = shortfallByOrderId.get(row.id);
         if (!shortfall) return "—";
         const unit =
-          compareDecimalStrings(shortfall, "1") === 0 ? "unit" : "units";
+          compareDecimalStrings(shortfall, "1") === 0 ? t("fulfilment.unit", "unit") : t("fulfilment.units", "units");
         return (
           <span data-testid={`worklist-shortfall-${row.id}`}>
             <StatusPill tone="danger">
-              Short {formatQuantity(shortfall)} {unit}
+              {t(
+                "fulfilment.short-shortfall-unit",
+                "Short {shortfall} {unit}",
+                { shortfall: formatQuantity(shortfall), unit },
+              )}
             </StatusPill>
           </span>
         );
@@ -157,7 +162,7 @@ export function AllocationWorklistPage({
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={statusTone(row.status)}>
           {statusLabel(row.status)}
@@ -166,15 +171,19 @@ export function AllocationWorklistPage({
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("common.actions", "Actions"),
       render: (row) => (
         <Link
           className="row-action"
           to="/sales/allocations/$salesOrderId"
           params={{ salesOrderId: row.id }}
-          aria-label={`Open allocations for ${row.document_number}`}
+          aria-label={t(
+            "fulfilment.open-allocations-for-document-number",
+            "Open allocations for {documentNumber}",
+            { documentNumber: row.document_number },
+          )}
         >
-          Allocations
+          {t("common.allocations", "Allocations")}
         </Link>
       ),
     },
@@ -183,19 +192,22 @@ export function AllocationWorklistPage({
   return (
     <>
       <PageHeader
-        title="Allocations"
-        subtitle="Acknowledged orders awaiting allocation · Reservation only"
-        breadcrumbs={[{ label: "Sales" }, { label: "Allocations" }]}
+        title={t("common.allocations", "Allocations")}
+        subtitle={t(
+          "fulfilment.acknowledged-orders-awaiting-allocation-reservation-only",
+          "Acknowledged orders awaiting allocation · Reservation only",
+        )}
+        breadcrumbs={[{ label: t("common.sales", "Sales") }, { label: t("common.allocations", "Allocations") }]}
       />
       <Panel aria-labelledby="allocation-worklist-title">
         <PanelHead
-          title="Allocation worklist"
+          title={t("fulfilment.allocation-worklist", "Allocation worklist")}
           id="allocation-worklist-title"
-          meta={isPending ? "Loading" : `${rows.length} orders`}
+          meta={isPending ? t("common.loading", "Loading") : t("fulfilment.rows-orders", "{rows} orders", { rows: rows.length })}
         />
         <form
           className="filter-bar"
-          aria-label="Allocation worklist filters"
+          aria-label={t("fulfilment.allocation-worklist-filters", "Allocation worklist filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setSearch(searchInput.trim());
@@ -204,7 +216,7 @@ export function AllocationWorklistPage({
         >
           <div className="filter-field filter-search">
             <label className="sr-only" htmlFor="allocation-list-search">
-              Search allocation worklist
+              {t("fulfilment.search-allocation-worklist", "Search allocation worklist")}
             </label>
             <span className="search-combo">
               <span className="search-lead" aria-hidden="true">
@@ -213,14 +225,14 @@ export function AllocationWorklistPage({
               <Input
                 id="allocation-list-search"
                 type="search"
-                placeholder="Search SO / customer"
+                placeholder={t("fulfilment.search-so-customer", "Search SO / customer")}
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
               />
             </span>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -228,7 +240,7 @@ export function AllocationWorklistPage({
                 setSelectedIds([]);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
@@ -241,15 +253,21 @@ export function AllocationWorklistPage({
         />
         {isPending ? (
           <div className="empty-state">
-            <strong>Loading allocations</strong>
-            Reading acknowledged and allocated orders.
+            <strong>{t("fulfilment.loading-allocations", "Loading allocations")}</strong>
+            {t(
+              "fulfilment.reading-acknowledged-and-allocated-orders",
+              "Reading acknowledged and allocated orders.",
+            )}
           </div>
         ) : firstError ? (
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 firstError,
-                "The allocation worklist could not be loaded.",
+                t(
+                  "fulfilment.the-allocation-worklist-could-not-be-loaded",
+                  "The allocation worklist could not be loaded.",
+                ),
               )}
             </div>
             <div className="form-actions">
@@ -259,11 +277,11 @@ export function AllocationWorklistPage({
                   void allocatedQuery.refetch();
                 }}
               >
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
               {isUnauthenticated(firstError) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -273,12 +291,18 @@ export function AllocationWorklistPage({
             columns={columns}
             rows={rows}
             getRowKey={(row) => row.id}
-            caption="Acknowledged and allocated sales orders awaiting allocation, with customer, warehouse, required date and status."
-            emptyTitle={search ? "No matching orders" : "No orders awaiting allocation"}
+            caption={t(
+              "fulfilment.acknowledged-and-allocated-sales-orders-awaiting-allocation",
+              "Acknowledged and allocated sales orders awaiting allocation, with customer, warehouse, required date and status.",
+            )}
+            emptyTitle={search ? t("fulfilment.no-matching-orders", "No matching orders") : t("fulfilment.no-orders-awaiting-allocation", "No orders awaiting allocation")}
             emptyMessage={
               search
-                ? "No matches for the current search."
-                : "No acknowledged or allocated orders are waiting."
+                ? t("fulfilment.no-matches-for-the-current-search", "No matches for the current search.")
+                : t(
+                  "fulfilment.no-acknowledged-or-allocated-orders-are-waiting",
+                  "No acknowledged or allocated orders are waiting.",
+                )
             }
             selectable={canAllocate || canCreateShipments}
             selectedKeys={selectedIds}

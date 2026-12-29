@@ -9,24 +9,28 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { bankAccountsQueryOptions } from "@/features/banking/queries";
+import { t } from "@/lib/labels";
 import { apiErrorMessage, companyLogoUrl, updateCompanyProfile, uploadCompanyLogo } from "./api";
 import { companyProfileQueryOptions, invalidateDocumentQueries } from "./queries";
 
 const TEXT_FIELDS = [
-  { key: "company_name", label: "Company name", id: "company-profile-name" },
-  { key: "address_line1", label: "Address line 1", id: "company-profile-address1" },
-  { key: "address_line2", label: "Address line 2", id: "company-profile-address2" },
-  { key: "city", label: "City", id: "company-profile-city" },
-  { key: "county", label: "County", id: "company-profile-county" },
-  { key: "postcode", label: "Postcode", id: "company-profile-postcode" },
-  { key: "company_registration_number", label: "Company registration number", id: "company-profile-number" },
-  { key: "registered_in", label: "Registered in, e.g. England and Wales", id: "company-profile-registered-in" },
-  { key: "registered_office", label: "Registered office address", id: "company-profile-registered-office" },
-  { key: "vat_registration_number", label: "VAT registration number", id: "company-profile-vat" },
-  { key: "phone", label: "Phone", id: "company-profile-phone" },
-  { key: "email", label: "Email", id: "company-profile-email" },
-  { key: "accounts_payable_email", label: "Email for supplier invoices", id: "company-profile-accounts-email" },
-  { key: "purchase_terms_location", label: "Where to find your purchase terms, e.g. web address", id: "company-profile-purchase-terms" },
+  { key: "company_name", label: t("documents.company-name", "Company name"), id: "company-profile-name" },
+  { key: "address_line1", label: t("common.address-line-1", "Address line 1"), id: "company-profile-address1" },
+  { key: "address_line2", label: t("documents.address-line-2", "Address line 2"), id: "company-profile-address2" },
+  { key: "city", label: t("documents.city", "City"), id: "company-profile-city" },
+  { key: "county", label: t("documents.county", "County"), id: "company-profile-county" },
+  { key: "postcode", label: t("common.postcode", "Postcode"), id: "company-profile-postcode" },
+  { key: "company_registration_number", label: t("documents.company-registration-number", "Company registration number"), id: "company-profile-number" },
+  { key: "registered_in", label: t("documents.registered-in-e-g-england-and-wales", "Registered in, e.g. England and Wales"), id: "company-profile-registered-in" },
+  { key: "registered_office", label: t("documents.registered-office-address", "Registered office address"), id: "company-profile-registered-office" },
+  { key: "vat_registration_number", label: t("documents.vat-registration-number", "VAT registration number"), id: "company-profile-vat" },
+  { key: "phone", label: t("common.phone", "Phone"), id: "company-profile-phone" },
+  { key: "email", label: t("common.email", "Email"), id: "company-profile-email" },
+  { key: "accounts_payable_email", label: t("documents.email-for-supplier-invoices", "Email for supplier invoices"), id: "company-profile-accounts-email" },
+  { key: "purchase_terms_location", label: t(
+    "documents.where-to-find-your-purchase-terms-e",
+    "Where to find your purchase terms, e.g. web address",
+  ), id: "company-profile-purchase-terms" },
 ] as const;
 
 type ProfileFieldKey =
@@ -94,7 +98,10 @@ export function CompanyProfileSection({
   const save = useMutation({
     mutationFn: (input: Parameters<typeof updateCompanyProfile>[0]) => {
       if (!etag) {
-        throw new Error("The company profile ETag is not available. Reload and try again.");
+        throw new Error(t(
+          "documents.the-company-profile-etag-is-not-available",
+          "The company profile ETag is not available. Reload and try again.",
+        ));
       }
       return updateCompanyProfile(input, etag);
     },
@@ -103,10 +110,10 @@ export function CompanyProfileSection({
       setOverrides({});
       setBankAccountOverride(null);
       setSaveError(null);
-      showToast("Company profile saved.");
+      showToast(t("documents.company-profile-saved", "Company profile saved."));
     },
     onError: (error) => {
-      setSaveError(apiErrorMessage(error, "The company profile could not be saved."));
+      setSaveError(apiErrorMessage(error, t("documents.the-company-profile-could-not-be-saved", "The company profile could not be saved.")));
     },
   });
 
@@ -115,10 +122,10 @@ export function CompanyProfileSection({
     onSuccess: () => {
       void invalidateDocumentQueries(queryClient);
       setLogoError(null);
-      showToast("Company logo updated.");
+      showToast(t("documents.company-logo-updated", "Company logo updated."));
     },
     onError: (error) => {
-      setLogoError(apiErrorMessage(error, "The company logo could not be uploaded."));
+      setLogoError(apiErrorMessage(error, t("documents.the-company-logo-could-not-be-uploaded", "The company logo could not be uploaded.")));
     },
   });
 
@@ -150,15 +157,18 @@ export function CompanyProfileSection({
 
   return (
     <Panel aria-labelledby="company-profile-title">
-      <PanelHead title="Company document profile" id="company-profile-title" meta="Printed on documents" />
+      <PanelHead title={t("documents.company-document-profile", "Company document profile")} id="company-profile-title" meta={t("documents.printed-on-documents", "Printed on documents")} />
       <PanelBody>
         {profileQuery.isPending ? (
-          <p className="cell-sub">Loading company profile…</p>
+          <p className="cell-sub">{t("documents.loading-company-profile", "Loading company profile…")}</p>
         ) : profileQuery.isError ? (
           <div className="error-state" role="alert">
-            {apiErrorMessage(profileQuery.error, "The company profile could not be loaded.")}
+            {apiErrorMessage(profileQuery.error, t(
+              "documents.the-company-profile-could-not-be-loaded",
+              "The company profile could not be loaded.",
+            ))}
             <div className="form-actions">
-              <Button onClick={() => void profileQuery.refetch()}>Retry</Button>
+              <Button onClick={() => void profileQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
             </div>
           </div>
         ) : (
@@ -183,13 +193,13 @@ export function CompanyProfileSection({
                 </Field>
               ))}
               <Field
-                label="Country code"
+                label={t("documents.country-code", "Country code")}
                 htmlFor="company-profile-country"
-                hint="ISO alpha-2 code, e.g. GB"
+                hint={t("documents.iso-alpha-2-code-e-g-gb", "ISO alpha-2 code, e.g. GB")}
               >
                 <Input
                   id="company-profile-country"
-                  aria-label="Country code"
+                  aria-label={t("documents.country-code", "Country code")}
                   autoComplete="off"
                   maxLength={2}
                   value={valueFor("country_code")}
@@ -202,13 +212,16 @@ export function CompanyProfileSection({
                 />
               </Field>
               <Field
-                label="Terms printed on invoices"
+                label={t("documents.terms-printed-on-invoices", "Terms printed on invoices")}
                 htmlFor="company-profile-invoice-terms"
-                hint="E.g. late payment interest. Leave blank to print nothing."
+                hint={t(
+                  "documents.e-g-late-payment-interest-leave-blank",
+                  "E.g. late payment interest. Leave blank to print nothing.",
+                )}
               >
                 <Textarea
                   id="company-profile-invoice-terms"
-                  aria-label="Terms printed on invoices"
+                  aria-label={t("documents.terms-printed-on-invoices", "Terms printed on invoices")}
                   maxLength={500}
                   rows={3}
                   value={valueFor("invoice_terms")}
@@ -219,13 +232,16 @@ export function CompanyProfileSection({
               </Field>
               {canChooseBankAccount ? (
                 <Field
-                  label="Other ways to pay"
+                  label={t("documents.other-ways-to-pay", "Other ways to pay")}
                   htmlFor="company-profile-payment-note"
-                  hint="Prints below the bank details, e.g. IBAN and SWIFT or a payment link."
+                  hint={t(
+                    "documents.prints-below-the-bank-details-e-g",
+                    "Prints below the bank details, e.g. IBAN and SWIFT or a payment link.",
+                  )}
                 >
                   <Textarea
                     id="company-profile-payment-note"
-                    aria-label="Other ways to pay"
+                    aria-label={t("documents.other-ways-to-pay", "Other ways to pay")}
                     maxLength={300}
                     rows={3}
                     value={valueFor("payment_note")}
@@ -237,18 +253,21 @@ export function CompanyProfileSection({
               ) : null}
               {canChooseBankAccount ? (
                 <Field
-                  label="Bank account on invoices"
+                  label={t("documents.bank-account-on-invoices", "Bank account on invoices")}
                   htmlFor="company-profile-bank-account"
-                  hint="Its sort code and account number print on every sales invoice."
+                  hint={t(
+                    "documents.its-sort-code-and-account-number-print",
+                    "Its sort code and account number print on every sales invoice.",
+                  )}
                 >
                   <Select
                     id="company-profile-bank-account"
-                    aria-label="Bank account on invoices"
+                    aria-label={t("documents.bank-account-on-invoices", "Bank account on invoices")}
                     disabled={bankAccountsQuery.isPending || bankAccountsQuery.isError}
                     value={bankAccountId}
                     onChange={(event) => setBankAccountOverride(event.target.value)}
                   >
-                    <option value="">None — no bank details printed</option>
+                    <option value="">{t("documents.none-no-bank-details-printed", "None — no bank details printed")}</option>
                     {bankAccounts.map((row) => (
                       <option key={row.id} value={row.id}>
                         {row.name}
@@ -261,31 +280,31 @@ export function CompanyProfileSection({
 
             <div className="form-actions">
               <Button variant="primary" disabled={save.isPending} onClick={onSave}>
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             </div>
 
             <div style={{ marginTop: "12px" }}>
-              <p className="cell-sub">Company logo</p>
+              <p className="cell-sub">{t("documents.company-logo", "Company logo")}</p>
               {profile?.has_logo ? (
                 <img
                   src={companyLogoUrl(profile.logo?.sha256 ?? null)}
-                  alt="Company logo"
+                  alt={t("documents.company-logo", "Company logo")}
                   data-testid="company-logo-preview"
                   style={{ maxWidth: "220px", maxHeight: "80px", display: "block", margin: "8px 0" }}
                 />
               ) : (
-                <p className="cell-sub">No logo uploaded.</p>
+                <p className="cell-sub">{t("documents.no-logo-uploaded", "No logo uploaded.")}</p>
               )}
               {logoError ? (
                 <div className="error-state" role="alert">
                   {logoError}
                 </div>
               ) : null}
-              <label htmlFor="company-profile-logo-file">Logo file, PNG or JPEG</label>
+              <label htmlFor="company-profile-logo-file">{t("documents.logo-file-png-or-jpeg", "Logo file, PNG or JPEG")}</label>
               <input
                 id="company-profile-logo-file"
-                aria-label="Company logo file"
+                aria-label={t("documents.company-logo-file", "Company logo file")}
                 type="file"
                 accept=".png,.jpg,.jpeg,image/png,image/jpeg"
                 disabled={uploadLogo.isPending}
@@ -299,7 +318,7 @@ export function CompanyProfileSection({
                 }}
               />
               <p className="cell-sub">
-                {uploadLogo.isPending ? "Uploading…" : "A new file replaces the current logo."}
+                {uploadLogo.isPending ? t("documents.uploading", "Uploading…") : t("documents.a-new-file-replaces-the-current-logo", "A new file replaces the current logo.")}
               </p>
             </div>
           </>

@@ -12,6 +12,7 @@ import { formatQuantity, subtractDecimalStrings } from "@/features/inventory/for
 import { compareDecimalStrings, formatMoneyGBP, todayISODate } from "@/features/ledger/format";
 import { trimDecimalZeros } from "@/features/charges/constants";
 import { isPositiveQuantity, isValidQuantityText } from "@/features/purchasing/schemas";
+import { t } from "@/lib/labels";
 import { apiErrorMessage } from "./errors";
 import {
   createCreditNoteAndInvalidate,
@@ -122,9 +123,13 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
   const lineError = (lineId: string, remaining: string): string | null => {
     const qty = (drafts[lineId] ?? remaining).trim();
     if (qty === "") return null;
-    if (!isValidQuantityText(qty)) return "Quantity must be a number";
+    if (!isValidQuantityText(qty)) return t("sales-invoicing.quantity-must-be-a-number", "Quantity must be a number");
     if (compareDecimalStrings(qty, remaining) > 0) {
-      return `Above remaining creditable ${formatQuantity(remaining)}`;
+      return t(
+        "sales-invoicing.above-remaining-creditable-remaining",
+        "Above remaining creditable {remaining}",
+        { remaining: formatQuantity(remaining) },
+      );
     }
     return null;
   };
@@ -157,37 +162,41 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
         params: { salesInvoiceId: created.data.id },
       });
     } catch (error) {
-      setFormError(apiErrorMessage(error, "The credit note could not be issued."));
+      setFormError(apiErrorMessage(error, t("sales-invoicing.the-credit-note-could-not-be-issued", "The credit note could not be issued.")));
     } finally {
       setBusy(false);
     }
   };
 
   const checks = [
-    { label: "Permission", value: canIssue ? "Issue" : "Denied", ok: canIssue },
+    { label: t("common.permission", "Permission"), value: canIssue ? t("sales-invoicing.issue", "Issue") : t("common.denied", "Denied"), ok: canIssue },
     {
-      label: "Original invoice",
-      value: original ? original.document_number : "Not set",
+      label: t("sales-invoicing.original-invoice", "Original invoice"),
+      value: original ? original.document_number : t("common.not-set", "Not set"),
       ok: Boolean(original),
     },
     {
-      label: "Lines",
-      value: included.length > 0 && !anyError ? `${included.length} lines` : "Invalid",
+      label: t("common.lines", "Lines"),
+      value: included.length > 0 && !anyError ? t("sales-invoicing.included-lines", "{included} lines", { included: included.length }) : t("sales-invoicing.invalid", "Invalid"),
       ok: included.length > 0 && !anyError,
     },
-    { label: "Document date", value: dateValid ? documentDate : "Not set", ok: dateValid },
+    { label: t("common.document-date", "Document date"), value: dateValid ? documentDate : t("common.not-set", "Not set"), ok: dateValid },
   ];
 
   return (
     <>
       <PageHeader
         documentRail
-        title="New credit note"
-        subtitle={original ? `Against ${original.document_number}` : "Against an issued sales invoice"}
+        title={t("sales-invoicing.new-credit-note", "New credit note")}
+        subtitle={original ? t(
+          "sales-invoicing.against-document-number",
+          "Against {documentNumber}",
+          { documentNumber: original.document_number },
+        ) : t("sales-invoicing.against-an-issued-sales-invoice", "Against an issued sales invoice")}
         breadcrumbs={[
-          { label: "Sales" },
-          { label: "Credit notes", to: "/sales/credit-notes" },
-          { label: "New credit note" },
+          { label: t("common.sales", "Sales") },
+          { label: t("sales-invoicing.credit-notes", "Credit notes"), to: "/sales/credit-notes" },
+          { label: t("sales-invoicing.new-credit-note", "New credit note") },
         ]}
         actions={
           original ? (
@@ -196,11 +205,11 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
               to="/sales/sales-invoices/$salesInvoiceId"
               params={{ salesInvoiceId: original.id }}
             >
-              Back to invoice
+              {t("sales-invoicing.back-to-invoice", "Back to invoice")}
             </Link>
           ) : (
             <Link className="btn" to="/sales/credit-notes">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
           )
         }
@@ -212,20 +221,23 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
       ) : null}
       {!canIssue ? (
         <div className="error-state" role="alert">
-          sales:creditnote:issue is required to issue a credit note.
+          {t(
+            "sales-invoicing.sales-creditnote-issue-is-required-to-issue",
+            "sales:creditnote:issue is required to issue a credit note.",
+          )}
         </div>
       ) : null}
 
       <Panel aria-labelledby="credit-note-meta-title">
-        <PanelHead title="Credit note" id="credit-note-meta-title" meta="Issues on entry" />
+        <PanelHead title={t("sales-invoicing.credit-note-2", "Credit note")} id="credit-note-meta-title" meta={t("sales-invoicing.issues-on-entry", "Issues on entry")} />
         <div className="doc-meta-grid">
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="credit-note-original">
-              Original invoice *
+              {t("sales-invoicing.original-invoice-2", "Original invoice *")}
             </label>
             <Select
               id="credit-note-original"
-              aria-label="Original invoice"
+              aria-label={t("sales-invoicing.original-invoice", "Original invoice")}
               value={originalInvoiceId}
               disabled={!canIssue}
               onChange={(event) => {
@@ -236,7 +248,7 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
               }}
             >
               <option value="">
-                {invoicesQuery.isPending ? "Loading invoices" : "Select invoice"}
+                {invoicesQuery.isPending ? t("sales-invoicing.loading-invoices", "Loading invoices") : t("sales-invoicing.select-invoice", "Select invoice")}
               </option>
               {originals.map((row) => (
                 <option key={row.id} value={row.id}>
@@ -247,26 +259,31 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
             </Select>
             {original ? (
               <p className="field-hint" data-testid="credit-note-original-context">
-                Open balance {formatMoneyGBP(original.open_balance)} · Due{" "}
-                {original.due_date}
+                {t(
+                  "sales-invoicing.open-balance-open-balance-due-due-date",
+                  "Open balance {openBalance} · Due {dueDate}",
+                  { openBalance: formatMoneyGBP(original.open_balance), dueDate: original.due_date },
+                )}
               </p>
             ) : null}
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="credit-note-date">
-              Document date *
+              {t("sales-invoicing.document-date", "Document date *")}
             </label>
             <Input
               id="credit-note-date"
-              aria-label="Credit note document date"
+              aria-label={t("sales-invoicing.credit-note-document-date", "Credit note document date")}
               type="date"
               value={documentDate}
               disabled={!canIssue}
               onChange={(event) => setDocumentDate(event.target.value)}
             />
             <p className="field-hint">
-              Document date = accounting date. AR cutoff: prior-period dates
-              are rejected after month end. VAT falls in the issue period.
+              {t(
+                "sales-invoicing.document-date-accounting-date-ar-cutoff-prior",
+                "Document date = accounting date. AR cutoff: prior-period dates are rejected after month end. VAT falls in the issue period.",
+              )}
             </p>
           </div>
         </div>
@@ -275,37 +292,43 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="credit-note-lines-title">
-            <PanelHead title="Credit lines" id="credit-note-lines-title" meta="Remaining creditable" />
+            <PanelHead title={t("sales-invoicing.credit-lines", "Credit lines")} id="credit-note-lines-title" meta={t("sales-invoicing.remaining-creditable", "Remaining creditable")} />
             {!originalInvoiceId ? (
               <div className="empty-state">
-                <strong>No invoice selected</strong>
-                Select the original invoice to see its remaining creditable
-                quantities.
+                <strong>{t("sales-invoicing.no-invoice-selected", "No invoice selected")}</strong>
+                {t(
+                  "sales-invoicing.select-the-original-invoice-to-see-its",
+                  "Select the original invoice to see its remaining creditable quantities.",
+                )}
               </div>
             ) : originalQuery.isPending ? (
               <div className="empty-state">
-                <strong>Loading original invoice</strong>
+                <strong>{t("sales-invoicing.loading-original-invoice", "Loading original invoice")}</strong>
               </div>
             ) : lines.length === 0 ? (
               <div className="empty-state">
-                <strong>No lines</strong>
-                This invoice has no creditable lines left.
+                <strong>{t("common.no-lines", "No lines")}</strong>
+                {t(
+                  "sales-invoicing.this-invoice-has-no-creditable-lines-left",
+                  "This invoice has no creditable lines left.",
+                )}
               </div>
             ) : (
               <div className="table-scroll">
                 <table className="data-table doc-table doc-edit-table">
                   <caption className="sr-only">
-                    Original invoice lines with invoiced quantity, already
-                    credited, remaining creditable and the quantity to credit
-                    now.
+                    {t(
+                      "sales-invoicing.original-invoice-lines-with-invoiced-quantity-already",
+                      "Original invoice lines with invoiced quantity, already credited, remaining creditable and the quantity to credit now.",
+                    )}
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">SKU</th>
-                      <th scope="col" className="num">Invoiced</th>
-                      <th scope="col" className="num">Already credited</th>
-                      <th scope="col" className="num">Remaining creditable</th>
-                      <th scope="col" className="num">Credit qty</th>
+                      <th scope="col">{t("common.sku", "SKU")}</th>
+                      <th scope="col" className="num">{t("common.invoiced", "Invoiced")}</th>
+                      <th scope="col" className="num">{t("sales-invoicing.already-credited", "Already credited")}</th>
+                      <th scope="col" className="num">{t("sales-invoicing.remaining-creditable", "Remaining creditable")}</th>
+                      <th scope="col" className="num">{t("sales-invoicing.credit-qty", "Credit qty")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -320,7 +343,7 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
                               {" "}
                               · {row.line.product_description} ·{" "}
                               {formatMoneyGBP(row.line.unit_price)} ·{" "}
-                              {trimDecimalZeros(row.line.vat_rate_pct)}% VAT
+                              {trimDecimalZeros(row.line.vat_rate_pct)}{t("sales-invoicing.vat", "% VAT")}
                             </span>
                           </td>
                           <td className="num">
@@ -333,7 +356,11 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
                           <td className="num col-qty">
                             <Input
                               id={`credit-line-${index}-qty`}
-                              aria-label={`Credit quantity for ${row.line.product_sku}`}
+                              aria-label={t(
+                                "sales-invoicing.credit-quantity-for-product-sku",
+                                "Credit quantity for {productSku}",
+                                { productSku: row.line.product_sku },
+                              )}
                               inputMode="decimal"
                               style={{ textAlign: "right" }}
                               value={qty}
@@ -363,9 +390,9 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
           </Panel>
         </div>
 
-        <aside className="rail" aria-label="Credit note checks">
+        <aside className="rail" aria-label={t("sales-invoicing.credit-note-checks", "Credit note checks")}>
           <Panel aria-labelledby="credit-note-checks-title">
-            <PanelHead title="Checks" id="credit-note-checks-title" meta="Before issue" />
+            <PanelHead title={t("common.checks", "Checks")} id="credit-note-checks-title" meta={t("sales-invoicing.before-issue", "Before issue")} />
             <PanelBody>
               <ul className="checks-list">
                 {checks.map((check) => (
@@ -377,8 +404,10 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
                 ))}
               </ul>
               <p className="checks-note" data-testid="credit-note-split-note">
-                On issue the credit applies to the original invoice balance
-                first. Any excess becomes unapplied customer credit.
+                {t(
+                  "sales-invoicing.on-issue-the-credit-applies-to-the",
+                  "On issue the credit applies to the original invoice balance first. Any excess becomes unapplied customer credit.",
+                )}
               </p>
             </PanelBody>
             <PanelFoot>
@@ -389,7 +418,7 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
                 data-testid="credit-note-submit"
                 onClick={() => void handleSubmit()}
               >
-                {busy ? "Issuing…" : "Issue credit note"}
+                {busy ? t("sales-invoicing.action-issuing", "Issuing…") : t("sales-invoicing.issue-credit-note", "Issue credit note")}
               </Button>
             </PanelFoot>
           </Panel>

@@ -12,6 +12,7 @@ import { Panel, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import {
   deactivateSupplier,
   maskedBankLabel,
@@ -56,13 +57,13 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["partners", "suppliers"] });
       void queryClient.invalidateQueries({ queryKey: ["partners", "supplier"] });
-      showToast("Supplier deactivated. History remains.");
+      showToast(t("partners.supplier-deactivated-history-remains", "Supplier deactivated. History remains."));
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The supplier could not be deactivated."),
+        apiErrorMessage(error, t("partners.the-supplier-could-not-be-deactivated", "The supplier could not be deactivated.")),
       );
     },
   });
@@ -70,12 +71,12 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
   const columns: DataTableColumn<SupplierOut>[] = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: (row) => (
         <Link
           className="row-link"
@@ -88,33 +89,33 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
     },
     {
       key: "currency",
-      header: "Currency",
+      header: t("common.currency", "Currency"),
       render: (row) => row.currency,
     },
     {
       key: "leadTime",
-      header: "Lead time",
+      header: t("partners.lead-time", "Lead time"),
       numeric: true,
       render: (row) =>
-        row.lead_time_days === null ? "—" : `${row.lead_time_days} days`,
+        row.lead_time_days === null ? "—" : t("partners.lead-time-days-days", "{leadTimeDays} days", { leadTimeDays: row.lead_time_days }),
     },
     {
       key: "bankAccount",
-      header: "Bank account",
+      header: t("common.bank-account", "Bank account"),
       render: (row) => maskedBankLabel(row),
     },
     {
       key: "active",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -122,7 +123,7 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
             to="/master-data/suppliers/$supplierId"
             params={{ supplierId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -133,7 +134,7 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              Deactivate
+              {t("common.action-deactivate", "Deactivate")}
             </button>
           ) : null}
         </span>
@@ -146,30 +147,33 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
   return (
     <>
       <PageHeader
-        title="Suppliers"
-        subtitle="Supplier master · Bank details masked"
-        breadcrumbs={[{ label: "Master data" }, { label: "Suppliers" }]}
+        title={t("common.suppliers", "Suppliers")}
+        subtitle={t("partners.supplier-master-bank-details-masked", "Supplier master · Bank details masked")}
+        breadcrumbs={[{ label: t("common.master-data-2", "Master data") }, { label: t("common.suppliers", "Suppliers") }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/master-data/suppliers/new">
-              New supplier
+              {t("partners.new-supplier", "New supplier")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="supplier-list-read-only">
-              Read only · partners:supplier:edit required
+              {t(
+                "partners.read-only-partners-supplier-edit-required",
+                "Read only · partners:supplier:edit required",
+              )}
             </span>
           )
         }
       />
       <Panel aria-labelledby="suppliers-title">
         <PanelHead
-          title="Supplier master"
+          title={t("partners.supplier-master", "Supplier master")}
           id="suppliers-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Supplier filters"
+          aria-label={t("partners.supplier-filters", "Supplier filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -185,17 +189,17 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="supplier-search">Search</label>
+            <label htmlFor="supplier-search">{t("common.search", "Search")}</label>
             <Input
               id="supplier-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search code or name"
+              placeholder={t("common.search-code-or-name", "Search code or name")}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="supplier-status">Status</label>
+            <label htmlFor="supplier-status">{t("common.status", "Status")}</label>
             <Select
               id="supplier-status"
               value={statusInput}
@@ -205,13 +209,13 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
                 )
               }
             >
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="all">{t("common.all", "All")}</option>
+              <option value="active">{t("common.active", "Active")}</option>
+              <option value="inactive">{t("common.inactive", "Inactive")}</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -220,25 +224,25 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading suppliers</strong>
-            Reading the supplier master.
+            <strong>{t("partners.loading-suppliers", "Loading suppliers")}</strong>
+            {t("partners.reading-the-supplier-master", "Reading the supplier master.")}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              {apiErrorMessage(query.error, "The supplier list could not be loaded.")}
+              {apiErrorMessage(query.error, t("common.the-supplier-list-could-not-be-loaded", "The supplier list could not be loaded."))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -248,12 +252,15 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Suppliers with code, name, currency, lead time, masked bank account and active status."
-            emptyTitle={filterActive ? "No matching suppliers" : "No suppliers"}
+            caption={t(
+              "partners.suppliers-with-code-name-currency-lead-time",
+              "Suppliers with code, name, currency, lead time, masked bank account and active status.",
+            )}
+            emptyTitle={filterActive ? t("partners.no-matching-suppliers", "No matching suppliers") : t("partners.no-suppliers", "No suppliers")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No suppliers have been created yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t("partners.no-suppliers-have-been-created-yet", "No suppliers have been created yet.")
             }
           />
         )}
@@ -264,20 +271,24 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="suppliers"
+              unit={t("partners.suppliers", "suppliers")}
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="Deactivate supplier"
+        title={t("partners.deactivate-supplier", "Deactivate supplier")}
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. History remains.`
+            ? t(
+              "partners.pending-deactivate-pending-deactivate2-history-remains",
+              "{pendingDeactivate} · {pendingDeactivate2}. History remains.",
+              { pendingDeactivate: pendingDeactivate.code, pendingDeactivate2: pendingDeactivate.name },
+            )
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

@@ -6,6 +6,7 @@ import {
   type EntityPickerColumn,
 } from "@/components/ui/entity-picker";
 import { LookupField } from "@/components/ui/lookup-field";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 import type { VatCodeOut } from "./api";
 import { vatCodesQueryOptions } from "./queries";
@@ -13,28 +14,28 @@ import { vatCodesQueryOptions } from "./queries";
 const vatCodePickerColumns: EntityPickerColumn<VatCodeOut>[] = [
   {
     key: "code",
-    header: "Code",
+    header: t("common.code", "Code"),
     render: (row) => <span className="sku">{row.code}</span>,
   },
   {
     key: "name",
-    header: "VAT code",
+    header: t("common.vat-code", "VAT code"),
     render: (row) => row.name,
   },
   {
     key: "category",
-    header: "Category",
+    header: t("common.category", "Category"),
     render: (row) => row.category,
   },
   {
     key: "appliesTo",
-    header: "Applies to",
-    render: (row) => sentenceCase(row.applies_to) ?? "Both",
+    header: t("ledger.applies-to", "Applies to"),
+    render: (row) => sentenceCase(row.applies_to) ?? t("ledger.both", "Both"),
   },
   {
     key: "status",
-    header: "Status",
-    render: (row) => (row.is_active ? "Active" : "Inactive"),
+    header: t("common.status", "Status"),
+    render: (row) => (row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")),
   },
 ];
 
@@ -69,7 +70,7 @@ export function VatCodePicker({
   required = false,
   hint,
   error,
-  placeholder = "No VAT code",
+  placeholder = t("common.no-vat-code", "No VAT code"),
   browseLabel,
   testId,
   fallbackLabel,
@@ -88,7 +89,7 @@ export function VatCodePicker({
     : value && fallbackLabel
       ? fallbackLabel
       : value && vatCodesQuery.isPending && canViewVatCodes
-        ? "Loading…"
+        ? t("common.loading-2", "Loading…")
         : "";
 
   return (
@@ -103,13 +104,16 @@ export function VatCodePicker({
         hint={
           hint ??
           (canViewVatCodes
-            ? "Optional · Code only, never a rate."
-            : "The VAT code catalogue requires accounting:vat:view.")
+            ? t("ledger.optional-code-only-never-a-rate", "Optional · Code only, never a rate.")
+            : t(
+              "ledger.the-vat-code-catalogue-requires-accounting-vat",
+              "The VAT code catalogue requires accounting:vat:view.",
+            ))
         }
         error={
           error ??
           (canViewVatCodes && vatCodesQuery.isError
-            ? "The VAT code catalogue could not be loaded."
+            ? t("ledger.the-vat-code-catalogue-could-not-be", "The VAT code catalogue could not be loaded.")
             : undefined)
         }
         onBrowse={() => setPickerOpen(true)}
@@ -118,15 +122,18 @@ export function VatCodePicker({
             ? () => onChange("")
             : undefined
         }
-        browseLabel={browseLabel ?? "Browse VAT codes"}
+        browseLabel={browseLabel ?? t("common.browse-vat-codes", "Browse VAT codes")}
         testId={testId}
       />
       <EntityPicker
         open={pickerOpen}
-        title="Select VAT code"
-        searchLabel="Search VAT codes"
-        searchPlaceholder="Search code or name"
-        caption="VAT codes with code, name, category, applies-to and status."
+        title={t("ledger.select-vat-code", "Select VAT code")}
+        searchLabel={t("ledger.search-vat-codes", "Search VAT codes")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t(
+          "ledger.vat-codes-with-code-name-category-applies",
+          "VAT codes with code, name, category, applies-to and status.",
+        )}
         records={vatCodesQuery.data?.data ?? []}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name} ${row.category}`}
@@ -134,7 +141,7 @@ export function VatCodePicker({
         loading={vatCodesQuery.isPending}
         error={
           vatCodesQuery.isError
-            ? "The VAT code catalogue could not be loaded."
+            ? t("ledger.the-vat-code-catalogue-could-not-be", "The VAT code catalogue could not be loaded.")
             : undefined
         }
         addedKeys={value ? [value] : []}

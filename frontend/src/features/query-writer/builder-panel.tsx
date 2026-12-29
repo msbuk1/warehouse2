@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { t } from "@/lib/labels";
 import {
   AGGREGATE_OPTIONS,
   OPERATOR_OPTIONS,
@@ -30,7 +31,7 @@ export interface BuilderPanelProps {
 }
 
 function columnLabel(column: QueryColumnOut): string {
-  return `${column.name} · ${column.category}${column.is_key ? " · ID" : ""}`;
+  return `${column.name} · ${column.category}${column.is_key ? ` · ${t("query-writer.id", "ID")}` : ""}`;
 }
 
 /**
@@ -131,7 +132,7 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
 
   const aggregateChoices: { value: string; label: string }[] = [];
   if (aggFunction === "count") {
-    aggregateChoices.push({ value: "*", label: "* · all rows" });
+    aggregateChoices.push({ value: "*", label: t("query-writer.all-rows", "* · all rows") });
   }
   const aggregateColumns =
     aggFunction === "sum" || aggFunction === "avg" ? numeric : selectable;
@@ -264,7 +265,7 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
   return (
     <div className="form-grid qw-builder">
       <Field
-        label="Reporting cube"
+        label={t("query-writer.reporting-cube", "Reporting cube")}
         htmlFor="qw-builder-view"
         className="field--full"
         hint={`${currentCube.grain} · ${currentCube.description}`}
@@ -287,7 +288,7 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
       </Field>
 
       <div className="field field--full qw-ids-row">
-        <span className="field-label">ID columns</span>
+        <span className="field-label">{t("query-writer.id-columns", "ID columns")}</span>
         <div className="field-control">
           <label className="check-control" htmlFor="qw-show-ids">
             <input
@@ -298,27 +299,29 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
               checked={showIds}
               onChange={(event) => setShowIds(event.target.checked)}
             />
-            <span>Show ID columns</span>
+            <span>{t("query-writer.show-id-columns", "Show ID columns")}</span>
           </label>
         </div>
         <p className="field-hint" id="qw-show-ids-hint">
-          IDs are for raw SQL joins · Hidden from selectors unless used by this
-          query.
+          {t(
+            "query-writer.ids-are-for-raw-sql-joins-hidden",
+            "IDs are for raw SQL joins · Hidden from selectors unless used by this query.",
+          )}
         </p>
       </div>
 
       <div className="field field--full">
-        <span className="field-label">Fields</span>
+        <span className="field-label">{t("common.fields", "Fields")}</span>
         <div className="field-control">
           <div className="qw-control-row">
             <Select
-              aria-label="Add field column"
+              aria-label={t("query-writer.add-field-column", "Add field column")}
               data-testid="qw-field-select"
               value={safeFieldPick}
               disabled={value.groupBy.length > 0}
               onChange={(event) => setFieldPick(event.target.value)}
             >
-              <option value="">Select column…</option>
+              <option value="">{t("query-writer.select-column", "Select column…")}</option>
               {selectable.map((column) => (
                 <option key={column.name} value={column.name}>
                   {columnLabel(column)}
@@ -331,15 +334,18 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
               disabled={!safeFieldPick || value.groupBy.length > 0}
               onClick={addField}
             >
-              Add
+              {t("query-writer.action-add", "Add")}
             </Button>
           </div>
           <div className="qw-chips" data-testid="qw-field-chips">
             {value.fields.length === 0 ? (
               <span className="cell-sub">
                 {value.groupBy.length > 0
-                  ? "Fields come from Group by when grouping."
-                  : "Plain output columns."}
+                  ? t(
+                    "query-writer.fields-come-from-group-by-when-grouping",
+                    "Fields come from Group by when grouping.",
+                  )
+                  : t("query-writer.plain-output-columns", "Plain output columns.")}
               </span>
             ) : (
               value.fields.map((name) => (
@@ -348,7 +354,7 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
                   <button
                     type="button"
                     className="qw-chip-remove"
-                    aria-label={`Remove field ${name}`}
+                    aria-label={t("query-writer.remove-field-name", "Remove field {name}", { name })}
                     onClick={() => removeField(name)}
                   >
                     ×
@@ -361,16 +367,16 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
       </div>
 
       <div className="field field--full">
-        <span className="field-label">Group by</span>
+        <span className="field-label">{t("query-writer.group-by", "Group by")}</span>
         <div className="field-control">
           <div className="qw-control-row">
             <Select
-              aria-label="Add group by column"
+              aria-label={t("query-writer.add-group-by-column", "Add group by column")}
               data-testid="qw-group-select"
               value={safeGroupPick}
               onChange={(event) => setGroupPick(event.target.value)}
             >
-              <option value="">Select column…</option>
+              <option value="">{t("query-writer.select-column", "Select column…")}</option>
               {selectable.map((column) => (
                 <option key={column.name} value={column.name}>
                   {columnLabel(column)}
@@ -383,12 +389,12 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
               disabled={!safeGroupPick}
               onClick={addGroup}
             >
-              Add
+              {t("query-writer.action-add", "Add")}
             </Button>
           </div>
           <div className="qw-chips" data-testid="qw-group-chips">
             {value.groupBy.length === 0 ? (
-              <span className="cell-sub">Optional · One row per group.</span>
+              <span className="cell-sub">{t("query-writer.optional-one-row-per-group", "Optional · One row per group.")}</span>
             ) : (
               value.groupBy.map((name) => (
                 <span className="qw-chip" key={name} data-testid={`qw-group-chip-${name}`}>
@@ -396,7 +402,7 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
                   <button
                     type="button"
                     className="qw-chip-remove"
-                    aria-label={`Remove group ${name}`}
+                    aria-label={t("query-writer.remove-group-name", "Remove group {name}", { name })}
                     onClick={() => removeGroup(name)}
                   >
                     ×
@@ -409,11 +415,11 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
       </div>
 
       <div className="field field--full">
-        <span className="field-label">Aggregates</span>
+        <span className="field-label">{t("query-writer.aggregates", "Aggregates")}</span>
         <div className="field-control">
           <div className="qw-control-row">
             <Select
-              aria-label="Aggregate function"
+              aria-label={t("query-writer.aggregate-function", "Aggregate function")}
               data-testid="qw-aggregate-function"
               value={aggFunction}
               onChange={(event) => {
@@ -434,12 +440,12 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
               ))}
             </Select>
             <Select
-              aria-label="Aggregate column"
+              aria-label={t("query-writer.aggregate-column", "Aggregate column")}
               data-testid="qw-aggregate-field"
               value={safeAggField}
               onChange={(event) => setAggField(event.target.value)}
             >
-              <option value="">Select column…</option>
+              <option value="">{t("query-writer.select-column", "Select column…")}</option>
               {aggregateChoices.map((choice) => (
                 <option key={choice.value} value={choice.value}>
                   {choice.label}
@@ -452,13 +458,16 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
               disabled={!safeAggField}
               onClick={addAggregate}
             >
-              Add
+              {t("query-writer.action-add", "Add")}
             </Button>
           </div>
           <div className="qw-chips" data-testid="qw-aggregate-chips">
             {value.aggregates.length === 0 ? (
               <span className="cell-sub">
-                Optional · Sum and average need numeric columns.
+                {t(
+                  "query-writer.optional-sum-and-average-need-numeric-columns",
+                  "Optional · Sum and average need numeric columns.",
+                )}
               </span>
             ) : (
               value.aggregates.map((aggregate, index) => (
@@ -471,7 +480,11 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
                   <button
                     type="button"
                     className="qw-chip-remove"
-                    aria-label={`Remove aggregate ${aggregateAlias(aggregate)}`}
+                    aria-label={t(
+                      "query-writer.remove-aggregate-aggregate",
+                      "Remove aggregate {aggregate}",
+                      { aggregate: aggregateAlias(aggregate) },
+                    )}
                     onClick={() => removeAggregate(index)}
                   >
                     ×
@@ -484,12 +497,12 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
       </div>
 
       <div className="field field--full">
-        <span className="field-label">Filters</span>
+        <span className="field-label">{t("query-writer.filters", "Filters")}</span>
         <div className="field-control">
           {value.filters.map((row, index) => (
             <div className="qw-filter-row" key={index}>
               <Select
-                aria-label={`Filter ${index + 1} column`}
+                aria-label={t("query-writer.filter-index-column", "Filter {index} column", { index: index + 1 })}
                 data-testid={`qw-filter-field-${index}`}
                 value={row.field}
                 onChange={(event) =>
@@ -503,7 +516,7 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
                 ))}
               </Select>
               <Select
-                aria-label={`Filter ${index + 1} operator`}
+                aria-label={t("query-writer.filter-index-operator", "Filter {index} operator", { index: index + 1 })}
                 data-testid={`qw-filter-op-${index}`}
                 value={row.operator}
                 onChange={(event) =>
@@ -520,9 +533,9 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
               </Select>
               {operatorNeedsValue(row.operator) ? (
                 <Input
-                  aria-label={`Filter ${index + 1} value`}
+                  aria-label={t("query-writer.filter-index-value", "Filter {index} value", { index: index + 1 })}
                   data-testid={`qw-filter-value-${index}`}
-                  placeholder={row.operator === "in_list" ? "A, B, C" : "Value"}
+                  placeholder={row.operator === "in_list" ? "A, B, C" : t("common.value", "Value")}
                   value={row.operator === "in_list" ? row.valuesText : row.value}
                   onChange={(event) =>
                     updateFilter(
@@ -538,31 +551,31 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
                 size="sm"
                 variant="text"
                 data-testid={`qw-filter-remove-${index}`}
-                aria-label={`Remove filter ${index + 1}`}
+                aria-label={t("query-writer.remove-filter-index", "Remove filter {index}", { index: index + 1 })}
                 onClick={() => removeFilter(index)}
               >
-                Remove
+                {t("common.action-remove", "Remove")}
               </Button>
             </div>
           ))}
           <Button size="sm" data-testid="qw-add-filter" onClick={addFilter}>
-            Add filter
+            {t("query-writer.add-filter", "Add filter")}
           </Button>
         </div>
       </div>
 
       <div className="field field--full">
-        <span className="field-label">Sort</span>
+        <span className="field-label">{t("query-writer.sort", "Sort")}</span>
         <div className="field-control">
           <div className="qw-control-row">
             <Select
-              aria-label="Sort column"
+              aria-label={t("query-writer.sort-column", "Sort column")}
               data-testid="qw-sort-key"
               value={safeSortKey}
               disabled={sortableKeys.length === 0}
               onChange={(event) => setSortKey(event.target.value)}
             >
-              <option value="">Select output column…</option>
+              <option value="">{t("query-writer.select-output-column", "Select output column…")}</option>
               {sortableKeys.map((key) => (
                 <option key={key} value={key}>
                   {key}
@@ -570,15 +583,15 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
               ))}
             </Select>
             <Select
-              aria-label="Sort direction"
+              aria-label={t("query-writer.sort-direction", "Sort direction")}
               data-testid="qw-sort-direction"
               value={sortDirection}
               onChange={(event) =>
                 setSortDirection(event.target.value === "desc" ? "desc" : "asc")
               }
             >
-              <option value="asc">Ascending</option>
-              <option value="desc">Descending</option>
+              <option value="asc">{t("query-writer.ascending", "Ascending")}</option>
+              <option value="desc">{t("query-writer.descending", "Descending")}</option>
             </Select>
             <Button
               size="sm"
@@ -586,20 +599,20 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
               disabled={!safeSortKey}
               onClick={addSort}
             >
-              Add
+              {t("query-writer.action-add", "Add")}
             </Button>
           </div>
           <div className="qw-chips" data-testid="qw-sort-chips">
             {value.sort.length === 0 ? (
-              <span className="cell-sub">Optional · Order of results.</span>
+              <span className="cell-sub">{t("query-writer.optional-order-of-results", "Optional · Order of results.")}</span>
             ) : (
               value.sort.map((item, index) => (
                 <span className="qw-chip" key={item.key}>
-                  {item.key} {item.direction === "asc" ? "ascending" : "descending"}
+                  {item.key} {item.direction === "asc" ? t("query-writer.ascending-2", "ascending") : t("query-writer.descending-2", "descending")}
                   <button
                     type="button"
                     className="qw-chip-remove"
-                    aria-label={`Remove sort ${item.key}`}
+                    aria-label={t("query-writer.remove-sort-key", "Remove sort {key}", { key: item.key })}
                     onClick={() => removeSort(index)}
                   >
                     ×

@@ -12,6 +12,7 @@ import { Panel, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import { deactivatePaymentTerm, type PaymentTermOut } from "./api";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { paymentTermsQueryOptions } from "./queries";
@@ -56,13 +57,19 @@ export function PaymentTermListPage({ canEdit }: PaymentTermListPageProps) {
       void queryClient.invalidateQueries({
         queryKey: ["partners", "payment-term"],
       });
-      showToast("Payment term deactivated. Documents keep their link.");
+      showToast(t(
+        "partners.payment-term-deactivated-documents-keep-their-link",
+        "Payment term deactivated. Documents keep their link.",
+      ));
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The payment term could not be deactivated."),
+        apiErrorMessage(error, t(
+          "partners.the-payment-term-could-not-be-deactivated",
+          "The payment term could not be deactivated.",
+        )),
       );
     },
   });
@@ -70,12 +77,12 @@ export function PaymentTermListPage({ canEdit }: PaymentTermListPageProps) {
   const columns: DataTableColumn<PaymentTermOut>[] = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: (row) => (
         <Link
           className="row-link"
@@ -88,32 +95,32 @@ export function PaymentTermListPage({ canEdit }: PaymentTermListPageProps) {
     },
     {
       key: "days",
-      header: "Days",
+      header: t("partners.days", "Days"),
       numeric: true,
       render: (row) => `${row.days}`,
     },
     {
       key: "validFrom",
-      header: "Valid from",
+      header: t("common.valid-from", "Valid from"),
       render: (row) => row.valid_from ?? "—",
     },
     {
       key: "validTo",
-      header: "Valid to",
+      header: t("common.valid-to", "Valid to"),
       render: (row) => row.valid_to ?? "—",
     },
     {
       key: "active",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -121,7 +128,7 @@ export function PaymentTermListPage({ canEdit }: PaymentTermListPageProps) {
             to="/master-data/payment-terms/$paymentTermId"
             params={{ paymentTermId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -132,7 +139,7 @@ export function PaymentTermListPage({ canEdit }: PaymentTermListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              Deactivate
+              {t("common.action-deactivate", "Deactivate")}
             </button>
           ) : null}
         </span>
@@ -145,30 +152,33 @@ export function PaymentTermListPage({ canEdit }: PaymentTermListPageProps) {
   return (
     <>
       <PageHeader
-        title="Payment terms"
-        subtitle="Terms · Days · Effective dates"
-        breadcrumbs={[{ label: "Master data" }, { label: "Payment terms" }]}
+        title={t("common.payment-terms-2", "Payment terms")}
+        subtitle={t("partners.terms-days-effective-dates", "Terms · Days · Effective dates")}
+        breadcrumbs={[{ label: t("common.master-data-2", "Master data") }, { label: t("common.payment-terms-2", "Payment terms") }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/master-data/payment-terms/new">
-              New term
+              {t("partners.new-term", "New term")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="payment-term-list-read-only">
-              Read only · partners:payment-term:edit required
+              {t(
+                "partners.read-only-partners-payment-term-edit-required",
+                "Read only · partners:payment-term:edit required",
+              )}
             </span>
           )
         }
       />
       <Panel aria-labelledby="payment-terms-title">
         <PanelHead
-          title="Payment term master"
+          title={t("partners.payment-term-master", "Payment term master")}
           id="payment-terms-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Payment term filters"
+          aria-label={t("partners.payment-term-filters", "Payment term filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -184,17 +194,17 @@ export function PaymentTermListPage({ canEdit }: PaymentTermListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="payment-term-search">Search</label>
+            <label htmlFor="payment-term-search">{t("common.search", "Search")}</label>
             <Input
               id="payment-term-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search code or name"
+              placeholder={t("common.search-code-or-name", "Search code or name")}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="payment-term-status">Status</label>
+            <label htmlFor="payment-term-status">{t("common.status", "Status")}</label>
             <Select
               id="payment-term-status"
               value={statusInput}
@@ -204,13 +214,13 @@ export function PaymentTermListPage({ canEdit }: PaymentTermListPageProps) {
                 )
               }
             >
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="all">{t("common.all", "All")}</option>
+              <option value="active">{t("common.active", "Active")}</option>
+              <option value="inactive">{t("common.inactive", "Inactive")}</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -219,28 +229,28 @@ export function PaymentTermListPage({ canEdit }: PaymentTermListPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading payment terms</strong>
-            Reading the payment term master.
+            <strong>{t("partners.loading-payment-terms", "Loading payment terms")}</strong>
+            {t("partners.reading-the-payment-term-master", "Reading the payment term master.")}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The payment term list could not be loaded.",
+                t("partners.the-payment-term-list-could-not-be", "The payment term list could not be loaded."),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -250,12 +260,15 @@ export function PaymentTermListPage({ canEdit }: PaymentTermListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Payment terms with code, name, days, effective dates and active status."
-            emptyTitle={filterActive ? "No matching terms" : "No payment terms"}
+            caption={t(
+              "partners.payment-terms-with-code-name-days-effective",
+              "Payment terms with code, name, days, effective dates and active status.",
+            )}
+            emptyTitle={filterActive ? t("partners.no-matching-terms", "No matching terms") : t("partners.no-payment-terms", "No payment terms")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No payment terms have been created yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t("partners.no-payment-terms-have-been-created-yet", "No payment terms have been created yet.")
             }
           />
         )}
@@ -266,20 +279,24 @@ export function PaymentTermListPage({ canEdit }: PaymentTermListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="terms"
+              unit={t("partners.terms", "terms")}
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="Deactivate payment term"
+        title={t("partners.deactivate-payment-term", "Deactivate payment term")}
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. Documents keep their link; new records cannot pick it.`
+            ? t(
+              "partners.pending-deactivate-pending-deactivate2-documents-keep-their-2",
+              "{pendingDeactivate} · {pendingDeactivate2}. Documents keep their link; new records cannot pick it.",
+              { pendingDeactivate: pendingDeactivate.code, pendingDeactivate2: pendingDeactivate.name },
+            )
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

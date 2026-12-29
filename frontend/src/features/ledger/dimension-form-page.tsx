@@ -19,6 +19,7 @@ import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import type { DimensionValueOut } from "./api";
 import { DIMENSION_REQUIRED_FOR, requiredForLabel } from "./constants";
 import { apiErrorMessage, conflictField, isConflict } from "./errors";
@@ -80,14 +81,14 @@ function toFormValues(dimension: {
 const valuePickerColumns: EntityPickerColumn<DimensionValueOut>[] = [
   {
     key: "code",
-    header: "Code",
+    header: t("common.code", "Code"),
     render: (row) => <span className="sku">{row.code}</span>,
   },
-  { key: "name", header: "Name", render: (row) => row.name },
+  { key: "name", header: t("common.name", "Name"), render: (row) => row.name },
   {
     key: "status",
-    header: "Status",
-    render: (row) => (row.is_active ? "Active" : "Inactive"),
+    header: t("common.status", "Status"),
+    render: (row) => (row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")),
   },
 ];
 
@@ -195,7 +196,7 @@ export function DimensionFormPage({
       });
     },
     onSuccess: (saved) => {
-      showToast(editing ? "Dimension updated." : "Dimension created.");
+      showToast(editing ? t("ledger.dimension-updated", "Dimension updated.") : t("ledger.dimension-created", "Dimension created."));
       if (editing) {
         void navigate({ to: "/finance/dimensions" });
       } else {
@@ -211,7 +212,7 @@ export function DimensionFormPage({
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "code") {
-          const message = apiErrorMessage(error, "The code already exists.");
+          const message = apiErrorMessage(error, t("common.the-code-already-exists", "The code already exists."));
           setError("code", { type: "server", message });
           setFormError(message);
           return;
@@ -219,13 +220,16 @@ export function DimensionFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "The dimension changed since this form was loaded.",
+            t(
+              "ledger.the-dimension-changed-since-this-form-was",
+              "The dimension changed since this form was loaded.",
+            ),
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "The dimension could not be saved."),
+        apiErrorMessage(error, t("ledger.the-dimension-could-not-be-saved", "The dimension could not be saved.")),
       );
     },
   });
@@ -233,7 +237,7 @@ export function DimensionFormPage({
   const saveValue = useMutation({
     mutationFn: (form: DimensionValueFormValues) => {
       if (!dimensionId) {
-        throw new Error("No dimension selected.");
+        throw new Error(t("ledger.no-dimension-selected", "No dimension selected."));
       }
       if (editingValueId) {
         return updateDimensionValueAndInvalidate(
@@ -250,14 +254,14 @@ export function DimensionFormPage({
       });
     },
     onSuccess: () => {
-      showToast(editingValueId ? "Dimension value updated." : "Dimension value added.");
+      showToast(editingValueId ? t("ledger.dimension-value-updated", "Dimension value updated.") : t("ledger.dimension-value-added", "Dimension value added."));
       resetValue(EMPTY_VALUE);
       setEditingValueId(null);
       setFormError(null);
     },
     onError: (error) => {
       setFormError(
-        apiErrorMessage(error, "The dimension value could not be saved."),
+        apiErrorMessage(error, t("ledger.the-dimension-value-could-not-be-saved", "The dimension value could not be saved.")),
       );
     },
   });
@@ -265,7 +269,7 @@ export function DimensionFormPage({
   const deactivateValue = useMutation({
     mutationFn: (value: DimensionValueOut) => {
       if (!dimensionId) {
-        throw new Error("No dimension selected.");
+        throw new Error(t("ledger.no-dimension-selected", "No dimension selected."));
       }
       return deactivateDimensionValueAndInvalidate(
         queryClient,
@@ -274,13 +278,16 @@ export function DimensionFormPage({
       );
     },
     onSuccess: () => {
-      showToast("Dimension value deactivated.");
+      showToast(t("ledger.dimension-value-deactivated", "Dimension value deactivated."));
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The dimension value could not be deactivated."),
+        apiErrorMessage(error, t(
+          "ledger.the-dimension-value-could-not-be-deactivated",
+          "The dimension value could not be deactivated.",
+        )),
       );
     },
   });
@@ -313,30 +320,33 @@ export function DimensionFormPage({
     }
   };
 
-  const title = editing ? (dimension?.code ?? "Edit dimension") : "New dimension";
+  const title = editing ? (dimension?.code ?? t("ledger.edit-dimension", "Edit dimension")) : t("ledger.new-dimension", "New dimension");
   const subtitle = editing
-    ? `${dimension?.name ?? "Dimension registry"} · ${requiredForLabel(dimension?.required_for)}`
-    : "Create a dimension for posting-line analysis";
+    ? `${dimension?.name ?? t("ledger.dimension-registry", "Dimension registry")} · ${requiredForLabel(dimension?.required_for)}`
+    : t(
+      "ledger.create-a-dimension-for-posting-line-analysis",
+      "Create a dimension for posting-line analysis",
+    );
 
   const valueColumns: DataTableColumn<DimensionValueOut>[] = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
-    { key: "name", header: "Name", render: (row) => row.name },
+    { key: "name", header: t("common.name", "Name"), render: (row) => row.name },
     {
       key: "active",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) =>
         canEditValues ? (
           <span className="row-actions">
@@ -353,7 +363,7 @@ export function DimensionFormPage({
                 });
               }}
             >
-              Edit
+              {t("common.action-edit", "Edit")}
             </button>
             {row.is_active ? (
               <button
@@ -365,7 +375,7 @@ export function DimensionFormPage({
                   setPendingDeactivate(row);
                 }}
               >
-                Deactivate
+                {t("common.action-deactivate", "Deactivate")}
               </button>
             ) : null}
           </span>
@@ -379,17 +389,17 @@ export function DimensionFormPage({
     return (
       <>
         <PageHeader
-          title="Edit dimension"
-          subtitle="Loading dimension record"
+          title={t("ledger.edit-dimension", "Edit dimension")}
+          subtitle={t("ledger.loading-dimension-record", "Loading dimension record")}
           breadcrumbs={[
-            { label: "Finance" },
-            { label: "Dimensions", to: "/finance/dimensions" },
-            { label: "Edit" },
+            { label: t("ledger.finance", "Finance") },
+            { label: t("common.dimensions", "Dimensions"), to: "/finance/dimensions" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading dimension</strong>
-          Reading the dimension registry.
+          <strong>{t("ledger.loading-dimension", "Loading dimension")}</strong>
+          {t("ledger.reading-the-dimension-registry", "Reading the dimension registry.")}
         </div>
       </>
     );
@@ -399,29 +409,29 @@ export function DimensionFormPage({
     return (
       <>
         <PageHeader
-          title="Edit dimension"
-          subtitle="The dimension could not be loaded"
+          title={t("ledger.edit-dimension", "Edit dimension")}
+          subtitle={t("ledger.the-dimension-could-not-be-loaded", "The dimension could not be loaded")}
           breadcrumbs={[
-            { label: "Finance" },
-            { label: "Dimensions", to: "/finance/dimensions" },
-            { label: "Edit" },
+            { label: t("ledger.finance", "Finance") },
+            { label: t("common.dimensions", "Dimensions"), to: "/finance/dimensions" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <Panel aria-labelledby="dimension-load-error">
-          <PanelHead title="Dimension" id="dimension-load-error" meta="" />
+          <PanelHead title={t("ledger.dimension", "Dimension")} id="dimension-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 dimensionQuery.error,
-                "The dimension could not be loaded.",
+                t("ledger.the-dimension-could-not-be-loaded-2", "The dimension could not be loaded."),
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void dimensionQuery.refetch()}>
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
               <Link className="btn" to="/finance/dimensions">
-                Back to dimensions
+                {t("ledger.back-to-dimensions", "Back to dimensions")}
               </Link>
             </div>
           </PanelBody>
@@ -436,15 +446,15 @@ export function DimensionFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "Finance" },
-          { label: "Dimensions", to: "/finance/dimensions" },
+          { label: t("ledger.finance", "Finance") },
+          { label: t("common.dimensions", "Dimensions"), to: "/finance/dimensions" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/finance/dimensions">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -453,11 +463,14 @@ export function DimensionFormPage({
                 form="dimension-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="dimension-read-only">
-                Read only · accounting:dimension:edit required
+                {t(
+                  "ledger.read-only-accounting-dimension-edit-required",
+                  "Read only · accounting:dimension:edit required",
+                )}
               </span>
             )}
           </>
@@ -480,7 +493,7 @@ export function DimensionFormPage({
                 {conflictError}
                 <div className="form-actions">
                   <Button type="button" onClick={() => void reloadRecord()}>
-                    Reload record
+                    {t("common.reload-record", "Reload record")}
                   </Button>
                 </div>
               </div>
@@ -489,15 +502,15 @@ export function DimensionFormPage({
             <section className="form-section" aria-labelledby="dimension-identity">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="dimension-identity">Identity</h2>
-                <span className="panel-meta">Immutable code</span>
+                <h2 id="dimension-identity">{t("common.identity", "Identity")}</h2>
+                <span className="panel-meta">{t("ledger.immutable-code", "Immutable code")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Code"
+                  label={t("common.code", "Code")}
                   htmlFor="dimension-code"
                   required
-                  hint={editing ? "Code is immutable" : "e.g. DEPT, PROJECT"}
+                  hint={editing ? t("common.code-is-immutable", "Code is immutable") : t("ledger.e-g-dept-project", "e.g. DEPT, PROJECT")}
                   error={errors.code?.message}
                 >
                   <Input
@@ -509,7 +522,7 @@ export function DimensionFormPage({
                   />
                 </Field>
                 <Field
-                  label="Name"
+                  label={t("common.name", "Name")}
                   htmlFor="dimension-name"
                   required
                   error={errors.name?.message}
@@ -522,10 +535,13 @@ export function DimensionFormPage({
                   />
                 </Field>
                 <Field
-                  label="Required for"
+                  label={t("ledger.required-for", "Required for")}
                   htmlFor="dimension-required-for"
                   required
-                  hint="Which posting lines this dimension applies to"
+                  hint={t(
+                    "ledger.which-posting-lines-this-dimension-applies-to",
+                    "Which posting lines this dimension applies to",
+                  )}
                   error={errors.requiredFor?.message}
                 >
                   <Select
@@ -541,9 +557,12 @@ export function DimensionFormPage({
                   </Select>
                 </Field>
                 <Field
-                  label="Active"
+                  label={t("common.active", "Active")}
                   htmlFor="dimension-active"
-                  hint="Inactive dimensions cannot be used on new postings"
+                  hint={t(
+                    "ledger.inactive-dimensions-cannot-be-used-on-new",
+                    "Inactive dimensions cannot be used on new postings",
+                  )}
                 >
                   <label className="check-control" htmlFor="dimension-active">
                     <input
@@ -552,7 +571,7 @@ export function DimensionFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "On" : "Off"}</span>
+                    <span>{isActive ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
               </div>
@@ -561,13 +580,13 @@ export function DimensionFormPage({
             <section className="form-section" aria-labelledby="dimension-default">
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="dimension-default">Default value</h2>
-                <span className="panel-meta">Last resolution step</span>
+                <h2 id="dimension-default">{t("ledger.default-value", "Default value")}</h2>
+                <span className="panel-meta">{t("ledger.last-resolution-step", "Last resolution step")}</span>
               </div>
               <div className="form-grid">
                 <LookupField
                   id="dimension-default-value"
-                  label="Default value"
+                  label={t("ledger.default-value", "Default value")}
                   value={
                     selectedDefault
                       ? `${selectedDefault.code} · ${selectedDefault.name}`
@@ -575,25 +594,37 @@ export function DimensionFormPage({
                         ? "Loading…"
                         : ""
                   }
-                  placeholder="No default value"
+                  placeholder={t("ledger.no-default-value", "No default value")}
                   disabled={!canEdit || !editing || !canViewValues}
                   hint={
                     !editing
-                      ? "Set after the dimension is saved and values are added below"
+                      ? t(
+                        "ledger.set-after-the-dimension-is-saved-and",
+                        "Set after the dimension is saved and values are added below",
+                      )
                       : !canViewValues
-                        ? "Values require accounting:dimension:value:view."
-                        : "Used when no line, source or master value applies"
+                        ? t(
+                          "ledger.values-require-accounting-dimension-value-view",
+                          "Values require accounting:dimension:value:view.",
+                        )
+                        : t(
+                          "ledger.used-when-no-line-source-or-master",
+                          "Used when no line, source or master value applies",
+                        )
                   }
                   error={
                     canViewValues && valuesQuery.isError
-                      ? "The dimension values could not be loaded."
+                      ? t(
+                        "ledger.the-dimension-values-could-not-be-loaded",
+                        "The dimension values could not be loaded.",
+                      )
                       : undefined
                   }
                   onBrowse={() => setDefaultPickerOpen(true)}
                   onClear={() =>
                     setValue("defaultValueId", "", { shouldValidate: true })
                   }
-                  browseLabel="Browse default values"
+                  browseLabel={t("ledger.browse-default-values", "Browse default values")}
                 />
               </div>
             </section>
@@ -602,8 +633,8 @@ export function DimensionFormPage({
               <section className="form-section" aria-labelledby="dimension-values">
                 <div className="form-section-head">
                   <span className="ordinal">03</span>
-                  <h2 id="dimension-values">Values</h2>
-                  <span className="panel-meta">Flat list · Deactivate, never delete</span>
+                  <h2 id="dimension-values">{t("ledger.values", "Values")}</h2>
+                  <span className="panel-meta">{t("ledger.flat-list-deactivate-never-delete", "Flat list · Deactivate, never delete")}</span>
                 </div>
                 {!canViewValues ? (
                   <div className="panel-body">
@@ -611,7 +642,10 @@ export function DimensionFormPage({
                       className="empty-state"
                       data-testid="dimension-values-scope"
                     >
-                      Values require accounting:dimension:value:view.
+                      {t(
+                        "ledger.values-require-accounting-dimension-value-view",
+                        "Values require accounting:dimension:value:view.",
+                      )}
                     </div>
                   </div>
                 ) : valuesQuery.isError ? (
@@ -619,12 +653,15 @@ export function DimensionFormPage({
                     <div className="error-state" role="alert">
                       {apiErrorMessage(
                         valuesQuery.error,
-                        "The dimension values could not be loaded.",
+                        t(
+                          "ledger.the-dimension-values-could-not-be-loaded",
+                          "The dimension values could not be loaded.",
+                        ),
                       )}
                     </div>
                     <div className="form-actions">
                       <Button type="button" onClick={() => void valuesQuery.refetch()}>
-                        Retry
+                        {t("common.action-retry", "Retry")}
                       </Button>
                     </div>
                   </div>
@@ -634,21 +671,24 @@ export function DimensionFormPage({
                       columns={valueColumns}
                       rows={values}
                       getRowKey={(row) => row.id}
-                      caption="Values of this dimension with active status."
-                      emptyTitle="No values"
-                      emptyMessage="No values have been added to this dimension."
+                      caption={t(
+                        "ledger.values-of-this-dimension-with-active-status",
+                        "Values of this dimension with active status.",
+                      )}
+                      emptyTitle={t("ledger.no-values", "No values")}
+                      emptyMessage={t("ledger.no-values-have-been-added-to-this", "No values have been added to this dimension.")}
                     />
                     {canEditValues ? (
                       <div>
                         <div className="form-grid">
                           <Field
-                            label="Value code"
+                            label={t("ledger.value-code", "Value code")}
                             htmlFor="dimension-value-code"
                             required
                             hint={
                               editingValueId
-                                ? "Code is immutable"
-                                : "Unique within this dimension"
+                                ? t("common.code-is-immutable", "Code is immutable")
+                                : t("ledger.unique-within-this-dimension", "Unique within this dimension")
                             }
                             error={valueErrors.code?.message}
                           >
@@ -663,7 +703,7 @@ export function DimensionFormPage({
                             />
                           </Field>
                           <Field
-                            label="Value name"
+                            label={t("ledger.value-name", "Value name")}
                             htmlFor="dimension-value-name"
                             required
                             error={valueErrors.name?.message}
@@ -676,9 +716,9 @@ export function DimensionFormPage({
                             />
                           </Field>
                           <Field
-                            label="Active"
+                            label={t("common.active", "Active")}
                             htmlFor="dimension-value-active"
-                            hint="Inactive values cannot be used on new lines"
+                            hint={t("ledger.inactive-values-cannot-be-used-on-new", "Inactive values cannot be used on new lines")}
                           >
                             <label
                               className="check-control"
@@ -690,7 +730,7 @@ export function DimensionFormPage({
                                 disabled={saveValue.isPending}
                                 {...registerValue("isActive")}
                               />
-                              <span>{valueIsActive ? "On" : "Off"}</span>
+                              <span>{valueIsActive ? t("common.on", "On") : t("common.off", "Off")}</span>
                             </label>
                           </Field>
                         </div>
@@ -702,10 +742,10 @@ export function DimensionFormPage({
                             onClick={() => void submitValueForm()}
                           >
                             {saveValue.isPending
-                              ? "Saving…"
+                              ? t("common.action-saving", "Saving…")
                               : editingValueId
-                                ? "Save value"
-                                : "Add value"}
+                                ? t("ledger.save-value", "Save value")
+                                : t("ledger.add-value", "Add value")}
                           </Button>
                           {editingValueId ? (
                             <Button
@@ -715,7 +755,7 @@ export function DimensionFormPage({
                                 resetValue(EMPTY_VALUE);
                               }}
                             >
-                              Cancel edit
+                              {t("ledger.cancel-edit", "Cancel edit")}
                             </Button>
                           ) : null}
                         </div>
@@ -723,8 +763,10 @@ export function DimensionFormPage({
                     ) : (
                       <div className="panel-body">
                         <p className="cell-sub">
-                          Read only · accounting:dimension:value:edit required
-                          to change values.
+                          {t(
+                            "ledger.read-only-accounting-dimension-value-edit-required",
+                            "Read only · accounting:dimension:value:edit required to change values.",
+                          )}
                         </p>
                       </div>
                     )}
@@ -734,30 +776,30 @@ export function DimensionFormPage({
             ) : null}
           </div>
 
-          <aside className="rail" aria-label="Dimension record rail">
+          <aside className="rail" aria-label={t("ledger.dimension-record-rail", "Dimension record rail")}>
             <Panel aria-labelledby="dimension-status-title">
-              <PanelHead title="Status" id="dimension-status-title" meta="Ledger" />
+              <PanelHead title={t("common.status", "Status")} id="dimension-status-title" meta={t("ledger.ledger", "Ledger")} />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "Active" : "Inactive"}
+                    {isActive ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>Required for</dt>
+                    <dt>{t("ledger.required-for", "Required for")}</dt>
                     <dd>{requiredForLabel(requiredFor)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Default value</dt>
+                    <dt>{t("ledger.default-value", "Default value")}</dt>
                     <dd>
                       {selectedDefault
                         ? `${selectedDefault.code} · ${selectedDefault.name}`
-                        : "Not set"}
+                        : t("common.not-set", "Not set")}
                     </dd>
                   </div>
                   <div className="kv">
-                    <dt>Values</dt>
+                    <dt>{t("ledger.values", "Values")}</dt>
                     <dd>{String(values.length).padStart(2, "0")}</dd>
                   </div>
                 </dl>
@@ -769,10 +811,13 @@ export function DimensionFormPage({
 
       <EntityPicker
         open={defaultPickerOpen}
-        title="Select default value"
-        searchLabel="Search dimension values"
-        searchPlaceholder="Search code or name"
-        caption="Active values of this dimension that can be the default."
+        title={t("ledger.select-default-value", "Select default value")}
+        searchLabel={t("ledger.search-dimension-values", "Search dimension values")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t(
+          "ledger.active-values-of-this-dimension-that-can",
+          "Active values of this dimension that can be the default.",
+        )}
         records={defaultPickerRecords}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name}`}
@@ -780,11 +825,14 @@ export function DimensionFormPage({
         loading={valuesQuery.isPending}
         error={
           valuesQuery.isError
-            ? "The dimension values could not be loaded."
+            ? t(
+              "ledger.the-dimension-values-could-not-be-loaded",
+              "The dimension values could not be loaded.",
+            )
             : undefined
         }
         addedKeys={defaultValueId ? [defaultValueId] : []}
-        emptyMessage="No active values"
+        emptyMessage={t("ledger.no-active-values", "No active values")}
         onSelect={(row) => {
           setValue("defaultValueId", row.id, { shouldValidate: true });
           setDefaultPickerOpen(false);
@@ -794,13 +842,17 @@ export function DimensionFormPage({
 
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="Deactivate dimension value"
+        title={t("ledger.deactivate-dimension-value", "Deactivate dimension value")}
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. The value stays on historical postings but cannot be used on new lines.`
+            ? t(
+              "ledger.pending-deactivate-pending-deactivate2-the-value-stays-on-hi",
+              "{pendingDeactivate} · {pendingDeactivate2}. The value stays on historical postings but cannot be used on new lines.",
+              { pendingDeactivate: pendingDeactivate.code, pendingDeactivate2: pendingDeactivate.name },
+            )
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivateValue.isPending}
         error={deactivateError}
         onConfirm={() => {

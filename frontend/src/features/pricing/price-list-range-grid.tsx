@@ -12,6 +12,7 @@ import {
   formatMoneyGBP,
   normalizeDecimalText,
 } from "@/features/ledger/format";
+import { t, tn } from "@/lib/labels";
 import {
   priceListRangeBreakCount,
   priceListRangeProductCount,
@@ -35,7 +36,7 @@ import {
 import { nonNegativeDecimalField } from "./schemas";
 
 const PAGE_SIZE = 20;
-const validateBasePrice = nonNegativeDecimalField("Base price");
+const validateBasePrice = nonNegativeDecimalField(t("pricing.base-price", "Base price"));
 
 interface BasePriceCellProps {
   row: PriceListProductOut;
@@ -74,7 +75,7 @@ function BasePriceCell({
     const text = value.trim();
     const parsed = validateBasePrice.safeParse(text);
     if (!parsed.success) {
-      setLocalError(parsed.error.issues[0]?.message ?? "Base price is invalid.");
+      setLocalError(parsed.error.issues[0]?.message ?? t("pricing.base-price-is-invalid", "Base price is invalid."));
       return;
     }
     setLocalError(null);
@@ -90,7 +91,7 @@ function BasePriceCell({
     <span className="price-grid-base-cell">
       <Input
         className="price-grid-input"
-        aria-label={`Base price for ${sku}`}
+        aria-label={t("pricing.base-price-for-sku", "Base price for {sku}", { sku })}
         inputMode="decimal"
         autoComplete="off"
         style={{ textAlign: "right" }}
@@ -113,7 +114,7 @@ function BasePriceCell({
           }
         }}
       />
-      {saving ? <span className="cell-sub">Saving…</span> : null}
+      {saving ? <span className="cell-sub">{t("common.saving", "Saving…")}</span> : null}
       {localError || error ? (
         <span className="field-error" role="alert">
           {localError ?? error}
@@ -198,7 +199,7 @@ export function PriceListRangeGrid({
         ...previous,
         [variables.row.id]: apiErrorMessage(
           error,
-          "The base price could not be saved.",
+          t("pricing.the-base-price-could-not-be-saved", "The base price could not be saved."),
         ),
       }));
     },
@@ -230,11 +231,11 @@ export function PriceListRangeGrid({
       }));
       setBreaksError(null);
       setBreaksProduct(null);
-      showToast("Quantity breaks saved.");
+      showToast(t("pricing.quantity-breaks-saved", "Quantity breaks saved."));
     },
     onError: (error) => {
       setBreaksError(
-        apiErrorMessage(error, "The quantity breaks could not be saved."),
+        apiErrorMessage(error, t("pricing.the-quantity-breaks-could-not-be-saved", "The quantity breaks could not be saved.")),
       );
     },
   });
@@ -284,11 +285,15 @@ export function PriceListRangeGrid({
       }
       setRemovingRow(null);
       setRemoveError(null);
-      showToast(`${row.product_code ?? "Product"} removed from ${rangeLabel}.`);
+      showToast(t(
+        "pricing.product-code-removed-from-range-label",
+        "{productCode} removed from {rangeLabel}.",
+        { productCode: row.product_code ?? t("common.product", "Product"), rangeLabel },
+      ));
     },
     onError: (error) => {
       setRemoveError(
-        apiErrorMessage(error, "The product could not be removed."),
+        apiErrorMessage(error, t("pricing.the-product-could-not-be-removed", "The product could not be removed.")),
       );
     },
   });
@@ -300,30 +305,30 @@ export function PriceListRangeGrid({
   const columns: DataTableColumn<PriceListProductOut>[] = [
     {
       key: "sku",
-      header: "SKU",
+      header: t("common.sku", "SKU"),
       render: (row) => (
         <span className="sku">{row.product_code ?? "—"}</span>
       ),
     },
     {
       key: "product",
-      header: "Product",
+      header: t("common.product", "Product"),
       render: (row) => (
         <span className="price-list-product-name">
-          {row.product_name ?? "Product"}
+          {row.product_name ?? t("common.product", "Product")}
         </span>
       ),
     },
     {
       key: "rrp",
-      header: "RRP",
+      header: t("pricing.rrp", "RRP"),
       numeric: true,
       render: (row) =>
         row.product_rrp?.trim() ? formatMoneyGBP(row.product_rrp) : "—",
     },
     {
       key: "base",
-      header: "Base price, min qty 1",
+      header: t("pricing.base-price-min-qty-1", "Base price, min qty 1"),
       numeric: true,
       render: (row) => (
         <BasePriceCell
@@ -347,11 +352,11 @@ export function PriceListRangeGrid({
     },
     {
       key: "breaks",
-      header: "Quantity breaks",
+      header: t("pricing.quantity-breaks", "Quantity breaks"),
       render: (row) => {
         const count = row.breaks.length;
         const summary =
-          count === 0 ? "No breaks" : `${count} break${count === 1 ? "" : "s"}`;
+          count === 0 ? t("pricing.no-breaks", "No breaks") : tn("pricing.count-breaks", count, { one: "{count} break", other: "{count} breaks" });
         if (!canEdit) {
           return (
             <span
@@ -366,7 +371,11 @@ export function PriceListRangeGrid({
         return (
           <Button
             size="sm"
-            aria-label={`Edit quantity breaks for ${sku} (${summary})`}
+            aria-label={t(
+              "pricing.edit-quantity-breaks-for-sku-summary",
+              "Edit quantity breaks for {sku} ({summary})",
+              { sku, summary },
+            )}
             data-testid={`price-list-product-${row.id}-breaks`}
             onClick={() => {
               setBreaksError(null);
@@ -380,19 +389,23 @@ export function PriceListRangeGrid({
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) =>
         canEdit ? (
           <Button
             size="sm"
-            aria-label={`Remove ${row.product_code ?? "product"} from ${rangeLabel}`}
+            aria-label={t(
+              "pricing.remove-product-code-from-range-label",
+              "Remove {productCode} from {rangeLabel}",
+              { productCode: row.product_code ?? t("pricing.product", "product"), rangeLabel },
+            )}
             data-testid={`price-list-product-${row.id}-remove`}
             onClick={() => {
               setRemoveError(null);
               setRemovingRow(row);
             }}
           >
-            Remove
+            {t("common.action-remove", "Remove")}
           </Button>
         ) : null,
     },
@@ -405,7 +418,7 @@ export function PriceListRangeGrid({
     >
       <form
         className="filter-bar price-list-grid-filter"
-        aria-label={`Search products in ${rangeLabel}`}
+        aria-label={t("pricing.search-products-in-range-label", "Search products in {rangeLabel}", { rangeLabel })}
         onSubmit={(event) => {
           event.preventDefault();
           setAppliedSearch(searchInput.trim());
@@ -413,12 +426,12 @@ export function PriceListRangeGrid({
         }}
       >
         <div className="filter-field filter-search">
-          <label htmlFor={searchId}>Search products</label>
+          <label htmlFor={searchId}>{t("common.search-products", "Search products")}</label>
           <Input
             id={searchId}
             type="search"
             value={searchInput}
-            placeholder="Search SKU or description"
+            placeholder={t("common.search-sku-or-description", "Search SKU or description")}
             data-testid={`price-list-range-${rangeIndex}-search`}
             onChange={(event) => setSearchInput(event.target.value)}
           />
@@ -428,7 +441,7 @@ export function PriceListRangeGrid({
             type="submit"
             data-testid={`price-list-range-${rangeIndex}-search-apply`}
           >
-            Apply
+            {t("common.action-apply", "Apply")}
           </Button>
           <Button
             type="button"
@@ -439,26 +452,29 @@ export function PriceListRangeGrid({
               setPage(1);
             }}
           >
-            Reset
+            {t("common.action-reset", "Reset")}
           </Button>
         </div>
       </form>
 
       {query.isPending ? (
         <div className="empty-state">
-          <strong>Loading products</strong>
-          Reading the product rows in this range.
+          <strong>{t("pricing.loading-products", "Loading products")}</strong>
+          {t("pricing.reading-the-product-rows-in-this-range", "Reading the product rows in this range.")}
         </div>
       ) : query.isError ? (
         <div className="panel-body">
           <div className="error-state" role="alert">
             {apiErrorMessage(
               query.error,
-              "The products in this range could not be loaded.",
+              t(
+                "pricing.the-products-in-this-range-could-not",
+                "The products in this range could not be loaded.",
+              ),
             )}
           </div>
           <div className="form-actions">
-            <Button onClick={() => void query.refetch()}>Retry</Button>
+            <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
           </div>
         </div>
       ) : (
@@ -466,15 +482,25 @@ export function PriceListRangeGrid({
           columns={columns}
           rows={query.data.data}
           getRowKey={(row) => row.id}
-          caption={`Products in ${rangeLabel} with SKU, product, RRP, base price and quantity breaks.`}
+          caption={t(
+            "pricing.products-in-range-label-with-sku-product-rrp",
+            "Products in {rangeLabel} with SKU, product, RRP, base price and quantity breaks.",
+            { rangeLabel },
+          )}
           tableClassName="price-list-grid-table"
           emptyTitle={
-            appliedSearch ? "No matching products" : "No products in this range"
+            appliedSearch ? t("pricing.no-matching-products", "No matching products") : t("pricing.no-products-in-this-range", "No products in this range")
           }
           emptyMessage={
             appliedSearch
-              ? "No products in this range match your search."
-              : "Use Add products to add them from the product master."
+              ? t(
+                "pricing.no-products-in-this-range-match-your",
+                "No products in this range match your search.",
+              )
+              : t(
+                "pricing.use-add-products-to-add-them-from",
+                "Use Add products to add them from the product master.",
+              )
           }
         />
       )}
@@ -486,7 +512,7 @@ export function PriceListRangeGrid({
             pageSize={query.data.pagination.page_size}
             total={query.data.pagination.total}
             onPageChange={setPage}
-            unit="products"
+            unit={t("pricing.products", "products")}
           />
         </div>
       ) : null}
@@ -511,19 +537,13 @@ export function PriceListRangeGrid({
 
       <ConfirmDialog
         open={removingRow !== null}
-        title="Remove product"
+        title={t("pricing.remove-product", "Remove product")}
         description={
           removingRow
-            ? `${removingRow.product_code ?? "Product"} · ${
-                removingRow.product_name ?? "Product"
-              } will be removed from ${rangeLabel} along with ${
-                removingRow.breaks.length
-              } quantity break${
-                removingRow.breaks.length === 1 ? "" : "s"
-              }.`
+            ? tn("pricing.product-code-product-name-will-be-removed-from-range-label", removingRow.breaks.length, { one: "{productCode} · {productName} will be removed from {rangeLabel} along with {count} quantity break.", other: "{productCode} · {productName} will be removed from {rangeLabel} along with {count} quantity breaks." }, { productCode: removingRow.product_code ?? t("common.product", "Product"), productName: removingRow.product_name ?? t("common.product", "Product"), rangeLabel })
             : undefined
         }
-        confirmLabel="Remove product"
+        confirmLabel={t("pricing.remove-product", "Remove product")}
         busy={removeProduct.isPending}
         error={removeError}
         onConfirm={() => {

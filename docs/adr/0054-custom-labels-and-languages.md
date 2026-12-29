@@ -19,7 +19,7 @@ doubles. On-screen text is typed straight into about 250 frontend files.
 - **A generated catalogue** lists every key for the server and the Labels
   screen: `backend/app/domains/labels/catalogue.json`, written by
   `npm run labels`. `npm run lint` fails when the catalogue is out of date, when
-  one key has two meanings, or when text is typed straight into a converted
+  one key has two meanings, or when text is typed straight into a
   screen.
 - **Company text is stored by language and key** in `label_text`. Languages are
   rows in `label_language`, so adding one needs no schema change. English is
@@ -37,21 +37,20 @@ doubles. On-screen text is typed straight into about 250 frontend files.
 - **Status codes** such as `PARTIALLY_PAID` are shown through the helpers in
   `src/lib/wording.ts`, which look up a `code.*` label. The codes themselves do
   not change.
-- **Screens are converted in stages.** The Labels screen, the menu, the shared
-  components, the sign-in pages and the User profile page come first. The other
-  screens follow. The lint check covers a
-  screen once it is listed as converted in `frontend/scripts/labels.mjs`.
+- **Screens were converted by a script,** `frontend/scripts/labels.mjs`, so that
+  the built-in English did not change. The lint check covers every screen.
 
 ## Consequences
 
 - Migration `20261229_0074` adds two tables and one column. Going back deletes
   all company text.
 - Roles need the identity seed run again to pick up `labels:manage`.
-- Nearly every screen file changes. Until all are converted, a user who picks
-  another language sees the rest in English. A branch started earlier can be converted
+- Nearly every screen file changes. A branch started earlier can be converted
   with `node scripts/labels.mjs --wrap`, followed by `npm run labels`.
-- If the label text cannot be loaded, screens appear in built-in English. The
-  first screen waits up to four seconds for it.
+- The first screen waits up to one second for the label text. If it is slow or
+  cannot be loaded, the copy last received on that device is shown, or built-in
+  English when there is none. English is not drawn first and swapped, because
+  many screens read their labels once, when they are imported.
 - Rewording a label does not change what an action does. Terms used in approvals
   and accounts need care.
 - Text that comes from the server stays in English: error messages, permission

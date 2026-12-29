@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Panel, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
+import { t } from "@/lib/labels";
 import { requiredForLabel } from "./constants";
 import type { DimensionOut } from "./api";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
@@ -45,7 +46,7 @@ export function DimensionsPage({ canEdit }: DimensionsPageProps) {
 
   const defaultLabel = (dimension: DimensionOut) => {
     if (!dimension.default_value_id) {
-      return "Not set";
+      return t("common.not-set", "Not set");
     }
     return valueLabelById.get(dimension.default_value_id) ?? "—";
   };
@@ -53,12 +54,12 @@ export function DimensionsPage({ canEdit }: DimensionsPageProps) {
   const columns: DataTableColumn<DimensionOut>[] = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: (row) => (
         <Link
           className="row-link"
@@ -71,26 +72,26 @@ export function DimensionsPage({ canEdit }: DimensionsPageProps) {
     },
     {
       key: "requiredFor",
-      header: "Required for",
+      header: t("ledger.required-for", "Required for"),
       render: (row) => requiredForLabel(row.required_for),
     },
     {
       key: "defaultValue",
-      header: "Default value",
+      header: t("ledger.default-value", "Default value"),
       render: (row) => defaultLabel(row),
     },
     {
       key: "active",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -98,7 +99,7 @@ export function DimensionsPage({ canEdit }: DimensionsPageProps) {
             to="/finance/dimensions/$dimensionId"
             params={{ dimensionId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
         </span>
       ),
@@ -108,42 +109,45 @@ export function DimensionsPage({ canEdit }: DimensionsPageProps) {
   return (
     <>
       <PageHeader
-        title="Dimensions"
-        subtitle="Analysis segments for every posting line"
-        breadcrumbs={[{ label: "Finance" }, { label: "Dimensions" }]}
+        title={t("common.dimensions", "Dimensions")}
+        subtitle={t("ledger.analysis-segments-for-every-posting-line", "Analysis segments for every posting line")}
+        breadcrumbs={[{ label: t("ledger.finance", "Finance") }, { label: t("common.dimensions", "Dimensions") }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/finance/dimensions/new">
-              New dimension
+              {t("ledger.new-dimension", "New dimension")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="dimensions-read-only">
-              Read only · accounting:dimension:edit required
+              {t(
+                "ledger.read-only-accounting-dimension-edit-required",
+                "Read only · accounting:dimension:edit required",
+              )}
             </span>
           )
         }
       />
       <Panel aria-labelledby="dimensions-title">
         <PanelHead
-          title="Dimension registry"
+          title={t("ledger.dimension-registry", "Dimension registry")}
           id="dimensions-title"
-          meta={query.data ? `${query.data.data.length} records` : "Loading"}
+          meta={query.data ? t("common.count-records", "{count} records", { count: query.data.data.length }) : t("common.loading", "Loading")}
         />
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading dimensions</strong>
-            Reading the dimension registry.
+            <strong>{t("ledger.loading-dimensions", "Loading dimensions")}</strong>
+            {t("ledger.reading-the-dimension-registry", "Reading the dimension registry.")}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              {apiErrorMessage(query.error, "The dimension list could not be loaded.")}
+              {apiErrorMessage(query.error, t("ledger.the-dimension-list-could-not-be-loaded", "The dimension list could not be loaded."))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -153,9 +157,12 @@ export function DimensionsPage({ canEdit }: DimensionsPageProps) {
             columns={columns}
             rows={dimensions}
             getRowKey={(row) => row.id}
-            caption="Accounting dimensions with required-for rule, default value and active status."
-            emptyTitle="No dimensions"
-            emptyMessage="No dimensions have been created yet."
+            caption={t(
+              "ledger.accounting-dimensions-with-required-for-rule-default",
+              "Accounting dimensions with required-for rule, default value and active status.",
+            )}
+            emptyTitle={t("ledger.no-dimensions", "No dimensions")}
+            emptyMessage={t("ledger.no-dimensions-have-been-created-yet", "No dimensions have been created yet.")}
           />
         )}
       </Panel>

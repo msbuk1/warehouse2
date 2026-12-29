@@ -45,7 +45,7 @@ COBALT chart colours stay.
 | Stage | Delivers | State |
 |---|---|---|
 | 1. New look and personal settings | Themes, spacing, plain wording, user menu, User profile page | Slices 1 to 3 built; slice 4, the wording, done on every screen. Accepted 2026-12-29 (issue 131) |
-| 2. Custom labels | Label store, Labels screen, user language, every screen switched to labels | Label store, Labels screen, user language, menu, shared components, sign-in and User profile built; the other screens follow |
+| 2. Custom labels | Label store, Labels screen, user language, every screen switched to labels | Built |
 | 3. Translation files | XLIFF export and checked import | Not started |
 
 **Candidate rules (provisional IDs — confirm against canonical model):**

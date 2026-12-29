@@ -16,6 +16,7 @@ import {
   deactivateRecurringJournalAndInvalidate,
   recurringJournalsQueryOptions,
 } from "./queries";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface RecurringListPageProps {
@@ -35,7 +36,7 @@ export function RecurringListPage({ canEdit }: RecurringListPageProps) {
     mutationFn: (schedule: RecurringJournalOut) =>
       deactivateRecurringJournalAndInvalidate(queryClient, schedule.id),
     onSuccess: () => {
-      showToast("Recurring journal deactivated.");
+      showToast(t("ledger.recurring-journal-deactivated", "Recurring journal deactivated."));
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
@@ -43,7 +44,10 @@ export function RecurringListPage({ canEdit }: RecurringListPageProps) {
       setDeactivateError(
         apiErrorMessage(
           error,
-          "The recurring journal could not be deactivated.",
+          t(
+            "ledger.the-recurring-journal-could-not-be-deactivated",
+            "The recurring journal could not be deactivated.",
+          ),
         ),
       );
     },
@@ -52,7 +56,7 @@ export function RecurringListPage({ canEdit }: RecurringListPageProps) {
   const columns: DataTableColumn<RecurringJournalOut>[] = [
     {
       key: "name",
-      header: "Schedule",
+      header: t("ledger.schedule", "Schedule"),
       render: (row) => (
         <Link
           className="row-link"
@@ -65,43 +69,43 @@ export function RecurringListPage({ canEdit }: RecurringListPageProps) {
     },
     {
       key: "frequency",
-      header: "Frequency",
+      header: t("ledger.frequency", "Frequency"),
       render: (row) => sentenceCase(row.frequency),
     },
     {
       key: "postingDay",
-      header: "Posting day",
+      header: t("ledger.posting-day", "Posting day"),
       numeric: true,
       render: (row) => String(row.posting_day).padStart(2, "0"),
     },
     {
       key: "reversalDay",
-      header: "Reversal day",
+      header: t("ledger.reversal-day", "Reversal day"),
       numeric: true,
       render: (row) => String(row.reversal_day).padStart(2, "0"),
     },
     {
       key: "dates",
-      header: "Dates",
+      header: t("ledger.dates", "Dates"),
       render: (row) => `${formatDate(row.start_date)} → ${formatDate(row.end_date)}`,
     },
     {
       key: "nextRun",
-      header: "Next run",
+      header: t("ledger.next-run", "Next run"),
       render: (row) => formatDate(row.next_run_date),
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -109,7 +113,7 @@ export function RecurringListPage({ canEdit }: RecurringListPageProps) {
             to="/finance/recurring/$recurringId"
             params={{ recurringId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -120,7 +124,7 @@ export function RecurringListPage({ canEdit }: RecurringListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              Deactivate
+              {t("common.action-deactivate", "Deactivate")}
             </button>
           ) : null}
         </span>
@@ -131,45 +135,51 @@ export function RecurringListPage({ canEdit }: RecurringListPageProps) {
   return (
     <>
       <PageHeader
-        title="Recurring journals"
-        subtitle="Suggestions only · Never posted automatically · No approval step"
-        breadcrumbs={[{ label: "Finance" }, { label: "Recurring" }]}
+        title={t("ledger.recurring-journals", "Recurring journals")}
+        subtitle={t(
+          "ledger.suggestions-only-never-posted-automatically-no-approval",
+          "Suggestions only · Never posted automatically · No approval step",
+        )}
+        breadcrumbs={[{ label: t("ledger.finance", "Finance") }, { label: t("ledger.recurring", "Recurring") }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/finance/recurring/new">
-              New recurring
+              {t("ledger.new-recurring", "New recurring")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="recurring-list-read-only">
-              Read only · accounting:recurring:edit required
+              {t(
+                "ledger.read-only-accounting-recurring-edit-required",
+                "Read only · accounting:recurring:edit required",
+              )}
             </span>
           )
         }
       />
       <Panel aria-labelledby="recurring-title">
         <PanelHead
-          title="Recurring schedules"
+          title={t("ledger.recurring-schedules", "Recurring schedules")}
           id="recurring-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading recurring journals</strong>
-            Reading the recurring schedules.
+            <strong>{t("ledger.loading-recurring-journals", "Loading recurring journals")}</strong>
+            {t("ledger.reading-the-recurring-schedules", "Reading the recurring schedules.")}
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The recurring list could not be loaded.",
+                t("ledger.the-recurring-list-could-not-be-loaded", "The recurring list could not be loaded."),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -179,21 +189,27 @@ export function RecurringListPage({ canEdit }: RecurringListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Recurring journal schedules with frequency, posting and reversal days, dates, next run and active status."
-            emptyTitle="No recurring journals"
-            emptyMessage="No recurring schedules have been created yet."
+            caption={t(
+              "ledger.recurring-journal-schedules-with-frequency-posting-and",
+              "Recurring journal schedules with frequency, posting and reversal days, dates, next run and active status.",
+            )}
+            emptyTitle={t("ledger.no-recurring-journals", "No recurring journals")}
+            emptyMessage={t(
+              "ledger.no-recurring-schedules-have-been-created-yet",
+              "No recurring schedules have been created yet.",
+            )}
           />
         )}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="Deactivate recurring journal"
+        title={t("ledger.deactivate-recurring-journal", "Deactivate recurring journal")}
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.name}. No new suggestions are created after deactivation.`
+            ? t("ledger.confirm-deactivate-schedule", "{name}. No new suggestions are created after deactivation.", { name: pendingDeactivate.name })
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

@@ -13,6 +13,7 @@ import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { customersQueryOptions, suppliersQueryOptions } from "@/features/partners/queries";
+import { t } from "@/lib/labels";
 import {
   activateTemplate,
   apiErrorMessage,
@@ -48,20 +49,20 @@ interface PartyNameMaps {
 function scopeLabel(template: TemplateOut, names: PartyNameMaps): string {
   if (template.supplier_id) {
     const name = names.supplierNames.get(template.supplier_id);
-    return `Supplier: ${name ?? template.supplier_id}`;
+    return t("documents.supplier-name", "Supplier: {name}", { name: name ?? template.supplier_id });
   }
   if (template.customer_id) {
     const name = names.customerNames.get(template.customer_id);
-    return `Customer: ${name ?? template.customer_id}`;
+    return t("documents.customer-name", "Customer: {name}", { name: name ?? template.customer_id });
   }
-  return "Global";
+  return t("documents.global", "Global");
 }
 
 function defaultBadge(template: TemplateOut): string {
   if (!template.is_default) {
     return "—";
   }
-  return template.supplier_id || template.customer_id ? "Party default" : "Default";
+  return template.supplier_id || template.customer_id ? t("documents.party-default", "Party default") : t("documents.template-default", "Default");
 }
 
 const isCustomerDocument = (type: DocumentType) =>
@@ -111,33 +112,33 @@ export function TemplateListPage() {
   const activate = useMutation({
     mutationFn: (templateId: string) => activateTemplate(templateId),
     onSuccess: () => {
-      showToast("Template activated.");
+      showToast(t("documents.template-activated", "Template activated."));
       invalidateDocumentQueries(queryClient);
     },
     onError: (error) =>
-      showToast(apiErrorMessage(error, "The template could not be activated.")),
+      showToast(apiErrorMessage(error, t("documents.the-template-could-not-be-activated", "The template could not be activated."))),
   });
 
   const deactivate = useMutation({
     mutationFn: (templateId: string) => deactivateTemplate(templateId),
     onSuccess: () => {
-      showToast("Template deactivated.");
+      showToast(t("documents.template-deactivated", "Template deactivated."));
       setDeactivateTarget(null);
       setConfirmError(null);
       invalidateDocumentQueries(queryClient);
     },
     onError: (error) =>
-      setConfirmError(apiErrorMessage(error, "The template could not be deactivated.")),
+      setConfirmError(apiErrorMessage(error, t("documents.the-template-could-not-be-deactivated", "The template could not be deactivated."))),
   });
 
   const setDefault = useMutation({
     mutationFn: (templateId: string) => setDefaultTemplate(templateId),
     onSuccess: () => {
-      showToast("Template default updated.");
+      showToast(t("documents.template-default-updated", "Template default updated."));
       invalidateDocumentQueries(queryClient);
     },
     onError: (error) =>
-      showToast(apiErrorMessage(error, "The template default could not be set.")),
+      showToast(apiErrorMessage(error, t("documents.the-template-default-could-not-be-set", "The template default could not be set."))),
   });
 
   const create = useMutation({
@@ -162,20 +163,20 @@ export function TemplateListPage() {
       setCreateError(null);
       setNewName("");
       setNewPartyId("");
-      showToast("Template created.");
+      showToast(t("common.template-created", "Template created."));
       void navigate({
         to: "/system/document-designer/$templateId",
         params: { templateId: result.data.id },
       });
     },
     onError: (error) =>
-      setCreateError(apiErrorMessage(error, "The template could not be created.")),
+      setCreateError(apiErrorMessage(error, t("documents.the-template-could-not-be-created", "The template could not be created."))),
   });
 
   const onCreate = () => {
     setCreateError(null);
     if (!newName.trim()) {
-      setCreateError("A template name is required.");
+      setCreateError(t("documents.a-template-name-is-required", "A template name is required."));
       return;
     }
     create.mutate();
@@ -191,30 +192,30 @@ export function TemplateListPage() {
   return (
     <>
       <PageHeader
-        title="Document designer"
-        subtitle="Print templates per document type"
-        breadcrumbs={[{ label: "System" }, { label: "Document designer" }]}
+        title={t("documents.document-designer", "Document designer")}
+        subtitle={t("documents.print-templates-per-document-type", "Print templates per document type")}
+        breadcrumbs={[{ label: t("common.system", "System") }, { label: t("documents.document-designer", "Document designer") }]}
         actions={
           <Button variant="primary" onClick={() => setCreateOpen(true)}>
-            New template
+            {t("common.new-template", "New template")}
           </Button>
         }
       />
 
       {templatesQuery.isPending ? (
         <div className="empty-state">
-          <strong>Loading templates</strong>
-          Reading the document templates.
+          <strong>{t("documents.loading-templates", "Loading templates")}</strong>
+          {t("documents.reading-the-document-templates", "Reading the document templates.")}
         </div>
       ) : templatesQuery.isError ? (
         <Panel aria-labelledby="templates-error">
-          <PanelHead title="Document templates" id="templates-error" />
+          <PanelHead title={t("documents.document-templates", "Document templates")} id="templates-error" />
           <PanelBody>
             <div className="error-state" role="alert">
-              {apiErrorMessage(templatesQuery.error, "The templates could not be loaded.")}
+              {apiErrorMessage(templatesQuery.error, t("documents.the-templates-could-not-be-loaded", "The templates could not be loaded."))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void templatesQuery.refetch()}>Retry</Button>
+              <Button onClick={() => void templatesQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
             </div>
           </PanelBody>
         </Panel>
@@ -230,22 +231,26 @@ export function TemplateListPage() {
               />
               <PanelBody>
                 {rows.length === 0 ? (
-                  <p className="cell-sub">No templates for this type.</p>
+                  <p className="cell-sub">{t("documents.no-templates-for-this-type", "No templates for this type.")}</p>
                 ) : (
                   <div className="table-scroll">
                     <table className="data-table">
                       <caption className="sr-only">
-                        {DOCUMENT_TYPE_LABELS[documentType]} templates
+                        {t(
+                          "documents.document-type-templates",
+                          "{documentType} templates",
+                          { documentType: DOCUMENT_TYPE_LABELS[documentType] },
+                        )}
                       </caption>
                       <thead>
                         <tr>
-                          <th scope="col">Name</th>
-                          <th scope="col">Scope</th>
-                          <th scope="col">Default</th>
-                          <th scope="col">Active</th>
-                          <th scope="col" className="num">Version</th>
-                          <th scope="col">Updated</th>
-                          <th scope="col" className="col-actions">Actions</th>
+                          <th scope="col">{t("common.name", "Name")}</th>
+                          <th scope="col">{t("common.scope", "Scope")}</th>
+                          <th scope="col">{t("common.default", "Default")}</th>
+                          <th scope="col">{t("common.active", "Active")}</th>
+                          <th scope="col" className="num">{t("common.version", "Version")}</th>
+                          <th scope="col">{t("common.updated", "Updated")}</th>
+                          <th scope="col" className="col-actions">{t("common.actions", "Actions")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -254,7 +259,7 @@ export function TemplateListPage() {
                             <td>{template.name}</td>
                             <td>{scopeLabel(template, names)}</td>
                             <td>{defaultBadge(template)}</td>
-                            <td>{template.is_active ? "Active" : "Inactive"}</td>
+                            <td>{template.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}</td>
                             <td className="num">{template.version}</td>
                             <td>{formatStamp(template.updated_at)}</td>
                             <td className="col-actions">
@@ -263,9 +268,9 @@ export function TemplateListPage() {
                                   className="btn btn-sm"
                                   to="/system/document-designer/$templateId"
                                   params={{ templateId: template.id }}
-                                  aria-label={`Design ${template.name}`}
+                                  aria-label={t("documents.design-template", "Design {template}", { template: template.name })}
                                 >
-                                  Design
+                                  {t("documents.design", "Design")}
                                 </Link>
                                 {template.is_active ? (
                                   <Button
@@ -276,7 +281,7 @@ export function TemplateListPage() {
                                       setDeactivateTarget(template);
                                     }}
                                   >
-                                    Deactivate
+                                    {t("common.action-deactivate", "Deactivate")}
                                   </Button>
                                 ) : (
                                   <Button
@@ -284,7 +289,7 @@ export function TemplateListPage() {
                                     disabled={activate.isPending}
                                     onClick={() => activate.mutate(template.id)}
                                   >
-                                    Activate
+                                    {t("common.action-activate", "Activate")}
                                   </Button>
                                 )}
                                 <Button
@@ -292,7 +297,7 @@ export function TemplateListPage() {
                                   disabled={template.is_default || setDefault.isPending}
                                   onClick={() => setDefault.mutate(template.id)}
                                 >
-                                  Set default
+                                  {t("documents.set-default", "Set default")}
                                 </Button>
                               </span>
                             </td>
@@ -320,17 +325,20 @@ export function TemplateListPage() {
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">New</span>
-            <h2 id={titleId} className="dialog-title">New template</h2>
+            <span className="dialog-eyebrow">{t("common.new", "New")}</span>
+            <h2 id={titleId} className="dialog-title">{t("common.new-template", "New template")}</h2>
             <p className="dialog-sub">
-              Party assignment is fixed at creation. Leave it empty for a global template.
+              {t(
+                "documents.party-assignment-is-fixed-at-creation-leave",
+                "Party assignment is fixed at creation. Leave it empty for a global template.",
+              )}
             </p>
           </div>
           <Button
             size="sm"
             disabled={create.isPending}
             onClick={() => setCreateOpen(false)}
-            aria-label="Close new template dialog"
+            aria-label={t("documents.close-new-template-dialog", "Close new template dialog")}
           >
             ×
           </Button>
@@ -342,20 +350,20 @@ export function TemplateListPage() {
             </div>
           ) : null}
           <div className="form-grid">
-            <Field label="Name" htmlFor="new-template-name" required>
+            <Field label={t("common.name", "Name")} htmlFor="new-template-name" required>
               <Input
                 id="new-template-name"
-                aria-label="Template name"
+                aria-label={t("documents.template-name", "Template name")}
                 autoComplete="off"
                 maxLength={100}
                 value={newName}
                 onChange={(event) => setNewName(event.target.value)}
               />
             </Field>
-            <Field label="Document type" htmlFor="new-template-type" required>
+            <Field label={t("documents.document-type", "Document type")} htmlFor="new-template-type" required>
               <Select
                 id="new-template-type"
-                aria-label="Document type"
+                aria-label={t("documents.document-type", "Document type")}
                 value={newType}
                 onChange={(event) => {
                   setNewType(event.target.value as DocumentType);
@@ -371,17 +379,17 @@ export function TemplateListPage() {
             </Field>
             {newType === "purchase_order" ? (
               <Field
-                label="Supplier assignment"
+                label={t("documents.supplier-assignment", "Supplier assignment")}
                 htmlFor="new-template-party"
-                hint="Empty means global, for all suppliers"
+                hint={t("documents.empty-means-global-for-all-suppliers", "Empty means global, for all suppliers")}
               >
                 <Select
                   id="new-template-party"
-                  aria-label="Supplier assignment"
+                  aria-label={t("documents.supplier-assignment", "Supplier assignment")}
                   value={newPartyId}
                   onChange={(event) => setNewPartyId(event.target.value)}
                 >
-                  <option value="">Global — no supplier</option>
+                  <option value="">{t("documents.global-no-supplier", "Global — no supplier")}</option>
                   {partyOptions.map((row) => (
                     <option key={row.id} value={row.id}>
                       {row.code} · {row.name}
@@ -391,17 +399,17 @@ export function TemplateListPage() {
               </Field>
             ) : isCustomerDocument(newType) ? (
               <Field
-                label="Customer assignment"
+                label={t("documents.customer-assignment", "Customer assignment")}
                 htmlFor="new-template-party"
-                hint="Empty means global, for all customers"
+                hint={t("documents.empty-means-global-for-all-customers", "Empty means global, for all customers")}
               >
                 <Select
                   id="new-template-party"
-                  aria-label="Customer assignment"
+                  aria-label={t("documents.customer-assignment", "Customer assignment")}
                   value={newPartyId}
                   onChange={(event) => setNewPartyId(event.target.value)}
                 >
-                  <option value="">Global — no customer</option>
+                  <option value="">{t("documents.global-no-customer", "Global — no customer")}</option>
                   {partyOptions.map((row) => (
                     <option key={row.id} value={row.id}>
                       {row.code} · {row.name}
@@ -410,29 +418,29 @@ export function TemplateListPage() {
                 </Select>
               </Field>
             ) : (
-              <p className="cell-sub">Label templates are never party-scoped.</p>
+              <p className="cell-sub">{t("documents.label-templates-are-never-party-scoped", "Label templates are never party-scoped.")}</p>
             )}
           </div>
         </div>
         <div className="dialog-foot">
           <Button disabled={create.isPending} onClick={() => setCreateOpen(false)}>
-            Cancel
+            {t("common.action-cancel", "Cancel")}
           </Button>
           <Button variant="primary" disabled={create.isPending} onClick={onCreate}>
-            {create.isPending ? "Creating…" : "Create"}
+            {create.isPending ? t("common.action-creating", "Creating…") : t("documents.action-create", "Create")}
           </Button>
         </div>
       </Dialog>
 
       <ConfirmDialog
         open={deactivateTarget !== null}
-        title="Deactivate template"
+        title={t("documents.deactivate-template", "Deactivate template")}
         description={
           deactivateTarget
-            ? `${deactivateTarget.name}. Deactivated templates cannot be used for printing or PDFs.`
+            ? t("documents.confirm-deactivate-template", "{name}. Deactivated templates cannot be used for printing or PDFs.", { name: deactivateTarget.name })
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={confirmError}
         onConfirm={() => {

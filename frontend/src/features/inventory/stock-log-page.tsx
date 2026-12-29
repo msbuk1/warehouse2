@@ -18,6 +18,7 @@ import {
   productsQueryOptions,
 } from "@/features/master-data/queries";
 import { formatMoneyGBP } from "@/features/ledger/format";
+import { t } from "@/lib/labels";
 import type { StockLogMovementType, StockLogOut } from "./api";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { formatSignedQuantity, formatTimestamp } from "./format";
@@ -97,12 +98,12 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
   const columns: DataTableColumn<StockLogOut>[] = [
     {
       key: "timestamp",
-      header: "Timestamp",
+      header: t("inventory.timestamp", "Timestamp"),
       render: (row) => formatTimestamp(row.created_at),
     },
     {
       key: "type",
-      header: "Type",
+      header: t("common.type", "Type"),
       render: (row) => (
         <StatusPill tone={TYPE_TONES[row.movement_type]}>
           {row.movement_type}
@@ -111,7 +112,7 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
     },
     {
       key: "product",
-      header: "Product",
+      header: t("common.product", "Product"),
       render: (row) => {
         const product = productById.get(row.product_id);
         return product
@@ -123,7 +124,7 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
     },
     {
       key: "location",
-      header: "Location",
+      header: t("common.location", "Location"),
       render: (row) => {
         const location = locationById.get(row.location_id);
         return location
@@ -135,27 +136,31 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
     },
     {
       key: "quantity",
-      header: "Qty",
+      header: t("common.qty", "Qty"),
       numeric: true,
       render: (row) => formatSignedQuantity(row.quantity_delta),
     },
     {
       key: "unitCost",
-      header: "Unit cost",
+      header: t("common.unit-cost", "Unit cost"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.unit_cost),
     },
     {
       key: "document",
-      header: "Document",
+      header: t("common.document", "Document"),
       render: (row) => (
         <Link
           className="row-action"
           to="/inventory/documents/$documentId"
           params={{ documentId: row.stock_document_id }}
-          aria-label={`View stock document ${row.stock_document_id}`}
+          aria-label={t(
+            "inventory.view-stock-document-value",
+            "View stock document {value}",
+            { value: row.stock_document_id },
+          )}
         >
-          View
+          {t("common.view", "View")}
         </Link>
       ),
     },
@@ -175,30 +180,36 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
   return (
     <>
       <PageHeader
-        title="Movements"
-        subtitle="Append-only stock log · Every quantity change"
-        breadcrumbs={[{ label: "Inventory" }, { label: "Movements" }]}
+        title={t("inventory.movements", "Movements")}
+        subtitle={t(
+          "inventory.append-only-stock-log-every-quantity-change",
+          "Append-only stock log · Every quantity change",
+        )}
+        breadcrumbs={[{ label: t("common.inventory", "Inventory") }, { label: t("inventory.movements", "Movements") }]}
         actions={
           canPost || canAdjust ? (
             <Link className="btn btn-primary" to="/inventory/movements/new">
-              New movement
+              {t("inventory.new-movement", "New movement")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="stock-log-read-only">
-              Read only · inventory:stock:post or inventory:stock:adjust required
+              {t(
+                "inventory.read-only-inventory-stock-post-or-inventory",
+                "Read only · inventory:stock:post or inventory:stock:adjust required",
+              )}
             </span>
           )
         }
       />
       <Panel aria-labelledby="stock-log-title">
         <PanelHead
-          title="Stock log"
+          title={t("inventory.stock-log", "Stock log")}
           id="stock-log-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Stock log filters"
+          aria-label={t("inventory.stock-log-filters", "Stock log filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -212,7 +223,7 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
           }}
         >
           <div className="filter-field">
-            <label htmlFor="stock-log-type">Type</label>
+            <label htmlFor="stock-log-type">{t("common.type", "Type")}</label>
             <Select
               id="stock-log-type"
               value={typeInput}
@@ -220,16 +231,16 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
                 setTypeInput(event.target.value as StockLogMovementType | "")
               }
             >
-              <option value="">All</option>
-              <option value="IN">In</option>
-              <option value="OUT">Out</option>
-              <option value="MOVE">Move</option>
-              <option value="ADJUST">Adjust</option>
+              <option value="">{t("common.all", "All")}</option>
+              <option value="IN">{t("inventory.in", "In")}</option>
+              <option value="OUT">{t("inventory.out", "Out")}</option>
+              <option value="MOVE">{t("inventory.move", "Move")}</option>
+              <option value="ADJUST">{t("inventory.adjust", "Adjust")}</option>
             </Select>
           </div>
           <LookupField
             id="stock-log-product"
-            label="Product"
+            label={t("common.product", "Product")}
             value={
               selectedProduct
                 ? `${selectedProduct.sku} · ${selectedProduct.description}`
@@ -237,19 +248,19 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
                   ? "Loading…"
                   : ""
             }
-            placeholder="All products"
+            placeholder={t("common.all-products", "All products")}
             onBrowse={() => setProductPickerOpen(true)}
             onClear={() => setProductInput("")}
             className="filter-field"
           />
           <div className="filter-field">
-            <label htmlFor="stock-log-location">Location</label>
+            <label htmlFor="stock-log-location">{t("common.location", "Location")}</label>
             <Select
               id="stock-log-location"
               value={locationInput}
               onChange={(event) => setLocationInput(event.target.value)}
             >
-              <option value="">All</option>
+              <option value="">{t("common.all", "All")}</option>
               {locations.map((location) => (
                 <option key={location.id} value={location.id}>
                   {location.code}
@@ -259,7 +270,7 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="stock-log-from">From</label>
+            <label htmlFor="stock-log-from">{t("common.from", "From")}</label>
             <Input
               id="stock-log-from"
               type="date"
@@ -268,7 +279,7 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="stock-log-to">To</label>
+            <label htmlFor="stock-log-to">{t("common.to", "To")}</label>
             <Input
               id="stock-log-to"
               type="date"
@@ -277,7 +288,7 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setTypeInput("");
@@ -289,25 +300,25 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading movements</strong>
-            Reading the append-only stock log.
+            <strong>{t("inventory.loading-movements", "Loading movements")}</strong>
+            {t("inventory.reading-the-append-only-stock-log", "Reading the append-only stock log.")}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              {apiErrorMessage(query.error, "The stock log could not be loaded.")}
+              {apiErrorMessage(query.error, t("inventory.the-stock-log-could-not-be-loaded", "The stock log could not be loaded."))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -317,12 +328,18 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Stock log rows with timestamp, movement type, product, location, signed quantity delta, unit cost and the posting document."
-            emptyTitle={filterActive ? "No matching movements" : "No movements"}
+            caption={t(
+              "inventory.stock-log-rows-with-timestamp-movement-type",
+              "Stock log rows with timestamp, movement type, product, location, signed quantity delta, unit cost and the posting document.",
+            )}
+            emptyTitle={filterActive ? t("inventory.no-matching-movements", "No matching movements") : t("inventory.no-movements", "No movements")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No stock movements have been posted yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t(
+                  "inventory.no-stock-movements-have-been-posted-yet",
+                  "No stock movements have been posted yet.",
+                )
             }
           />
         )}
@@ -333,7 +350,7 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="log rows"
+              unit={t("inventory.log-rows", "log rows")}
             />
           </PanelFoot>
         ) : null}
@@ -341,31 +358,31 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
 
       <EntityPicker
         open={productPickerOpen}
-        title="Select product"
-        searchLabel="Search products"
-        searchPlaceholder="Search SKU or description"
-        caption="All products that can be filtered on."
+        title={t("common.select-product", "Select product")}
+        searchLabel={t("common.search-products", "Search products")}
+        searchPlaceholder={t("common.search-sku-or-description", "Search SKU or description")}
+        caption={t("inventory.all-products-that-can-be-filtered-on", "All products that can be filtered on.")}
         records={products}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.sku} ${row.description}`}
         columns={[
           {
             key: "sku",
-            header: "SKU",
+            header: t("common.sku", "SKU"),
             render: (row: ProductRecord) => <span className="sku">{row.sku}</span>,
           },
           {
             key: "description",
-            header: "Description",
+            header: t("common.description", "Description"),
             render: (row: ProductRecord) => row.description,
           },
         ]}
         loading={productsQuery.isPending}
         error={
-          productsQuery.isError ? "The product list could not be loaded." : undefined
+          productsQuery.isError ? t("common.the-product-list-could-not-be-loaded", "The product list could not be loaded.") : undefined
         }
         addedKeys={productInput ? [productInput] : []}
-        emptyMessage="No products"
+        emptyMessage={t("common.no-products", "No products")}
         onSelect={(row) => setProductInput(row.id)}
         onClose={() => setProductPickerOpen(false)}
       />

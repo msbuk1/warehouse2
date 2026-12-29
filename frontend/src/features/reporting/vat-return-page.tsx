@@ -15,6 +15,7 @@ import {
 } from "./report-page-bits";
 import { ReportShell } from "./report-shell";
 import { vatReturnQueryOptions } from "./queries";
+import { t } from "@/lib/labels";
 import { plainCase, sentenceCase } from "@/lib/wording";
 
 export interface VatReturnSearch {
@@ -23,15 +24,15 @@ export interface VatReturnSearch {
 }
 
 const BOX_LABELS: { key: keyof VatBoxes; label: string }[] = [
-  { key: "box1", label: "Box 1 — output VAT on sales" },
-  { key: "box2", label: "Box 2 — VAT on EC acquisitions" },
-  { key: "box3", label: "Box 3 — total VAT due" },
-  { key: "box4", label: "Box 4 — input VAT on purchases" },
-  { key: "box5", label: "Box 5" },
-  { key: "box6", label: "Box 6 — net sales value" },
-  { key: "box7", label: "Box 7 — net purchases value" },
-  { key: "box8", label: "Box 8 — EC supplies value" },
-  { key: "box9", label: "Box 9 — EC acquisitions value" },
+  { key: "box1", label: t("reporting.box-1-output-vat-on-sales", "Box 1 — output VAT on sales") },
+  { key: "box2", label: t("reporting.box-2-vat-on-ec-acquisitions", "Box 2 — VAT on EC acquisitions") },
+  { key: "box3", label: t("reporting.box-3-total-vat-due", "Box 3 — total VAT due") },
+  { key: "box4", label: t("reporting.box-4-input-vat-on-purchases", "Box 4 — input VAT on purchases") },
+  { key: "box5", label: t("reporting.box-5", "Box 5") },
+  { key: "box6", label: t("reporting.box-6-net-sales-value", "Box 6 — net sales value") },
+  { key: "box7", label: t("reporting.box-7-net-purchases-value", "Box 7 — net purchases value") },
+  { key: "box8", label: t("reporting.box-8-ec-supplies-value", "Box 8 — EC supplies value") },
+  { key: "box9", label: t("reporting.box-9-ec-acquisitions-value", "Box 9 — EC acquisitions value") },
 ];
 
 type VatBoxes = Pick<
@@ -65,27 +66,35 @@ export function VatReturnPage({
 
   const breakdown: { label: string; value: string }[] = data
     ? [
-        { label: "Sales output VAT", value: data.sales_output_vat },
-        { label: "Credit note output VAT", value: data.credit_note_output_vat },
-        { label: "Purchase input VAT", value: data.purchase_input_vat },
-        { label: "Debit note input VAT", value: data.debit_note_input_vat },
-        { label: "Box 6 net, raw", value: data.box6_net_raw },
-        { label: "Box 7 net, raw", value: data.box7_net_raw },
+        { label: t("reporting.sales-output-vat", "Sales output VAT"), value: data.sales_output_vat },
+        { label: t("reporting.credit-note-output-vat", "Credit note output VAT"), value: data.credit_note_output_vat },
+        { label: t("reporting.purchase-input-vat", "Purchase input VAT"), value: data.purchase_input_vat },
+        { label: t("reporting.debit-note-input-vat", "Debit note input VAT"), value: data.debit_note_input_vat },
+        { label: t("reporting.box-6-net-raw", "Box 6 net, raw"), value: data.box6_net_raw },
+        { label: t("reporting.box-7-net-raw", "Box 7 net, raw"), value: data.box7_net_raw },
       ]
     : [];
 
   return (
     <ReportShell
-      title="VAT return"
+      title={t("reporting.vat-return", "VAT return")}
       subtitle={
         data
-          ? `${formatDate(data.from_date)} to ${formatDate(data.to_date)} · Filing due ${formatDate(data.due_date)}`
-          : "Defaults to the current fiscal period"
+          ? t(
+            "reporting.from-date-to-to-date-filing-due-due-date",
+            "{fromDate} to {toDate} · Filing due {dueDate}",
+            { fromDate: formatDate(data.from_date), toDate: formatDate(data.to_date), dueDate: formatDate(data.due_date) },
+          )
+          : t("reporting.defaults-to-the-current-fiscal-period", "Defaults to the current fiscal period")
       }
       printSummary={
         data
-          ? `${formatDate(data.from_date)} to ${formatDate(data.to_date)} · Due ${formatDate(data.due_date)} · Box 5 ${plainCase(data.box5_label, false)}`
-          : "Loading"
+          ? t(
+            "reporting.from-date-to-to-date-due-due-date-box-5",
+            "{fromDate} to {toDate} · Due {dueDate} · Box 5 {box5Label}",
+            { fromDate: formatDate(data.from_date), toDate: formatDate(data.to_date), dueDate: formatDate(data.due_date), box5Label: plainCase(data.box5_label, false) },
+          )
+          : t("common.loading", "Loading")
       }
       exportRequest={
         canExport
@@ -99,10 +108,10 @@ export function VatReturnPage({
           : null
       }
       paramsPanel={
-        <Panel aria-label="VAT return parameters">
+        <Panel aria-label={t("reporting.vat-return-parameters", "VAT return parameters")}>
           <form
             className="filter-bar"
-            aria-label="VAT return parameters"
+            aria-label={t("reporting.vat-return-parameters", "VAT return parameters")}
             onSubmit={(event) => {
               event.preventDefault();
               apply();
@@ -110,21 +119,23 @@ export function VatReturnPage({
           >
             <DateField
               id="vat-from"
-              label="From"
+              label={t("common.from", "From")}
               value={fromInput}
               onChange={setFromInput}
             />
             <DateField
               id="vat-to"
-              label="To"
+              label={t("common.to", "To")}
               value={toInput}
               onChange={setToInput}
             />
             <ParamActions onReset={reset} />
             {canExport ? (
               <span className="cell-sub">
-                The CSV export below carries the same period, due date,
-                boxes 1–9 and breakdown for the accountant.
+                {t(
+                  "reporting.the-csv-export-below-carries-the-same",
+                  "The CSV export below carries the same period, due date, boxes 1–9 and breakdown for the accountant.",
+                )}
               </span>
             ) : null}
           </form>
@@ -132,13 +143,16 @@ export function VatReturnPage({
       }
     >
       {query.isPending ? (
-        <ReportLoading label="Reading posted sales and purchase invoices." />
+        <ReportLoading label={t(
+          "reporting.reading-posted-sales-and-purchase-invoices",
+          "Reading posted sales and purchase invoices.",
+        )} />
       ) : query.isError ? (
         <Panel aria-labelledby="vat-error-title">
-          <PanelHead title="VAT return" id="vat-error-title" meta="Error" />
+          <PanelHead title={t("reporting.vat-return", "VAT return")} id="vat-error-title" meta={t("common.error", "Error")} />
           <ReportError
             error={query.error}
-            fallback="The VAT return could not be loaded."
+            fallback={t("reporting.the-vat-return-could-not-be-loaded", "The VAT return could not be loaded.")}
             onRetry={() => void query.refetch()}
           />
         </Panel>
@@ -146,14 +160,14 @@ export function VatReturnPage({
         <>
           <Panel aria-labelledby="vat-boxes-title">
             <PanelHead
-              title="VAT return boxes"
+              title={t("reporting.vat-return-boxes", "VAT return boxes")}
               id="vat-boxes-title"
-              meta={`Due ${formatDate(data.due_date)}`}
+              meta={t("reporting.due-due-date", "Due {dueDate}", { dueDate: formatDate(data.due_date) })}
               actions={
                 data.is_repayment ? (
-                  <StatusPill tone="warning">Repayment</StatusPill>
+                  <StatusPill tone="warning">{t("reporting.repayment", "Repayment")}</StatusPill>
                 ) : (
-                  <StatusPill tone="default">Payable</StatusPill>
+                  <StatusPill tone="default">{t("reporting.payable", "Payable")}</StatusPill>
                 )
               }
             />
@@ -169,14 +183,18 @@ export function VatReturnPage({
                     >
                       <span className="doc-meta-label">
                         {isBox5
-                          ? `Box 5 — ${plainCase(data.box5_label, false)}`
+                          ? t(
+                            "reporting.box-5-box5label",
+                            "Box 5 — {box5Label}",
+                            { box5Label: plainCase(data.box5_label, false) },
+                          )
                           : box.label}
                       </span>
                       <span className="vat-box-value">
                         {formatMoneyGBP(data[box.key])}
                       </span>
                       {isBox5 && data.is_repayment ? (
-                        <span className="cell-sub">Repayment due to you</span>
+                        <span className="cell-sub">{t("reporting.repayment-due-to-you", "Repayment due to you")}</span>
                       ) : null}
                     </div>
                   );
@@ -184,14 +202,25 @@ export function VatReturnPage({
               </div>
               <div className="form-actions">
                 <span className="cell-sub" data-testid="vat-due-date">
-                  Filing due date: {formatDate(data.due_date)}
+                  {t(
+                    "reporting.filing-due-date-due-date",
+                    "Filing due date: {dueDate}",
+                    { dueDate: formatDate(data.due_date) },
+                  )}
                 </span>
                 <span className="cell-sub" data-testid="vat-period">
-                  Period: {formatDate(data.from_date)} to{" "}
-                  {formatDate(data.to_date)}
+                  {t(
+                    "reporting.period-from-date-to-to-date",
+                    "Period: {fromDate} to {toDate}",
+                    { fromDate: formatDate(data.from_date), toDate: formatDate(data.to_date) },
+                  )}
                 </span>
                 <span className="cell-sub" data-testid="vat-box5-label">
-                  Box 5: {sentenceCase(data.box5_label)}
+                  {t(
+                    "reporting.box-5-box5label-2",
+                    "Box 5: {box5Label}",
+                    { box5Label: sentenceCase(data.box5_label) },
+                  )}
                 </span>
               </div>
             </PanelBody>
@@ -199,19 +228,22 @@ export function VatReturnPage({
 
           <Panel aria-labelledby="vat-breakdown-title">
             <PanelHead
-              title="Figures behind the boxes"
+              title={t("reporting.figures-behind-the-boxes", "Figures behind the boxes")}
               id="vat-breakdown-title"
-              meta="Breakdown"
+              meta={t("reporting.breakdown", "Breakdown")}
             />
             <div className="table-scroll">
               <table className="data-table" data-testid="vat-breakdown">
                 <caption className="sr-only">
-                  VAT breakdown figures behind boxes 1, 4, 6 and 7.
+                  {t(
+                    "reporting.vat-breakdown-figures-behind-boxes-1-4",
+                    "VAT breakdown figures behind boxes 1, 4, 6 and 7.",
+                  )}
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Description</th>
-                    <th scope="col" className="num">Amount</th>
+                    <th scope="col">{t("common.description", "Description")}</th>
+                    <th scope="col" className="num">{t("common.amount", "Amount")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -227,11 +259,13 @@ export function VatReturnPage({
             <PanelBody>
               <div className="form-actions">
                 <Button onClick={() => window.print()} data-testid="vat-print-button">
-                  Print
+                  {t("common.action-print", "Print")}
                 </Button>
                 <span className="cell-sub">
-                  No HMRC submission in V1 — export the CSV for the
-                  accountant or bridging software.
+                  {t(
+                    "reporting.no-hmrc-submission-in-v1-export-the",
+                    "No HMRC submission in V1 — export the CSV for the accountant or bridging software.",
+                  )}
                 </span>
               </div>
             </PanelBody>

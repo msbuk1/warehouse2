@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
+import { t } from "@/lib/labels";
 
 export interface ReasonDialogProps {
   open: boolean;
@@ -51,7 +52,7 @@ function ReasonDialogBody({
   subject,
   note,
   confirmLabel,
-  busyLabel = "Working…",
+  busyLabel = t("ledger.working", "Working…"),
   busy = false,
   error,
   onConfirm,
@@ -66,14 +67,14 @@ function ReasonDialogBody({
     <>
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">Required reason</span>
+          <span className="dialog-eyebrow">{t("ledger.required-reason", "Required reason")}</span>
           <h2 id={titleId} className="dialog-title">
             {title}
           </h2>
           {subject ? <p className="dialog-sub">{subject}</p> : null}
           {note ? <p className="dialog-sub">{note}</p> : null}
         </div>
-        <IconButton label="Close reason dialog" size="sm" onClick={onClose}>
+        <IconButton label={t("ledger.close-reason-dialog", "Close reason dialog")} size="sm" onClick={onClose}>
           <X aria-hidden="true" />
         </IconButton>
       </div>
@@ -84,26 +85,26 @@ function ReasonDialogBody({
           </div>
         ) : null}
         <div className="field">
-          <label htmlFor={reasonId}>Reason *</label>
+          <label htmlFor={reasonId}>{t("common.reason-2", "Reason *")}</label>
           <Input
             id={reasonId}
             value={reason}
             autoComplete="off"
             disabled={busy}
-            placeholder="e.g. Duplicate of another run"
+            placeholder={t("ledger.e-g-duplicate-of-another-run", "e.g. Duplicate of another run")}
             aria-invalid={reasonValid ? undefined : true}
             onChange={(event) => setReason(event.target.value)}
           />
           {!reasonValid ? (
             <p className="field-hint" role="note">
-              A reason is required.
+              {t("common.a-reason-is-required", "A reason is required.")}
             </p>
           ) : null}
         </div>
       </div>
       <div className="dialog-foot">
         <Button onClick={onClose} disabled={busy}>
-          Cancel
+          {t("common.action-cancel", "Cancel")}
         </Button>
         <Button
           variant="danger"

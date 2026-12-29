@@ -12,6 +12,7 @@ import { Panel, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import { deactivatePaymentMethod, type PaymentMethodOut } from "./api";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { paymentMethodsQueryOptions } from "./queries";
@@ -56,13 +57,19 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
       void queryClient.invalidateQueries({
         queryKey: ["partners", "payment-method"],
       });
-      showToast("Payment method deactivated. Documents keep their method.");
+      showToast(t(
+        "partners.payment-method-deactivated-documents-keep-their-method",
+        "Payment method deactivated. Documents keep their method.",
+      ));
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The payment method could not be deactivated."),
+        apiErrorMessage(error, t(
+          "partners.the-payment-method-could-not-be-deactivated",
+          "The payment method could not be deactivated.",
+        )),
       );
     },
   });
@@ -70,12 +77,12 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
   const columns: DataTableColumn<PaymentMethodOut>[] = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: (row) => (
         <Link
           className="row-link"
@@ -88,16 +95,16 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
     },
     {
       key: "active",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -105,7 +112,7 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
             to="/master-data/payment-methods/$paymentMethodId"
             params={{ paymentMethodId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -116,7 +123,7 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              Deactivate
+              {t("common.action-deactivate", "Deactivate")}
             </button>
           ) : null}
         </span>
@@ -129,30 +136,36 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
   return (
     <>
       <PageHeader
-        title="Payment methods"
-        subtitle="Bank-settled methods · BACS, cheque, card, transfer"
-        breadcrumbs={[{ label: "Master data" }, { label: "Payment methods" }]}
+        title={t("partners.payment-methods", "Payment methods")}
+        subtitle={t(
+          "partners.bank-settled-methods-bacs-cheque-card-transfer",
+          "Bank-settled methods · BACS, cheque, card, transfer",
+        )}
+        breadcrumbs={[{ label: t("common.master-data-2", "Master data") }, { label: t("partners.payment-methods", "Payment methods") }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/master-data/payment-methods/new">
-              New method
+              {t("partners.new-method", "New method")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="payment-method-list-read-only">
-              Read only · partners:payment-method:edit required
+              {t(
+                "partners.read-only-partners-payment-method-edit-required",
+                "Read only · partners:payment-method:edit required",
+              )}
             </span>
           )
         }
       />
       <Panel aria-labelledby="payment-methods-title">
         <PanelHead
-          title="Payment method master"
+          title={t("partners.payment-method-master", "Payment method master")}
           id="payment-methods-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Payment method filters"
+          aria-label={t("partners.payment-method-filters", "Payment method filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -168,17 +181,17 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="payment-method-search">Search</label>
+            <label htmlFor="payment-method-search">{t("common.search", "Search")}</label>
             <Input
               id="payment-method-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search code or name"
+              placeholder={t("common.search-code-or-name", "Search code or name")}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="payment-method-status">Status</label>
+            <label htmlFor="payment-method-status">{t("common.status", "Status")}</label>
             <Select
               id="payment-method-status"
               value={statusInput}
@@ -188,13 +201,13 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
                 )
               }
             >
-              <option value="">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="">{t("common.all", "All")}</option>
+              <option value="active">{t("common.active", "Active")}</option>
+              <option value="inactive">{t("common.inactive", "Inactive")}</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -203,28 +216,31 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading payment methods</strong>
-            Reading the payment method master.
+            <strong>{t("partners.loading-payment-methods", "Loading payment methods")}</strong>
+            {t("partners.reading-the-payment-method-master", "Reading the payment method master.")}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The payment method list could not be loaded.",
+                t(
+                  "partners.the-payment-method-list-could-not-be",
+                  "The payment method list could not be loaded.",
+                ),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -234,12 +250,18 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Payment methods with code, name and active status."
-            emptyTitle={filterActive ? "No matching methods" : "No payment methods"}
+            caption={t(
+              "partners.payment-methods-with-code-name-and-active",
+              "Payment methods with code, name and active status.",
+            )}
+            emptyTitle={filterActive ? t("partners.no-matching-methods", "No matching methods") : t("partners.no-payment-methods", "No payment methods")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No payment methods have been created yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t(
+                  "partners.no-payment-methods-have-been-created-yet",
+                  "No payment methods have been created yet.",
+                )
             }
           />
         )}
@@ -250,20 +272,24 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="methods"
+              unit={t("partners.methods", "methods")}
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="Deactivate payment method"
+        title={t("partners.deactivate-payment-method", "Deactivate payment method")}
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. Documents keep their method; new records cannot pick it.`
+            ? t(
+              "partners.pending-deactivate-pending-deactivate2-documents-keep-their",
+              "{pendingDeactivate} · {pendingDeactivate2}. Documents keep their method; new records cannot pick it.",
+              { pendingDeactivate: pendingDeactivate.code, pendingDeactivate2: pendingDeactivate.name },
+            )
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

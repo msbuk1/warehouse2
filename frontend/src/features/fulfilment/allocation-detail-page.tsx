@@ -11,6 +11,7 @@ import {
   statusTone,
 } from "@/features/sales/constants";
 import { salesOrderQueryOptions } from "@/features/sales/queries";
+import { t } from "@/lib/labels";
 import { AllocationSection } from "./allocation-section";
 import { apiErrorMessage } from "./errors";
 
@@ -39,17 +40,17 @@ export function AllocationDetailPage({
   const detailQuery = useQuery(salesOrderQueryOptions(salesOrderId));
   const detail = detailQuery.data?.data ?? null;
 
-  const title = detail?.document_number ?? "Allocations";
+  const title = detail?.document_number ?? t("common.allocations", "Allocations");
   const subtitle = detail
     ? [
-        "Sales order",
+        t("common.sales-order", "Sales order"),
         statusLabel(detail.status),
         detail.warehouse_code ?? undefined,
         detail.customer_name ?? undefined,
       ]
         .filter(Boolean)
         .join(" · ")
-    : "Loading sales order";
+    : t("fulfilment.loading-sales-order", "Loading sales order");
 
   return (
     <>
@@ -57,9 +58,9 @@ export function AllocationDetailPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "Sales" },
-          { label: "Allocations", to: "/sales/allocations" },
-          { label: detail?.document_number ?? "Allocations" },
+          { label: t("common.sales", "Sales") },
+          { label: t("common.allocations", "Allocations"), to: "/sales/allocations" },
+          { label: detail?.document_number ?? t("common.allocations", "Allocations") },
         ]}
         actions={
           <>
@@ -71,7 +72,7 @@ export function AllocationDetailPage({
               </span>
             ) : null}
             <Link className="btn" to="/sales/allocations">
-              Back
+              {t("common.back", "Back")}
             </Link>
             {detail ? (
               <Link
@@ -79,7 +80,7 @@ export function AllocationDetailPage({
                 to="/sales/sales-orders/$salesOrderId"
                 params={{ salesOrderId: detail.id }}
               >
-                Open order
+                {t("fulfilment.open-order", "Open order")}
               </Link>
             ) : null}
           </>
@@ -88,13 +89,13 @@ export function AllocationDetailPage({
 
       {detailQuery.isPending && !detail ? (
         <div className="empty-state">
-          <strong>Loading allocations</strong>
-          Reading the sales order.
+          <strong>{t("fulfilment.loading-allocations", "Loading allocations")}</strong>
+          {t("fulfilment.reading-the-sales-order", "Reading the sales order.")}
         </div>
       ) : detailQuery.isError && !detail ? (
         <Panel aria-labelledby="allocation-load-error-title">
           <PanelHead
-            title="Allocations"
+            title={t("common.allocations", "Allocations")}
             id="allocation-load-error-title"
             meta=""
           />
@@ -102,20 +103,20 @@ export function AllocationDetailPage({
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 detailQuery.error,
-                "The sales order could not be loaded.",
+                t("common.the-sales-order-could-not-be-loaded", "The sales order could not be loaded."),
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void detailQuery.refetch()}>
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
               {isUnauthenticated(detailQuery.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
               <Link className="btn" to="/sales/allocations">
-                Back to allocations
+                {t("fulfilment.back-to-allocations", "Back to allocations")}
               </Link>
             </div>
           </PanelBody>

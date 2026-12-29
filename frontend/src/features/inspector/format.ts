@@ -1,12 +1,13 @@
 import { STATUS_LABELS as PURCHASE_ORDER_STATUSES } from "@/features/purchasing/constants";
 import { STATUS_LABELS as SALES_ORDER_STATUSES } from "@/features/sales/constants";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 import type { InspectorColumn, InspectorRecord, InspectorValue } from "./api";
 
 /** Tables that store the status as a number. The same number can mean different things. */
 const STATUS_NUMBERS: Record<string, Record<number, string>> = {
-  goods_receipt: { 30: "Posted", 99: "Reversed" },
+  goods_receipt: { 30: t("common.posted", "Posted"), 99: t("common.reversed", "Reversed") },
   purchase_order: PURCHASE_ORDER_STATUSES,
   sales_order: SALES_ORDER_STATUSES,
 };
@@ -24,10 +25,14 @@ function valueText(
     return null;
   }
   if (typeof value === "boolean") {
-    return value ? "Yes" : "No";
+    return value ? t("common.yes", "Yes") : t("common.no", "No");
   }
   if (kind === "timestamp") {
-    return `${new Date(value).toISOString().slice(0, 19).replace("T", " ")} UTC`;
+    return t(
+      "inspector.value-utc",
+      "{value} UTC",
+      { value: new Date(value).toISOString().slice(0, 19).replace("T", " ") },
+    );
   }
   if (kind === "status") {
     const label = STATUS_NUMBERS[table ?? ""]?.[Number(value)];

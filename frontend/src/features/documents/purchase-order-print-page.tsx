@@ -11,6 +11,7 @@ import {
 } from "./api";
 import { DocumentRenderer } from "./document-renderer";
 import { poDocumentDataQueryOptions } from "./queries";
+import { t } from "@/lib/labels";
 import { codeLabel } from "@/lib/wording";
 
 export interface PurchaseOrderPrintPageProps {
@@ -66,7 +67,7 @@ export function PurchaseOrderPrintPage({
       downloadPdfBlob(blob, `${documentNumber ?? "purchase-order"}.pdf`);
     },
     onError: (error) => {
-      setPdfError(apiErrorMessage(error, "The PDF could not be generated."));
+      setPdfError(apiErrorMessage(error, t("documents.the-pdf-could-not-be-generated", "The PDF could not be generated.")));
     },
   });
 
@@ -74,16 +75,19 @@ export function PurchaseOrderPrintPage({
     return (
       <>
         <PageHeader
-          title="Purchase order"
-          subtitle="Loading document"
+          title={t("common.purchase-order", "Purchase order")}
+          subtitle={t("documents.loading-document", "Loading document")}
           breadcrumbs={[
-            { label: "Purchasing" },
-            { label: "Print" },
+            { label: t("documents.purchasing", "Purchasing") },
+            { label: t("documents.print", "Print") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading document</strong>
-          Resolving the template against this order.
+          <strong>{t("documents.loading-document", "Loading document")}</strong>
+          {t(
+            "documents.resolving-the-template-against-this-order",
+            "Resolving the template against this order.",
+          )}
         </div>
       </>
     );
@@ -93,24 +97,24 @@ export function PurchaseOrderPrintPage({
     return (
       <>
         <PageHeader
-          title="Purchase order"
-          subtitle="The document could not be loaded"
+          title={t("common.purchase-order", "Purchase order")}
+          subtitle={t("documents.the-document-could-not-be-loaded", "The document could not be loaded")}
           breadcrumbs={[
-            { label: "Purchasing" },
-            { label: "Print" },
+            { label: t("documents.purchasing", "Purchasing") },
+            { label: t("documents.print", "Print") },
           ]}
         />
         <div className="error-state" role="alert">
-          {apiErrorMessage(documentQuery.error, "The document could not be loaded.")}
+          {apiErrorMessage(documentQuery.error, t("documents.the-document-could-not-be-loaded-2", "The document could not be loaded."))}
         </div>
         <div className="form-actions no-print">
-          <Button onClick={() => void documentQuery.refetch()}>Retry</Button>
+          <Button onClick={() => void documentQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
           <Link
             className="btn"
             to="/purchasing/purchase-orders/$purchaseOrderId"
             params={{ purchaseOrderId }}
           >
-            Back
+            {t("common.back", "Back")}
           </Link>
         </div>
       </>
@@ -122,12 +126,16 @@ export function PurchaseOrderPrintPage({
       <div className="no-print">
         <PageHeader
           title={data.template_name}
-          subtitle={`${codeLabel(data.document_type)} · Version ${data.template_version}`}
+          subtitle={t(
+            "documents.document-type-version-template-version",
+            "{documentType} · Version {templateVersion}",
+            { documentType: codeLabel(data.document_type), templateVersion: data.template_version },
+          )}
           breadcrumbs={[
-            { label: "Purchasing" },
-            { label: "Purchase orders", to: "/purchasing/purchase-orders" },
+            { label: t("documents.purchasing", "Purchasing") },
+            { label: t("documents.purchase-orders", "Purchase orders"), to: "/purchasing/purchase-orders" },
             {
-              label: "Print",
+              label: t("documents.print", "Print"),
             },
           ]}
           actions={
@@ -137,7 +145,7 @@ export function PurchaseOrderPrintPage({
                 to="/purchasing/purchase-orders/$purchaseOrderId"
                 params={{ purchaseOrderId }}
               >
-                Back
+                {t("common.back", "Back")}
               </Link>
               <Button
                 variant="primary"
@@ -147,7 +155,7 @@ export function PurchaseOrderPrintPage({
                   pdfMutation.mutate();
                 }}
               >
-                {pdfMutation.isPending ? "PDF…" : "PDF"}
+                {pdfMutation.isPending ? t("documents.action-pdf", "PDF…") : t("documents.action-pdf-2", "PDF")}
               </Button>
             </>
           }

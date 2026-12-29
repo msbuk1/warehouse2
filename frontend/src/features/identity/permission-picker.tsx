@@ -3,6 +3,7 @@ import { useId, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import type { PermissionRecord } from "@/lib/api/identity";
+import { t } from "@/lib/labels";
 import { codeLabel } from "@/lib/wording";
 
 export interface PermissionPickerProps {
@@ -128,7 +129,7 @@ export function PermissionPicker({
       <div className="permission-picker-toolbar">
         <div className="permission-picker-section">
           <label className="mini-label" htmlFor={sectionId}>
-            Section
+            {t("common.section", "Section")}
           </label>
           <Select
             id={sectionId}
@@ -141,7 +142,11 @@ export function PermissionPicker({
               }
             }}
           >
-            <option value="ALL">All sections · {permissions.length}</option>
+            <option value="ALL">{t(
+              "identity.all-sections-permissions",
+              "All sections · {permissions}",
+              { permissions: permissions.length },
+            )}</option>
             {domains.map((entry) => (
               <option key={entry.domain} value={entry.domain}>
                 {codeLabel(entry.domain)} · {entry.count}
@@ -151,13 +156,13 @@ export function PermissionPicker({
         </div>
         <div className="permission-picker-search">
           <label className="mini-label" htmlFor={searchId}>
-            Filter permissions
+            {t("identity.filter-permissions", "Filter permissions")}
           </label>
           <Input
             id={searchId}
             type="search"
-            aria-label="Filter permissions"
-            placeholder="Search code, name, description or domain"
+            aria-label={t("identity.filter-permissions", "Filter permissions")}
+            placeholder={t("identity.search-code-name-description-or-domain", "Search code, name, description or domain")}
             value={search}
             autoComplete="off"
             spellCheck={false}
@@ -172,25 +177,33 @@ export function PermissionPicker({
         </div>
         <div className="permission-picker-meta">
           <span data-testid="permission-picker-visible-count">
-            Showing {visibleCount} of {permissions.length}
+            {t(
+              "identity.showing-visible-count-of-permissions",
+              "Showing {visibleCount} of {permissions}",
+              { visibleCount, permissions: permissions.length },
+            )}
           </span>
           <span
             className="permission-picker-selected"
             data-testid="permission-picker-selected-count"
             aria-live="polite"
           >
-            {selectedCodes.length} selected
+            {t(
+              "identity.selected-codes-selected",
+              "{selectedCodes} selected",
+              { selectedCodes: selectedCodes.length },
+            )}
           </span>
         </div>
       </div>
 
       {permissions.length === 0 ? (
         <div className="empty-state" data-testid="permission-picker-empty">
-          No permissions available.
+          {t("identity.no-permissions-available", "No permissions available.")}
         </div>
       ) : groups.length === 0 ? (
         <div className="empty-state" data-testid="permission-picker-empty">
-          No permissions match this filter.
+          {t("identity.no-permissions-match-this-filter", "No permissions match this filter.")}
         </div>
       ) : (
         <div className="permission-domain-list">
@@ -214,7 +227,11 @@ export function PermissionPicker({
                       className="permission-domain-count"
                       data-testid={`permission-domain-count-${group.domain}`}
                     >
-                      {selectedInGroup} / {group.permissions.length} selected
+                      {t(
+                        "identity.selected-in-group-permissions-selected",
+                        "{selectedInGroup} / {permissions} selected",
+                        { selectedInGroup, permissions: group.permissions.length },
+                      )}
                     </span>
                   </div>
                   <button
@@ -223,8 +240,16 @@ export function PermissionPicker({
                     data-testid={`permission-domain-toggle-${group.domain}`}
                     aria-label={
                       allSelected
-                        ? `Clear ${codeLabel(group.domain)} permissions`
-                        : `Select all ${codeLabel(group.domain)} permissions`
+                        ? t(
+                          "identity.clear-domain-permissions",
+                          "Clear {domain} permissions",
+                          { domain: codeLabel(group.domain) },
+                        )
+                        : t(
+                          "identity.select-all-domain-permissions",
+                          "Select all {domain} permissions",
+                          { domain: codeLabel(group.domain) },
+                        )
                     }
                     disabled={disabled}
                     onClick={() =>
@@ -234,7 +259,7 @@ export function PermissionPicker({
                       )
                     }
                   >
-                    {allSelected ? "Clear" : "Select all"}
+                    {allSelected ? t("common.action-clear", "Clear") : t("identity.select-all", "Select all")}
                   </button>
                 </div>
                 <div className="permission-check-grid">

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { t } from "@/lib/labels";
+
 /**
  * Form schemas for feature 05. Code/name lengths mirror the master-data
  * pattern (warehouse/product-category). Money (credit limit) stays a decimal
@@ -16,37 +18,49 @@ function codeField(max: number) {
   return z
     .string()
     .trim()
-    .min(1, "Code is required.")
-    .max(max, `Code must be ${max} characters or fewer.`);
+    .min(1, t("common.code-is-required", "Code is required."))
+    .max(max, t(
+      "partners.code-must-be-max-characters-or-fewer",
+      "Code must be {max} characters or fewer.",
+      { max },
+    ));
 }
 
 function nameField() {
   return z
     .string()
     .trim()
-    .min(1, "Name is required.")
-    .max(100, "Name must be 100 characters or fewer.");
+    .min(1, t("common.name-is-required", "Name is required."))
+    .max(100, t("common.name-must-be-100-characters-or-fewer", "Name must be 100 characters or fewer."));
 }
 
 function currencyField() {
   return z
     .string()
     .trim()
-    .min(1, "Currency is required.")
-    .max(3, "Currency must be 3 characters or fewer.");
+    .min(1, t("partners.currency-is-required", "Currency is required."))
+    .max(3, t("partners.currency-must-be-3-characters-or-fewer", "Currency must be 3 characters or fewer."));
 }
 
 function optionalEmail(label: string) {
-  return z.string().trim().max(254, `${label} must be 254 characters or fewer.`).superRefine((value, ctx) => {
+  return z.string().trim().max(254, t(
+    "partners.label-must-be-254-characters-or-fewer",
+    "{label} must be 254 characters or fewer.",
+    { label },
+  )).superRefine((value, ctx) => {
     const text = value.trim();
     if (text && !EMAIL_PATTERN.test(text)) {
-      ctx.addIssue({ code: "custom", message: "Email must be a valid email address." });
+      ctx.addIssue({ code: "custom", message: t("partners.email-must-be-a-valid-email-address", "Email must be a valid email address.") });
     }
   });
 }
 
 function optionalText(label: string, max: number) {
-  return z.string().trim().max(max, `${label} must be ${max} characters or fewer.`);
+  return z.string().trim().max(max, t(
+    "partners.label-must-be-max-characters-or-fewer",
+    "{label} must be {max} characters or fewer.",
+    { label, max },
+  ));
 }
 
 /**
@@ -61,21 +75,21 @@ function countryCodeField() {
     .pipe(
       z
         .string()
-        .max(2, "Country code must be 2 characters.")
+        .max(2, t("partners.country-code-must-be-2-characters", "Country code must be 2 characters."))
         .refine(
           (value) => value === "" || /^[A-Z]{2}$/.test(value),
-          "Country code must be 2 characters.",
+          t("partners.country-code-must-be-2-characters", "Country code must be 2 characters."),
         ),
     );
 }
 
 /** Amendment: structured postal address block shared by supplier/customer. */
 const postalAddressFields = {
-  addressLine1: optionalText("Address line 1", 200),
-  addressLine2: optionalText("Address line 2", 200),
-  city: optionalText("City", 100),
-  county: optionalText("County", 100),
-  postcode: optionalText("Postcode", 20),
+  addressLine1: optionalText(t("common.address-line-1", "Address line 1"), 200),
+  addressLine2: optionalText(t("partners.address-line-2", "Address line 2"), 200),
+  city: optionalText(t("partners.city", "City"), 100),
+  county: optionalText(t("partners.county", "County"), 100),
+  postcode: optionalText(t("common.postcode", "Postcode"), 20),
   countryCode: countryCodeField(),
 };
 
@@ -83,13 +97,13 @@ function creditLimitField() {
   return z.string().superRefine((value, ctx) => {
     const text = value.trim();
     if (!text) {
-      ctx.addIssue({ code: "custom", message: "Credit limit is required." });
+      ctx.addIssue({ code: "custom", message: t("partners.credit-limit-is-required", "Credit limit is required.") });
       return;
     }
     if (!UNSIGNED_DECIMAL_PATTERN.test(text)) {
       ctx.addIssue({
         code: "custom",
-        message: "Credit limit must be a number of 0 or more.",
+        message: t("partners.credit-limit-must-be-a-number-of", "Credit limit must be a number of 0 or more."),
       });
       return;
     }
@@ -98,7 +112,10 @@ function creditLimitField() {
     if (places > 2) {
       ctx.addIssue({
         code: "custom",
-        message: "Credit limit must have at most 2 decimal places.",
+        message: t(
+          "partners.credit-limit-must-have-at-most-2",
+          "Credit limit must have at most 2 decimal places.",
+        ),
       });
     }
   });
@@ -108,15 +125,15 @@ function positiveInteger(label: string) {
   return z.string().superRefine((value, ctx) => {
     const text = value.trim();
     if (!text) {
-      ctx.addIssue({ code: "custom", message: `${label} is required.` });
+      ctx.addIssue({ code: "custom", message: t("common.label-is-required", "{label} is required.", { label }) });
       return;
     }
     if (!INTEGER_PATTERN.test(text)) {
-      ctx.addIssue({ code: "custom", message: `${label} must be a whole number.` });
+      ctx.addIssue({ code: "custom", message: t("partners.label-must-be-a-whole-number", "{label} must be a whole number.", { label }) });
       return;
     }
     if (BigInt(text) <= 0n) {
-      ctx.addIssue({ code: "custom", message: `${label} must be greater than zero.` });
+      ctx.addIssue({ code: "custom", message: t("common.label-must-be-greater-than-zero", "{label} must be greater than zero.", { label }) });
     }
   });
 }
@@ -130,7 +147,11 @@ function optionalNonNegativeInteger(label: string) {
     if (!INTEGER_PATTERN.test(text)) {
       ctx.addIssue({
         code: "custom",
-        message: `${label} must be a whole number of 0 or more.`,
+        message: t(
+          "partners.label-must-be-a-whole-number-of",
+          "{label} must be a whole number of 0 or more.",
+          { label },
+        ),
       });
     }
   });
@@ -140,7 +161,7 @@ function optionalDate(label: string) {
   return z.string().superRefine((value, ctx) => {
     const text = value.trim();
     if (text && !DATE_PATTERN.test(text)) {
-      ctx.addIssue({ code: "custom", message: `${label} must be a date (YYYY-MM-DD).` });
+      ctx.addIssue({ code: "custom", message: t("partners.label-must-be-a-date-yyyy-mm", "{label} must be a date (YYYY-MM-DD).", { label }) });
     }
   });
 }
@@ -158,13 +179,13 @@ export const supplierSchema = z.object({
   // Feature 13: default company bank account id; "" means none/cleared.
   defaultBankAccountId: z.string(),
   paymentTermId: z.string(),
-  vatRegistrationNumber: optionalText("VAT registration number", 50),
-  taxStatus: optionalText("Tax status", 50),
+  vatRegistrationNumber: optionalText(t("partners.vat-registration-number", "VAT registration number"), 50),
+  taxStatus: optionalText(t("partners.tax-status", "Tax status"), 50),
   vatCodeId: z.string(),
   currency: currencyField(),
-  email: optionalEmail("Email"),
-  phone: optionalText("Phone", 50),
-  leadTimeDays: optionalNonNegativeInteger("Lead time"),
+  email: optionalEmail(t("common.email", "Email")),
+  phone: optionalText(t("common.phone", "Phone"), 50),
+  leadTimeDays: optionalNonNegativeInteger(t("partners.lead-time", "Lead time")),
   incoterm: incotermSchema,
   ...postalAddressFields,
   isActive: z.boolean(),
@@ -182,11 +203,11 @@ export const customerSchema = z.object({
   fulfilmentMethodId: z.string(),
   creditLimit: creditLimitField(),
   currency: currencyField(),
-  vatRegistrationNumber: optionalText("VAT registration number", 50),
-  taxStatus: optionalText("Tax status", 50),
+  vatRegistrationNumber: optionalText(t("partners.vat-registration-number", "VAT registration number"), 50),
+  taxStatus: optionalText(t("partners.tax-status", "Tax status"), 50),
   vatCodeId: z.string(),
-  email: optionalEmail("Email"),
-  phone: optionalText("Phone", 50),
+  email: optionalEmail(t("common.email", "Email")),
+  phone: optionalText(t("common.phone", "Phone"), 50),
   ...postalAddressFields,
   isActive: z.boolean(),
 });
@@ -200,8 +221,8 @@ export const deliveryAddressSchema = z
     name: z
       .string()
       .trim()
-      .min(1, "Name is required.")
-      .max(200, "Name must be 200 characters or fewer."),
+      .min(1, t("common.name-is-required", "Name is required."))
+      .max(200, t("common.name-must-be-200-characters-or-fewer", "Name must be 200 characters or fewer.")),
     sameAsBilling: z.boolean(),
     isDefault: z.boolean(),
     isActive: z.boolean(),
@@ -212,7 +233,10 @@ export const deliveryAddressSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["addressLine1"],
-        message: "Address line 1 is required unless it is the same as billing.",
+        message: t(
+          "partners.address-line-1-is-required-unless-it",
+          "Address line 1 is required unless it is the same as billing.",
+        ),
       });
     }
     if (values.isDefault && !values.isActive) {
@@ -220,7 +244,10 @@ export const deliveryAddressSchema = z
         code: "custom",
         path: ["isActive"],
         message:
-          "The default address must stay active. Make another address the default first.",
+          t(
+            "partners.the-default-address-must-stay-active-make",
+            "The default address must stay active. Make another address the default first.",
+          ),
       });
     }
   });
@@ -241,9 +268,9 @@ export const paymentTermSchema = z
   .object({
     code: codeField(20),
     name: nameField(),
-    days: positiveInteger("Days"),
-    validFrom: optionalDate("Valid from"),
-    validTo: optionalDate("Valid to"),
+    days: positiveInteger(t("partners.days", "Days")),
+    validFrom: optionalDate(t("common.valid-from", "Valid from")),
+    validTo: optionalDate(t("common.valid-to", "Valid to")),
     isActive: z.boolean(),
   })
   .superRefine((values, ctx) => {
@@ -253,7 +280,7 @@ export const paymentTermSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["validTo"],
-        message: "Valid to must be on or after valid from.",
+        message: t("partners.valid-to-must-be-on-or-after", "Valid to must be on or after valid from."),
       });
     }
   });
@@ -270,11 +297,11 @@ export const paymentMethodSchema = z.object({
 export type PaymentMethodFormValues = z.infer<typeof paymentMethodSchema>;
 
 export const bankDetailsSchema = z.object({
-  accountName: optionalText("Account name", 100),
-  accountNumber: optionalText("Account number", 64),
-  sortCode: optionalText("Sort code", 20),
-  iban: optionalText("IBAN", 34),
-  swiftBic: optionalText("Swift/BIC", 20),
+  accountName: optionalText(t("partners.account-name", "Account name"), 100),
+  accountNumber: optionalText(t("partners.account-number", "Account number"), 64),
+  sortCode: optionalText(t("partners.sort-code", "Sort code"), 20),
+  iban: optionalText(t("partners.iban", "IBAN"), 34),
+  swiftBic: optionalText(t("partners.swift-bic", "Swift/BIC"), 20),
 });
 
 export type BankDetailsFormValues = z.infer<typeof bankDetailsSchema>;

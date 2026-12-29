@@ -26,6 +26,7 @@ import {
   useUploadAttachment,
 } from "./queries";
 import { apiErrorMessage } from "@/features/master-data/errors";
+import { t } from "@/lib/labels";
 
 export const ATTACHMENT_ACCEPT =
   ".pdf,.png,.jpg,.jpeg,.tif,.tiff,.csv,.xlsx,.docx";
@@ -93,16 +94,16 @@ export function AttachmentsPanel({
       return;
     }
     if (file.size > MAX_ATTACHMENT_BYTES) {
-      setUploadError("File exceeds the 20 MB limit.");
+      setUploadError(t("attachments.file-exceeds-the-20-mb-limit", "File exceeds the 20 MB limit."));
       return;
     }
     upload.mutate(
       { file, recordType, recordId },
       {
-        onSuccess: () => showToast("File attached."),
+        onSuccess: () => showToast(t("attachments.file-attached", "File attached.")),
         onError: (error) =>
           setUploadError(
-            apiErrorMessage(error, "The file could not be attached."),
+            apiErrorMessage(error, t("attachments.the-file-could-not-be-attached", "The file could not be attached.")),
           ),
       },
     );
@@ -114,7 +115,7 @@ export function AttachmentsPanel({
     void downloadAttachment(attachment)
       .catch((error: unknown) =>
         setActionError(
-          apiErrorMessage(error, "The file could not be downloaded."),
+          apiErrorMessage(error, t("attachments.the-file-could-not-be-downloaded", "The file could not be downloaded.")),
         ),
       )
       .finally(() => setBusyId(null));
@@ -128,7 +129,7 @@ export function AttachmentsPanel({
         setPreview({ attachment, url: URL.createObjectURL(blob) }),
       )
       .catch((error: unknown) =>
-        setActionError(apiErrorMessage(error, "The file could not be opened.")),
+        setActionError(apiErrorMessage(error, t("attachments.the-file-could-not-be-opened", "The file could not be opened."))),
       )
       .finally(() => setBusyId(null));
   };
@@ -155,7 +156,7 @@ export function AttachmentsPanel({
       },
       {
         onSuccess: () => {
-          showToast("File superseded.");
+          showToast(t("attachments.file-superseded", "File superseded."));
           setSupersedeTarget(null);
           setSupersedeFile(null);
           setSupersedeReason("");
@@ -163,7 +164,7 @@ export function AttachmentsPanel({
         },
         onError: (error) =>
           setSupersedeError(
-            apiErrorMessage(error, "The file could not be superseded."),
+            apiErrorMessage(error, t("attachments.the-file-could-not-be-superseded", "The file could not be superseded.")),
           ),
       },
     );
@@ -174,37 +175,41 @@ export function AttachmentsPanel({
   const columns: DataTableColumn<AttachmentOut>[] = [
     {
       key: "filename",
-      header: "Filename",
+      header: t("attachments.filename", "Filename"),
       render: (row) => (
         <span style={superseded(row) ? { color: "var(--ink-dim)" } : undefined}>
-          {row.status === "ACTIVE" ? "Attached · " : null}
+          {row.status === "ACTIVE" ? `${t("attachments.attached", "Attached ·")} ` : null}
           {row.original_filename}
           {superseded(row) && row.supersede_reason ? (
-            <span className="cell-sub">Superseded · {row.supersede_reason}</span>
+            <span className="cell-sub">{t(
+              "attachments.superseded-supersede-reason",
+              "Superseded · {supersedeReason}",
+              { supersedeReason: row.supersede_reason },
+            )}</span>
           ) : null}
         </span>
       ),
     },
     {
       key: "type",
-      header: "Type",
+      header: t("common.type", "Type"),
       render: (row) => fileTypeLabel(row.mime_type, row.original_filename),
     },
     {
       key: "size",
-      header: "Size",
+      header: t("attachments.size", "Size"),
       numeric: true,
       render: (row) => formatByteSize(row.byte_size),
     },
-    { key: "uploader", header: "Uploader", render: (row) => row.uploader },
+    { key: "uploader", header: t("attachments.uploader", "Uploader"), render: (row) => row.uploader },
     {
       key: "date",
-      header: "Date",
+      header: t("common.date", "Date"),
       render: (row) => formatStamp(row.created_at),
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={superseded(row) ? "muted" : "default"}>
           {row.status}
@@ -213,7 +218,7 @@ export function AttachmentsPanel({
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           {isPreviewable(row) ? (
@@ -223,7 +228,7 @@ export function AttachmentsPanel({
               disabled={busyId === row.id}
               onClick={() => handlePreview(row)}
             >
-              Preview
+              {t("attachments.action-preview", "Preview")}
             </button>
           ) : null}
           <button
@@ -232,7 +237,7 @@ export function AttachmentsPanel({
             disabled={busyId === row.id}
             onClick={() => handleDownload(row)}
           >
-            Download
+            {t("common.action-download", "Download")}
           </button>
           {canUpload && row.status === "ACTIVE" ? (
             <button
@@ -243,7 +248,7 @@ export function AttachmentsPanel({
                 setSupersedeTarget(row);
               }}
             >
-              Supersede
+              {t("attachments.action-supersede", "Supersede")}
             </button>
           ) : null}
         </span>
@@ -255,10 +260,10 @@ export function AttachmentsPanel({
 
   return (
     <>
-      <Panel aria-label="Attachments">
+      <Panel aria-label={t("attachments.attachments", "Attachments")}>
         <PanelHead
-          title="Attachments"
-          meta={query.data ? `${query.data.pagination.total} files` : "Loading"}
+          title={t("attachments.attachments", "Attachments")}
+          meta={query.data ? t("attachments.total-files", "{total} files", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <PanelBody>
           {canUpload ? (
@@ -293,9 +298,12 @@ export function AttachmentsPanel({
                 }}
               >
                 <strong>
-                  {isDragOver ? "Release to upload" : "Drag and drop a file here"}
+                  {isDragOver ? t("attachments.release-to-upload", "Release to upload") : t("attachments.drag-and-drop-a-file-here", "Drag and drop a file here")}
                 </strong>
-                or browse — PDF, PNG, JPEG, TIFF, CSV, XLSX, DOCX · Up to 20 MB
+                {t(
+                  "attachments.or-browse-pdf-png-jpeg-tiff-csv",
+                  "or browse — PDF, PNG, JPEG, TIFF, CSV, XLSX, DOCX · Up to 20 MB",
+                )}
               </label>
               <input
                 ref={fileInputRef}
@@ -303,7 +311,7 @@ export function AttachmentsPanel({
                 type="file"
                 accept={ATTACHMENT_ACCEPT}
                 className="sr-only"
-                aria-label="Choose a file to attach"
+                aria-label={t("attachments.choose-a-file-to-attach", "Choose a file to attach")}
                 onChange={(event) => {
                   handleFile(event.target.files?.[0]);
                   event.target.value = "";
@@ -323,35 +331,50 @@ export function AttachmentsPanel({
           ) : null}
           {query.isPending ? (
             <div className="empty-state">
-              <strong>Loading attachments</strong>
-              Reading the files attached to this record.
+              <strong>{t("attachments.loading-attachments", "Loading attachments")}</strong>
+              {t(
+                "attachments.reading-the-files-attached-to-this-record",
+                "Reading the files attached to this record.",
+              )}
             </div>
           ) : query.isError ? (
             <>
               <div className="error-state" role="alert">
                 {apiErrorMessage(
                   query.error,
-                  "The attachments could not be loaded.",
+                  t("attachments.the-attachments-could-not-be-loaded", "The attachments could not be loaded."),
                 )}
               </div>
               <div className="form-actions">
-                <Button onClick={() => void query.refetch()}>Retry</Button>
+                <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               </div>
             </>
           ) : rows.length === 0 ? (
-            <EmptyState title="No files attached">
+            <EmptyState title={t("attachments.no-files-attached", "No files attached")}>
               {canUpload
-                ? "Drop a file above or browse to attach the first file."
-                : "No files have been attached to this record."}
+                ? t(
+                  "attachments.drop-a-file-above-or-browse-to",
+                  "Drop a file above or browse to attach the first file.",
+                )
+                : t(
+                  "attachments.no-files-have-been-attached-to-this",
+                  "No files have been attached to this record.",
+                )}
             </EmptyState>
           ) : (
             <DataTable
               columns={columns}
               rows={rows}
               getRowKey={(row) => row.id}
-              caption="Files attached to this record, with type, size, uploader, date and status."
-              emptyTitle="No files attached"
-              emptyMessage="No files have been attached to this record."
+              caption={t(
+                "attachments.files-attached-to-this-record-with-type",
+                "Files attached to this record, with type, size, uploader, date and status.",
+              )}
+              emptyTitle={t("attachments.no-files-attached", "No files attached")}
+              emptyMessage={t(
+                "attachments.no-files-have-been-attached-to-this",
+                "No files have been attached to this record.",
+              )}
             />
           )}
         </PanelBody>
@@ -361,17 +384,21 @@ export function AttachmentsPanel({
         open={preview !== null}
         onClose={closePreview}
         aria-label={
-          preview ? `Preview ${preview.attachment.original_filename}` : "Preview"
+          preview ? t(
+            "attachments.preview-original-filename",
+            "Preview {originalFilename}",
+            { originalFilename: preview.attachment.original_filename },
+          ) : t("attachments.preview", "Preview")
         }
       >
         {preview ? (
           <>
             <div className="dialog-head">
               <div className="dialog-head-main">
-                <span className="dialog-eyebrow">Preview</span>
+                <span className="dialog-eyebrow">{t("attachments.preview", "Preview")}</span>
                 <h2 className="dialog-title">{preview.attachment.original_filename}</h2>
               </div>
-              <IconButton label="Close preview" size="sm" onClick={closePreview}>
+              <IconButton label={t("attachments.close-preview", "Close preview")} size="sm" onClick={closePreview}>
                 <X aria-hidden="true" />
               </IconButton>
             </div>
@@ -391,7 +418,7 @@ export function AttachmentsPanel({
               )}
             </div>
             <div className="dialog-foot">
-              <Button onClick={closePreview}>Close</Button>
+              <Button onClick={closePreview}>{t("common.action-close", "Close")}</Button>
             </div>
           </>
         ) : null}
@@ -400,20 +427,23 @@ export function AttachmentsPanel({
       <Dialog
         open={supersedeTarget !== null}
         onClose={closeSupersede}
-        aria-label="Supersede attachment"
+        aria-label={t("attachments.supersede-attachment", "Supersede attachment")}
       >
         {supersedeTarget ? (
           <>
             <div className="dialog-head">
               <div className="dialog-head-main">
-                <span className="dialog-eyebrow">Supersede</span>
-                <h2 className="dialog-title">Supersede file</h2>
+                <span className="dialog-eyebrow">{t("attachments.supersede", "Supersede")}</span>
+                <h2 className="dialog-title">{t("attachments.supersede-file", "Supersede file")}</h2>
                 <p className="dialog-sub">
-                  {supersedeTarget.original_filename} stays retrievable. The
-                  replacement and reason are audited.
+                  {t(
+                    "attachments.original-filename-stays-retrievable-the-replacement-and-reas",
+                    "{originalFilename} stays retrievable. The replacement and reason are audited.",
+                    { originalFilename: supersedeTarget.original_filename },
+                  )}
                 </p>
               </div>
-              <IconButton label="Close supersede" size="sm" onClick={closeSupersede}>
+              <IconButton label={t("attachments.close-supersede", "Close supersede")} size="sm" onClick={closeSupersede}>
                 <X aria-hidden="true" />
               </IconButton>
             </div>
@@ -423,7 +453,7 @@ export function AttachmentsPanel({
                   {supersedeError}
                 </div>
               ) : null}
-              <Field label="Replacement file" htmlFor="supersede-file-input" required>
+              <Field label={t("attachments.replacement-file", "Replacement file")} htmlFor="supersede-file-input" required>
                 <Input
                   id="supersede-file-input"
                   type="file"
@@ -431,7 +461,7 @@ export function AttachmentsPanel({
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (file && file.size > MAX_ATTACHMENT_BYTES) {
-                      setSupersedeError("File exceeds the 20 MB limit.");
+                      setSupersedeError(t("attachments.file-exceeds-the-20-mb-limit", "File exceeds the 20 MB limit."));
                       setSupersedeFile(null);
                       return;
                     }
@@ -440,18 +470,18 @@ export function AttachmentsPanel({
                   }}
                 />
               </Field>
-              <Field label="Reason" htmlFor="supersede-reason" required>
+              <Field label={t("common.reason", "Reason")} htmlFor="supersede-reason" required>
                 <Textarea
                   id="supersede-reason"
                   value={supersedeReason}
                   onChange={(event) => setSupersedeReason(event.target.value)}
-                  placeholder="Why is this file being replaced?"
+                  placeholder={t("attachments.why-is-this-file-being-replaced", "Why is this file being replaced?")}
                 />
               </Field>
             </div>
             <div className="dialog-foot">
               <Button onClick={closeSupersede} disabled={supersede.isPending}>
-                Cancel
+                {t("common.action-cancel", "Cancel")}
               </Button>
               <Button
                 variant="primary"
@@ -462,7 +492,7 @@ export function AttachmentsPanel({
                   !supersedeReason.trim()
                 }
               >
-                {supersede.isPending ? "Working…" : "Supersede"}
+                {supersede.isPending ? t("common.action-working", "Working…") : t("attachments.action-supersede", "Supersede")}
               </Button>
             </div>
           </>

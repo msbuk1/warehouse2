@@ -45,6 +45,7 @@ import {
   generatePutawayLabelPdf,
 } from "@/features/documents/api";
 import { activeTemplatesQueryOptions } from "@/features/documents/queries";
+import { t } from "@/lib/labels";
 
 export interface LocationFormPageProps {
   locationId?: string;
@@ -158,10 +159,13 @@ export function LocationFormPage({
         blob,
         `putaway-${location?.code ?? "label"}.pdf`,
       );
-      showToast("Putaway label PDF generated.");
+      showToast(t("master-data.putaway-label-pdf-generated", "Putaway label PDF generated."));
     } catch (error) {
       setLabelError(
-        apiErrorMessage(error, "The putaway label PDF could not be generated."),
+        apiErrorMessage(error, t(
+          "master-data.the-putaway-label-pdf-could-not-be",
+          "The putaway label PDF could not be generated.",
+        )),
       );
     } finally {
       setLabelBusy(false);
@@ -215,7 +219,10 @@ export function LocationFormPage({
         const currentEtag = locationQuery.data?.etag;
         if (!currentEtag) {
           throw new Error(
-            "The record ETag is not available. Reload the record and try again.",
+            t(
+              "common.the-record-etag-is-not-available-reload",
+              "The record ETag is not available. Reload the record and try again.",
+            ),
           );
         }
         return updateLocation(
@@ -257,7 +264,7 @@ export function LocationFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "location"],
       });
-      showToast(editing ? "Location updated." : "Location created.");
+      showToast(editing ? t("master-data.location-updated", "Location updated.") : t("master-data.location-created", "Location created."));
       void navigate({ to: "/master-data/locations" });
     },
     onError: (error) => {
@@ -270,7 +277,10 @@ export function LocationFormPage({
         if (field === "code" || field === "warehouse_id") {
           const message = apiErrorMessage(
             error,
-            "The location code already exists in this warehouse.",
+            t(
+              "master-data.the-location-code-already-exists-in-this",
+              "The location code already exists in this warehouse.",
+            ),
           );
           if (field === "code") {
             setError("code", { type: "server", message });
@@ -283,13 +293,16 @@ export function LocationFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "The location changed since this form was loaded.",
+            t(
+              "master-data.the-location-changed-since-this-form-was",
+              "The location changed since this form was loaded.",
+            ),
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "The location could not be saved."),
+        apiErrorMessage(error, t("master-data.the-location-could-not-be-saved", "The location could not be saved.")),
       );
     },
   });
@@ -297,7 +310,7 @@ export function LocationFormPage({
   const deactivate = useMutation({
     mutationFn: () => {
       if (!locationId) {
-        throw new Error("No location selected.");
+        throw new Error(t("master-data.no-location-selected", "No location selected."));
       }
       return deactivateLocation(locationId);
     },
@@ -305,13 +318,16 @@ export function LocationFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "locations"],
       });
-      showToast("Location deactivated. Stock and history remain.");
+      showToast(t(
+        "master-data.location-deactivated-stock-and-history-remain",
+        "Location deactivated. Stock and history remain.",
+      ));
       setDeactivateOpen(false);
       void navigate({ to: "/master-data/locations" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The location could not be deactivated."),
+        apiErrorMessage(error, t("master-data.the-location-could-not-be-deactivated", "The location could not be deactivated.")),
       );
     },
   });
@@ -334,20 +350,24 @@ export function LocationFormPage({
     }
   };
 
-  const title = editing ? (location?.code ?? "Edit location") : "New location";
+  const title = editing ? (location?.code ?? t("master-data.edit-location", "Edit location")) : t("master-data.new-location", "New location");
   const subtitle = editing
-    ? `${warehouse ? `${warehouse.code} · ${warehouse.name}` : "Warehouse location"} · Last updated ${formatStamp(location?.updated_at)}`
-    : "Create a location inside a warehouse";
+    ? t(
+      "master-data.warehouse-last-updated-updated-at",
+      "{warehouse} · Last updated {updatedAt}",
+      { warehouse: warehouse ? `${warehouse.code} · ${warehouse.name}` : t("master-data.warehouse-location", "Warehouse location"), updatedAt: formatStamp(location?.updated_at) },
+    )
+    : t("master-data.create-a-location-inside-a-warehouse", "Create a location inside a warehouse");
 
   const pickerColumns = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row: WarehouseRecord) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "Warehouse",
+      header: t("common.warehouse", "Warehouse"),
       render: (row: WarehouseRecord) => row.name,
     },
   ];
@@ -356,17 +376,17 @@ export function LocationFormPage({
     return (
       <>
         <PageHeader
-          title="Edit location"
-          subtitle="Loading location record"
+          title={t("master-data.edit-location", "Edit location")}
+          subtitle={t("master-data.loading-location-record", "Loading location record")}
           breadcrumbs={[
-            { label: "Master data" },
-            { label: "Locations", to: "/master-data/locations" },
-            { label: "Edit" },
+            { label: t("common.master-data-2", "Master data") },
+            { label: t("master-data.locations", "Locations"), to: "/master-data/locations" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading location</strong>
-          Reading the location master.
+          <strong>{t("master-data.loading-location", "Loading location")}</strong>
+          {t("master-data.reading-the-location-master", "Reading the location master.")}
         </div>
       </>
     );
@@ -376,29 +396,29 @@ export function LocationFormPage({
     return (
       <>
         <PageHeader
-          title="Edit location"
-          subtitle="The location could not be loaded"
+          title={t("master-data.edit-location", "Edit location")}
+          subtitle={t("master-data.the-location-could-not-be-loaded", "The location could not be loaded")}
           breadcrumbs={[
-            { label: "Master data" },
-            { label: "Locations", to: "/master-data/locations" },
-            { label: "Edit" },
+            { label: t("common.master-data-2", "Master data") },
+            { label: t("master-data.locations", "Locations"), to: "/master-data/locations" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <Panel aria-labelledby="location-load-error">
-          <PanelHead title="Location" id="location-load-error" />
+          <PanelHead title={t("common.location", "Location")} id="location-load-error" />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 locationQuery.error,
-                "The location could not be loaded.",
+                t("master-data.the-location-could-not-be-loaded-2", "The location could not be loaded."),
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void locationQuery.refetch()}>
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
               <Link className="btn" to="/master-data/locations">
-                Back to locations
+                {t("master-data.back-to-locations", "Back to locations")}
               </Link>
             </div>
           </PanelBody>
@@ -413,15 +433,15 @@ export function LocationFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "Master data" },
-          { label: "Locations", to: "/master-data/locations" },
+          { label: t("common.master-data-2", "Master data") },
+          { label: t("master-data.locations", "Locations"), to: "/master-data/locations" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/master-data/locations">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -430,11 +450,14 @@ export function LocationFormPage({
                 form="location-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="location-read-only">
-                Read only · warehouse:location:edit required
+                {t(
+                  "master-data.read-only-warehouse-location-edit-required",
+                  "Read only · warehouse:location:edit required",
+                )}
               </span>
             )}
           </>
@@ -457,7 +480,7 @@ export function LocationFormPage({
                 {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    Reload record
+                    {t("common.reload-record", "Reload record")}
                   </Button>
                 </div>
               </div>
@@ -466,13 +489,13 @@ export function LocationFormPage({
             <section className="form-section" aria-labelledby="location-identity">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="location-identity">Identity</h2>
-                <span className="panel-meta">Warehouse key</span>
+                <h2 id="location-identity">{t("common.identity", "Identity")}</h2>
+                <span className="panel-meta">{t("master-data.warehouse-key", "Warehouse key")}</span>
               </div>
               <div className="form-grid">
                 <LookupField
                   id="location-warehouse"
-                  label="Warehouse"
+                  label={t("common.warehouse", "Warehouse")}
                   required
                   value={
                     warehouse
@@ -481,18 +504,18 @@ export function LocationFormPage({
                         ? "LOADING ..."
                         : ""
                   }
-                  placeholder="Open the record picker"
+                  placeholder={t("common.open-the-record-picker", "Open the record picker")}
                   disabled={!canEdit || editing}
-                  hint="The warehouse is fixed after creation"
+                  hint={t("master-data.the-warehouse-is-fixed-after-creation", "The warehouse is fixed after creation")}
                   error={errors.warehouseId?.message}
                   onBrowse={() => setPickerOpen(true)}
-                  browseLabel="Browse warehouses"
+                  browseLabel={t("common.browse-warehouses", "Browse warehouses")}
                 />
                 <Field
-                  label="Code"
+                  label={t("common.code", "Code")}
                   htmlFor="location-code"
                   required
-                  hint={editing ? "Code is immutable" : "e.g. A-01-03"}
+                  hint={editing ? t("common.code-is-immutable", "Code is immutable") : "e.g. A-01-03"}
                   error={errors.code?.message}
                 >
                   <Input
@@ -504,9 +527,9 @@ export function LocationFormPage({
                   />
                 </Field>
                 <Field
-                  label="Name"
+                  label={t("common.name", "Name")}
                   htmlFor="location-name"
-                  hint="Optional display name"
+                  hint={t("master-data.optional-display-name", "Optional display name")}
                   error={errors.name?.message}
                 >
                   <Input
@@ -525,12 +548,12 @@ export function LocationFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="location-ordering">Storage order</h2>
-                <span className="panel-meta">Zone / rack / shelf</span>
+                <h2 id="location-ordering">{t("master-data.storage-order", "Storage order")}</h2>
+                <span className="panel-meta">{t("master-data.zone-rack-shelf", "Zone / rack / shelf")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Zone"
+                  label={t("master-data.zone", "Zone")}
                   htmlFor="location-zone"
                   error={errors.zone?.message}
                 >
@@ -542,7 +565,7 @@ export function LocationFormPage({
                   />
                 </Field>
                 <Field
-                  label="Rack"
+                  label={t("master-data.rack", "Rack")}
                   htmlFor="location-rack"
                   error={errors.rack?.message}
                 >
@@ -554,7 +577,7 @@ export function LocationFormPage({
                   />
                 </Field>
                 <Field
-                  label="Shelf"
+                  label={t("master-data.shelf", "Shelf")}
                   htmlFor="location-shelf"
                   error={errors.shelf?.message}
                 >
@@ -574,17 +597,17 @@ export function LocationFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">03</span>
-                <h2 id="location-capacity">Capacity &amp; type</h2>
-                <span className="panel-meta">Optional limits</span>
+                <h2 id="location-capacity">{t("master-data.capacity-type", "Capacity & type")}</h2>
+                <span className="panel-meta">{t("master-data.optional-limits", "Optional limits")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Capacity weight, kg"
+                  label={t("master-data.capacity-weight-kg", "Capacity weight, kg")}
                   htmlFor="location-capacity-weight"
                   hint={
                     editing
-                      ? "Leave blank to keep the current value"
-                      : "Optional · Non-negative"
+                      ? t("master-data.leave-blank-to-keep-the-current-value", "Leave blank to keep the current value")
+                      : t("master-data.optional-non-negative", "Optional · Non-negative")
                   }
                   error={errors.capacityWeightKg?.message}
                 >
@@ -596,12 +619,12 @@ export function LocationFormPage({
                   />
                 </Field>
                 <Field
-                  label="Capacity volume, m³"
+                  label={t("master-data.capacity-volume-m³", "Capacity volume, m³")}
                   htmlFor="location-capacity-volume"
                   hint={
                     editing
-                      ? "Leave blank to keep the current value"
-                      : "Optional · Non-negative"
+                      ? t("master-data.leave-blank-to-keep-the-current-value", "Leave blank to keep the current value")
+                      : t("master-data.optional-non-negative", "Optional · Non-negative")
                   }
                   error={errors.capacityVolumeM3?.message}
                 >
@@ -613,10 +636,13 @@ export function LocationFormPage({
                   />
                 </Field>
                 <Field
-                  label="Location type"
+                  label={t("master-data.location-type", "Location type")}
                   htmlFor="location-type"
                   required
-                  hint="Damaged, QC hold and in transit are virtual and excluded from sellable stock"
+                  hint={t(
+                    "master-data.damaged-qc-hold-and-in-transit-are",
+                    "Damaged, QC hold and in transit are virtual and excluded from sellable stock",
+                  )}
                   error={errors.locationType?.message}
                 >
                   <Select
@@ -632,9 +658,12 @@ export function LocationFormPage({
                   </Select>
                 </Field>
                 <Field
-                  label="Active"
+                  label={t("common.active", "Active")}
                   htmlFor="location-active"
-                  hint="Inactive locations are excluded from picking"
+                  hint={t(
+                    "master-data.inactive-locations-are-excluded-from-picking",
+                    "Inactive locations are excluded from picking",
+                  )}
                 >
                   <label className="check-control" htmlFor="location-active">
                     <input
@@ -643,52 +672,52 @@ export function LocationFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "On" : "Off"}</span>
+                    <span>{isActive ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
               </div>
             </section>
           </div>
 
-          <aside className="rail" aria-label="Location record rail">
+          <aside className="rail" aria-label={t("master-data.location-record-rail", "Location record rail")}>
             <Panel aria-labelledby="location-status-title">
               <PanelHead
-                title="Status"
+                title={t("common.status", "Status")}
                 id="location-status-title"
-                meta="Master data"
+                meta={t("common.master-data-2", "Master data")}
               />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "Active" : "Inactive"}
+                    {isActive ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>Type</dt>
+                    <dt>{t("common.type", "Type")}</dt>
                     <dd>
                       {locationTypes.find((entry) => entry.value === locationType)?.label ??
                         locationType}
                       {isVirtual ? (
                         <>
                           {" "}
-                          <strong>Virtual</strong>
+                          <strong>{t("master-data.virtual", "Virtual")}</strong>
                         </>
                       ) : (
-                        " sellable"
+                        ` ${t("master-data.sellable-2", "sellable")}`
                       )}
                     </dd>
                   </div>
                   <div className="kv">
-                    <dt>Warehouse</dt>
+                    <dt>{t("common.warehouse", "Warehouse")}</dt>
                     <dd>{warehouse?.code ?? "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Created</dt>
+                    <dt>{t("common.created", "Created")}</dt>
                     <dd>{formatStamp(location?.created_at)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Updated</dt>
+                    <dt>{t("common.updated", "Updated")}</dt>
                     <dd>{formatStamp(location?.updated_at)}</dd>
                   </div>
                 </dl>
@@ -697,32 +726,32 @@ export function LocationFormPage({
 
             <Panel aria-labelledby="location-flags-title">
               <PanelHead
-                title="Flags"
+                title={t("master-data.flags", "Flags")}
                 id="location-flags-title"
-                meta="Sellable"
+                meta={t("master-data.sellable", "Sellable")}
               />
               <PanelBody>
                 <ul className="flag-list">
                   <li>
-                    <span>Virtual</span>
+                    <span>{t("master-data.virtual", "Virtual")}</span>
                     <span className={isVirtual ? "flag-on" : "flag-off"}>
-                      {isVirtual ? "On" : "Off"}
+                      {isVirtual ? t("common.on", "On") : t("common.off", "Off")}
                     </span>
                   </li>
                   <li>
-                    <span>Active</span>
+                    <span>{t("common.active", "Active")}</span>
                     <span className={isActive ? "flag-on" : "flag-off"}>
-                      {isActive ? "On" : "Off"}
+                      {isActive ? t("common.on", "On") : t("common.off", "Off")}
                     </span>
                   </li>
                   <li>
-                    <span>Sellable picking</span>
+                    <span>{t("master-data.sellable-picking", "Sellable picking")}</span>
                     <span
                       className={
                         isVirtual || !isActive ? "flag-off" : "flag-on"
                       }
                     >
-                      {isVirtual || !isActive ? "Excluded" : "Included"}
+                      {isVirtual || !isActive ? t("master-data.excluded", "Excluded") : t("master-data.included", "Included")}
                     </span>
                   </li>
                 </ul>
@@ -732,31 +761,34 @@ export function LocationFormPage({
             {editing && canViewLocation ? (
               <Panel aria-labelledby="location-label-title">
                 <PanelHead
-                  title="Putaway label"
+                  title={t("master-data.putaway-label", "Putaway label")}
                   id="location-label-title"
-                  meta="PDF"
+                  meta={t("master-data.pdf", "PDF")}
                 />
                 <PanelBody>
                   <Field
-                    label="Label template"
+                    label={t("master-data.label-template", "Label template")}
                     htmlFor="location-label-template"
-                    hint="PDF at exact label size — download only, never stored."
+                    hint={t(
+                      "master-data.pdf-at-exact-label-size-download-only",
+                      "PDF at exact label size — download only, never stored.",
+                    )}
                     error={labelError ?? undefined}
                   >
                     <Select
                       id="location-label-template"
-                      aria-label="Label template"
+                      aria-label={t("master-data.label-template", "Label template")}
                       value={labelTemplateId}
                       disabled={labelTemplatesQuery.isPending}
                       onChange={(event) => setLabelTemplateChoice(event.target.value)}
                     >
                       {labelTemplates.length === 0 ? (
-                        <option value="">No active template</option>
+                        <option value="">{t("master-data.no-active-template", "No active template")}</option>
                       ) : null}
                       {labelTemplates.map((template) => (
                         <option key={template.id} value={template.id}>
                           {template.name}
-                          {template.is_default ? " (standard default)" : ""}
+                          {template.is_default ? ` ${t("master-data.standard-default", "(standard default)")}` : ""}
                         </option>
                       ))}
                     </Select>
@@ -766,7 +798,7 @@ export function LocationFormPage({
                       disabled={labelBusy || labelTemplates.length === 0}
                       onClick={() => void downloadLabelPdf()}
                     >
-                      {labelBusy ? "Label PDF…" : "Label PDF"}
+                      {labelBusy ? t("master-data.label-pdf", "Label PDF…") : t("master-data.label-pdf-2", "Label PDF")}
                     </Button>
                   </div>
                 </PanelBody>
@@ -776,14 +808,16 @@ export function LocationFormPage({
             {editing && canEdit && location?.is_active ? (
               <Panel aria-labelledby="location-danger-title">
                 <PanelHead
-                  title="Danger zone"
+                  title={t("common.danger-zone", "Danger zone")}
                   id="location-danger-title"
-                  meta="Audited"
+                  meta={t("common.audited", "Audited")}
                 />
                 <div className="danger-zone">
                   <p>
-                    Deactivation removes the location from picking. Stock and
-                    history remain.
+                    {t(
+                      "master-data.deactivation-removes-the-location-from-picking-stock",
+                      "Deactivation removes the location from picking. Stock and history remain.",
+                    )}
                   </p>
                   <Button
                     variant="danger"
@@ -793,7 +827,7 @@ export function LocationFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    Deactivate
+                    {t("common.action-deactivate", "Deactivate")}
                   </Button>
                 </div>
               </Panel>
@@ -804,10 +838,13 @@ export function LocationFormPage({
 
       <EntityPicker
         open={pickerOpen}
-        title="Select warehouse"
-        searchLabel="Search warehouses"
-        searchPlaceholder="Search code or name"
-        caption="Active warehouses that can own this location."
+        title={t("common.select-warehouse", "Select warehouse")}
+        searchLabel={t("master-data.search-warehouses", "Search warehouses")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t(
+          "master-data.active-warehouses-that-can-own-this-location",
+          "Active warehouses that can own this location.",
+        )}
         records={availableWarehouses}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name}`}
@@ -815,10 +852,13 @@ export function LocationFormPage({
         loading={warehousesQuery.isPending}
         error={
           warehousesQuery.isError
-            ? "The warehouse catalogue could not be loaded."
+            ? t(
+              "master-data.the-warehouse-catalogue-could-not-be-loaded",
+              "The warehouse catalogue could not be loaded.",
+            )
             : undefined
         }
-        emptyMessage="No active warehouses"
+        emptyMessage={t("master-data.no-active-warehouses", "No active warehouses")}
         onSelect={(row) => {
           setValue("warehouseId", row.id, { shouldValidate: true });
           setPickerOpen(false);
@@ -828,13 +868,13 @@ export function LocationFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="Deactivate location"
+        title={t("master-data.deactivate-location", "Deactivate location")}
         description={
           location
-            ? `${location.code}${location.name ? ` · ${location.name}` : ""}. Stock and history remain.`
+            ? t("master-data.confirm-deactivate-location", "{location}. Stock and history remain.", { location: location.name ? `${location.code} · ${location.name}` : location.code })
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

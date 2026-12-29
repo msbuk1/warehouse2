@@ -35,6 +35,7 @@ import {
   warehousePickerColumns,
 } from "./pickers";
 import { accuracyQueryOptions } from "./queries";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 interface AppliedFilters {
@@ -101,34 +102,34 @@ export function AccuracyPage() {
   const columns: DataTableColumn<AccuracyOut>[] = [
     {
       key: "period",
-      header: "Period",
+      header: t("common.period", "Period"),
       render: (row) => `${sentenceCase(row.period_type)} · ${row.period_start}`,
     },
     {
       key: "product",
-      header: "Product",
+      header: t("common.product", "Product"),
       render: (row) => <span className="sku">{row.product_code || "—"}</span>,
     },
     {
       key: "warehouse",
-      header: "Warehouse",
+      header: t("common.warehouse", "Warehouse"),
       render: (row) => <span className="sku">{row.warehouse_code || "—"}</span>,
     },
     {
       key: "forecast",
-      header: "Forecast",
+      header: t("planning.forecast", "Forecast"),
       numeric: true,
       render: (row) => formatQuantity(row.forecast_quantity),
     },
     {
       key: "actual",
-      header: "Actual shipped",
+      header: t("planning.actual-shipped", "Actual shipped"),
       numeric: true,
       render: (row) => formatQuantity(row.actual_quantity),
     },
     {
       key: "accuracy",
-      header: "Accuracy",
+      header: t("planning.accuracy", "Accuracy"),
       numeric: true,
       render: (row) => (
         <span data-testid={`accuracy-value-${row.product_id}-${row.warehouse_id}-${row.period_start}`}>
@@ -138,7 +139,7 @@ export function AccuracyPage() {
     },
     {
       key: "variance",
-      header: "Variance",
+      header: t("common.variance", "Variance"),
       numeric: true,
       render: (row) =>
         formatSignedQuantity(
@@ -150,48 +151,59 @@ export function AccuracyPage() {
   return (
     <>
       <PageHeader
-        title="Forecast accuracy"
-        subtitle="Forecast quantities against shipped actuals by period"
-        breadcrumbs={[{ label: "Planning" }, { label: "Accuracy" }]}
+        title={t("planning.forecast-accuracy", "Forecast accuracy")}
+        subtitle={t(
+          "planning.forecast-quantities-against-shipped-actuals-by-period",
+          "Forecast quantities against shipped actuals by period",
+        )}
+        breadcrumbs={[{ label: t("planning.planning", "Planning") }, { label: t("planning.accuracy", "Accuracy") }]}
       />
       <HorizonBanner />
       <KpiStrip
-        label="Forecast accuracy summary"
+        label={t("planning.forecast-accuracy-summary", "Forecast accuracy summary")}
         items={[
           {
             index: "01",
-            label: "Rows",
+            label: t("common.rows-2", "Rows"),
             value: query.isPending ? "—" : `${rows.length}`,
-            meta: `${sentenceCase(applied.periodType)} periods in view`,
+            meta: t(
+              "planning.period-type-periods-in-view",
+              "{periodType} periods in view",
+              { periodType: sentenceCase(applied.periodType) },
+            ),
             tone: "primary",
           },
           {
             index: "02",
-            label: "Avg accuracy",
+            label: t("planning.avg-accuracy", "Avg accuracy"),
             value: query.isPending ? "—" : averageAccuracyPercent(accuracies),
-            meta: `Over ${scoredAccuracyCount(accuracies)} scored rows, actual above 0`,
+            meta: t(
+              "planning.over-accuracies-scored-rows-actual-above-0",
+              "Over {accuracies} scored rows, actual above 0",
+              { accuracies: scoredAccuracyCount(accuracies) },
+            ),
             tone: "info",
           },
           {
             index: "03",
-            label: "Unscored",
+            label: t("planning.unscored", "Unscored"),
             value: query.isPending
               ? "—"
               : `${rows.length - scoredAccuracyCount(accuracies)}`,
-            meta: "Actual 0 rows show —",
+            meta: t("planning.actual-0-rows-show", "Actual 0 rows show —"),
             tone: "warn",
           },
         ]}
       />
       <Panel aria-labelledby="accuracy-title">
         <PanelHead
-          title="Accuracy by period"
+          title={t("planning.accuracy-by-period", "Accuracy by period")}
           id="accuracy-title"
-          meta={query.data ? `${query.data.length} records` : "Loading"}
+          meta={query.data ? t("common.count-records", "{count} records", { count: query.data.length }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Forecast accuracy filters"
+          aria-label={t("planning.forecast-accuracy-filters", "Forecast accuracy filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setApplied({
@@ -204,12 +216,12 @@ export function AccuracyPage() {
           }}
         >
           <div className="filter-field">
-            <label id="accuracy-period-type-label">Period type</label>
+            <label id="accuracy-period-type-label">{t("planning.period-type", "Period type")}</label>
             <SegmentedControl
-              label="Accuracy period type"
+              label={t("planning.accuracy-period-type", "Accuracy period type")}
               options={[
-                { value: "MONTH", label: "Month" },
-                { value: "WEEK", label: "Week" },
+                { value: "MONTH", label: t("planning.month", "Month") },
+                { value: "WEEK", label: t("planning.week", "Week") },
               ]}
               value={periodTypeInput}
               onChange={(value) =>
@@ -218,20 +230,20 @@ export function AccuracyPage() {
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="accuracy-period-from">From</label>
+            <label htmlFor="accuracy-period-from">{t("common.from", "From")}</label>
             <Input
               id="accuracy-period-from"
-              aria-label="Accuracy period from"
+              aria-label={t("planning.accuracy-period-from", "Accuracy period from")}
               type="date"
               value={periodFromInput}
               onChange={(event) => setPeriodFromInput(event.target.value)}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="accuracy-period-to">To</label>
+            <label htmlFor="accuracy-period-to">{t("common.to", "To")}</label>
             <Input
               id="accuracy-period-to"
-              aria-label="Accuracy period to"
+              aria-label={t("planning.accuracy-period-to", "Accuracy period to")}
               type="date"
               value={periodToInput}
               onChange={(event) => setPeriodToInput(event.target.value)}
@@ -239,28 +251,28 @@ export function AccuracyPage() {
           </div>
           <LookupField
             id="accuracy-filter-product"
-            label="Product"
+            label={t("common.product", "Product")}
             value={selectedProduct ? productLabel(selectedProduct) : ""}
-            placeholder="All products"
+            placeholder={t("common.all-products", "All products")}
             onBrowse={() => setProductPickerOpen(true)}
             onClear={productInput ? () => setProductInput("") : undefined}
-            browseLabel="Browse accuracy filter products"
+            browseLabel={t("planning.browse-accuracy-filter-products", "Browse accuracy filter products")}
             testId="accuracy-filter-product-display"
           />
           <LookupField
             id="accuracy-filter-warehouse"
-            label="Warehouse"
+            label={t("common.warehouse", "Warehouse")}
             value={
               selectedWarehouse ? warehouseLabel(selectedWarehouse) : ""
             }
-            placeholder="All warehouses"
+            placeholder={t("planning.all-warehouses", "All warehouses")}
             onBrowse={() => setWarehousePickerOpen(true)}
             onClear={warehouseInput ? () => setWarehouseInput("") : undefined}
-            browseLabel="Browse accuracy filter warehouses"
+            browseLabel={t("planning.browse-accuracy-filter-warehouses", "Browse accuracy filter warehouses")}
             testId="accuracy-filter-warehouse-display"
           />
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setPeriodTypeInput("MONTH");
@@ -271,28 +283,31 @@ export function AccuracyPage() {
                 setApplied(EMPTY_FILTERS);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading accuracy</strong>
-            Comparing forecasts with shipped actuals.
+            <strong>{t("planning.loading-accuracy", "Loading accuracy")}</strong>
+            {t(
+              "planning.comparing-forecasts-with-shipped-actuals",
+              "Comparing forecasts with shipped actuals.",
+            )}
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The accuracy table could not be loaded.",
+                t("planning.the-accuracy-table-could-not-be-loaded", "The accuracy table could not be loaded."),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -304,22 +319,25 @@ export function AccuracyPage() {
             getRowKey={(row) =>
               `${row.period_type}-${row.period_start}-${row.product_id}-${row.warehouse_id}`
             }
-            caption="Forecast accuracy by period with forecast, actual shipped, accuracy percent and variance."
-            emptyTitle={filterActive ? "No matching rows" : "No accuracy rows"}
+            caption={t(
+              "planning.forecast-accuracy-by-period-with-forecast-actual",
+              "Forecast accuracy by period with forecast, actual shipped, accuracy percent and variance.",
+            )}
+            emptyTitle={filterActive ? t("planning.no-matching-rows", "No matching rows") : t("planning.no-accuracy-rows", "No accuracy rows")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No forecast periods with actuals yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t("planning.no-forecast-periods-with-actuals-yet", "No forecast periods with actuals yet.")
             }
           />
         )}
       </Panel>
       <EntityPicker
         open={productPickerOpen}
-        title="Select product"
-        searchLabel="Search products"
-        searchPlaceholder="Search SKU or description"
-        caption="Products for the accuracy filter."
+        title={t("common.select-product", "Select product")}
+        searchLabel={t("common.search-products", "Search products")}
+        searchPlaceholder={t("common.search-sku-or-description", "Search SKU or description")}
+        caption={t("planning.products-for-the-accuracy-filter", "Products for the accuracy filter.")}
         records={productsQuery.data?.data ?? []}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.sku} ${row.description}`}
@@ -327,7 +345,7 @@ export function AccuracyPage() {
         loading={productsQuery.isPending}
         error={
           productsQuery.isError
-            ? apiErrorMessage(productsQuery.error, "The product list could not be loaded.")
+            ? apiErrorMessage(productsQuery.error, t("common.the-product-list-could-not-be-loaded", "The product list could not be loaded."))
             : undefined
         }
         onSelect={(row) => setProductInput(row.id)}
@@ -335,10 +353,10 @@ export function AccuracyPage() {
       />
       <EntityPicker
         open={warehousePickerOpen}
-        title="Select warehouse"
-        searchLabel="Search warehouses"
-        searchPlaceholder="Search code or name"
-        caption="Warehouses for the accuracy filter."
+        title={t("common.select-warehouse", "Select warehouse")}
+        searchLabel={t("planning.search-warehouses", "Search warehouses")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t("planning.warehouses-for-the-accuracy-filter", "Warehouses for the accuracy filter.")}
         records={warehousesQuery.data?.data ?? []}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name}`}
@@ -346,7 +364,7 @@ export function AccuracyPage() {
         loading={warehousesQuery.isPending}
         error={
           warehousesQuery.isError
-            ? apiErrorMessage(warehousesQuery.error, "The warehouse list could not be loaded.")
+            ? apiErrorMessage(warehousesQuery.error, t("planning.the-warehouse-list-could-not-be-loaded", "The warehouse list could not be loaded."))
             : undefined
         }
         onSelect={(row) => setWarehouseInput(row.id)}

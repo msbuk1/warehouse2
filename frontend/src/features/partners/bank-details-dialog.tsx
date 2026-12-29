@@ -9,6 +9,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
+import { t } from "@/lib/labels";
 import type { BankDetailsOut } from "./api";
 import {
   bankDetailsSchema,
@@ -96,17 +97,19 @@ function BankDetailsDialogBody({
     >
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">Permissioned · Audited</span>
+          <span className="dialog-eyebrow">{t("partners.permissioned-audited", "Permissioned · Audited")}</span>
           <h2 id={titleId} className="dialog-title">
-            Edit bank details
+            {t("partners.edit-bank-details", "Edit bank details")}
           </h2>
           <p className="dialog-sub">
-            {partnerLabel}. Changes require partners:banking:edit and are
-            audited. Leave a field blank to clear it.
+            {partnerLabel}{t(
+              "partners.changes-require-partners-banking-edit-and-are",
+              ". Changes require partners:banking:edit and are audited. Leave a field blank to clear it.",
+            )}
           </p>
         </div>
         <IconButton
-          label="Close bank details"
+          label={t("partners.close-bank-details", "Close bank details")}
           size="sm"
           onClick={onClose}
           disabled={busy}
@@ -122,7 +125,7 @@ function BankDetailsDialogBody({
         ) : null}
         <div className="form-grid">
           <Field
-            label="Account name"
+            label={t("partners.account-name", "Account name")}
             htmlFor="bank-account-name"
             className="field--full"
             error={errors.accountName?.message}
@@ -135,7 +138,7 @@ function BankDetailsDialogBody({
             />
           </Field>
           <Field
-            label="Account number"
+            label={t("partners.account-number", "Account number")}
             htmlFor="bank-account-number"
             error={errors.accountNumber?.message}
           >
@@ -147,7 +150,7 @@ function BankDetailsDialogBody({
             />
           </Field>
           <Field
-            label="Sort code"
+            label={t("partners.sort-code", "Sort code")}
             htmlFor="bank-sort-code"
             error={errors.sortCode?.message}
           >
@@ -159,7 +162,7 @@ function BankDetailsDialogBody({
             />
           </Field>
           <Field
-            label="IBAN"
+            label={t("partners.iban", "IBAN")}
             htmlFor="bank-iban"
             error={errors.iban?.message}
           >
@@ -171,7 +174,7 @@ function BankDetailsDialogBody({
             />
           </Field>
           <Field
-            label="Swift / BIC"
+            label={t("partners.swift-bic-2", "Swift / BIC")}
             htmlFor="bank-swift-bic"
             error={errors.swiftBic?.message}
           >
@@ -186,10 +189,10 @@ function BankDetailsDialogBody({
       </div>
       <div className="dialog-foot">
         <Button type="button" onClick={onClose} disabled={busy}>
-          Cancel
+          {t("common.action-cancel", "Cancel")}
         </Button>
         <Button variant="primary" type="submit" disabled={busy}>
-          {busy ? "Saving…" : "Save bank details"}
+          {busy ? t("common.action-saving", "Saving…") : t("partners.save-bank-details", "Save bank details")}
         </Button>
       </div>
     </form>

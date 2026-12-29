@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import {
   createPaymentTerm,
   deactivatePaymentTerm,
@@ -114,7 +115,10 @@ export function PaymentTermFormPage({
         const currentEtag = termQuery.data?.etag;
         if (!currentEtag) {
           throw new Error(
-            "The record ETag is not available. Reload the record and try again.",
+            t(
+              "common.the-record-etag-is-not-available-reload",
+              "The record ETag is not available. Reload the record and try again.",
+            ),
           );
         }
         return updatePaymentTerm(paymentTermId, base, currentEtag);
@@ -128,7 +132,7 @@ export function PaymentTermFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["partners", "payment-term"],
       });
-      showToast(editing ? "Payment term updated." : "Payment term created.");
+      showToast(editing ? t("partners.payment-term-updated", "Payment term updated.") : t("partners.payment-term-created", "Payment term created."));
       void navigate({ to: "/master-data/payment-terms" });
     },
     onError: (error) => {
@@ -139,7 +143,7 @@ export function PaymentTermFormPage({
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "code") {
-          const message = apiErrorMessage(error, "The code already exists.");
+          const message = apiErrorMessage(error, t("common.the-code-already-exists", "The code already exists."));
           setError("code", { type: "server", message });
           setFormError(message);
           return;
@@ -147,13 +151,16 @@ export function PaymentTermFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "The payment term changed since this form was loaded.",
+            t(
+              "partners.the-payment-term-changed-since-this-form",
+              "The payment term changed since this form was loaded.",
+            ),
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "The payment term could not be saved."),
+        apiErrorMessage(error, t("partners.the-payment-term-could-not-be-saved", "The payment term could not be saved.")),
       );
     },
   });
@@ -161,7 +168,7 @@ export function PaymentTermFormPage({
   const deactivate = useMutation({
     mutationFn: () => {
       if (!paymentTermId) {
-        throw new Error("No payment term selected.");
+        throw new Error(t("partners.no-payment-term-selected", "No payment term selected."));
       }
       return deactivatePaymentTerm(paymentTermId);
     },
@@ -169,13 +176,19 @@ export function PaymentTermFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["partners", "payment-terms"],
       });
-      showToast("Payment term deactivated. Documents keep their link.");
+      showToast(t(
+        "partners.payment-term-deactivated-documents-keep-their-link",
+        "Payment term deactivated. Documents keep their link.",
+      ));
       setDeactivateOpen(false);
       void navigate({ to: "/master-data/payment-terms" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The payment term could not be deactivated."),
+        apiErrorMessage(error, t(
+          "partners.the-payment-term-could-not-be-deactivated",
+          "The payment term could not be deactivated.",
+        )),
       );
     },
   });
@@ -199,27 +212,34 @@ export function PaymentTermFormPage({
   };
 
   const title = editing
-    ? (term?.code ?? "Edit payment term")
-    : "New payment term";
+    ? (term?.code ?? t("partners.edit-payment-term", "Edit payment term"))
+    : t("partners.new-payment-term", "New payment term");
   const subtitle = editing
-    ? `${term?.name ?? "Payment term master"} · ${term?.days ?? "—"} days`
-    : "Create a payment term for purchase and sales documents";
+    ? t(
+      "partners.term-days-days",
+      "{term} · {days} days",
+      { term: term?.name ?? t("partners.payment-term-master", "Payment term master"), days: term?.days ?? "—" },
+    )
+    : t(
+      "partners.create-a-payment-term-for-purchase-and",
+      "Create a payment term for purchase and sales documents",
+    );
 
   if (editing && termQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="Edit payment term"
-          subtitle="Loading payment term record"
+          title={t("partners.edit-payment-term", "Edit payment term")}
+          subtitle={t("partners.loading-payment-term-record", "Loading payment term record")}
           breadcrumbs={[
-            { label: "Master data" },
-            { label: "Payment terms", to: "/master-data/payment-terms" },
-            { label: "Edit" },
+            { label: t("common.master-data-2", "Master data") },
+            { label: t("common.payment-terms-2", "Payment terms"), to: "/master-data/payment-terms" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading payment term</strong>
-          Reading the payment term master.
+          <strong>{t("partners.loading-payment-term", "Loading payment term")}</strong>
+          {t("partners.reading-the-payment-term-master", "Reading the payment term master.")}
         </div>
       </>
     );
@@ -229,27 +249,27 @@ export function PaymentTermFormPage({
     return (
       <>
         <PageHeader
-          title="Edit payment term"
-          subtitle="The payment term could not be loaded"
+          title={t("partners.edit-payment-term", "Edit payment term")}
+          subtitle={t("partners.the-payment-term-could-not-be-loaded", "The payment term could not be loaded")}
           breadcrumbs={[
-            { label: "Master data" },
-            { label: "Payment terms", to: "/master-data/payment-terms" },
-            { label: "Edit" },
+            { label: t("common.master-data-2", "Master data") },
+            { label: t("common.payment-terms-2", "Payment terms"), to: "/master-data/payment-terms" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <Panel aria-labelledby="payment-term-load-error">
-          <PanelHead title="Payment term" id="payment-term-load-error" />
+          <PanelHead title={t("partners.payment-term", "Payment term")} id="payment-term-load-error" />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 termQuery.error,
-                "The payment term could not be loaded.",
+                t("partners.the-payment-term-could-not-be-loaded-2", "The payment term could not be loaded."),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void termQuery.refetch()}>Retry</Button>
+              <Button onClick={() => void termQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
               <Link className="btn" to="/master-data/payment-terms">
-                Back to terms
+                {t("partners.back-to-terms", "Back to terms")}
               </Link>
             </div>
           </PanelBody>
@@ -264,15 +284,15 @@ export function PaymentTermFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "Master data" },
-          { label: "Payment terms", to: "/master-data/payment-terms" },
+          { label: t("common.master-data-2", "Master data") },
+          { label: t("common.payment-terms-2", "Payment terms"), to: "/master-data/payment-terms" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/master-data/payment-terms">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -281,11 +301,14 @@ export function PaymentTermFormPage({
                 form="payment-term-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="payment-term-read-only">
-                Read only · partners:payment-term:edit required
+                {t(
+                  "partners.read-only-partners-payment-term-edit-required",
+                  "Read only · partners:payment-term:edit required",
+                )}
               </span>
             )}
           </>
@@ -308,7 +331,7 @@ export function PaymentTermFormPage({
                 {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    Reload record
+                    {t("common.reload-record", "Reload record")}
                   </Button>
                 </div>
               </div>
@@ -320,15 +343,15 @@ export function PaymentTermFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="payment-term-identity">Identity</h2>
-                <span className="panel-meta">Term master</span>
+                <h2 id="payment-term-identity">{t("common.identity", "Identity")}</h2>
+                <span className="panel-meta">{t("partners.term-master", "Term master")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Code"
+                  label={t("common.code", "Code")}
                   htmlFor="payment-term-code"
                   required
-                  hint={editing ? "Immutable after use" : "e.g. 30D, COD"}
+                  hint={editing ? t("partners.immutable-after-use", "Immutable after use") : t("partners.e-g-30d-cod", "e.g. 30D, COD")}
                   error={errors.code?.message}
                 >
                   <Input
@@ -339,7 +362,7 @@ export function PaymentTermFormPage({
                   />
                 </Field>
                 <Field
-                  label="Name"
+                  label={t("common.name", "Name")}
                   htmlFor="payment-term-name"
                   required
                   error={errors.name?.message}
@@ -352,10 +375,10 @@ export function PaymentTermFormPage({
                   />
                 </Field>
                 <Field
-                  label="Days"
+                  label={t("partners.days", "Days")}
                   htmlFor="payment-term-days"
                   required
-                  hint="Greater than zero"
+                  hint={t("partners.greater-than-zero", "Greater than zero")}
                   error={errors.days?.message}
                 >
                   <Input
@@ -368,9 +391,12 @@ export function PaymentTermFormPage({
                   />
                 </Field>
                 <Field
-                  label="Active"
+                  label={t("common.active", "Active")}
                   htmlFor="payment-term-active"
-                  hint="Inactive terms cannot be picked for new records"
+                  hint={t(
+                    "partners.inactive-terms-cannot-be-picked-for-new",
+                    "Inactive terms cannot be picked for new records",
+                  )}
                 >
                   <label className="check-control" htmlFor="payment-term-active">
                     <input
@@ -379,7 +405,7 @@ export function PaymentTermFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "On" : "Off"}</span>
+                    <span>{isActive ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
               </div>
@@ -391,14 +417,14 @@ export function PaymentTermFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="payment-term-dates">Effective dates</h2>
-                <span className="panel-meta">Optional</span>
+                <h2 id="payment-term-dates">{t("partners.effective-dates", "Effective dates")}</h2>
+                <span className="panel-meta">{t("common.optional", "Optional")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Valid from"
+                  label={t("common.valid-from", "Valid from")}
                   htmlFor="payment-term-valid-from"
-                  hint="Leave blank for no start bound"
+                  hint={t("partners.leave-blank-for-no-start-bound", "Leave blank for no start bound")}
                   error={errors.validFrom?.message}
                 >
                   <Input
@@ -409,9 +435,9 @@ export function PaymentTermFormPage({
                   />
                 </Field>
                 <Field
-                  label="Valid to"
+                  label={t("common.valid-to", "Valid to")}
                   htmlFor="payment-term-valid-to"
-                  hint="Leave blank for no end bound"
+                  hint={t("partners.leave-blank-for-no-end-bound", "Leave blank for no end bound")}
                   error={errors.validTo?.message}
                 >
                   <Input
@@ -425,30 +451,30 @@ export function PaymentTermFormPage({
             </section>
           </div>
 
-          <aside className="rail" aria-label="Payment term record rail">
+          <aside className="rail" aria-label={t("partners.payment-term-record-rail", "Payment term record rail")}>
             <Panel aria-labelledby="payment-term-status-title">
               <PanelHead
-                title="Status"
+                title={t("common.status", "Status")}
                 id="payment-term-status-title"
-                meta="Master data"
+                meta={t("common.master-data-2", "Master data")}
               />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "Active" : "Inactive"}
+                    {isActive ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>Code</dt>
-                    <dd>{term?.code ?? "New"}</dd>
+                    <dt>{t("common.code", "Code")}</dt>
+                    <dd>{term?.code ?? t("common.new", "New")}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Created</dt>
+                    <dt>{t("common.created", "Created")}</dt>
                     <dd>{formatStamp(term?.created_at)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Updated</dt>
+                    <dt>{t("common.updated", "Updated")}</dt>
                     <dd>{formatStamp(term?.updated_at)}</dd>
                   </div>
                 </dl>
@@ -458,14 +484,16 @@ export function PaymentTermFormPage({
             {editing && canEdit && term?.is_active ? (
               <Panel aria-labelledby="payment-term-danger-title">
                 <PanelHead
-                  title="Danger zone"
+                  title={t("common.danger-zone", "Danger zone")}
                   id="payment-term-danger-title"
-                  meta="Audited"
+                  meta={t("common.audited", "Audited")}
                 />
                 <div className="danger-zone">
                   <p>
-                    Deactivation blocks new picks. Documents keep their term
-                    and history remains.
+                    {t(
+                      "partners.deactivation-blocks-new-picks-documents-keep-their-2",
+                      "Deactivation blocks new picks. Documents keep their term and history remains.",
+                    )}
                   </p>
                   <Button
                     variant="danger"
@@ -475,7 +503,7 @@ export function PaymentTermFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    Deactivate
+                    {t("common.action-deactivate", "Deactivate")}
                   </Button>
                 </div>
               </Panel>
@@ -486,11 +514,15 @@ export function PaymentTermFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="Deactivate payment term"
+        title={t("partners.deactivate-payment-term", "Deactivate payment term")}
         description={
-          term ? `${term.code} · ${term.name}. Documents keep their link.` : undefined
+          term ? t(
+            "partners.term-term2-documents-keep-their-link",
+            "{term} · {term2}. Documents keep their link.",
+            { term: term.code, term2: term.name },
+          ) : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

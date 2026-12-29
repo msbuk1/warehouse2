@@ -20,6 +20,7 @@ import {
   partyCreditsQueryOptions,
   paymentsQueryOptions,
 } from "@/features/purchasing/payment-queries";
+import { t } from "@/lib/labels";
 import { ApplyCustomerCreditDialog } from "./apply-credit-dialog";
 import { CREDIT_PAGE_SIZE } from "./constants";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
@@ -72,7 +73,7 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
   const columns: DataTableColumn<PartyCreditOut>[] = [
     {
       key: "customer",
-      header: "Customer",
+      header: t("common.customer", "Customer"),
       render: (row) => {
         const customer = row.customer_id ? customerById.get(row.customer_id) : undefined;
         return customer ? `${customer.code} · ${customer.name}` : "—";
@@ -80,30 +81,30 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => <StatusPill tone={creditStatusTone(row.status)}>{row.status}</StatusPill>,
     },
     {
       key: "amount",
-      header: "Held",
+      header: t("sales-invoicing.held", "Held"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.amount),
     },
     {
       key: "applied",
-      header: "Allocated",
+      header: t("common.allocated", "Allocated"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.applied_amount),
     },
     {
       key: "remaining",
-      header: "Remaining",
+      header: t("sales-invoicing.remaining", "Remaining"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.remaining_amount),
     },
     {
       key: "origin",
-      header: "Origin",
+      header: t("sales-invoicing.origin", "Origin"),
       render: (row) => {
         if (!row.source_payment_id) return row.reference ?? "—";
         const number = receiptNumberById.get(row.source_payment_id);
@@ -122,21 +123,25 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
     },
     {
       key: "created",
-      header: "Created",
+      header: t("common.created", "Created"),
       render: (row) => row.created_at.slice(0, 10),
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("common.actions", "Actions"),
       render: (row) =>
         canApply && row.status === "OPEN" && compareDecimalStrings(row.remaining_amount, "0") > 0 ? (
           <button
             type="button"
             className="row-action"
             onClick={() => setApplyCredit(row)}
-            aria-label={`Allocate cash of ${formatMoneyGBP(row.remaining_amount)}`}
+            aria-label={t(
+              "sales-invoicing.allocate-cash-of-remaining-amount",
+              "Allocate cash of {remainingAmount}",
+              { remainingAmount: formatMoneyGBP(row.remaining_amount) },
+            )}
           >
-            Allocate to invoice
+            {t("sales-invoicing.allocate-to-invoice", "Allocate to invoice")}
           </button>
         ) : (
           "—"
@@ -149,19 +154,22 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
   return (
     <>
       <PageHeader
-        title="Customer cash allocation"
-        subtitle="Order to cash · Allocate unallocated receipt cash or credit-note excess against open invoices"
-        breadcrumbs={[{ label: "Banking" }, { label: "Customer cash allocation" }]}
+        title={t("sales-invoicing.customer-cash-allocation", "Customer cash allocation")}
+        subtitle={t(
+          "sales-invoicing.order-to-cash-allocate-unallocated-receipt-cash",
+          "Order to cash · Allocate unallocated receipt cash or credit-note excess against open invoices",
+        )}
+        breadcrumbs={[{ label: t("common.banking", "Banking") }, { label: t("sales-invoicing.customer-cash-allocation", "Customer cash allocation") }]}
       />
       <Panel aria-labelledby="customer-credit-list-title">
         <PanelHead
-          title="Customer cash on account"
+          title={t("sales-invoicing.customer-cash-on-account", "Customer cash on account")}
           id="customer-credit-list-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Customer cash allocation filters"
+          aria-label={t("sales-invoicing.customer-cash-allocation-filters", "Customer cash allocation filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -170,14 +178,14 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
           }}
         >
           <div className="filter-field">
-            <label htmlFor="customer-credit-list-customer">Customer</label>
+            <label htmlFor="customer-credit-list-customer">{t("common.customer", "Customer")}</label>
             <Select
               id="customer-credit-list-customer"
-              aria-label="Customer"
+              aria-label={t("common.customer", "Customer")}
               value={customerInput}
               onChange={(event) => setCustomerInput(event.target.value)}
             >
-              <option value="">All customers</option>
+              <option value="">{t("common.all-customers", "All customers")}</option>
               {(customersQuery.data?.data ?? []).map((customer) => (
                 <option key={customer.id} value={customer.id}>
                   {customer.code} · {customer.name}
@@ -186,10 +194,10 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="customer-credit-list-status">Status</label>
+            <label htmlFor="customer-credit-list-status">{t("common.status", "Status")}</label>
             <Select
               id="customer-credit-list-status"
-              aria-label="Cash on account status"
+              aria-label={t("sales-invoicing.cash-on-account-status", "Cash on account status")}
               value={statusInput}
               onChange={(event) => setStatusInput(event.target.value)}
             >
@@ -201,7 +209,7 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setCustomerInput("");
@@ -211,25 +219,31 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading customer cash allocation</strong>
-            Reading cash held on customer accounts.
+            <strong>{t("sales-invoicing.loading-customer-cash-allocation", "Loading customer cash allocation")}</strong>
+            {t(
+              "sales-invoicing.reading-cash-held-on-customer-accounts",
+              "Reading cash held on customer accounts.",
+            )}
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              {apiErrorMessage(query.error, "The customer cash allocation could not be loaded.")}
+              {apiErrorMessage(query.error, t(
+                "sales-invoicing.the-customer-cash-allocation-could-not-be",
+                "The customer cash allocation could not be loaded.",
+              ))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -239,12 +253,18 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Customer cash held on account, with held, allocated and remaining amounts, origin and status."
-            emptyTitle={filterActive ? "No matching cash on account" : "No cash on account"}
+            caption={t(
+              "sales-invoicing.customer-cash-held-on-account-with-held",
+              "Customer cash held on account, with held, allocated and remaining amounts, origin and status.",
+            )}
+            emptyTitle={filterActive ? t("sales-invoicing.no-matching-cash-on-account", "No matching cash on account") : t("sales-invoicing.no-cash-on-account", "No cash on account")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "Unallocated receipt remainders and credit-note excess appear here as cash on account."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t(
+                  "sales-invoicing.unallocated-receipt-remainders-and-credit-note-excess",
+                  "Unallocated receipt remainders and credit-note excess appear here as cash on account.",
+                )
             }
           />
         )}
@@ -255,7 +275,7 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="customer cash balances"
+              unit={t("sales-invoicing.customer-cash-balances", "customer cash balances")}
             />
           </PanelFoot>
         ) : null}

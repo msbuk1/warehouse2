@@ -11,6 +11,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { t } from "@/lib/labels";
 import { DocumentRenderer } from "./document-renderer";
 import type { LayoutSection, ResolvedDocument } from "./schemas";
 
@@ -35,7 +36,7 @@ const SNAP_MM_TOLERANCE = 1;
 const RESIZE_HANDLE_WIDTH_PX = 8;
 
 const ZOOM_OPTIONS = [
-  { value: "fit", label: "Fit" },
+  { value: "fit", label: t("documents.fit", "Fit") },
   { value: "50", label: "50%" },
   { value: "75", label: "75%" },
   { value: "100", label: "100%" },
@@ -928,37 +929,37 @@ export function DesignerCanvas({
             className="designer-canvas-badge"
             data-testid="designer-sample-badge"
           >
-            Sample data
+            {t("documents.sample-data", "Sample data")}
           </span>
         ) : null}
-        <span className="designer-canvas-meta">Margin {marginLabel} mm</span>
+        <span className="designer-canvas-meta">{t("documents.margin-margin-label-mm", "Margin {marginLabel} mm", { marginLabel })}</span>
         {showingLastValid ? (
           <span
             className="designer-canvas-badge is-stale"
             data-testid="designer-stale-badge"
             role="status"
           >
-            Showing last valid layout
+            {t("documents.showing-last-valid-layout", "Showing last valid layout")}
           </span>
         ) : null}
         <span className="designer-canvas-history">
           <Button
             size="sm"
             data-testid="designer-undo"
-            aria-label="Undo"
+            aria-label={t("documents.undo", "Undo")}
             disabled={!canUndo}
             onClick={onUndo}
           >
-            Undo
+            {t("documents.action-undo", "Undo")}
           </Button>
           <Button
             size="sm"
             data-testid="designer-redo"
-            aria-label="Redo"
+            aria-label={t("documents.redo", "Redo")}
             disabled={!canRedo}
             onClick={onRedo}
           >
-            Redo
+            {t("documents.action-redo", "Redo")}
           </Button>
         </span>
         <label
@@ -966,10 +967,10 @@ export function DesignerCanvas({
           data-testid="designer-zoom"
           htmlFor="designer-zoom-select"
         >
-          <span className="designer-canvas-meta">Zoom</span>
+          <span className="designer-canvas-meta">{t("documents.zoom", "Zoom")}</span>
           <Select
             id="designer-zoom-select"
-            aria-label="Zoom"
+            aria-label={t("documents.zoom", "Zoom")}
             value={zoomChoice}
             onChange={(event) => setZoomChoice(event.target.value)}
           >
@@ -1012,7 +1013,7 @@ export function DesignerCanvas({
             data-testid="designer-ruler-corner"
             style={{ width: `${RULER_PX}px`, height: `${RULER_PX}px` }}
           >
-            mm
+            {t("documents.mm", "mm")}
           </div>
           <Ruler orientation="h" lengthMm={widthMm} zoom={zoom} />
           <Ruler orientation="v" lengthMm={heightMm} zoom={zoom} />
@@ -1101,7 +1102,7 @@ export function DesignerCanvas({
                   className="designer-resize-handle"
                   data-testid="designer-resize-handle"
                   role="presentation"
-                  title="Drag to resize"
+                  title={t("documents.drag-to-resize", "Drag to resize")}
                   style={{
                     left: `${handleLeft - RESIZE_HANDLE_WIDTH_PX / 2}px`,
                     top: `${selectedRect.top}px`,

@@ -11,6 +11,7 @@ import { Panel, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import {
   importJournalsCsv,
   reverseJournal,
@@ -71,13 +72,13 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
       }),
     onSuccess: () => {
       invalidateJournals();
-      showToast("Journal reversed.");
+      showToast(t("ledger.journal-reversed", "Journal reversed."));
       setPendingReverse(null);
       setReverseError(null);
     },
     onError: (error) => {
       setReverseError(
-        apiErrorMessage(error, "The journal could not be reversed."),
+        apiErrorMessage(error, t("ledger.the-journal-could-not-be-reversed", "The journal could not be reversed.")),
       );
     },
   });
@@ -86,7 +87,7 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
     mutationFn: (file: File) => importJournalsCsv(file),
     onSuccess: (created) => {
       invalidateJournals();
-      showToast("Journal imported and posted.");
+      showToast(t("ledger.journal-imported-and-posted", "Journal imported and posted."));
       setImportError(null);
       setImportRows([]);
       void navigate({
@@ -96,7 +97,7 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
     },
     onError: (error) => {
       setImportError(
-        apiErrorMessage(error, "The journal import was rejected."),
+        apiErrorMessage(error, t("ledger.the-journal-import-was-rejected", "The journal import was rejected.")),
       );
       setImportRows(importRowErrors(error));
     },
@@ -105,7 +106,7 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
   const columns: DataTableColumn<JournalOut>[] = [
     {
       key: "number",
-      header: "Journal",
+      header: t("common.journal", "Journal"),
       render: (row) => (
         <Link
           className="row-link"
@@ -118,7 +119,7 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
     },
     {
       key: "dates",
-      header: "Dates",
+      header: t("ledger.dates", "Dates"),
       render: (row) => (
         <span>
           {formatDate(row.document_date)} · {formatDate(row.accounting_date)}
@@ -127,24 +128,24 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
     },
     {
       key: "description",
-      header: "Description",
+      header: t("common.description", "Description"),
       render: (row) => row.description ?? "—",
     },
     {
       key: "totalDebit",
-      header: "Debit",
+      header: t("common.debit", "Debit"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.total_debit),
     },
     {
       key: "totalCredit",
-      header: "Credit",
+      header: t("common.credit", "Credit"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.total_credit),
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill
           tone={row.status === "POSTED" ? "success" : "muted"}
@@ -156,17 +157,17 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
     },
     {
       key: "flags",
-      header: "Flags",
+      header: t("ledger.flags", "Flags"),
       render: (row) => (
         <span className="row-flags">
-          {row.is_closing ? <StatusPill tone="warning">Closing</StatusPill> : null}
+          {row.is_closing ? <StatusPill tone="warning">{t("ledger.closing", "Closing")}</StatusPill> : null}
           {!row.is_closing ? "—" : null}
         </span>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -174,7 +175,7 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
             to="/finance/journals/$journalId"
             params={{ journalId: row.id }}
           >
-            View
+            {t("common.view", "View")}
           </Link>
           {row.status === "POSTED" && canReverse && !row.is_closing ? (
             <button
@@ -185,7 +186,7 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
                 setPendingReverse(row);
               }}
             >
-              Reverse
+              {t("common.action-reverse", "Reverse")}
             </button>
           ) : null}
           {row.status === "REVERSED" && row.reversed_by_id ? (
@@ -194,7 +195,7 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
               to="/finance/journals/$journalId"
               params={{ journalId: row.reversed_by_id }}
             >
-              Reversed by »
+              {t("ledger.reversed-by", "Reversed by »")}
             </Link>
           ) : null}
         </span>
@@ -207,9 +208,12 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
   return (
     <>
       <PageHeader
-        title="Journals"
-        subtitle="Posted on entry · Corrections by reversing journal"
-        breadcrumbs={[{ label: "Finance" }, { label: "Journals" }]}
+        title={t("ledger.journals", "Journals")}
+        subtitle={t(
+          "ledger.posted-on-entry-corrections-by-reversing-journal",
+          "Posted on entry · Corrections by reversing journal",
+        )}
+        breadcrumbs={[{ label: t("ledger.finance", "Finance") }, { label: t("ledger.journals", "Journals") }]}
         actions={
           canCreate ? (
             <>
@@ -217,7 +221,7 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
                 ref={fileInputRef}
                 type="file"
                 accept=".csv,text/csv"
-                aria-label="Import journal CSV"
+                aria-label={t("ledger.import-journal-csv", "Import journal CSV")}
                 hidden
                 onChange={(event) => {
                   const file = event.target.files?.[0];
@@ -233,15 +237,18 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
                 disabled={importCsv.isPending}
                 onClick={() => fileInputRef.current?.click()}
               >
-                {importCsv.isPending ? "Importing…" : "Import CSV"}
+                {importCsv.isPending ? t("common.action-importing", "Importing…") : t("ledger.import-csv", "Import CSV")}
               </Button>
               <Link className="btn btn-primary" to="/finance/journals/new">
-                New journal
+                {t("ledger.new-journal", "New journal")}
               </Link>
             </>
           ) : (
             <span className="cell-sub" data-testid="journal-list-read-only">
-              Read only · accounting:journal:create required
+              {t(
+                "ledger.read-only-accounting-journal-create-required",
+                "Read only · accounting:journal:create required",
+              )}
             </span>
           )
         }
@@ -260,13 +267,13 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
       ) : null}
       <Panel aria-labelledby="journals-title">
         <PanelHead
-          title="Journal register"
+          title={t("ledger.journal-register", "Journal register")}
           id="journals-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Journal filters"
+          aria-label={t("ledger.journal-filters", "Journal filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -274,17 +281,17 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="journal-search">Search</label>
+            <label htmlFor="journal-search">{t("common.search", "Search")}</label>
             <Input
               id="journal-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search number or description"
+              placeholder={t("ledger.search-number-or-description", "Search number or description")}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="journal-status">Status</label>
+            <label htmlFor="journal-status">{t("common.status", "Status")}</label>
             <Select
               id="journal-status"
               value={statusInput}
@@ -292,13 +299,13 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
                 setStatusInput(event.target.value as JournalStatus | "")
               }
             >
-              <option value="">All</option>
-              <option value="POSTED">Posted</option>
-              <option value="REVERSED">Reversed</option>
+              <option value="">{t("common.all", "All")}</option>
+              <option value="POSTED">{t("common.posted", "Posted")}</option>
+              <option value="REVERSED">{t("common.reversed", "Reversed")}</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -307,25 +314,25 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading journals</strong>
-            Reading the journal register.
+            <strong>{t("ledger.loading-journals", "Loading journals")}</strong>
+            {t("ledger.reading-the-journal-register", "Reading the journal register.")}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              {apiErrorMessage(query.error, "The journal list could not be loaded.")}
+              {apiErrorMessage(query.error, t("ledger.the-journal-list-could-not-be-loaded", "The journal list could not be loaded."))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -335,12 +342,15 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Posted journals with number, dates, description, totals, status and closing flag."
-            emptyTitle={filterActive ? "No matching journals" : "No journals"}
+            caption={t(
+              "ledger.posted-journals-with-number-dates-description-totals",
+              "Posted journals with number, dates, description, totals, status and closing flag.",
+            )}
+            emptyTitle={filterActive ? t("ledger.no-matching-journals", "No matching journals") : t("ledger.no-journals", "No journals")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No journals have been posted yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t("ledger.no-journals-have-been-posted-yet", "No journals have been posted yet.")
             }
           />
         )}
@@ -351,7 +361,7 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="journals"
+              unit={t("ledger.journals-2", "journals")}
             />
           </PanelFoot>
         ) : null}

@@ -29,6 +29,7 @@ import {
   dimensionsQueryOptions,
   dimensionValuesQueryOptions,
 } from "./queries";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 /**
@@ -65,7 +66,10 @@ export function JournalLineEditor({
   accountsError = false,
   idPrefix,
   disabled = false,
-  caption = "Journal lines with account, description, debit, credit and dimensions.",
+  caption = t(
+    "ledger.journal-lines-with-account-description-debit-credit",
+    "Journal lines with account, description, debit, credit and dimensions.",
+  ),
 }: JournalLineEditorProps) {
   const [pickerLineIndex, setPickerLineIndex] = useState<number | null>(null);
 
@@ -126,17 +130,17 @@ export function JournalLineEditor({
   const pickerColumns = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row: AccountOut) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: (row: AccountOut) => row.name,
     },
     {
       key: "type",
-      header: "Type",
+      header: t("common.type", "Type"),
       render: (row: AccountOut) => sentenceCase(row.account_type),
     },
   ];
@@ -149,20 +153,20 @@ export function JournalLineEditor({
           <thead>
             <tr>
               <th scope="col" className="col-account">
-                Account
+                {t("common.account", "Account")}
               </th>
-              <th scope="col">Description</th>
+              <th scope="col">{t("common.description", "Description")}</th>
               <th scope="col" className="num col-debit">
-                Debit
+                {t("common.debit", "Debit")}
               </th>
               <th scope="col" className="num col-credit">
-                Credit
+                {t("common.credit", "Credit")}
               </th>
               <th scope="col" className="col-dimensions">
-                Dimensions
+                {t("common.dimensions", "Dimensions")}
               </th>
               <th scope="col" className="col-remove">
-                Line
+                {t("common.line", "Line")}
               </th>
             </tr>
           </thead>
@@ -176,7 +180,7 @@ export function JournalLineEditor({
                 : line.accountId && line.accountCode
                   ? `${line.accountCode} · ${line.accountName ?? ""}`
                   : accountsLoading
-                    ? "Loading…"
+                    ? t("common.loading-2", "Loading…")
                     : "";
               return (
                 <tr key={line.key}>
@@ -184,28 +188,32 @@ export function JournalLineEditor({
                     <div className="lookup-control">
                       <Input
                         id={`${idPrefix}-${index}-account`}
-                        aria-label={`Account for line ${index + 1}`}
+                        aria-label={t("ledger.account-for-line-index", "Account for line {index}", { index: index + 1 })}
                         readOnly
                         disabled={disabled}
                         value={accountLabel}
-                        placeholder="Select account"
+                        placeholder={t("ledger.select-account", "Select account")}
                         onClick={() => setPickerLineIndex(index)}
                       />
                       <Button
                         type="button"
                         size="sm"
                         disabled={disabled}
-                        aria-label={`Browse account for line ${index + 1}`}
+                        aria-label={t(
+                          "ledger.browse-account-for-line-index",
+                          "Browse account for line {index}",
+                          { index: index + 1 },
+                        )}
                         onClick={() => setPickerLineIndex(index)}
                       >
-                        Browse
+                        {t("common.action-browse", "Browse")}
                       </Button>
                     </div>
                   </td>
                   <td>
                     <Input
                       id={`${idPrefix}-${index}-description`}
-                      aria-label={`Description for line ${index + 1}`}
+                      aria-label={t("ledger.description-for-line-index", "Description for line {index}", { index: index + 1 })}
                       disabled={disabled}
                       value={line.description}
                       autoComplete="off"
@@ -217,7 +225,7 @@ export function JournalLineEditor({
                   <td className="num">
                     <Input
                       id={`${idPrefix}-${index}-debit`}
-                      aria-label={`Debit for line ${index + 1}`}
+                      aria-label={t("ledger.debit-for-line-index", "Debit for line {index}", { index: index + 1 })}
                       disabled={disabled}
                       inputMode="decimal"
                       style={{ textAlign: "right" }}
@@ -235,7 +243,7 @@ export function JournalLineEditor({
                   <td className="num">
                     <Input
                       id={`${idPrefix}-${index}-credit`}
-                      aria-label={`Credit for line ${index + 1}`}
+                      aria-label={t("ledger.credit-for-line-index", "Credit for line {index}", { index: index + 1 })}
                       disabled={disabled}
                       inputMode="decimal"
                       style={{ textAlign: "right" }}
@@ -291,7 +299,11 @@ export function JournalLineEditor({
                                 </label>
                                 <Select
                                   id={selectId}
-                                  aria-label={`${dimension.name} (${dimension.code}) for line ${index + 1}`}
+                                  aria-label={t(
+                                    "common.dimension-dimension2-for-line-index",
+                                    "{dimension} ({dimension2}) for line {index}",
+                                    { dimension: dimension.name, dimension2: dimension.code, index: index + 1 },
+                                  )}
                                   disabled={disabled}
                                   value={selectedId}
                                   onChange={(event) =>
@@ -302,11 +314,14 @@ export function JournalLineEditor({
                                     )
                                   }
                                 >
-                                  <option value="">Not set</option>
+                                  <option value="">{t("common.not-set", "Not set")}</option>
                                   {selectedValue && !selectedValue.is_active ? (
                                     <option value={selectedValue.id}>
-                                      {selectedValue.code} · {selectedValue.name}{" "}
-                                      (inactive)
+                                      {selectedValue.code} · {t(
+                                        "common.selected-value-inactive",
+                                        "{selectedValue} (inactive)",
+                                        { selectedValue: selectedValue.name },
+                                      )}
                                     </option>
                                   ) : null}
                                   {activeValues.map((row) => (
@@ -343,7 +358,7 @@ export function JournalLineEditor({
                       type="button"
                       size="sm"
                       disabled={disabled || lines.length <= 1}
-                      aria-label={`Remove line ${index + 1}`}
+                      aria-label={t("common.remove-line-index", "Remove line {index}", { index: index + 1 })}
                       onClick={() =>
                         onChange(lines.filter((_, i) => i !== index))
                       }
@@ -364,21 +379,21 @@ export function JournalLineEditor({
             disabled={disabled}
             onClick={() => onChange([...lines, blankDraftLine()])}
           >
-            Add line
+            {t("common.add-line", "Add line")}
           </Button>
         </div>
         <div className="doc-totals">
           <dl className="totals-list">
             <div className="totals-row">
-              <dt>Total debit</dt>
+              <dt>{t("ledger.total-debit", "Total debit")}</dt>
               <dd>{formatMoneyGBP(assessment.totalDebit)}</dd>
             </div>
             <div className="totals-row">
-              <dt>Total credit</dt>
+              <dt>{t("ledger.total-credit", "Total credit")}</dt>
               <dd>{formatMoneyGBP(assessment.totalCredit)}</dd>
             </div>
             <div className="totals-row is-total">
-              <dt>Difference</dt>
+              <dt>{t("common.difference", "Difference")}</dt>
               <dd
                 className={
                   assessment.isBalanced
@@ -387,8 +402,12 @@ export function JournalLineEditor({
                 }
               >
                 {assessment.isBalanced
-                  ? "Balanced"
-                  : `Out of balance ${formatMoneyGBP(absDifferenceDecimal(assessment.totalDebit, assessment.totalCredit))}`}
+                  ? t("ledger.balanced", "Balanced")
+                  : t(
+                    "ledger.out-of-balance-total-debit",
+                    "Out of balance {totalDebit}",
+                    { totalDebit: formatMoneyGBP(absDifferenceDecimal(assessment.totalDebit, assessment.totalCredit)) },
+                  )}
               </dd>
             </div>
           </dl>
@@ -397,10 +416,10 @@ export function JournalLineEditor({
 
       <EntityPicker
         open={pickerLineIndex !== null}
-        title="Select account"
-        searchLabel="Search accounts"
-        searchPlaceholder="Search code or name"
-        caption="Active accounts that can be posted to."
+        title={t("ledger.select-account", "Select account")}
+        searchLabel={t("common.search-accounts", "Search accounts")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t("ledger.active-accounts-that-can-be-posted-to", "Active accounts that can be posted to.")}
         records={postableAccounts}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name}`}
@@ -408,7 +427,7 @@ export function JournalLineEditor({
         loading={accountsLoading}
         error={
           accountsError
-            ? "The chart of accounts could not be loaded."
+            ? t("common.the-chart-of-accounts-could-not-be", "The chart of accounts could not be loaded.")
             : undefined
         }
         addedKeys={
@@ -416,7 +435,7 @@ export function JournalLineEditor({
             ? [lines[pickerLineIndex].accountId]
             : []
         }
-        emptyMessage="No postable accounts"
+        emptyMessage={t("ledger.no-postable-accounts", "No postable accounts")}
         onSelect={(row) => {
           if (pickerLineIndex !== null) {
             const line = lines[pickerLineIndex];
@@ -445,7 +464,7 @@ export function JournalLineEditor({
 /** Read-only snapshot of template/run lines (recurring template source). */
 export function TemplateLinesReadOnly({
   lines,
-  caption = "Template lines copied as a snapshot.",
+  caption = t("ledger.template-lines-copied-as-a-snapshot", "Template lines copied as a snapshot."),
 }: {
   lines: TemplateLineOut[];
   caption?: string;
@@ -461,17 +480,17 @@ export function TemplateLinesReadOnly({
           <thead>
             <tr>
               <th scope="col" className="col-account">
-                Account
+                {t("common.account", "Account")}
               </th>
-              <th scope="col">Description</th>
+              <th scope="col">{t("common.description", "Description")}</th>
               <th scope="col" className="num col-debit">
-                Debit
+                {t("common.debit", "Debit")}
               </th>
               <th scope="col" className="num col-credit">
-                Credit
+                {t("common.credit", "Credit")}
               </th>
               <th scope="col" className="col-dimensions">
-                Dimensions
+                {t("common.dimensions", "Dimensions")}
               </th>
             </tr>
           </thead>
@@ -517,29 +536,36 @@ export function TemplateLinesReadOnly({
       <div className="doc-summary">
         <div className="doc-summary-left">
           <p className="doc-summary-note">
-            Snapshot · Changes to the template do not change this schedule.
+            {t(
+              "ledger.snapshot-changes-to-the-template-do-not",
+              "Snapshot · Changes to the template do not change this schedule.",
+            )}
           </p>
         </div>
         <div className="doc-totals">
           <dl className="totals-list">
             <div className="totals-row">
-              <dt>Total debit</dt>
+              <dt>{t("ledger.total-debit", "Total debit")}</dt>
               <dd>{formatMoneyGBP(totalDebit)}</dd>
             </div>
             <div className="totals-row">
-              <dt>Total credit</dt>
+              <dt>{t("ledger.total-credit", "Total credit")}</dt>
               <dd>{formatMoneyGBP(totalCredit)}</dd>
             </div>
             <div className="totals-row is-total">
-              <dt>Difference</dt>
+              <dt>{t("common.difference", "Difference")}</dt>
               <dd
                 className={
                   isBalanced ? "journal-balanced" : "journal-unbalanced"
                 }
               >
                 {isBalanced
-                  ? "Balanced"
-                  : `Out of balance ${formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit))}`}
+                  ? t("ledger.balanced", "Balanced")
+                  : t(
+                    "ledger.out-of-balance-total-debit",
+                    "Out of balance {totalDebit}",
+                    { totalDebit: formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit)) },
+                  )}
               </dd>
             </div>
           </dl>

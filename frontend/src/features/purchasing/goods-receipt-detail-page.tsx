@@ -13,6 +13,7 @@ import { formatQuantity, formatTimestamp } from "@/features/inventory/format";
 import { formatMoneyGBP } from "@/features/ledger/format";
 import { locationsQueryOptions, warehousesQueryOptions } from "@/features/master-data/queries";
 import { suppliersQueryOptions } from "@/features/partners/queries";
+import { t } from "@/lib/labels";
 import type {
   GoodsReceiptChargeOut,
   GoodsReceiptLineOut,
@@ -76,10 +77,13 @@ export function GoodsReceiptDetailPage({
     try {
       await reverseGoodsReceiptAndInvalidate(queryClient, goodsReceiptId);
       setReverseOpen(false);
-      showToast("Goods receipt reversed.");
+      showToast(t("purchasing.goods-receipt-reversed", "Goods receipt reversed."));
     } catch (error) {
       setReverseError(
-        apiErrorMessage(error, "The goods receipt could not be reversed."),
+        apiErrorMessage(error, t(
+          "purchasing.the-goods-receipt-could-not-be-reversed",
+          "The goods receipt could not be reversed.",
+        )),
       );
     } finally {
       setReverseBusy(false);
@@ -90,17 +94,17 @@ export function GoodsReceiptDetailPage({
     return (
       <>
         <PageHeader
-          title="Goods receipt"
-          subtitle="Loading goods receipt"
+          title={t("purchasing.goods-receipt", "Goods receipt")}
+          subtitle={t("purchasing.loading-goods-receipt", "Loading goods receipt")}
           breadcrumbs={[
-            { label: "Purchasing" },
-            { label: "Goods receipts", to: "/purchasing/goods-receipts" },
-            { label: "Document" },
+            { label: t("purchasing.purchasing", "Purchasing") },
+            { label: t("purchasing.goods-receipts", "Goods receipts"), to: "/purchasing/goods-receipts" },
+            { label: t("common.document", "Document") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading goods receipt</strong>
-          Reading the receipt.
+          <strong>{t("purchasing.loading-goods-receipt", "Loading goods receipt")}</strong>
+          {t("purchasing.reading-the-receipt", "Reading the receipt.")}
         </div>
       </>
     );
@@ -110,32 +114,35 @@ export function GoodsReceiptDetailPage({
     return (
       <>
         <PageHeader
-          title="Goods receipt"
-          subtitle="The goods receipt could not be loaded"
+          title={t("purchasing.goods-receipt", "Goods receipt")}
+          subtitle={t("purchasing.the-goods-receipt-could-not-be-loaded", "The goods receipt could not be loaded")}
           breadcrumbs={[
-            { label: "Purchasing" },
-            { label: "Goods receipts", to: "/purchasing/goods-receipts" },
-            { label: "Document" },
+            { label: t("purchasing.purchasing", "Purchasing") },
+            { label: t("purchasing.goods-receipts", "Goods receipts"), to: "/purchasing/goods-receipts" },
+            { label: t("common.document", "Document") },
           ]}
         />
         <Panel aria-labelledby="grn-load-error-title">
-          <PanelHead title="Goods receipt" id="grn-load-error-title" meta="" />
+          <PanelHead title={t("purchasing.goods-receipt", "Goods receipt")} id="grn-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 detailQuery.error,
-                "The goods receipt could not be loaded.",
+                t(
+                  "purchasing.the-goods-receipt-could-not-be-loaded-2",
+                  "The goods receipt could not be loaded.",
+                ),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void detailQuery.refetch()}>Retry</Button>
+              <Button onClick={() => void detailQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(detailQuery.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
               <Link className="btn" to="/purchasing/goods-receipts">
-                Back to goods receipts
+                {t("purchasing.back-to-goods-receipts", "Back to goods receipts")}
               </Link>
             </div>
           </PanelBody>
@@ -164,54 +171,58 @@ export function GoodsReceiptDetailPage({
   const lineColumns: DataTableColumn<GoodsReceiptLineOut>[] = [
     {
       key: "sku",
-      header: "SKU",
+      header: t("common.sku", "SKU"),
       render: (row) => <span className="sku">{row.product_sku}</span>,
     },
     {
       key: "description",
-      header: "Description",
+      header: t("common.description", "Description"),
       render: (row) => row.product_description,
     },
     {
       key: "type",
-      header: "Type",
+      header: t("common.type", "Type"),
       render: (row) =>
-        row.is_stock_line ? row.product_type_code : `${row.product_type_code} · No stock`,
+        row.is_stock_line ? row.product_type_code : t(
+          "purchasing.product-type-code-no-stock",
+          "{productTypeCode} · No stock",
+          { productTypeCode: row.product_type_code },
+        ),
     },
     {
       key: "quantity",
-      header: "Received qty",
+      header: t("purchasing.received-qty", "Received qty"),
       numeric: true,
       render: (row) => `${formatQuantity(row.quantity)} ${row.uom_code}`,
     },
     {
       key: "unitCost",
-      header: "Unit cost",
+      header: t("common.unit-cost", "Unit cost"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.unit_cost),
     },
     {
       key: "lineNet",
-      header: "Line net",
+      header: t("purchasing.line-net", "Line net"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.line_net_amount),
     },
     {
       key: "ordered",
-      header: "Ordered",
+      header: t("common.ordered", "Ordered"),
       numeric: true,
       render: (row) => formatQuantity(row.ordered_quantity),
     },
     {
       key: "beforeAfter",
-      header: "Received before → after",
+      header: t("purchasing.received-before-after", "Received before → after"),
       numeric: true,
       render: (row) =>
         `${formatQuantity(row.quantity_received_before)} → ${formatQuantity(row.quantity_received_after)}`,
     },
     {
       key: "location",
-      header: "Location",
+      header: t("common.location", "Location"),
       render: (row) => {
         if (!row.is_stock_line) {
           return "— no stock";
@@ -224,13 +235,13 @@ export function GoodsReceiptDetailPage({
     },
     {
       key: "lot",
-      header: "Lot / serial",
+      header: t("common.lot-serial", "Lot / serial"),
       render: (row) =>
         row.serial_number ?? row.lot_number ?? "—",
     },
     {
       key: "expiry",
-      header: "Expiry",
+      header: t("common.expiry", "Expiry"),
       render: (row) => row.expiry_date ?? "—",
     },
   ];
@@ -238,42 +249,42 @@ export function GoodsReceiptDetailPage({
   const chargeColumns: DataTableColumn<GoodsReceiptChargeOut>[] = [
     {
       key: "definition",
-      header: "Charge",
+      header: t("common.charge", "Charge"),
       render: (row) =>
         `${row.definition_code}${row.definition_name ? ` · ${row.definition_name}` : ""}`,
     },
     {
       key: "basis",
-      header: "Basis",
+      header: t("common.basis", "Basis"),
       render: (row) => `${row.basis} · ${row.applies_per}`,
     },
     {
       key: "rate",
-      header: "Rate",
+      header: t("common.rate", "Rate"),
       numeric: true,
       render: (row) => formatQuantity(row.rate),
     },
     {
       key: "basisQuantity",
-      header: "Basis qty",
+      header: t("common.basis-qty", "Basis qty"),
       numeric: true,
       render: (row) => formatQuantity(row.basis_quantity),
     },
     {
       key: "amount",
-      header: "Amount",
+      header: t("common.amount", "Amount"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.effective_amount),
     },
     {
       key: "vat",
-      header: "VAT",
+      header: t("common.vat", "VAT"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.vat_amount),
     },
     {
       key: "gross",
-      header: "Gross",
+      header: t("purchasing.gross", "Gross"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.gross_amount),
     },
@@ -282,7 +293,7 @@ export function GoodsReceiptDetailPage({
   const discrepancyColumns: DataTableColumn<ReceivingDiscrepancyOut>[] = [
     {
       key: "type",
-      header: "Type",
+      header: t("common.type", "Type"),
       render: (row) => (
         <StatusPill tone={discrepancyTypeTone(row.discrepancy_type)}>
           {discrepancyTypeLabel(row.discrepancy_type)}
@@ -291,12 +302,12 @@ export function GoodsReceiptDetailPage({
     },
     {
       key: "notes",
-      header: "Notes",
+      header: t("common.notes", "Notes"),
       render: (row) => row.notes,
     },
     {
       key: "quantities",
-      header: "Expected → received",
+      header: t("purchasing.expected-received", "Expected → received"),
       numeric: true,
       render: (row) =>
         row.ordered_quantity !== null && row.received_quantity !== null
@@ -305,7 +316,7 @@ export function GoodsReceiptDetailPage({
     },
     {
       key: "costs",
-      header: "Expected cost → recorded",
+      header: t("purchasing.expected-cost-recorded", "Expected cost → recorded"),
       numeric: true,
       render: (row) =>
         row.expected_unit_cost !== null || row.recorded_unit_cost !== null
@@ -314,12 +325,12 @@ export function GoodsReceiptDetailPage({
     },
     {
       key: "user",
-      header: "Recorded by",
+      header: t("purchasing.recorded-by", "Recorded by"),
       render: (row) => row.recorded_by,
     },
     {
       key: "date",
-      header: "Date",
+      header: t("common.date", "Date"),
       render: (row) => formatTimestamp(row.created_at),
     },
   ];
@@ -330,14 +341,14 @@ export function GoodsReceiptDetailPage({
         documentRail
         title={receipt.document_number}
         subtitle={[
-          "Goods receipt",
+          t("purchasing.goods-receipt", "Goods receipt"),
           grnStatusLabel(receipt.status),
           receipt.purchase_order_number ?? "—",
           receipt.receipt_date,
         ].join(" · ")}
         breadcrumbs={[
-          { label: "Purchasing" },
-          { label: "Goods receipts", to: "/purchasing/goods-receipts" },
+          { label: t("purchasing.purchasing", "Purchasing") },
+          { label: t("purchasing.goods-receipts", "Goods receipts"), to: "/purchasing/goods-receipts" },
           { label: receipt.document_number },
         ]}
         actions={
@@ -348,7 +359,7 @@ export function GoodsReceiptDetailPage({
               </StatusPill>
             </span>
             <Link className="btn" to="/purchasing/goods-receipts">
-              Back
+              {t("common.back", "Back")}
             </Link>
             {!reversed && canReverse ? (
               <Button
@@ -359,7 +370,7 @@ export function GoodsReceiptDetailPage({
                   setReverseOpen(true);
                 }}
               >
-                Reverse
+                {t("common.action-reverse", "Reverse")}
               </Button>
             ) : null}
           </>
@@ -367,18 +378,22 @@ export function GoodsReceiptDetailPage({
       />
       {reversed ? (
         <div className="error-state" role="alert" data-testid="grn-reversed-notice">
-          This goods receipt has been reversed
-          {receipt.reversed_by ? ` by ${receipt.reversed_by}` : ""}
-          {receipt.reversed_at ? ` on ${formatTimestamp(receipt.reversed_at)}.` : "."}
-          {" "}Stock and GRNI movements were reversed with it.
+          {t("purchasing.this-goods-receipt-has-been-reversed-reversed-by", "This goods receipt has been reversed{reversedBy}{reversedAt} Stock and GRNI movements were reversed with it.", { reversedBy: receipt.reversed_by ? ` ${t("purchasing.by-reversed-by", "by {reversedBy}", { reversedBy: receipt.reversed_by })}` : "", reversedAt: receipt.reversed_at ? ` ${t(
+            "purchasing.on-reversed-at",
+            "on {reversedAt}.",
+            { reversedAt: formatTimestamp(receipt.reversed_at) },
+          )}` : "." })}
         </div>
       ) : null}
       {receipt.discrepancies.length > 0 ? (
         <div className="error-state" role="alert" data-testid="grn-discrepancies-notice">
-          {receipt.discrepancies.length} receiving discrepancies raised on
-          this receipt — posting was not blocked.{" "}
+          {t(
+            "purchasing.discrepancies-receiving-discrepancies-raised-on-this-receipt",
+            "{discrepancies} receiving discrepancies raised on this receipt — posting was not blocked.",
+            { discrepancies: receipt.discrepancies.length },
+          )}{" "}
           <Link className="row-link" to="/purchasing/receiving-discrepancies">
-            View discrepancies
+            {t("purchasing.view-discrepancies", "View discrepancies")}
           </Link>
         </div>
       ) : null}
@@ -387,34 +402,45 @@ export function GoodsReceiptDetailPage({
         <div className="stack">
           <Panel aria-labelledby="grn-detail-lines-title">
             <PanelHead
-              title="Receipt lines"
+              title={t("purchasing.receipt-lines", "Receipt lines")}
               id="grn-detail-lines-title"
-              meta={`${String(receipt.lines.length).padStart(2, "0")} lines`}
+              meta={t(
+                "common.count-lines",
+                "{count} lines",
+                { count: String(receipt.lines.length).padStart(2, "0") },
+              )}
             />
             <DataTable
               columns={lineColumns}
               rows={receipt.lines}
               getRowKey={(row) => row.id}
-              caption="Received lines with quantities, costs, locations and lot or serial numbers."
-              emptyTitle="No receipt lines"
-              emptyMessage="This receipt has no lines."
+              caption={t(
+                "purchasing.received-lines-with-quantities-costs-locations-and",
+                "Received lines with quantities, costs, locations and lot or serial numbers.",
+              )}
+              emptyTitle={t("purchasing.no-receipt-lines", "No receipt lines")}
+              emptyMessage={t("purchasing.this-receipt-has-no-lines", "This receipt has no lines.")}
             />
             <div className="doc-summary">
               <div className="doc-summary-left">
                 <p className="doc-summary-note">
                   {receipt.lines.filter((line) => discrepancyByLineId.has(line.id)).length > 0
-                    ? `${receipt.lines.filter((line) => discrepancyByLineId.has(line.id)).length} lines with discrepancies`
-                    : "No line discrepancies"}
+                    ? t(
+                      "purchasing.count-lines-with-discrepancies",
+                      "{count} lines with discrepancies",
+                      { count: receipt.lines.filter((line) => discrepancyByLineId.has(line.id)).length },
+                    )
+                    : t("purchasing.no-line-discrepancies", "No line discrepancies")}
                 </p>
               </div>
               <div className="doc-totals">
                 <dl className="totals-list">
                   <div className="totals-row">
-                    <dt>Total qty</dt>
+                    <dt>{t("purchasing.total-qty", "Total qty")}</dt>
                     <dd>{formatQuantity(receipt.total_quantity)}</dd>
                   </div>
                   <div className="totals-row is-total">
-                    <dt>Receipt net</dt>
+                    <dt>{t("purchasing.receipt-net", "Receipt net")}</dt>
                     <dd data-testid="grn-net-total">
                       {formatMoneyGBP(receipt.receipt_net_total)}
                     </dd>
@@ -427,49 +453,59 @@ export function GoodsReceiptDetailPage({
           {receipt.charges.length > 0 ? (
             <Panel aria-labelledby="grn-detail-charges-title">
               <PanelHead
-                title="Receipt charges"
+                title={t("purchasing.receipt-charges", "Receipt charges")}
                 id="grn-detail-charges-title"
-                meta="Stored · Posted by the purchase invoice"
+                meta={t("purchasing.stored-posted-by-the-purchase-invoice", "Stored · Posted by the purchase invoice")}
               />
               <DataTable
                 columns={chargeColumns}
                 rows={receipt.charges}
                 getRowKey={(row) => row.id}
-                caption="Receipt-level charges recalculated on the received stock lines."
-                emptyTitle="No receipt charges"
-                emptyMessage="No receipt charges were recalculated."
+                caption={t(
+                  "purchasing.receipt-level-charges-recalculated-on-the-received",
+                  "Receipt-level charges recalculated on the received stock lines.",
+                )}
+                emptyTitle={t("purchasing.no-receipt-charges", "No receipt charges")}
+                emptyMessage={t("purchasing.no-receipt-charges-were-recalculated", "No receipt charges were recalculated.")}
               />
             </Panel>
           ) : null}
 
           <Panel aria-labelledby="grn-detail-discrepancies-title">
             <PanelHead
-              title="Receiving discrepancies"
+              title={t("purchasing.receiving-discrepancies", "Receiving discrepancies")}
               id="grn-detail-discrepancies-title"
               meta={
                 receipt.discrepancies.length > 0
-                  ? `${receipt.discrepancies.length} raised`
-                  : "None raised"
+                  ? t(
+                    "purchasing.discrepancies-raised",
+                    "{discrepancies} raised",
+                    { discrepancies: receipt.discrepancies.length },
+                  )
+                  : t("purchasing.none-raised", "None raised")
               }
             />
             <DataTable
               columns={discrepancyColumns}
               rows={receipt.discrepancies}
               getRowKey={(row) => row.id}
-              caption="Discrepancies raised by this receipt, with notes, quantities, costs, user and date."
-              emptyTitle="No discrepancies"
-              emptyMessage="This receipt raised no discrepancies."
+              caption={t(
+                "purchasing.discrepancies-raised-by-this-receipt-with-notes",
+                "Discrepancies raised by this receipt, with notes, quantities, costs, user and date.",
+              )}
+              emptyTitle={t("purchasing.no-discrepancies", "No discrepancies")}
+              emptyMessage={t("purchasing.this-receipt-raised-no-discrepancies", "This receipt raised no discrepancies.")}
             />
           </Panel>
         </div>
 
-        <aside className="rail" aria-label="Goods receipt rail">
+        <aside className="rail" aria-label={t("purchasing.goods-receipt-rail", "Goods receipt rail")}>
           <Panel aria-labelledby="grn-detail-meta-title">
-            <PanelHead title="Receipt" id="grn-detail-meta-title" meta="P2P" />
+            <PanelHead title={t("purchasing.receipt", "Receipt")} id="grn-detail-meta-title" meta="P2P" />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>Purchase order</dt>
+                  <dt>{t("common.purchase-order", "Purchase order")}</dt>
                   <dd>
                     <Link
                       className="row-link"
@@ -481,7 +517,7 @@ export function GoodsReceiptDetailPage({
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>Supplier</dt>
+                  <dt>{t("common.supplier", "Supplier")}</dt>
                   <dd>
                     {supplier
                       ? `${supplier.code} · ${supplier.name}`
@@ -489,7 +525,7 @@ export function GoodsReceiptDetailPage({
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>Warehouse</dt>
+                  <dt>{t("common.warehouse", "Warehouse")}</dt>
                   <dd>
                     {warehouse
                       ? `${warehouse.code}${warehouse.name ? ` · ${warehouse.name}` : ""}`
@@ -497,37 +533,37 @@ export function GoodsReceiptDetailPage({
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>Receipt date</dt>
+                  <dt>{t("purchasing.receipt-date", "Receipt date")}</dt>
                   <dd>{receipt.receipt_date}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Reference</dt>
+                  <dt>{t("common.reference", "Reference")}</dt>
                   <dd>{receipt.reference ?? "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Currency</dt>
+                  <dt>{t("common.currency", "Currency")}</dt>
                   <dd>{receipt.currency_code}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Status</dt>
+                  <dt>{t("common.status", "Status")}</dt>
                   <dd>{grnStatusLabel(receipt.status)}</dd>
                 </div>
               </dl>
             </PanelBody>
           </Panel>
           <Panel aria-labelledby="grn-detail-audit-title">
-            <PanelHead title="Audit trail" id="grn-detail-audit-title" meta="Events" />
+            <PanelHead title={t("common.audit-trail", "Audit trail")} id="grn-detail-audit-title" meta={t("common.events", "Events")} />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>Created</dt>
+                  <dt>{t("common.created", "Created")}</dt>
                   <dd>
                     {formatTimestamp(receipt.created_at)} · {receipt.created_by}
                   </dd>
                 </div>
                 {reversed ? (
                   <div className="kv">
-                    <dt>Reversed</dt>
+                    <dt>{t("common.reversed", "Reversed")}</dt>
                     <dd>
                       {formatTimestamp(receipt.reversed_at)} ·{" "}
                       {receipt.reversed_by ?? "—"}
@@ -535,7 +571,7 @@ export function GoodsReceiptDetailPage({
                   </div>
                 ) : null}
                 <div className="kv">
-                  <dt>Updated</dt>
+                  <dt>{t("common.updated", "Updated")}</dt>
                   <dd>{formatTimestamp(receipt.updated_at)}</dd>
                 </div>
               </dl>
@@ -546,10 +582,14 @@ export function GoodsReceiptDetailPage({
 
       <ConfirmDialog
         open={reverseOpen}
-        title="Reverse goods receipt"
-        description={`Reverse ${receipt.document_number}? The stock receipt and GRNI journal posted with it will be reversed and the purchase order received quantities restored. This cannot be undone here.`}
-        confirmLabel="Reverse receipt"
-        busyLabel="Reversing…"
+        title={t("purchasing.reverse-goods-receipt", "Reverse goods receipt")}
+        description={t(
+          "purchasing.reverse-document-number-the-stock-receipt-and-grni",
+          "Reverse {documentNumber}? The stock receipt and GRNI journal posted with it will be reversed and the purchase order received quantities restored. This cannot be undone here.",
+          { documentNumber: receipt.document_number },
+        )}
+        confirmLabel={t("purchasing.reverse-receipt", "Reverse receipt")}
+        busyLabel={t("purchasing.action-reversing", "Reversing…")}
         busy={reverseBusy}
         error={reverseError}
         onConfirm={() => void handleReverseConfirm()}

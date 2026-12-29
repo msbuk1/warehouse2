@@ -19,6 +19,7 @@ import {
   productWarehousesQueryOptions,
   uomsQueryOptions,
 } from "@/features/master-data/queries";
+import { t } from "@/lib/labels";
 import { apiErrorMessage } from "./errors";
 import { isStockTypeCode, statusLabel, statusTone } from "./constants";
 import {
@@ -300,63 +301,67 @@ export function GoodsReceiptEntryPage({
   const enteredDrafts = drafts.filter(isEntered);
   const checks: ReceiptCheck[] = [
     {
-      label: "Permission",
-      value: canCreate ? "Create" : "Denied",
+      label: t("common.permission", "Permission"),
+      value: canCreate ? t("common.create", "Create") : t("common.denied", "Denied"),
       ok: canCreate,
     },
     {
-      label: "Purchase order",
+      label: t("common.purchase-order", "Purchase order"),
       value: poDetail
         ? RECEIVABLE_PO_STATUSES.includes(poDetail.status)
           ? statusLabel(poDetail.status)
-          : "Not receivable"
+          : t("purchasing.not-receivable", "Not receivable")
         : purchaseOrderId
-          ? "Loading"
-          : "Not set",
+          ? t("common.loading", "Loading")
+          : t("common.not-set", "Not set"),
       ok: Boolean(poDetail) && RECEIVABLE_PO_STATUSES.includes(poDetail?.status ?? 0),
     },
     {
-      label: "Lines to receive",
-      value: enteredDrafts.length > 0 ? `${enteredDrafts.length} set` : "None set",
+      label: t("purchasing.lines-to-receive", "Lines to receive"),
+      value: enteredDrafts.length > 0 ? t(
+        "purchasing.entered-drafts-set",
+        "{enteredDrafts} set",
+        { enteredDrafts: enteredDrafts.length },
+      ) : t("purchasing.none-set", "None set"),
       ok: enteredDrafts.length > 0,
     },
     {
-      label: "Quantities",
+      label: t("purchasing.quantities", "Quantities"),
       value:
         enteredDrafts.length > 0 &&
         enteredDrafts.every((draft) => lineChecks(draft).quantityOk)
-          ? "Valid"
-          : "Invalid",
+          ? t("purchasing.valid", "Valid")
+          : t("purchasing.invalid", "Invalid"),
       ok:
         enteredDrafts.length > 0 &&
         enteredDrafts.every((draft) => lineChecks(draft).quantityOk),
     },
     {
-      label: "Locations",
+      label: t("purchasing.locations", "Locations"),
       value: enteredDrafts.every((draft) => lineChecks(draft).locationOk)
-        ? "Set"
-        : "Missing",
+        ? t("common.set", "Set")
+        : t("purchasing.missing", "Missing"),
       ok: enteredDrafts.every((draft) => lineChecks(draft).locationOk),
     },
     {
-      label: "Lot data",
+      label: t("purchasing.lot-data", "Lot data"),
       value: enteredDrafts.every((draft) => lineChecks(draft).lotOk)
-        ? "Set"
-        : "Missing",
+        ? t("common.set", "Set")
+        : t("purchasing.missing", "Missing"),
       ok: enteredDrafts.every((draft) => lineChecks(draft).lotOk),
     },
     {
-      label: "Discrepancy notes",
+      label: t("purchasing.discrepancy-notes", "Discrepancy notes"),
       value: enteredDrafts.every((draft) => lineChecks(draft).discrepancyOk)
-        ? "Set"
-        : "Required",
+        ? t("common.set", "Set")
+        : t("common.required", "Required"),
       ok: enteredDrafts.every((draft) => lineChecks(draft).discrepancyOk),
     },
     {
-      label: "Unit costs",
+      label: t("purchasing.unit-costs", "Unit costs"),
       value: enteredDrafts.every((draft) => lineChecks(draft).costOk)
-        ? "Valid"
-        : "Invalid",
+        ? t("purchasing.valid", "Valid")
+        : t("purchasing.invalid", "Invalid"),
       ok: enteredDrafts.every((draft) => lineChecks(draft).costOk),
     },
   ];
@@ -425,8 +430,12 @@ export function GoodsReceiptEntryPage({
       const raised = created.data.discrepancies.length;
       showToast(
         raised > 0
-          ? `Goods receipt posted. ${raised} discrepancies raised.`
-          : "Goods receipt posted.",
+          ? t(
+            "purchasing.goods-receipt-posted-raised-discrepancies-raised",
+            "Goods receipt posted. {raised} discrepancies raised.",
+            { raised },
+          )
+          : t("purchasing.goods-receipt-posted", "Goods receipt posted."),
       );
       void navigate({
         to: "/purchasing/goods-receipts/$goodsReceiptId",
@@ -434,7 +443,7 @@ export function GoodsReceiptEntryPage({
       });
     } catch (error) {
       setFormError(
-        apiErrorMessage(error, "The goods receipt could not be posted."),
+        apiErrorMessage(error, t("purchasing.the-goods-receipt-could-not-be-posted", "The goods receipt could not be posted.")),
       );
     } finally {
       setPosting(false);
@@ -448,16 +457,19 @@ export function GoodsReceiptEntryPage({
     <>
       <PageHeader
         documentRail
-        title="New goods receipt"
-        subtitle="Posts on entry · Stock and GRNI commit together"
+        title={t("purchasing.new-goods-receipt", "New goods receipt")}
+        subtitle={t(
+          "purchasing.posts-on-entry-stock-and-grni-commit",
+          "Posts on entry · Stock and GRNI commit together",
+        )}
         breadcrumbs={[
-          { label: "Purchasing" },
-          { label: "Goods receipts", to: "/purchasing/goods-receipts" },
-          { label: "New receipt" },
+          { label: t("purchasing.purchasing", "Purchasing") },
+          { label: t("purchasing.goods-receipts", "Goods receipts"), to: "/purchasing/goods-receipts" },
+          { label: t("purchasing.new-receipt", "New receipt") },
         ]}
         actions={
           <Link className="btn" to="/purchasing/goods-receipts">
-            Cancel
+            {t("common.cancel", "Cancel")}
           </Link>
         }
       />
@@ -468,27 +480,32 @@ export function GoodsReceiptEntryPage({
       ) : null}
       {!canCreate ? (
         <div className="error-state" role="alert">
-          purchasing:receipt:create is required to post a goods receipt.
+          {t(
+            "purchasing.purchasing-receipt-create-is-required-to-post",
+            "purchasing:receipt:create is required to post a goods receipt.",
+          )}
         </div>
       ) : null}
       {poNotReceivable ? (
         <div className="error-state" role="alert">
-          Goods can only be received against a confirmed or partly
-          received purchase order. This order is{" "}
-          {poDetail ? statusLabel(poDetail.status) : ""}.
+          {t(
+            "purchasing.goods-can-only-be-received-against-a",
+            "Goods can only be received against a confirmed or partly received purchase order. This order is {status}.",
+            { status: poDetail ? statusLabel(poDetail.status) : "" },
+          )}
         </div>
       ) : null}
 
       <Panel aria-labelledby="grn-entry-meta-title">
-        <PanelHead title="Receipt" id="grn-entry-meta-title" meta="Entry" />
+        <PanelHead title={t("purchasing.receipt", "Receipt")} id="grn-entry-meta-title" meta={t("common.entry", "Entry")} />
         <div className="doc-meta-grid">
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="grn-po">
-              Purchase order *
+              {t("purchasing.purchase-order", "Purchase order *")}
             </label>
             <Select
               id="grn-po"
-              aria-label="Purchase order"
+              aria-label={t("common.purchase-order", "Purchase order")}
               value={purchaseOrderId}
               onChange={(event) => {
                 initializedRef.current = null;
@@ -499,8 +516,8 @@ export function GoodsReceiptEntryPage({
             >
               <option value="">
                 {confirmedQuery.isPending || partialQuery.isPending
-                  ? "Loading purchase orders"
-                  : "Select purchase order"}
+                  ? t("purchasing.loading-purchase-orders", "Loading purchase orders")
+                  : t("purchasing.select-purchase-order", "Select purchase order")}
               </option>
               {purchaseOrderId &&
               !receivablePos.some((row) => row.id === purchaseOrderId) &&
@@ -520,11 +537,11 @@ export function GoodsReceiptEntryPage({
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="grn-receipt-date">
-              Receipt date
+              {t("purchasing.receipt-date", "Receipt date")}
             </label>
             <Input
               id="grn-receipt-date"
-              aria-label="Receipt date"
+              aria-label={t("purchasing.receipt-date", "Receipt date")}
               type="date"
               value={receiptDate}
               onChange={(event) => setReceiptDate(event.target.value)}
@@ -532,20 +549,20 @@ export function GoodsReceiptEntryPage({
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="grn-reference">
-              Reference
+              {t("common.reference", "Reference")}
             </label>
             <Input
               id="grn-reference"
-              aria-label="Reference"
+              aria-label={t("common.reference", "Reference")}
               autoComplete="off"
               maxLength={100}
               value={reference}
-              placeholder="e.g. Delivery note 8841"
+              placeholder={t("purchasing.e-g-delivery-note-8841", "e.g. Delivery note 8841")}
               onChange={(event) => setReference(event.target.value)}
             />
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">Supplier / warehouse</span>
+            <span className="doc-meta-label">{t("purchasing.supplier-warehouse", "Supplier / warehouse")}</span>
             <span className="doc-meta-value">
               {poDetail
                 ? `${poDetail.supplier_name ?? poDetail.supplier_code ?? "—"} · ${poDetail.warehouse_code ?? "—"}`
@@ -556,14 +573,24 @@ export function GoodsReceiptEntryPage({
         <PanelBody>
           <p className="doc-summary-note" data-testid="grn-tolerance-hint">
             {settingsQuery.isPending
-              ? "Over-receipt tolerance: loading company settings…"
+              ? t(
+                "purchasing.over-receipt-tolerance-loading-company-settings",
+                "Over-receipt tolerance: loading company settings…",
+              )
               : settingsQuery.isError
-                ? "Over-receipt tolerance unavailable without settings access — receipts still post; discrepancies raise outside the configured tolerance."
-                : `Over-receipt tolerance: ${formatQuantity(tolerance.percent)}% or ${formatQuantity(tolerance.quantity)} absolute, whichever is greater (company settings). Inside tolerance receives normally; outside posts and raises a quantity discrepancy.`}
+                ? t(
+                  "purchasing.over-receipt-tolerance-unavailable-without-settings-access",
+                  "Over-receipt tolerance unavailable without settings access — receipts still post; discrepancies raise outside the configured tolerance.",
+                )
+                : t(
+                  "purchasing.over-receipt-tolerance-percent-or-quantity-absolute",
+                  "Over-receipt tolerance: {percent}% or {quantity} absolute, whichever is greater (company settings). Inside tolerance receives normally; outside posts and raises a quantity discrepancy.",
+                  { percent: formatQuantity(tolerance.percent), quantity: formatQuantity(tolerance.quantity) },
+                )}
           </p>
           {poDetail ? (
             <p className="doc-summary-note">
-              Order status:{" "}
+              {t("purchasing.order-status", "Order status:")}{" "}
               <StatusPill tone={statusTone(poDetail.status)} done={poDetail.status === 50}>
                 {statusLabel(poDetail.status)}
               </StatusPill>
@@ -576,64 +603,78 @@ export function GoodsReceiptEntryPage({
         <div className="stack">
           <Panel aria-labelledby="grn-entry-lines-title">
             <PanelHead
-              title="Open lines"
+              title={t("purchasing.open-lines", "Open lines")}
               id="grn-entry-lines-title"
               meta={
                 poDetail
-                  ? `${String(drafts.length).padStart(2, "0")} open lines`
-                  : "No order selected"
+                  ? t(
+                    "purchasing.count-open-lines",
+                    "{count} open lines",
+                    { count: String(drafts.length).padStart(2, "0") },
+                  )
+                  : t("purchasing.no-order-selected", "No order selected")
               }
             />
             {poQuery.isPending && purchaseOrderId ? (
               <div className="empty-state">
-                <strong>Loading purchase order</strong>
-                Reading the open lines.
+                <strong>{t("purchasing.loading-purchase-order", "Loading purchase order")}</strong>
+                {t("purchasing.reading-the-open-lines", "Reading the open lines.")}
               </div>
             ) : poQuery.isError ? (
               <PanelBody>
                 <div className="error-state" role="alert">
                   {apiErrorMessage(
                     poQuery.error,
-                    "The purchase order could not be loaded.",
+                    t(
+                      "purchasing.the-purchase-order-could-not-be-loaded",
+                      "The purchase order could not be loaded.",
+                    ),
                   )}
                 </div>
                 <div className="form-actions">
-                  <Button onClick={() => void poQuery.refetch()}>Retry</Button>
+                  <Button onClick={() => void poQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
                 </div>
               </PanelBody>
             ) : !poDetail ? (
               <div className="empty-state">
-                <strong>No purchase order selected</strong>
-                Select a confirmed or partly received order to receive
-                against its open lines.
+                <strong>{t("purchasing.no-purchase-order-selected", "No purchase order selected")}</strong>
+                {t(
+                  "purchasing.select-a-confirmed-or-partly-received-order",
+                  "Select a confirmed or partly received order to receive against its open lines.",
+                )}
               </div>
             ) : drafts.length === 0 ? (
               <div className="empty-state">
-                <strong>No open lines</strong>
-                Every line on this order is received or closed short.
+                <strong>{t("purchasing.no-open-lines", "No open lines")}</strong>
+                {t(
+                  "purchasing.every-line-on-this-order-is-received",
+                  "Every line on this order is received or closed short.",
+                )}
               </div>
             ) : (
               <div className="table-scroll">
                 <table className="data-table doc-table doc-edit-table entry-lines-table">
                   <caption className="sr-only">
-                    Open purchase order lines with ordered, received, closed
-                    and open quantities, plus the quantity to receive now.
+                    {t(
+                      "purchasing.open-purchase-order-lines-with-ordered-received",
+                      "Open purchase order lines with ordered, received, closed and open quantities, plus the quantity to receive now.",
+                    )}
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">SKU</th>
-                      <th scope="col">Description</th>
-                      <th scope="col" className="num">Ordered</th>
-                      <th scope="col" className="num">Received</th>
-                      <th scope="col" className="num">Closed</th>
-                      <th scope="col" className="num">Open</th>
-                      <th scope="col" className="num">Received qty</th>
-                      <th scope="col">Location</th>
-                      {showLotColumn ? <th scope="col">Lot</th> : null}
-                      {showSerialColumn ? <th scope="col">Serial</th> : null}
-                      {showExpiryColumn ? <th scope="col">Expiry</th> : null}
-                      <th scope="col" className="num">Unit cost</th>
-                      <th scope="col">Discrepancy</th>
+                      <th scope="col">{t("common.sku", "SKU")}</th>
+                      <th scope="col">{t("common.description", "Description")}</th>
+                      <th scope="col" className="num">{t("common.ordered", "Ordered")}</th>
+                      <th scope="col" className="num">{t("common.received", "Received")}</th>
+                      <th scope="col" className="num">{t("common.closed", "Closed")}</th>
+                      <th scope="col" className="num">{t("common.open", "Open")}</th>
+                      <th scope="col" className="num">{t("purchasing.received-qty", "Received qty")}</th>
+                      <th scope="col">{t("common.location", "Location")}</th>
+                      {showLotColumn ? <th scope="col">{t("common.lot", "Lot")}</th> : null}
+                      {showSerialColumn ? <th scope="col">{t("common.serial", "Serial")}</th> : null}
+                      {showExpiryColumn ? <th scope="col">{t("common.expiry", "Expiry")}</th> : null}
+                      <th scope="col" className="num">{t("common.unit-cost", "Unit cost")}</th>
+                      <th scope="col">{t("purchasing.discrepancy", "Discrepancy")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -679,7 +720,7 @@ export function GoodsReceiptEntryPage({
                             {draft.description}
                             <span className="cell-sub">
                               {draft.uomCode}
-                              {stock ? "" : " · No stock movement"}
+                              {stock ? "" : ` · ${t("purchasing.no-stock-movement", "No stock movement")}`}
                             </span>
                           </td>
                           <td className="num">{formatQuantity(draft.ordered)}</td>
@@ -689,7 +730,11 @@ export function GoodsReceiptEntryPage({
                           <td className="num">
                             <Input
                               id={`grn-line-${index}-quantity`}
-                              aria-label={`Received quantity for ${draft.sku} (line ${draft.lineNumber})`}
+                              aria-label={t(
+                                "purchasing.received-quantity-for-sku-line-line-number",
+                                "Received quantity for {sku} (line {lineNumber})",
+                                { sku: draft.sku, lineNumber: draft.lineNumber },
+                              )}
                               inputMode="decimal"
                               style={{ textAlign: "right" }}
                               value={draft.quantity}
@@ -705,25 +750,39 @@ export function GoodsReceiptEntryPage({
                                 className="field-error"
                                 data-testid={`grn-quantity-precision-error-${index}`}
                               >
-                                Quantity for {draft.uomCode} allows{" "}
-                                {uomPrecision} decimal places
+                                {t(
+                                  "purchasing.quantity-for-uom-code-allows-uom-precision-decimal-places",
+                                  "Quantity for {uomCode} allows {uomPrecision} decimal places",
+                                  { uomCode: draft.uomCode, uomPrecision },
+                                )}
                               </p>
                             ) : qtyInvalid ? (
-                              <p className="field-error">Qty must be &gt; 0</p>
+                              <p className="field-error">{t("common.qty-must-be-0", "Qty must be > 0")}</p>
                             ) : isEntered(draft) ? (
                               <p className="field-hint">
                                 {overTolerance
-                                  ? "Over tolerance — a quantity discrepancy will be raised"
-                                  : `Headroom ${formatQuantity(headroom)} ${draft.uomCode} before a discrepancy`}
+                                  ? t(
+                                    "purchasing.over-tolerance-a-quantity-discrepancy-will-be",
+                                    "Over tolerance — a quantity discrepancy will be raised",
+                                  )
+                                  : t(
+                                    "purchasing.headroom-headroom-uom-code-before-a-discrepancy",
+                                    "Headroom {headroom} {uomCode} before a discrepancy",
+                                    { headroom: formatQuantity(headroom), uomCode: draft.uomCode },
+                                  )}
                               </p>
                             ) : settingsQuery.isSuccess ? (
                               <p className="field-hint">
-                                Headroom {formatQuantity(headroom)} {draft.uomCode}
+                                {t(
+                                  "purchasing.headroom-headroom-uom-code",
+                                  "Headroom {headroom} {uomCode}",
+                                  { headroom: formatQuantity(headroom), uomCode: draft.uomCode },
+                                )}
                               </p>
                             ) : null}
                             {product?.serial_tracked ? (
                               <p className="field-hint">
-                                Serial-tracked: receive 1 per line
+                                {t("purchasing.serial-tracked-receive-1-per-line", "Serial-tracked: receive 1 per line")}
                               </p>
                             ) : null}
                           </td>
@@ -731,7 +790,11 @@ export function GoodsReceiptEntryPage({
                             {stock ? (
                               <Select
                                 id={`grn-line-${index}-location`}
-                                aria-label={`Location for ${draft.sku} (line ${draft.lineNumber})`}
+                                aria-label={t(
+                                  "purchasing.location-for-sku-line-line-number",
+                                  "Location for {sku} (line {lineNumber})",
+                                  { sku: draft.sku, lineNumber: draft.lineNumber },
+                                )}
                                 value={effectiveLocation}
                                 aria-invalid={
                                   isEntered(draft) && effectiveLocation === ""
@@ -750,8 +813,8 @@ export function GoodsReceiptEntryPage({
                               >
                                 <option value="">
                                   {locations.length === 0
-                                    ? "No locations in warehouse"
-                                    : "Select location"}
+                                    ? t("purchasing.no-locations-in-warehouse", "No locations in warehouse")
+                                    : t("common.select-location", "Select location")}
                                 </option>
                                 {effectiveLocation &&
                                 !locations.some(
@@ -777,11 +840,15 @@ export function GoodsReceiptEntryPage({
                               {product?.lot_tracked && !product.serial_tracked ? (
                                 <Input
                                   id={`grn-line-${index}-lot-number`}
-                                  aria-label={`Lot number for ${draft.sku} (line ${draft.lineNumber})`}
+                                  aria-label={t(
+                                    "purchasing.lot-number-for-sku-line-line-number",
+                                    "Lot number for {sku} (line {lineNumber})",
+                                    { sku: draft.sku, lineNumber: draft.lineNumber },
+                                  )}
                                   value={draft.lotNumber}
                                   autoComplete="off"
                                   maxLength={100}
-                                  placeholder="Lot number"
+                                  placeholder={t("common.lot-number", "Lot number")}
                                   aria-invalid={
                                     isEntered(draft) &&
                                     draft.lotNumber.trim() === ""
@@ -804,11 +871,15 @@ export function GoodsReceiptEntryPage({
                               {product?.serial_tracked ? (
                                 <Input
                                   id={`grn-line-${index}-serial-number`}
-                                  aria-label={`Serial number for ${draft.sku} (line ${draft.lineNumber})`}
+                                  aria-label={t(
+                                    "purchasing.serial-number-for-sku-line-line-number",
+                                    "Serial number for {sku} (line {lineNumber})",
+                                    { sku: draft.sku, lineNumber: draft.lineNumber },
+                                  )}
                                   value={draft.serialNumber}
                                   autoComplete="off"
                                   maxLength={100}
-                                  placeholder="Serial number"
+                                  placeholder={t("common.serial-number", "Serial number")}
                                   aria-invalid={
                                     isEntered(draft) &&
                                     draft.serialNumber.trim() === ""
@@ -831,7 +902,11 @@ export function GoodsReceiptEntryPage({
                               {product?.expiry_tracked ? (
                                 <Input
                                   id={`grn-line-${index}-expiry-date`}
-                                  aria-label={`Expiry date for ${draft.sku} (line ${draft.lineNumber})`}
+                                  aria-label={t(
+                                    "purchasing.expiry-date-for-sku-line-line-number",
+                                    "Expiry date for {sku} (line {lineNumber})",
+                                    { sku: draft.sku, lineNumber: draft.lineNumber },
+                                  )}
                                   type="date"
                                   value={draft.expiryDate}
                                   aria-invalid={
@@ -853,7 +928,11 @@ export function GoodsReceiptEntryPage({
                           <td className="num">
                             <Input
                               id={`grn-line-${index}-unit-cost`}
-                              aria-label={`Recorded unit cost for ${draft.sku} (line ${draft.lineNumber})`}
+                              aria-label={t(
+                                "purchasing.recorded-unit-cost-for-sku-line-line-number",
+                                "Recorded unit cost for {sku} (line {lineNumber})",
+                                { sku: draft.sku, lineNumber: draft.lineNumber },
+                              )}
                               inputMode="decimal"
                               style={{ textAlign: "right" }}
                               value={draft.unitCost}
@@ -868,12 +947,18 @@ export function GoodsReceiptEntryPage({
                             />
                             {priceVariance ? (
                               <p className="field-hint">
-                                Differs from PO cost — a price discrepancy will
-                                be raised
+                                {t(
+                                  "purchasing.differs-from-po-cost-a-price-discrepancy",
+                                  "Differs from PO cost — a price discrepancy will be raised",
+                                )}
                               </p>
                             ) : expectedCost ? (
                               <p className="field-hint">
-                                PO cost {formatMoneyGBP(expectedCost)}
+                                {t(
+                                  "purchasing.po-cost-expected-cost",
+                                  "PO cost {expectedCost}",
+                                  { expectedCost: formatMoneyGBP(expectedCost) },
+                                )}
                               </p>
                             ) : null}
                           </td>
@@ -887,7 +972,11 @@ export function GoodsReceiptEntryPage({
                             >
                               <Select
                                 id={`grn-line-${index}-discrepancy-type`}
-                                aria-label={`Manual discrepancy for ${draft.sku} (line ${draft.lineNumber})`}
+                                aria-label={t(
+                                  "purchasing.manual-discrepancy-for-sku-line-line-number",
+                                  "Manual discrepancy for {sku} (line {lineNumber})",
+                                  { sku: draft.sku, lineNumber: draft.lineNumber },
+                                )}
                                 value={draft.discrepancyType}
                                 onChange={(event) =>
                                   updateDraft(index, {
@@ -905,11 +994,15 @@ export function GoodsReceiptEntryPage({
                                 <>
                                   <Input
                                     id={`grn-line-${index}-discrepancy-notes`}
-                                    aria-label={`Discrepancy notes for ${draft.sku} (line ${draft.lineNumber})`}
+                                    aria-label={t(
+                                      "purchasing.discrepancy-notes-for-sku-line-line-number",
+                                      "Discrepancy notes for {sku} (line {lineNumber})",
+                                      { sku: draft.sku, lineNumber: draft.lineNumber },
+                                    )}
                                     value={draft.discrepancyNotes}
                                     autoComplete="off"
                                     maxLength={1000}
-                                    placeholder="Notes *"
+                                    placeholder={t("purchasing.notes", "Notes *")}
                                     aria-invalid={
                                       draft.discrepancyNotes.trim() === ""
                                         ? true
@@ -923,11 +1016,15 @@ export function GoodsReceiptEntryPage({
                                   />
                                   <Input
                                     id={`grn-line-${index}-evidence-reference`}
-                                    aria-label={`Evidence reference for ${draft.sku} (line ${draft.lineNumber})`}
+                                    aria-label={t(
+                                      "purchasing.evidence-reference-for-sku-line-line-number",
+                                      "Evidence reference for {sku} (line {lineNumber})",
+                                      { sku: draft.sku, lineNumber: draft.lineNumber },
+                                    )}
                                     value={draft.evidenceReference}
                                     autoComplete="off"
                                     maxLength={255}
-                                    placeholder="Evidence ref"
+                                    placeholder={t("purchasing.evidence-ref", "Evidence ref")}
                                     onChange={(event) =>
                                       updateDraft(index, {
                                         evidenceReference: event.target.value,
@@ -948,12 +1045,12 @@ export function GoodsReceiptEntryPage({
           </Panel>
         </div>
 
-        <aside className="rail" aria-label="Goods receipt checks">
+        <aside className="rail" aria-label={t("purchasing.goods-receipt-checks", "Goods receipt checks")}>
           <Panel aria-labelledby="grn-entry-checks-title">
             <PanelHead
-              title="Checks"
+              title={t("common.checks", "Checks")}
               id="grn-entry-checks-title"
-              meta="Before posting"
+              meta={t("common.before-posting", "Before posting")}
             />
             <PanelBody>
               <ul className="checks-list">
@@ -969,10 +1066,10 @@ export function GoodsReceiptEntryPage({
                 ))}
               </ul>
               <p className="checks-note">
-                Posting creates the GRN, stock in and GRNI journal together.
-                over-tolerance and price differences raise discrepancies
-                without blocking. A posted receipt cannot be edited — use
-                reverse to correct it.
+                {t(
+                  "purchasing.posting-creates-the-grn-stock-in-and",
+                  "Posting creates the GRN, stock in and GRNI journal together. over-tolerance and price differences raise discrepancies without blocking. A posted receipt cannot be edited — use reverse to correct it.",
+                )}
               </p>
             </PanelBody>
             <PanelFoot>
@@ -982,7 +1079,7 @@ export function GoodsReceiptEntryPage({
                 disabled={!canPost}
                 onClick={() => void handlePost()}
               >
-                {posting ? "Posting…" : "Post receipt"}
+                {posting ? t("common.action-posting", "Posting…") : t("purchasing.post-receipt", "Post receipt")}
               </Button>
             </PanelFoot>
           </Panel>

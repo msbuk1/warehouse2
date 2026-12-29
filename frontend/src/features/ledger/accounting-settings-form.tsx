@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
+import { t } from "@/lib/labels";
 import {
   updateAccountingSettings,
   type AccountingSettingsUpdateInput,
@@ -98,12 +99,12 @@ export function AccountingSettingsForm({
       updateAccountingSettings(input),
     onSuccess: () => {
       invalidateCalendar();
-      showToast("Accounting settings saved.");
+      showToast(t("ledger.accounting-settings-saved", "Accounting settings saved."));
       setSettingsError(null);
     },
     onError: (error) => {
       setSettingsError(
-        apiErrorMessage(error, "The settings could not be saved."),
+        apiErrorMessage(error, t("ledger.the-settings-could-not-be-saved", "The settings could not be saved.")),
       );
     },
   });
@@ -113,26 +114,38 @@ export function AccountingSettingsForm({
     const month = wholeNumber(startMonth);
     const days = wholeNumber(apCutoffDays);
     if (month === null || month < 1 || month > 12) {
-      setSettingsError("Fiscal year start month must be between 1 and 12.");
+      setSettingsError(t(
+        "ledger.fiscal-year-start-month-must-be-between",
+        "Fiscal year start month must be between 1 and 12.",
+      ));
       return;
     }
     if (days === null) {
-      setSettingsError("AP cutoff days must be zero or more.");
+      setSettingsError(t("ledger.ap-cutoff-days-must-be-zero-or", "AP cutoff days must be zero or more."));
       return;
     }
     if (paymentRunSun.trim().length > 10) {
-      setSettingsError("Payment run SUN must be 10 characters or fewer.");
+      setSettingsError(t(
+        "ledger.payment-run-sun-must-be-10-characters",
+        "Payment run SUN must be 10 characters or fewer.",
+      ));
       return;
     }
     if (originatingSortCode.trim().length > 20) {
       setSettingsError(
-        "Originating sort code must be 20 characters or fewer.",
+        t(
+          "ledger.originating-sort-code-must-be-20-characters",
+          "Originating sort code must be 20 characters or fewer.",
+        ),
       );
       return;
     }
     if (originatingAccountNumber.trim().length > 30) {
       setSettingsError(
-        "Originating account number must be 30 characters or fewer.",
+        t(
+          "ledger.originating-account-number-must-be-30-characters",
+          "Originating account number must be 30 characters or fewer.",
+        ),
       );
       return;
     }
@@ -151,18 +164,18 @@ export function AccountingSettingsForm({
 
   return (
     <Panel aria-labelledby="settings-title">
-      <PanelHead title="Accounting settings" id="settings-title" meta="Company" />
+      <PanelHead title={t("ledger.accounting-settings", "Accounting settings")} id="settings-title" meta={t("ledger.company", "Company")} />
       <PanelBody>
         {settingsQuery.isPending ? (
-          <p className="cell-sub">Loading settings…</p>
+          <p className="cell-sub">{t("ledger.loading-settings", "Loading settings…")}</p>
         ) : settingsQuery.isError ? (
           <div className="error-state" role="alert">
             {apiErrorMessage(
               settingsQuery.error,
-              "The settings could not be loaded.",
+              t("ledger.the-settings-could-not-be-loaded", "The settings could not be loaded."),
             )}
             {isUnauthenticated(settingsQuery.error)
-              ? " Sign in and try again."
+              ? ` ${t("ledger.sign-in-and-try-again", "Sign in and try again.")}`
               : ""}
           </div>
         ) : (
@@ -174,10 +187,10 @@ export function AccountingSettingsForm({
             ) : null}
             <div className="form-grid">
               <Field
-                label="Fiscal year start month"
+                label={t("ledger.fiscal-year-start-month", "Fiscal year start month")}
                 htmlFor="settings-start-month"
                 required
-                hint="Applies to new fiscal years"
+                hint={t("ledger.applies-to-new-fiscal-years", "Applies to new fiscal years")}
               >
                 <Select
                   id="settings-start-month"
@@ -195,10 +208,13 @@ export function AccountingSettingsForm({
                 </Select>
               </Field>
               <Field
-                label="AP cutoff days"
+                label={t("ledger.ap-cutoff-days", "AP cutoff days")}
                 htmlFor="settings-ap-days"
                 required
-                hint="Calendar days after period end · Zero or more"
+                hint={t(
+                  "ledger.calendar-days-after-period-end-zero-or",
+                  "Calendar days after period end · Zero or more",
+                )}
               >
                 <Input
                   id="settings-ap-days"
@@ -212,44 +228,53 @@ export function AccountingSettingsForm({
               </Field>
               <AccountLookupField
                 id="settings-grni-account"
-                label="GRNI account"
+                label={t("ledger.grni-account", "GRNI account")}
                 value={grniAccountId}
                 role="GRNI"
                 disabled={!canEditSettings}
-                placeholder="No GRNI account"
-                hint="Company-level only · Liability control account"
-                browseLabel="Browse GRNI account"
+                placeholder={t("ledger.no-grni-account", "No GRNI account")}
+                hint={t(
+                  "ledger.company-level-only-liability-control-account",
+                  "Company-level only · Liability control account",
+                )}
+                browseLabel={t("ledger.browse-grni-account", "Browse GRNI account")}
                 testId="settings-grni-account-display"
                 onChange={setGrniOverride}
               />
               <AccountLookupField
                 id="settings-vat-clearing-account"
-                label="VAT clearing account"
+                label={t("ledger.vat-clearing-account", "VAT clearing account")}
                 value={vatClearingAccountId}
                 role="VAT_CLEARING"
                 disabled={!canEditSettings}
-                placeholder="No VAT clearing account"
-                hint="Company-level only · Liability or asset account"
-                browseLabel="Browse VAT clearing account"
+                placeholder={t("ledger.no-vat-clearing-account", "No VAT clearing account")}
+                hint={t(
+                  "ledger.company-level-only-liability-or-asset-account",
+                  "Company-level only · Liability or asset account",
+                )}
+                browseLabel={t("ledger.browse-vat-clearing-account", "Browse VAT clearing account")}
                 testId="settings-vat-clearing-account-display"
                 onChange={setVatClearingOverride}
               />
               <AccountLookupField
                 id="settings-year-end-account"
-                label="Year-end clearing account"
+                label={t("ledger.year-end-clearing-account", "Year-end clearing account")}
                 value={yearEndAccountId}
                 role="YEAR_END_CLEARING"
                 disabled={!canEditSettings}
-                placeholder="No year-end clearing account"
-                hint="Company-level only · Equity account"
-                browseLabel="Browse year-end clearing account"
+                placeholder={t("ledger.no-year-end-clearing-account", "No year-end clearing account")}
+                hint={t("ledger.company-level-only-equity-account", "Company-level only · Equity account")}
+                browseLabel={t("ledger.browse-year-end-clearing-account", "Browse year-end clearing account")}
                 testId="settings-year-end-account-display"
                 onChange={setYearEndOverride}
               />
               <Field
-                label="Payment run SUN"
+                label={t("ledger.payment-run-sun", "Payment run SUN")}
                 htmlFor="settings-payment-run-sun"
-                hint="Optional · Up to 10 characters · Used by payment runs"
+                hint={t(
+                  "ledger.optional-up-to-10-characters-used-by",
+                  "Optional · Up to 10 characters · Used by payment runs",
+                )}
               >
                 <Input
                   id="settings-payment-run-sun"
@@ -263,9 +288,9 @@ export function AccountingSettingsForm({
                 />
               </Field>
               <Field
-                label="Originating sort code"
+                label={t("ledger.originating-sort-code", "Originating sort code")}
                 htmlFor="settings-originating-sort-code"
-                hint="Optional · Up to 20 characters"
+                hint={t("ledger.optional-up-to-20-characters", "Optional · Up to 20 characters")}
               >
                 <Input
                   id="settings-originating-sort-code"
@@ -279,9 +304,9 @@ export function AccountingSettingsForm({
                 />
               </Field>
               <Field
-                label="Originating account number"
+                label={t("ledger.originating-account-number", "Originating account number")}
                 htmlFor="settings-originating-account-number"
-                hint="Optional · Up to 30 characters"
+                hint={t("ledger.optional-up-to-30-characters", "Optional · Up to 30 characters")}
               >
                 <Input
                   id="settings-originating-account-number"
@@ -303,13 +328,16 @@ export function AccountingSettingsForm({
                   onClick={onSaveSettings}
                 >
                   {saveSettings.isPending
-                    ? "Saving…"
-                    : "Save settings"}
+                    ? t("common.action-saving", "Saving…")
+                    : t("ledger.save-settings", "Save settings")}
                 </Button>
               </div>
             ) : (
               <p className="cell-sub">
-                Read only · accounting:settings:edit required to change.
+                {t(
+                  "ledger.read-only-accounting-settings-edit-required-to",
+                  "Read only · accounting:settings:edit required to change.",
+                )}
               </p>
             )}
           </>

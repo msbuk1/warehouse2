@@ -20,6 +20,7 @@ import {
 import { accountingSettingsQueryOptions, effectiveAccountQueryOptions } from "@/features/ledger/queries";
 import { uomsQueryOptions } from "@/features/master-data/queries";
 import { ApiError } from "@/lib/api/client";
+import { t } from "@/lib/labels";
 import { apiErrorMessage } from "./errors";
 import { isStockTypeCode, statusLabel, statusTone } from "./constants";
 import { INVOICEABLE_PO_STATUSES } from "./invoice-constants";
@@ -266,7 +267,7 @@ export function PurchaseInvoiceEntryPage({
       candidates.push({
         key: `order:${charge.id}`,
         definitionLabel: `${charge.definition_code}${charge.definition_name ? ` · ${charge.definition_name}` : ""}`,
-        sourceLabel: "From purchase order · Order charge",
+        sourceLabel: t("purchasing.from-purchase-order-order-charge", "From purchase order · Order charge"),
         amount: charge.effective_amount,
         vatRatePct: charge.vat_rate_pct,
         sourceChargeId: charge.id,
@@ -279,7 +280,11 @@ export function PurchaseInvoiceEntryPage({
         candidates.push({
           key: `receipt:${charge.id}`,
           definitionLabel: `${charge.definition_code}${charge.definition_name ? ` · ${charge.definition_name}` : ""}`,
-          sourceLabel: `From ${receipt.document_number} · Receipt charge`,
+          sourceLabel: t(
+            "purchasing.from-document-number-receipt-charge",
+            "From {documentNumber} · Receipt charge",
+            { documentNumber: receipt.document_number },
+          ),
           amount: charge.effective_amount,
           vatRatePct: charge.vat_rate_pct,
           sourceChargeId: null,
@@ -417,52 +422,56 @@ export function PurchaseInvoiceEntryPage({
   });
 
   const checks: InvoiceCheck[] = [
-    { label: "Permission", value: canCreate ? "Create" : "Denied", ok: canCreate },
+    { label: t("common.permission", "Permission"), value: canCreate ? t("common.create", "Create") : t("common.denied", "Denied"), ok: canCreate },
     {
-      label: "Purchase order",
+      label: t("common.purchase-order", "Purchase order"),
       value: poDetail
         ? INVOICEABLE_PO_STATUSES.includes(poDetail.status)
           ? statusLabel(poDetail.status)
-          : "Not invoiceable"
+          : t("purchasing.not-invoiceable", "Not invoiceable")
         : purchaseOrderId
-          ? "Loading"
-          : "Not set",
+          ? t("common.loading", "Loading")
+          : t("common.not-set", "Not set"),
       ok: Boolean(poDetail) && INVOICEABLE_PO_STATUSES.includes(poDetail?.status ?? 0),
     },
     {
-      label: "Supplier reference",
-      value: invoiceReference.trim() ? "Set" : "Not set",
+      label: t("purchasing.supplier-reference", "Supplier reference"),
+      value: invoiceReference.trim() ? t("common.set", "Set") : t("common.not-set", "Not set"),
       ok: invoiceReference.trim() !== "" && invoiceReference.trim().length <= 100,
     },
     {
-      label: "Document date",
-      value: documentDate ? "Set" : "Not set",
+      label: t("common.document-date", "Document date"),
+      value: documentDate ? t("common.set", "Set") : t("common.not-set", "Not set"),
       ok: /^\d{4}-\d{2}-\d{2}$/.test(documentDate),
     },
     {
-      label: "Lines to invoice",
-      value: enteredDrafts.length > 0 ? `${enteredDrafts.length} set` : "None set",
+      label: t("purchasing.lines-to-invoice", "Lines to invoice"),
+      value: enteredDrafts.length > 0 ? t(
+        "purchasing.entered-drafts-set",
+        "{enteredDrafts} set",
+        { enteredDrafts: enteredDrafts.length },
+      ) : t("purchasing.none-set", "None set"),
       ok: enteredDrafts.length > 0,
     },
     {
-      label: "Quantities",
+      label: t("purchasing.quantities", "Quantities"),
       value:
         enteredDrafts.length > 0 &&
         enteredDrafts.every((draft) => lineChecks(draft).quantityOk)
-          ? "Valid"
-          : "Invalid",
+          ? t("purchasing.valid", "Valid")
+          : t("purchasing.invalid", "Invalid"),
       ok:
         enteredDrafts.length > 0 &&
         enteredDrafts.every((draft) => lineChecks(draft).quantityOk),
     },
     {
-      label: "Unit costs",
-      value: enteredDrafts.every((draft) => lineChecks(draft).costOk) ? "Valid" : "Invalid",
+      label: t("purchasing.unit-costs", "Unit costs"),
+      value: enteredDrafts.every((draft) => lineChecks(draft).costOk) ? t("purchasing.valid", "Valid") : t("purchasing.invalid", "Invalid"),
       ok: enteredDrafts.every((draft) => lineChecks(draft).costOk),
     },
     {
-      label: "Charge overrides",
-      value: chargeOverridesOk ? "Reason set" : "Reason required",
+      label: t("purchasing.charge-overrides", "Charge overrides"),
+      value: chargeOverridesOk ? t("purchasing.reason-set", "Reason set") : t("common.reason-required", "Reason required"),
       ok: chargeOverridesOk,
     },
   ];
@@ -507,15 +516,21 @@ export function PurchaseInvoiceEntryPage({
       const created = await createPurchaseInvoiceAndInvalidate(queryClient, buildPayload());
       showToast(
         created.data.match_result === "PRICE_VARIANCE"
-          ? "Purchase invoice recorded. Price variance flagged."
-          : "Purchase invoice recorded.",
+          ? t(
+            "purchasing.purchase-invoice-recorded-price-variance-flagged",
+            "Purchase invoice recorded. Price variance flagged.",
+          )
+          : t("purchasing.purchase-invoice-recorded", "Purchase invoice recorded."),
       );
       void navigate({
         to: "/purchasing/purchase-invoices/$purchaseInvoiceId",
         params: { purchaseInvoiceId: created.data.id },
       });
     } catch (error) {
-      const message = apiErrorMessage(error, "The purchase invoice could not be recorded.");
+      const message = apiErrorMessage(error, t(
+        "purchasing.the-purchase-invoice-could-not-be-recorded",
+        "The purchase invoice could not be recorded.",
+      ));
       setFormError(message);
       if (error instanceof ApiError && error.status === 409) {
         setReferenceError(message);
@@ -532,16 +547,19 @@ export function PurchaseInvoiceEntryPage({
     <>
       <PageHeader
         documentRail
-        title="New purchase invoice"
-        subtitle="Records on entry · GRNI, VAT, PPV and AP post together"
+        title={t("purchasing.new-purchase-invoice", "New purchase invoice")}
+        subtitle={t(
+          "purchasing.records-on-entry-grni-vat-ppv-and",
+          "Records on entry · GRNI, VAT, PPV and AP post together",
+        )}
         breadcrumbs={[
-          { label: "Purchasing" },
-          { label: "Purchase invoices", to: "/purchasing/purchase-invoices" },
-          { label: "New invoice" },
+          { label: t("purchasing.purchasing", "Purchasing") },
+          { label: t("purchasing.purchase-invoices", "Purchase invoices"), to: "/purchasing/purchase-invoices" },
+          { label: t("purchasing.new-invoice", "New invoice") },
         ]}
         actions={
           <Link className="btn" to="/purchasing/purchase-invoices">
-            Cancel
+            {t("common.cancel", "Cancel")}
           </Link>
         }
       />
@@ -552,28 +570,32 @@ export function PurchaseInvoiceEntryPage({
       ) : null}
       {!canCreate ? (
         <div className="error-state" role="alert">
-          purchasing:invoice:create is required to record a purchase invoice.
+          {t(
+            "purchasing.purchasing-invoice-create-is-required-to-record",
+            "purchasing:invoice:create is required to record a purchase invoice.",
+          )}
         </div>
       ) : null}
       {poNotInvoiceable ? (
         <div className="error-state" role="alert">
-          An invoice can only be recorded against a confirmed, partly
-          received or received purchase order. This order is{" "}
-          {poDetail ? statusLabel(poDetail.status) : ""}. Stock lines also need
-          receipt to have started (partly received or received).
+          {t(
+            "purchasing.an-invoice-can-only-be-recorded-against",
+            "An invoice can only be recorded against a confirmed, partly received or received purchase order. This order is {status}. Stock lines also need receipt to have started (partly received or received).",
+            { status: poDetail ? statusLabel(poDetail.status) : "" },
+          )}
         </div>
       ) : null}
 
       <Panel aria-labelledby="invoice-entry-meta-title">
-        <PanelHead title="Supplier invoice" id="invoice-entry-meta-title" meta="Entry" />
+        <PanelHead title={t("purchasing.supplier-invoice", "Supplier invoice")} id="invoice-entry-meta-title" meta={t("common.entry", "Entry")} />
         <div className="doc-meta-grid">
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="invoice-po">
-              Purchase order *
+              {t("purchasing.purchase-order", "Purchase order *")}
             </label>
             <Select
               id="invoice-po"
-              aria-label="Purchase order"
+              aria-label={t("common.purchase-order", "Purchase order")}
               value={purchaseOrderId}
               onChange={(event) => {
                 initializedRef.current = null;
@@ -586,8 +608,8 @@ export function PurchaseInvoiceEntryPage({
             >
               <option value="">
                 {confirmedQuery.isPending || partialQuery.isPending || receivedQuery.isPending
-                  ? "Loading purchase orders"
-                  : "Select purchase order"}
+                  ? t("purchasing.loading-purchase-orders", "Loading purchase orders")
+                  : t("purchasing.select-purchase-order", "Select purchase order")}
               </option>
               {purchaseOrderId &&
               !invoiceablePos.some((row) => row.id === purchaseOrderId) &&
@@ -607,15 +629,15 @@ export function PurchaseInvoiceEntryPage({
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="invoice-reference">
-              Supplier invoice reference *
+              {t("purchasing.supplier-invoice-reference", "Supplier invoice reference *")}
             </label>
             <Input
               id="invoice-reference"
-              aria-label="Supplier invoice reference"
+              aria-label={t("purchasing.supplier-invoice-reference-2", "Supplier invoice reference")}
               autoComplete="off"
               maxLength={100}
               value={invoiceReference}
-              placeholder="e.g. INV-8841"
+              placeholder={t("purchasing.e-g-inv-8841", "e.g. INV-8841")}
               aria-invalid={referenceError ? true : undefined}
               onChange={(event) => {
                 setInvoiceReference(event.target.value);
@@ -627,23 +649,26 @@ export function PurchaseInvoiceEntryPage({
                 {referenceError}
               </p>
             ) : (
-              <p className="field-hint">Unique per supplier · Voided references can be reissued</p>
+              <p className="field-hint">{t(
+                "purchasing.unique-per-supplier-voided-references-can-be",
+                "Unique per supplier · Voided references can be reissued",
+              )}</p>
             )}
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="invoice-document-date">
-              Document date (tax point) *
+              {t("purchasing.document-date-tax-point", "Document date (tax point) *")}
             </label>
             <Input
               id="invoice-document-date"
-              aria-label="Document date"
+              aria-label={t("common.document-date", "Document date")}
               type="date"
               value={documentDate}
               onChange={(event) => setDocumentDate(event.target.value)}
             />
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">Supplier / warehouse</span>
+            <span className="doc-meta-label">{t("purchasing.supplier-warehouse", "Supplier / warehouse")}</span>
             <span className="doc-meta-value">
               {poDetail
                 ? `${poDetail.supplier_name ?? poDetail.supplier_code ?? "—"} · ${poDetail.warehouse_code ?? "—"}`
@@ -654,20 +679,30 @@ export function PurchaseInvoiceEntryPage({
         <PanelBody>
           <p className="doc-summary-note" data-testid="invoice-tolerance-hint">
             {settingsQuery.isPending
-              ? "Invoice price tolerance: loading company settings…"
+              ? t(
+                "purchasing.invoice-price-tolerance-loading-company-settings",
+                "Invoice price tolerance: loading company settings…",
+              )
               : settingsQuery.isError
-                ? "Invoice price tolerance unavailable without settings access — the server applies the configured tolerance; a cost beyond it flags price variance without blocking."
-                : `Invoice price tolerance: ${formatQuantity(tolerancePercent)}% of the expected cost (company settings). A cost beyond it flags price variance on the invoice — flagged, not blocked.`}
+                ? t(
+                  "purchasing.invoice-price-tolerance-unavailable-without-settings-access",
+                  "Invoice price tolerance unavailable without settings access — the server applies the configured tolerance; a cost beyond it flags price variance without blocking.",
+                )
+                : t(
+                  "purchasing.invoice-price-tolerance-tolerance-percent-of-the-expected",
+                  "Invoice price tolerance: {tolerancePercent}% of the expected cost (company settings). A cost beyond it flags price variance on the invoice — flagged, not blocked.",
+                  { tolerancePercent: formatQuantity(tolerancePercent) },
+                )}
           </p>
           <p className="doc-summary-note" data-testid="invoice-accounting-note">
-            The accounting date is set on posting from the AP cutoff. The
-            document date above is preserved as the tax point; if its period
-            has closed for AP, the invoice posts in the current open period
-            and is flagged late on the detail.
+            {t(
+              "purchasing.the-accounting-date-is-set-on-posting",
+              "The accounting date is set on posting from the AP cutoff. The document date above is preserved as the tax point; if its period has closed for AP, the invoice posts in the current open period and is flagged late on the detail.",
+            )}
           </p>
           {poDetail ? (
             <p className="doc-summary-note">
-              Order status:{" "}
+              {t("purchasing.order-status", "Order status:")}{" "}
               <StatusPill tone={statusTone(poDetail.status)} done={poDetail.status === 50}>
                 {statusLabel(poDetail.status)}
               </StatusPill>
@@ -680,54 +715,61 @@ export function PurchaseInvoiceEntryPage({
         <div className="stack">
           <Panel aria-labelledby="invoice-entry-lines-title">
             <PanelHead
-              title="Invoice lines"
+              title={t("purchasing.invoice-lines", "Invoice lines")}
               id="invoice-entry-lines-title"
-              meta={poDetail ? `${String(drafts.length).padStart(2, "0")} lines` : "No order selected"}
+              meta={poDetail ? t("common.count-lines", "{count} lines", { count: String(drafts.length).padStart(2, "0") }) : t("purchasing.no-order-selected", "No order selected")}
             />
             {poQuery.isPending && purchaseOrderId ? (
               <div className="empty-state">
-                <strong>Loading purchase order</strong>
-                Reading the order lines.
+                <strong>{t("purchasing.loading-purchase-order", "Loading purchase order")}</strong>
+                {t("purchasing.reading-the-order-lines", "Reading the order lines.")}
               </div>
             ) : poQuery.isError ? (
               <PanelBody>
                 <div className="error-state" role="alert">
-                  {apiErrorMessage(poQuery.error, "The purchase order could not be loaded.")}
+                  {apiErrorMessage(poQuery.error, t(
+                    "purchasing.the-purchase-order-could-not-be-loaded",
+                    "The purchase order could not be loaded.",
+                  ))}
                 </div>
                 <div className="form-actions">
-                  <Button onClick={() => void poQuery.refetch()}>Retry</Button>
+                  <Button onClick={() => void poQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
                 </div>
               </PanelBody>
             ) : !poDetail ? (
               <div className="empty-state">
-                <strong>No purchase order selected</strong>
-                Select a confirmed, partly received or received order to
-                invoice against its lines.
+                <strong>{t("purchasing.no-purchase-order-selected", "No purchase order selected")}</strong>
+                {t(
+                  "purchasing.select-a-confirmed-partly-received-or-received",
+                  "Select a confirmed, partly received or received order to invoice against its lines.",
+                )}
               </div>
             ) : drafts.length === 0 ? (
               <div className="empty-state">
-                <strong>No order lines</strong>
-                This order has no lines to invoice.
+                <strong>{t("purchasing.no-order-lines", "No order lines")}</strong>
+                {t("purchasing.this-order-has-no-lines-to-invoice", "This order has no lines to invoice.")}
               </div>
             ) : (
               <div className="table-scroll">
                 <table className="data-table doc-table doc-edit-table invoice-lines-table">
                   <caption className="sr-only">
-                    Purchase order lines with received and invoiced quantities,
-                    the quantity to invoice now and the invoiced unit cost.
+                    {t(
+                      "purchasing.purchase-order-lines-with-received-and-invoiced",
+                      "Purchase order lines with received and invoiced quantities, the quantity to invoice now and the invoiced unit cost.",
+                    )}
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">SKU</th>
-                      <th scope="col">Description</th>
-                      <th scope="col" className="num">Ordered</th>
-                      <th scope="col" className="num">Received</th>
-                      <th scope="col" className="num">Closed</th>
-                      <th scope="col" className="num">Invoiced</th>
-                      <th scope="col" className="num">Remaining</th>
-                      <th scope="col">GRN line / expense account</th>
-                      <th scope="col" className="num">Invoice qty</th>
-                      <th scope="col" className="num">Unit cost</th>
+                      <th scope="col">{t("common.sku", "SKU")}</th>
+                      <th scope="col">{t("common.description", "Description")}</th>
+                      <th scope="col" className="num">{t("common.ordered", "Ordered")}</th>
+                      <th scope="col" className="num">{t("common.received", "Received")}</th>
+                      <th scope="col" className="num">{t("common.closed", "Closed")}</th>
+                      <th scope="col" className="num">{t("common.invoiced", "Invoiced")}</th>
+                      <th scope="col" className="num">{t("purchasing.remaining", "Remaining")}</th>
+                      <th scope="col">{t("purchasing.grn-line-expense-account", "GRN line / expense account")}</th>
+                      <th scope="col" className="num">{t("purchasing.invoice-qty", "Invoice qty")}</th>
+                      <th scope="col" className="num">{t("common.unit-cost", "Unit cost")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -774,15 +816,15 @@ export function PurchaseInvoiceEntryPage({
                       let expenseLabel = "—";
                       if (!draft.isStock) {
                         if (!canViewDetermination) {
-                          expenseLabel = "Resolved by determination on posting";
+                          expenseLabel = t("purchasing.resolved-by-determination-on-posting", "Resolved by determination on posting");
                         } else if (expenseQuery?.isPending) {
-                          expenseLabel = "Loading…";
+                          expenseLabel = t("common.loading-2", "Loading…");
                         } else if (expenseQuery?.isError) {
-                          expenseLabel = "Resolved on posting";
+                          expenseLabel = t("purchasing.resolved-on-posting", "Resolved on posting");
                         } else if (expenseQuery?.data?.code) {
                           expenseLabel = `${expenseQuery.data.code} · ${expenseQuery.data.name ?? ""}`;
                         } else {
-                          expenseLabel = "Not set";
+                          expenseLabel = t("common.not-set", "Not set");
                         }
                       }
                       const qtyDisabled = stockBlocked || capZero || !canCreate;
@@ -795,7 +837,7 @@ export function PurchaseInvoiceEntryPage({
                             {draft.description}
                             <span className="cell-sub">
                               {draft.uomCode}
-                              {draft.isStock ? "" : " · No stock line"}
+                              {draft.isStock ? "" : ` · ${t("purchasing.no-stock-line", "No stock line")}`}
                             </span>
                           </td>
                           <td className="num">{formatQuantity(draft.ordered)}</td>
@@ -807,17 +849,23 @@ export function PurchaseInvoiceEntryPage({
                             {draft.isStock ? (
                               stockBlocked ? (
                                 <span className="field-hint">
-                                  Needs receipt first — available once partly
-                                  received
+                                  {t(
+                                    "purchasing.needs-receipt-first-available-once-partly-received",
+                                    "Needs receipt first — available once partly received",
+                                  )}
                                 </span>
                               ) : grnOptions.length === 0 ? (
                                 <span className="field-hint">
-                                  No posted GRN line for this line
+                                  {t("purchasing.no-posted-grn-line-for-this-line", "No posted GRN line for this line")}
                                 </span>
                               ) : (
                                 <Select
                                   id={`invoice-line-${index}-grn-line`}
-                                  aria-label={`Goods receipt line for ${draft.sku} (line ${draft.lineNumber})`}
+                                  aria-label={t(
+                                    "purchasing.goods-receipt-line-for-sku-line-line-number",
+                                    "Goods receipt line for {sku} (line {lineNumber})",
+                                    { sku: draft.sku, lineNumber: draft.lineNumber },
+                                  )}
                                   value={effectiveGrnLineId(draft)}
                                   onChange={(event) =>
                                     updateDraft(index, {
@@ -826,7 +874,7 @@ export function PurchaseInvoiceEntryPage({
                                     })
                                   }
                                 >
-                                  <option value="">Select GRN line</option>
+                                  <option value="">{t("purchasing.select-grn-line", "Select GRN line")}</option>
                                   {grnOptions.map((option) => (
                                     <option key={option.id} value={option.id}>
                                       {option.documentNumber} ·{" "}
@@ -845,7 +893,11 @@ export function PurchaseInvoiceEntryPage({
                           <td className="num">
                             <Input
                               id={`invoice-line-${index}-quantity`}
-                              aria-label={`Invoice quantity for ${draft.sku} (line ${draft.lineNumber})`}
+                              aria-label={t(
+                                "purchasing.invoice-quantity-for-sku-line-line-number",
+                                "Invoice quantity for {sku} (line {lineNumber})",
+                                { sku: draft.sku, lineNumber: draft.lineNumber },
+                              )}
                               inputMode="decimal"
                               style={{ textAlign: "right" }}
                               value={draft.quantity}
@@ -867,44 +919,62 @@ export function PurchaseInvoiceEntryPage({
                             />
                             {stockBlocked ? (
                               <p className="field-hint">
-                                Stock lines can only be invoiced once
-                                receipt has started
+                                {t(
+                                  "purchasing.stock-lines-can-only-be-invoiced-once",
+                                  "Stock lines can only be invoiced once receipt has started",
+                                )}
                               </p>
                             ) : capZero && !draft.isStock ? (
                               <p className="field-hint">
-                                Nothing left to invoice on this line
+                                {t("purchasing.nothing-left-to-invoice-on-this-line", "Nothing left to invoice on this line")}
                               </p>
                             ) : capZero ? (
                               <p className="field-hint">
-                                Received quantity is fully invoiced
+                                {t("purchasing.received-quantity-is-fully-invoiced", "Received quantity is fully invoiced")}
                               </p>
                             ) : precisionExceeded ? (
                               <p
                                 className="field-error"
                                 data-testid={`invoice-quantity-precision-error-${index}`}
                               >
-                                Quantity for {draft.uomCode} allows{" "}
-                                {uomPrecision} decimal places
+                                {t(
+                                  "purchasing.quantity-for-uom-code-allows-uom-precision-decimal-places",
+                                  "Quantity for {uomCode} allows {uomPrecision} decimal places",
+                                  { uomCode: draft.uomCode, uomPrecision },
+                                )}
                               </p>
                             ) : qtyInvalid && overCap ? (
                               <p className="field-error">
-                                Above remaining {formatQuantity(draft.cap)}{" "}
-                                {draft.uomCode} — quantity above{" "}
-                                {draft.isStock ? "received" : "ordered"} is
-                                rejected
+                                {draft.isStock ? t(
+                                  "purchasing.above-remaining-cap-uom-code-quantity-above-received",
+                                  "Above remaining {cap} {uomCode} — quantity above received is rejected",
+                                  { cap: formatQuantity(draft.cap), uomCode: draft.uomCode },
+                                ) : t(
+                                  "purchasing.above-remaining-cap-uom-code-quantity-above-ordered",
+                                  "Above remaining {cap} {uomCode} — quantity above ordered is rejected",
+                                  { cap: formatQuantity(draft.cap), uomCode: draft.uomCode },
+                                )}
                               </p>
                             ) : qtyInvalid ? (
-                              <p className="field-error">Qty must be &gt; 0</p>
+                              <p className="field-error">{t("common.qty-must-be-0", "Qty must be > 0")}</p>
                             ) : (
                               <p className="field-hint">
-                                Remaining {formatQuantity(draft.cap)} {draft.uomCode}
+                                {t(
+                                  "purchasing.remaining-cap-uom-code",
+                                  "Remaining {cap} {uomCode}",
+                                  { cap: formatQuantity(draft.cap), uomCode: draft.uomCode },
+                                )}
                               </p>
                             )}
                           </td>
                           <td className="num">
                             <Input
                               id={`invoice-line-${index}-unit-cost`}
-                              aria-label={`Invoiced unit cost for ${draft.sku} (line ${draft.lineNumber})`}
+                              aria-label={t(
+                                "purchasing.invoiced-unit-cost-for-sku-line-line-number",
+                                "Invoiced unit cost for {sku} (line {lineNumber})",
+                                { sku: draft.sku, lineNumber: draft.lineNumber },
+                              )}
                               inputMode="decimal"
                               style={{ textAlign: "right" }}
                               value={shownUnitCost}
@@ -932,14 +1002,15 @@ export function PurchaseInvoiceEntryPage({
                             />
                             {priceVariance && expected ? (
                               <p className="field-hint" data-testid={`invoice-price-variance-hint-${index}`}>
-                                Price variance beyond{" "}
-                                {formatQuantity(tolerancePercent)}% tolerance —
-                                flagged, not blocked (expected{" "}
-                                {formatMoneyGBP(expected)})
+                                {t(
+                                  "purchasing.price-variance-beyond-tolerance-percent-tolerance-flagged-no",
+                                  "Price variance beyond {tolerancePercent}% tolerance — flagged, not blocked (expected {expected})",
+                                  { tolerancePercent: formatQuantity(tolerancePercent), expected: formatMoneyGBP(expected) },
+                                )}
                               </p>
                             ) : expected ? (
                               <p className="field-hint">
-                                Expected {formatMoneyGBP(expected)}
+                                {t("purchasing.expected-expected", "Expected {expected}", { expected: formatMoneyGBP(expected) })}
                               </p>
                             ) : null}
                           </td>
@@ -955,35 +1026,42 @@ export function PurchaseInvoiceEntryPage({
           {poDetail ? (
             <Panel aria-labelledby="invoice-entry-charges-title">
               <PanelHead
-                title="Copied charges"
+                title={t("purchasing.copied-charges", "Copied charges")}
                 id="invoice-entry-charges-title"
                 meta={
                   chargeCandidates.length > 0
-                    ? `${String(chargeCandidates.length).padStart(2, "0")} open charges`
-                    : "None open"
+                    ? t(
+                      "purchasing.count-open-charges",
+                      "{count} open charges",
+                      { count: String(chargeCandidates.length).padStart(2, "0") },
+                    )
+                    : t("purchasing.none-open", "None open")
                 }
               />
               {chargeCandidates.length === 0 ? (
                 <div className="empty-state">
-                  <strong>No open charges to copy</strong>
-                  Order charges copy once on the first invoice; receipt
-                  charges copy from posted goods receipts. Charges already
-                  billed are not listed again.
+                  <strong>{t("purchasing.no-open-charges-to-copy", "No open charges to copy")}</strong>
+                  {t(
+                    "purchasing.order-charges-copy-once-on-the-first",
+                    "Order charges copy once on the first invoice; receipt charges copy from posted goods receipts. Charges already billed are not listed again.",
+                  )}
                 </div>
               ) : (
                 <div className="table-scroll">
                   <table className="data-table doc-table doc-edit-table entry-lines-table">
                     <caption className="sr-only">
-                      Charges copied from the purchase order or its goods
-                      receipts, with optional amount overrides.
+                      {t(
+                        "purchasing.charges-copied-from-the-purchase-order-or-2",
+                        "Charges copied from the purchase order or its goods receipts, with optional amount overrides.",
+                      )}
                     </caption>
                     <thead>
                       <tr>
-                        <th scope="col">Charge</th>
-                        <th scope="col">Source</th>
-                        <th scope="col" className="num">Amount</th>
-                        <th scope="col" className="num">Override amount</th>
-                        <th scope="col">Override reason</th>
+                        <th scope="col">{t("common.charge", "Charge")}</th>
+                        <th scope="col">{t("common.source", "Source")}</th>
+                        <th scope="col" className="num">{t("common.amount", "Amount")}</th>
+                        <th scope="col" className="num">{t("purchasing.override-amount", "Override amount")}</th>
+                        <th scope="col">{t("purchasing.override-reason", "Override reason")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -998,8 +1076,12 @@ export function PurchaseInvoiceEntryPage({
                               {candidate.definitionLabel}
                               <span className="cell-sub">
                                 {candidate.vatRatePct
-                                  ? `VAT ${formatQuantity(candidate.vatRatePct)}%`
-                                  : "No VAT"}
+                                  ? t(
+                                    "purchasing.vat-vat-rate-pct",
+                                    "VAT {vatRatePct}%",
+                                    { vatRatePct: formatQuantity(candidate.vatRatePct) },
+                                  )
+                                  : t("purchasing.no-vat", "No VAT")}
                               </span>
                             </td>
                             <td>{candidate.sourceLabel}</td>
@@ -1007,7 +1089,11 @@ export function PurchaseInvoiceEntryPage({
                             <td className="num">
                               <Input
                                 id={`invoice-charge-${index}-override-amount`}
-                                aria-label={`Override amount for charge ${candidate.definitionLabel}`}
+                                aria-label={t(
+                                  "purchasing.override-amount-for-charge-definition-label",
+                                  "Override amount for charge {definitionLabel}",
+                                  { definitionLabel: candidate.definitionLabel },
+                                )}
                                 inputMode="decimal"
                                 style={{ textAlign: "right" }}
                                 value={edit.amount}
@@ -1046,11 +1132,15 @@ export function PurchaseInvoiceEntryPage({
                             <td>
                               <Input
                                 id={`invoice-charge-${index}-override-reason`}
-                                aria-label={`Override reason for charge ${candidate.definitionLabel}`}
+                                aria-label={t(
+                                  "purchasing.override-reason-for-charge-definition-label",
+                                  "Override reason for charge {definitionLabel}",
+                                  { definitionLabel: candidate.definitionLabel },
+                                )}
                                 value={edit.reason}
                                 autoComplete="off"
                                 maxLength={255}
-                                placeholder="Reason *"
+                                placeholder={t("common.reason-2", "Reason *")}
                                 aria-invalid={reasonMissing ? true : undefined}
                                 onChange={(event) =>
                                   setChargeEdits((current) => ({
@@ -1064,7 +1154,7 @@ export function PurchaseInvoiceEntryPage({
                               />
                               {reasonMissing ? (
                                 <p className="field-error">
-                                  An override requires a reason
+                                  {t("purchasing.an-override-requires-a-reason", "An override requires a reason")}
                                 </p>
                               ) : null}
                             </td>
@@ -1079,9 +1169,9 @@ export function PurchaseInvoiceEntryPage({
           ) : null}
         </div>
 
-        <aside className="rail" aria-label="Purchase invoice checks">
+        <aside className="rail" aria-label={t("purchasing.purchase-invoice-checks", "Purchase invoice checks")}>
           <Panel aria-labelledby="invoice-entry-checks-title">
-            <PanelHead title="Checks" id="invoice-entry-checks-title" meta="Before recording" />
+            <PanelHead title={t("common.checks", "Checks")} id="invoice-entry-checks-title" meta={t("purchasing.before-recording", "Before recording")} />
             <PanelBody>
               <ul className="checks-list">
                 {checks.map((check) => (
@@ -1093,9 +1183,10 @@ export function PurchaseInvoiceEntryPage({
                 ))}
               </ul>
               <p className="checks-note">
-                Recording posts GRNI, VAT input, price variance and AP in one
-                journal. Inventory is not debited again. A recorded invoice
-                cannot be edited — use void to correct it.
+                {t(
+                  "purchasing.recording-posts-grni-vat-input-price-variance",
+                  "Recording posts GRNI, VAT input, price variance and AP in one journal. Inventory is not debited again. A recorded invoice cannot be edited — use void to correct it.",
+                )}
               </p>
             </PanelBody>
             <PanelFoot>
@@ -1105,7 +1196,7 @@ export function PurchaseInvoiceEntryPage({
                 disabled={!canPost}
                 onClick={() => void handlePost()}
               >
-                {posting ? "Recording…" : "Record invoice"}
+                {posting ? t("common.action-recording", "Recording…") : t("purchasing.record-invoice", "Record invoice")}
               </Button>
             </PanelFoot>
           </Panel>

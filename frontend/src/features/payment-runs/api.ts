@@ -5,6 +5,7 @@ import {
   ApiError,
   type ApiResult,
 } from "@/lib/api/client";
+import { t } from "@/lib/labels";
 
 /**
  * Hand-written client for feature 24 (payment runs). Types mirror
@@ -294,7 +295,7 @@ async function downloadBlob(
     headers: { Accept: accept },
   });
   if (!response.ok) {
-    let message = response.statusText || "The download failed.";
+    let message = response.statusText || t("payment-runs.the-download-failed", "The download failed.");
     let code = `http_${response.status}`;
     try {
       const payload = (await response.json()) as {

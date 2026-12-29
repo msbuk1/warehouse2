@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api/client";
+import { t } from "@/lib/labels";
 
 /**
  * Hand-written client for feature 27. The generated schema is stale until the
@@ -150,7 +151,7 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(
     response.status,
     `http_${response.status}`,
-    response.statusText || "The request failed.",
+    response.statusText || t("common.the-request-failed", "The request failed."),
   );
 }
 

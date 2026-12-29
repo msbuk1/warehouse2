@@ -1,3 +1,5 @@
+import { t } from "@/lib/labels";
+
 /** Plain wording helpers for fulfilment method settings (feature 47). */
 
 export interface FulfilmentMethodSettings {
@@ -8,43 +10,43 @@ export interface FulfilmentMethodSettings {
 }
 
 export const ALLOCATION_MODE_OPTIONS = [
-  { value: "AUTOMATIC", label: "Automatic allocation" },
-  { value: "MANUAL", label: "Manual allocation" },
+  { value: "AUTOMATIC", label: t("fulfilment-methods.automatic-allocation", "Automatic allocation") },
+  { value: "MANUAL", label: t("fulfilment-methods.manual-allocation", "Manual allocation") },
 ] as const;
 
 export const NON_STOCK_INVOICING_OPTIONS = [
-  { value: "WITH_GOODS", label: "Non-stock with goods" },
-  { value: "STRAIGHT_TO_INVOICE", label: "Non-stock straight to invoice" },
+  { value: "WITH_GOODS", label: t("fulfilment-methods.non-stock-with-goods", "Non-stock with goods") },
+  { value: "STRAIGHT_TO_INVOICE", label: t("fulfilment-methods.non-stock-straight-to-invoice", "Non-stock straight to invoice") },
 ] as const;
 
 export const INVOICE_TIMING_OPTIONS = [
-  { value: "ON_DESPATCH", label: "Invoice on despatch" },
-  { value: "ON_ACKNOWLEDGEMENT", label: "Invoice on acknowledgement" },
+  { value: "ON_DESPATCH", label: t("fulfilment-methods.invoice-on-despatch", "Invoice on despatch") },
+  { value: "ON_ACKNOWLEDGEMENT", label: t("fulfilment-methods.invoice-on-acknowledgement", "Invoice on acknowledgement") },
 ] as const;
 
 export const SHIP_COMPLETE_OPTIONS = [
-  { value: "false", label: "No — part-shipments allowed" },
-  { value: "true", label: "Yes — ship complete only" },
+  { value: "false", label: t("fulfilment-methods.no-part-shipments-allowed", "No — part-shipments allowed") },
+  { value: "true", label: t("fulfilment-methods.yes-ship-complete-only", "Yes — ship complete only") },
 ] as const;
 
 export function allocationModeLabel(value: string): string {
-  return value === "MANUAL" ? "Manual allocation" : "Automatic allocation";
+  return value === "MANUAL" ? t("fulfilment-methods.manual-allocation", "Manual allocation") : t("fulfilment-methods.automatic-allocation", "Automatic allocation");
 }
 
 export function nonStockInvoicingLabel(value: string): string {
   return value === "STRAIGHT_TO_INVOICE"
-    ? "Non-stock straight to invoice"
-    : "Non-stock with goods";
+    ? t("fulfilment-methods.non-stock-straight-to-invoice", "Non-stock straight to invoice")
+    : t("fulfilment-methods.non-stock-with-goods", "Non-stock with goods");
 }
 
 export function invoiceTimingLabel(value: string): string {
   return value === "ON_ACKNOWLEDGEMENT"
-    ? "Invoice on acknowledgement"
-    : "Invoice on despatch";
+    ? t("fulfilment-methods.invoice-on-acknowledgement", "Invoice on acknowledgement")
+    : t("fulfilment-methods.invoice-on-despatch", "Invoice on despatch");
 }
 
 export function shipCompleteLabel(value: boolean): string {
-  return value ? "Ship complete" : "Part-shipments";
+  return value ? t("fulfilment-methods.ship-complete", "Ship complete") : t("fulfilment-methods.part-shipments", "Part-shipments");
 }
 
 /** One-line summary of a method's settings for lists and the order header. */

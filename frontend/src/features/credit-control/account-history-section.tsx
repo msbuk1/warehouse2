@@ -19,6 +19,7 @@ import {
   isPositiveDecimal,
   normalizeMoney2dp,
 } from "@/features/ledger/format";
+import { t } from "@/lib/labels";
 import {
   breakPromise,
   cancelPromise,
@@ -44,15 +45,27 @@ function historySummary(entry: AccountHistoryEntryOut): string {
   if (entry.title) return entry.title;
   switch (entry.kind) {
     case "statement":
-      return `Statement V${entry.version ?? "?"} ${entry.period_from ?? ""} → ${entry.period_to ?? ""} · Closing ${entry.closing_balance ? formatMoneyGBP(entry.closing_balance) : "—"}`;
+      return t(
+        "credit-control.statement-v-version-period-from-period-to-closing-closing-ba",
+        "Statement V{version} {periodFrom} → {periodTo} · Closing {closingBalance}",
+        { version: entry.version ?? "?", periodFrom: entry.period_from ?? "", periodTo: entry.period_to ?? "", closingBalance: entry.closing_balance ? formatMoneyGBP(entry.closing_balance) : "—" },
+      );
     case "reminder":
-      return `Reminder · Step ${entry.step_days_overdue ?? "?"} days · Interval ${entry.interval_days ?? "?"} days`;
+      return t(
+        "credit-control.reminder-step-step-days-overdue-days-interval-interval-days",
+        "Reminder · Step {stepDaysOverdue} days · Interval {intervalDays} days",
+        { stepDaysOverdue: entry.step_days_overdue ?? "?", intervalDays: entry.interval_days ?? "?" },
+      );
     case "dispute":
-      return [entry.reason, entry.outcome ? `Outcome: ${entry.outcome}` : null]
+      return [entry.reason, entry.outcome ? t("credit-control.outcome-value", "Outcome: {outcome}", { outcome: entry.outcome }) : null]
         .filter(Boolean)
         .join(" · ");
     case "promise":
-      return `Promised ${entry.promised_date ?? ""} · ${entry.amount ? formatMoneyGBP(entry.amount) : "—"}${entry.note ? ` · ${entry.note}` : ""}`;
+      return t(
+        "credit-control.promised-promised-date-amount-note",
+        "Promised {promisedDate} · {amount}{note}",
+        { promisedDate: entry.promised_date ?? "", amount: entry.amount ? formatMoneyGBP(entry.amount) : "—", note: entry.note ? ` · ${entry.note}` : "" },
+      );
     case "hold":
       return [entry.action, entry.actor].filter(Boolean).join(" · ");
     default:
@@ -121,23 +134,26 @@ export function AccountHistorySection({
         note: promiseNote.trim() || null,
       }),
     onSuccess: () => {
-      showToast("Promise to pay recorded.");
+      showToast(t("credit-control.promise-to-pay-recorded", "Promise to pay recorded."));
       setPromiseOpen(false);
       invalidateCredit();
     },
     onError: (error) =>
       setPromiseError(
-        apiErrorMessage(error, "The promise could not be recorded."),
+        apiErrorMessage(error, t("credit-control.the-promise-could-not-be-recorded", "The promise could not be recorded.")),
       ),
   });
 
   const submitPromise = () => {
     if (!promisedDate) {
-      setPromiseError("Promised date is required.");
+      setPromiseError(t("credit-control.promised-date-is-required", "Promised date is required."));
       return;
     }
     if (!isPositiveDecimal(promiseAmount.trim())) {
-      setPromiseError("Amount must be greater than 0 with at most 2 decimals.");
+      setPromiseError(t(
+        "credit-control.amount-must-be-greater-than-0-with",
+        "Amount must be greater than 0 with at most 2 decimals.",
+      ));
       return;
     }
     setPromiseError(null);
@@ -149,17 +165,17 @@ export function AccountHistorySection({
   const [cancelError, setCancelError] = useState<string | null>(null);
   const cancelMutation = useMutation({
     mutationFn: (reason: string) => {
-      if (!activePromise) throw new Error("No active promise.");
+      if (!activePromise) throw new Error(t("credit-control.no-active-promise", "No active promise."));
       return cancelPromise(activePromise.id, reason);
     },
     onSuccess: () => {
-      showToast("Promise cancelled.");
+      showToast(t("credit-control.promise-cancelled", "Promise cancelled."));
       setCancelOpen(false);
       invalidateCredit();
     },
     onError: (error) =>
       setCancelError(
-        apiErrorMessage(error, "The promise could not be cancelled."),
+        apiErrorMessage(error, t("credit-control.the-promise-could-not-be-cancelled", "The promise could not be cancelled.")),
       ),
   });
 
@@ -167,17 +183,23 @@ export function AccountHistorySection({
   const [breakError, setBreakError] = useState<string | null>(null);
   const breakMutation = useMutation({
     mutationFn: () => {
-      if (!activePromise) throw new Error("No active promise.");
+      if (!activePromise) throw new Error(t("credit-control.no-active-promise", "No active promise."));
       return breakPromise(activePromise.id, null);
     },
     onSuccess: () => {
-      showToast("Promise marked broken. Reminders resume.");
+      showToast(t(
+        "credit-control.promise-marked-broken-reminders-resume",
+        "Promise marked broken. Reminders resume.",
+      ));
       setBreakOpen(false);
       invalidateCredit();
     },
     onError: (error) =>
       setBreakError(
-        apiErrorMessage(error, "The promise could not be marked broken."),
+        apiErrorMessage(error, t(
+          "credit-control.the-promise-could-not-be-marked-broken",
+          "The promise could not be marked broken.",
+        )),
       ),
   });
 
@@ -188,24 +210,24 @@ export function AccountHistorySection({
   const historyColumns: DataTableColumn<AccountHistoryEntryOut>[] = [
     {
       key: "kind",
-      header: "Kind",
+      header: t("credit-control.kind", "Kind"),
       render: (row) => (
         <StatusPill tone="muted">{row.kind}</StatusPill>
       ),
     },
     {
       key: "when",
-      header: "When",
+      header: t("credit-control.when", "When"),
       render: (row) => formatTimestamp(row.occurred_at),
     },
     {
       key: "summary",
-      header: "Summary",
+      header: t("credit-control.summary", "Summary"),
       render: (row) => historySummary(row),
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) =>
         row.status ? (
           <StatusPill tone="default">{row.status}</StatusPill>
@@ -218,30 +240,30 @@ export function AccountHistorySection({
   const promiseColumns: DataTableColumn<PromiseOut>[] = [
     {
       key: "date",
-      header: "Promised",
+      header: t("credit-control.promised", "Promised"),
       render: (row) => row.promised_date,
     },
     {
       key: "amount",
-      header: "Amount",
+      header: t("common.amount", "Amount"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.amount),
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <span>
           <StatusPill tone={promiseStatusTone(row.status)} done={row.status === "FULFILLED"}>
             {row.status}
           </StatusPill>
-          {row.is_overdue ? <StatusPill tone="danger">Overdue</StatusPill> : null}
+          {row.is_overdue ? <StatusPill tone="danger">{t("common.overdue", "Overdue")}</StatusPill> : null}
         </span>
       ),
     },
     {
       key: "note",
-      header: "Note",
+      header: t("common.note", "Note"),
       render: (row) => row.note ?? row.cancel_reason ?? row.broken_reason ?? "—",
     },
   ];
@@ -251,44 +273,44 @@ export function AccountHistorySection({
       <section className="form-section" aria-labelledby="customer-promises">
         <div className="form-section-head">
           <span className="ordinal">{promisesOrdinal}</span>
-          <h2 id="customer-promises">Promises to pay</h2>
-          <span className="panel-meta">Reminders suppressed while active</span>
+          <h2 id="customer-promises">{t("credit-control.promises-to-pay", "Promises to pay")}</h2>
+          <span className="panel-meta">{t("credit-control.reminders-suppressed-while-active", "Reminders suppressed while active")}</span>
         </div>
         <div className="panel-body">
           {promisesQuery.isPending ? (
             <div className="empty-state">
-              <strong>Loading promises</strong>
+              <strong>{t("credit-control.loading-promises", "Loading promises")}</strong>
             </div>
           ) : promisesQuery.isError ? (
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 promisesQuery.error,
-                "The promises could not be loaded.",
+                t("credit-control.the-promises-could-not-be-loaded", "The promises could not be loaded."),
               )}
             </div>
           ) : activePromise ? (
             <div data-testid="customer-active-promise">
               <dl>
                 <div className="kv">
-                  <dt>Promised</dt>
+                  <dt>{t("credit-control.promised", "Promised")}</dt>
                   <dd>{activePromise.promised_date}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Amount</dt>
+                  <dt>{t("common.amount", "Amount")}</dt>
                   <dd>{formatMoneyGBP(activePromise.amount)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Note</dt>
+                  <dt>{t("common.note", "Note")}</dt>
                   <dd>{activePromise.note ?? "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Status</dt>
+                  <dt>{t("common.status", "Status")}</dt>
                   <dd>
                     <StatusPill tone={promiseStatusTone(activePromise.status)}>
                       {activePromise.status}
                     </StatusPill>{" "}
                     {activePromise.is_overdue ? (
-                      <StatusPill tone="danger">Overdue</StatusPill>
+                      <StatusPill tone="danger">{t("common.overdue", "Overdue")}</StatusPill>
                     ) : null}
                   </dd>
                 </div>
@@ -302,7 +324,7 @@ export function AccountHistorySection({
                       setCancelOpen(true);
                     }}
                   >
-                    Cancel
+                    {t("common.action-cancel", "Cancel")}
                   </Button>
                   <Button
                     data-testid="customer-promise-break-open"
@@ -311,15 +333,18 @@ export function AccountHistorySection({
                       setBreakOpen(true);
                     }}
                   >
-                    Mark broken
+                    {t("credit-control.mark-broken", "Mark broken")}
                   </Button>
                 </div>
               ) : null}
             </div>
           ) : (
             <div className="empty-state" data-testid="customer-no-active-promise">
-              <strong>No active promise</strong>
-              No promise to pay is currently suppressing reminders.
+              <strong>{t("credit-control.no-active-promise-2", "No active promise")}</strong>
+              {t(
+                "credit-control.no-promise-to-pay-is-currently-suppressing",
+                "No promise to pay is currently suppressing reminders.",
+              )}
             </div>
           )}
 
@@ -328,9 +353,12 @@ export function AccountHistorySection({
               columns={promiseColumns}
               rows={promises}
               getRowKey={(row) => row.id}
-              caption="Promises to pay for this customer with promised date, amount, status and note."
-              emptyTitle="No promises"
-              emptyMessage="No promises have been recorded."
+              caption={t(
+                "credit-control.promises-to-pay-for-this-customer-with",
+                "Promises to pay for this customer with promised date, amount, status and note.",
+              )}
+              emptyTitle={t("credit-control.no-promises", "No promises")}
+              emptyMessage={t("credit-control.no-promises-have-been-recorded", "No promises have been recorded.")}
             />
           ) : null}
 
@@ -347,7 +375,7 @@ export function AccountHistorySection({
                   setPromiseOpen(true);
                 }}
               >
-                New promise
+                {t("credit-control.new-promise", "New promise")}
               </Button>
             </div>
           ) : null}
@@ -357,12 +385,15 @@ export function AccountHistorySection({
       <section className="form-section" aria-labelledby="customer-history">
         <div className="form-section-head">
           <span className="ordinal">{historyOrdinal}</span>
-          <h2 id="customer-history">Account history</h2>
-          <span className="panel-meta">Statements · Reminders · Disputes · Promises · Holds</span>
+          <h2 id="customer-history">{t("credit-control.account-history", "Account history")}</h2>
+          <span className="panel-meta">{t(
+            "credit-control.statements-reminders-disputes-promises-holds",
+            "Statements · Reminders · Disputes · Promises · Holds",
+          )}</span>
         </div>
-        <div className="filter-bar" aria-label="Account history filter">
+        <div className="filter-bar" aria-label={t("credit-control.account-history-filter", "Account history filter")}>
           <div className="filter-field">
-            <label htmlFor="customer-history-type">Type</label>
+            <label htmlFor="customer-history-type">{t("common.type", "Type")}</label>
             <Select
               id="customer-history-type"
               data-testid="customer-history-type"
@@ -372,25 +403,28 @@ export function AccountHistorySection({
                 setPage(1);
               }}
             >
-              <option value="">All types</option>
-              <option value="statement">Statement</option>
-              <option value="reminder">Reminder</option>
-              <option value="dispute">Dispute</option>
-              <option value="promise">Promise</option>
-              <option value="hold">Hold</option>
+              <option value="">{t("credit-control.all-types", "All types")}</option>
+              <option value="statement">{t("credit-control.statement", "Statement")}</option>
+              <option value="reminder">{t("credit-control.reminder", "Reminder")}</option>
+              <option value="dispute">{t("credit-control.dispute", "Dispute")}</option>
+              <option value="promise">{t("credit-control.promise", "Promise")}</option>
+              <option value="hold">{t("credit-control.hold", "Hold")}</option>
             </Select>
           </div>
         </div>
         {historyQuery.isPending ? (
           <div className="empty-state">
-            <strong>Loading account history</strong>
+            <strong>{t("credit-control.loading-account-history", "Loading account history")}</strong>
           </div>
         ) : historyQuery.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 historyQuery.error,
-                "The account history could not be loaded.",
+                t(
+                  "credit-control.the-account-history-could-not-be-loaded",
+                  "The account history could not be loaded.",
+                ),
               )}
             </div>
           </div>
@@ -400,9 +434,15 @@ export function AccountHistorySection({
               columns={historyColumns}
               rows={historyQuery.data?.data ?? []}
               getRowKey={(row) => `${row.kind}-${row.id}-${row.occurred_at}`}
-              caption="Merged account history with kind, timestamp, summary and status."
-              emptyTitle="No history"
-              emptyMessage="No account activity for the current filter."
+              caption={t(
+                "credit-control.merged-account-history-with-kind-timestamp-summary",
+                "Merged account history with kind, timestamp, summary and status.",
+              )}
+              emptyTitle={t("credit-control.no-history", "No history")}
+              emptyMessage={t(
+                "credit-control.no-account-activity-for-the-current-filter",
+                "No account activity for the current filter.",
+              )}
             />
             {historyQuery.data ? (
               <Pagination
@@ -410,7 +450,7 @@ export function AccountHistorySection({
                 pageSize={historyQuery.data.pagination.page_size}
                 total={historyQuery.data.pagination.total}
                 onPageChange={setPage}
-                unit="entries"
+                unit={t("credit-control.entries", "entries")}
               />
             ) : null}
           </>
@@ -427,16 +467,19 @@ export function AccountHistorySection({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">Promise to pay</span>
+            <span className="dialog-eyebrow">{t("credit-control.promise-to-pay", "Promise to pay")}</span>
             <h2 id={promiseTitleId} className="dialog-title">
-              New promise
+              {t("credit-control.new-promise", "New promise")}
             </h2>
             <p className="dialog-sub">
-              Reminders are suppressed until the promised date.
+              {t(
+                "credit-control.reminders-are-suppressed-until-the-promised-date",
+                "Reminders are suppressed until the promised date.",
+              )}
             </p>
           </div>
           <IconButton
-            label="Close new promise dialog"
+            label={t("credit-control.close-new-promise-dialog", "Close new promise dialog")}
             size="sm"
             onClick={() => {
               if (!createPromiseMutation.isPending) setPromiseOpen(false);
@@ -452,7 +495,7 @@ export function AccountHistorySection({
             </div>
           ) : null}
           <div className="field">
-            <label htmlFor="promise-date">Promised date *</label>
+            <label htmlFor="promise-date">{t("credit-control.promised-date", "Promised date *")}</label>
             <Input
               id="promise-date"
               data-testid="promise-date"
@@ -463,7 +506,7 @@ export function AccountHistorySection({
             />
           </div>
           <div className="field">
-            <label htmlFor="promise-amount">Amount (GBP) *</label>
+            <label htmlFor="promise-amount">{t("credit-control.amount-gbp", "Amount (GBP) *")}</label>
             <Input
               id="promise-amount"
               data-testid="promise-amount"
@@ -475,7 +518,7 @@ export function AccountHistorySection({
             />
           </div>
           <div className="field">
-            <label htmlFor="promise-note">Note</label>
+            <label htmlFor="promise-note">{t("common.note", "Note")}</label>
             <Input
               id="promise-note"
               data-testid="promise-note"
@@ -491,7 +534,7 @@ export function AccountHistorySection({
             onClick={() => setPromiseOpen(false)}
             disabled={createPromiseMutation.isPending}
           >
-            Cancel
+            {t("common.action-cancel", "Cancel")}
           </Button>
           <Button
             variant="primary"
@@ -500,18 +543,21 @@ export function AccountHistorySection({
             onClick={submitPromise}
           >
             {createPromiseMutation.isPending
-              ? "Saving…"
-              : "Record promise"}
+              ? t("common.action-saving", "Saving…")
+              : t("credit-control.record-promise", "Record promise")}
           </Button>
         </div>
       </Dialog>
 
       <ReasonDialog
         open={cancelOpen}
-        title="Cancel promise"
-        note="A reason is required and is recorded on the promise."
-        confirmLabel="Cancel promise"
-        busyLabel="Cancelling…"
+        title={t("credit-control.cancel-promise", "Cancel promise")}
+        note={t(
+          "credit-control.a-reason-is-required-and-is-recorded",
+          "A reason is required and is recorded on the promise.",
+        )}
+        confirmLabel={t("credit-control.cancel-promise", "Cancel promise")}
+        busyLabel={t("common.action-cancelling", "Cancelling…")}
         busy={cancelMutation.isPending}
         error={cancelError}
         onConfirm={(reason) => cancelMutation.mutate(reason)}
@@ -525,10 +571,13 @@ export function AccountHistorySection({
 
       <ConfirmDialog
         open={breakOpen}
-        title="Mark promise broken"
-        description="Marking the promise broken resumes reminder suggestions for this customer."
-        confirmLabel="Mark broken"
-        busyLabel="Working…"
+        title={t("credit-control.mark-promise-broken", "Mark promise broken")}
+        description={t(
+          "credit-control.marking-the-promise-broken-resumes-reminder-suggestions",
+          "Marking the promise broken resumes reminder suggestions for this customer.",
+        )}
+        confirmLabel={t("credit-control.mark-broken", "Mark broken")}
+        busyLabel={t("common.action-working", "Working…")}
         busy={breakMutation.isPending}
         error={breakError}
         onConfirm={() => breakMutation.mutate()}

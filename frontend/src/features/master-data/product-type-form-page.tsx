@@ -28,6 +28,7 @@ import {
   productTypeSchema,
   type ProductTypeFormValues,
 } from "@/features/master-data/schemas";
+import { t } from "@/lib/labels";
 
 export interface ProductTypeFormPageProps {
   typeId?: string;
@@ -117,7 +118,10 @@ export function ProductTypeFormPage({
         const currentEtag = typeQuery.data?.etag;
         if (!currentEtag) {
           throw new Error(
-            "The record ETag is not available. Reload the record and try again.",
+            t(
+              "common.the-record-etag-is-not-available-reload",
+              "The record ETag is not available. Reload the record and try again.",
+            ),
           );
         }
         return updateProductType(typeId, payload, currentEtag);
@@ -132,7 +136,7 @@ export function ProductTypeFormPage({
         queryKey: ["master-data", "product-type"],
       });
       showToast(
-        editing ? "Product type updated." : "Product type created.",
+        editing ? t("master-data.product-type-updated", "Product type updated.") : t("master-data.product-type-created", "Product type created."),
       );
       void navigate({ to: "/master-data/product-types" });
     },
@@ -147,8 +151,8 @@ export function ProductTypeFormPage({
           const message = apiErrorMessage(
             error,
             field === "code"
-              ? "The code cannot be used."
-              : "The name already exists.",
+              ? t("master-data.the-code-cannot-be-used", "The code cannot be used.")
+              : t("master-data.the-name-already-exists", "The name already exists."),
           );
           setError(field, { type: "server", message });
           setFormError(message);
@@ -157,13 +161,16 @@ export function ProductTypeFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "The product type changed since this form was loaded.",
+            t(
+              "master-data.the-product-type-changed-since-this-form",
+              "The product type changed since this form was loaded.",
+            ),
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "The product type could not be saved."),
+        apiErrorMessage(error, t("master-data.the-product-type-could-not-be-saved", "The product type could not be saved.")),
       );
     },
   });
@@ -171,7 +178,7 @@ export function ProductTypeFormPage({
   const deactivate = useMutation({
     mutationFn: () => {
       if (!typeId) {
-        throw new Error("No product type selected.");
+        throw new Error(t("master-data.no-product-type-selected", "No product type selected."));
       }
       return deactivateProductType(typeId);
     },
@@ -182,13 +189,19 @@ export function ProductTypeFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "product-type"],
       });
-      showToast("Product type deactivated. Products keep their link.");
+      showToast(t(
+        "master-data.product-type-deactivated-products-keep-their-link",
+        "Product type deactivated. Products keep their link.",
+      ));
       setDeactivateOpen(false);
       void navigate({ to: "/master-data/product-types" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The product type could not be deactivated."),
+        apiErrorMessage(error, t(
+          "master-data.the-product-type-could-not-be-deactivated",
+          "The product type could not be deactivated.",
+        )),
       );
     },
   });
@@ -212,27 +225,34 @@ export function ProductTypeFormPage({
   };
 
   const title = editing
-    ? (productType?.code ?? "Edit product type")
-    : "New product type";
+    ? (productType?.code ?? t("master-data.edit-product-type", "Edit product type"))
+    : t("master-data.new-product-type", "New product type");
   const subtitle = editing
-    ? `${productType?.name ?? "Type master"} · Code ${productType?.code ?? "—"}`
-    : "Create a product type for discount resolution and storage";
+    ? t(
+      "master-data.product-type-code-product-type2",
+      "{productType} · Code {productType2}",
+      { productType: productType?.name ?? t("master-data.type-master", "Type master"), productType2: productType?.code ?? "—" },
+    )
+    : t(
+      "master-data.create-a-product-type-for-discount-resolution",
+      "Create a product type for discount resolution and storage",
+    );
 
   if (editing && typeQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="Edit product type"
-          subtitle="Loading type master record"
+          title={t("master-data.edit-product-type", "Edit product type")}
+          subtitle={t("master-data.loading-type-master-record", "Loading type master record")}
           breadcrumbs={[
-            { label: "Master data" },
-            { label: "Product types", to: "/master-data/product-types" },
-            { label: "Edit" },
+            { label: t("common.master-data-2", "Master data") },
+            { label: t("master-data.product-types", "Product types"), to: "/master-data/product-types" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading product type</strong>
-          Reading the type master.
+          <strong>{t("master-data.loading-product-type", "Loading product type")}</strong>
+          {t("master-data.reading-the-type-master", "Reading the type master.")}
         </div>
       </>
     );
@@ -242,32 +262,32 @@ export function ProductTypeFormPage({
     return (
       <>
         <PageHeader
-          title="Edit product type"
-          subtitle="The product type could not be loaded"
+          title={t("master-data.edit-product-type", "Edit product type")}
+          subtitle={t("master-data.the-product-type-could-not-be-loaded", "The product type could not be loaded")}
           breadcrumbs={[
-            { label: "Master data" },
-            { label: "Product types", to: "/master-data/product-types" },
-            { label: "Edit" },
+            { label: t("common.master-data-2", "Master data") },
+            { label: t("master-data.product-types", "Product types"), to: "/master-data/product-types" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <Panel aria-labelledby="product-type-load-error">
           <PanelHead
-            title="Product type"
+            title={t("master-data.product-type", "Product type")}
             id="product-type-load-error"
           />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 typeQuery.error,
-                "The product type could not be loaded.",
+                t("master-data.the-product-type-could-not-be-loaded-2", "The product type could not be loaded."),
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void typeQuery.refetch()}>
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
               <Link className="btn" to="/master-data/product-types">
-                Back to types
+                {t("master-data.back-to-types", "Back to types")}
               </Link>
             </div>
           </PanelBody>
@@ -282,15 +302,15 @@ export function ProductTypeFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "Master data" },
-          { label: "Product types", to: "/master-data/product-types" },
+          { label: t("common.master-data-2", "Master data") },
+          { label: t("master-data.product-types", "Product types"), to: "/master-data/product-types" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/master-data/product-types">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -299,11 +319,14 @@ export function ProductTypeFormPage({
                 form="product-type-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="product-type-read-only">
-                Read only · catalog:product:edit required
+                {t(
+                  "master-data.read-only-catalog-product-edit-required",
+                  "Read only · catalog:product:edit required",
+                )}
               </span>
             )}
           </>
@@ -330,7 +353,7 @@ export function ProductTypeFormPage({
                 {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    Reload record
+                    {t("common.reload-record", "Reload record")}
                   </Button>
                 </div>
               </div>
@@ -342,15 +365,18 @@ export function ProductTypeFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="product-type-identity">Identity</h2>
-                <span className="panel-meta">Immutable once used</span>
+                <h2 id="product-type-identity">{t("common.identity", "Identity")}</h2>
+                <span className="panel-meta">{t("master-data.immutable-once-used", "Immutable once used")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Code"
+                  label={t("common.code", "Code")}
                   htmlFor="product-type-code"
                   required
-                  hint="Immutable once a product uses it · Stored uppercase"
+                  hint={t(
+                    "master-data.immutable-once-a-product-uses-it-stored",
+                    "Immutable once a product uses it · Stored uppercase",
+                  )}
                   error={errors.code?.message}
                 >
                   <Input
@@ -362,7 +388,7 @@ export function ProductTypeFormPage({
                   />
                 </Field>
                 <Field
-                  label="Name"
+                  label={t("common.name", "Name")}
                   htmlFor="product-type-name"
                   required
                   error={errors.name?.message}
@@ -376,9 +402,12 @@ export function ProductTypeFormPage({
                   />
                 </Field>
                 <Field
-                  label="Requires refrigeration"
+                  label={t("master-data.requires-refrigeration", "Requires refrigeration")}
                   htmlFor="product-type-refrigeration"
-                  hint="Storage and handling requirements follow the type"
+                  hint={t(
+                    "master-data.storage-and-handling-requirements-follow-the-type",
+                    "Storage and handling requirements follow the type",
+                  )}
                 >
                   <label
                     className="check-control"
@@ -391,14 +420,17 @@ export function ProductTypeFormPage({
                       {...register("requiresRefrigeration")}
                     />
                     <span>
-                      {requiresRefrigeration ? "Refrigerated" : "Ambient"}
+                      {requiresRefrigeration ? t("master-data.refrigerated", "Refrigerated") : t("master-data.ambient", "Ambient")}
                     </span>
                   </label>
                 </Field>
                 <Field
-                  label="Active"
+                  label={t("common.active", "Active")}
                   htmlFor="product-type-active"
-                  hint="Inactive types cannot be picked for new records"
+                  hint={t(
+                    "master-data.inactive-types-cannot-be-picked-for-new",
+                    "Inactive types cannot be picked for new records",
+                  )}
                 >
                   <label
                     className="check-control"
@@ -410,43 +442,43 @@ export function ProductTypeFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "On" : "Off"}</span>
+                    <span>{isActive ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
               </div>
             </section>
           </div>
 
-          <aside className="rail" aria-label="Product type record rail">
+          <aside className="rail" aria-label={t("master-data.product-type-record-rail", "Product type record rail")}>
             <Panel aria-labelledby="product-type-status-title">
               <PanelHead
-                title="Status"
+                title={t("common.status", "Status")}
                 id="product-type-status-title"
-                meta="Master data"
+                meta={t("common.master-data-2", "Master data")}
               />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "Active" : "Inactive"}
+                    {isActive ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>Code</dt>
-                    <dd>{productType?.code ?? "New"}</dd>
+                    <dt>{t("common.code", "Code")}</dt>
+                    <dd>{productType?.code ?? t("common.new", "New")}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Refrigeration</dt>
+                    <dt>{t("master-data.refrigeration", "Refrigeration")}</dt>
                     <dd>
-                      {requiresRefrigeration ? "Required" : "Ambient"}
+                      {requiresRefrigeration ? t("common.required", "Required") : t("master-data.ambient", "Ambient")}
                     </dd>
                   </div>
                   <div className="kv">
-                    <dt>Created</dt>
+                    <dt>{t("common.created", "Created")}</dt>
                     <dd>{formatStamp(productType?.created_at)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Updated</dt>
+                    <dt>{t("common.updated", "Updated")}</dt>
                     <dd>{formatStamp(productType?.updated_at)}</dd>
                   </div>
                 </dl>
@@ -456,14 +488,16 @@ export function ProductTypeFormPage({
             {editing && canEdit && productType?.is_active ? (
               <Panel aria-labelledby="product-type-danger-title">
                 <PanelHead
-                  title="Danger zone"
+                  title={t("common.danger-zone", "Danger zone")}
                   id="product-type-danger-title"
-                  meta="Audited"
+                  meta={t("common.audited", "Audited")}
                 />
                 <div className="danger-zone">
                   <p>
-                    Deactivation blocks new picks. Products keep their type and
-                    history remains.
+                    {t(
+                      "master-data.deactivation-blocks-new-picks-products-keep-their-2",
+                      "Deactivation blocks new picks. Products keep their type and history remains.",
+                    )}
                   </p>
                   <Button
                     variant="danger"
@@ -473,7 +507,7 @@ export function ProductTypeFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    Deactivate
+                    {t("common.action-deactivate", "Deactivate")}
                   </Button>
                 </div>
               </Panel>
@@ -484,13 +518,13 @@ export function ProductTypeFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="Deactivate product type"
+        title={t("master-data.deactivate-product-type", "Deactivate product type")}
         description={
           productType
             ? `${productType.code} · ${productType.name}.`
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

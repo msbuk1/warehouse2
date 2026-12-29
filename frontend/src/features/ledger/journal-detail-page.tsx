@@ -14,6 +14,7 @@ import { formatDate, formatMoneyGBP } from "./format";
 import { journalQueryOptions } from "./queries";
 import { ReverseJournalDialog } from "./reverse-journal-dialog";
 import { ScheduledReversalPanel } from "./scheduled-reversal-panel";
+import { t, tx } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface JournalDetailPageProps {
@@ -51,13 +52,13 @@ export function JournalDetailPage({
       void queryClient.invalidateQueries({
         queryKey: ["ledger", "scheduled-reversals"],
       });
-      showToast("Journal reversed.");
+      showToast(t("ledger.journal-reversed", "Journal reversed."));
       setReverseOpen(false);
       setReverseError(null);
     },
     onError: (error) => {
       setReverseError(
-        apiErrorMessage(error, "The journal could not be reversed."),
+        apiErrorMessage(error, t("ledger.the-journal-could-not-be-reversed", "The journal could not be reversed.")),
       );
     },
   });
@@ -66,17 +67,17 @@ export function JournalDetailPage({
     return (
       <>
         <PageHeader
-          title="Journal"
-          subtitle="Loading journal"
+          title={t("common.journal", "Journal")}
+          subtitle={t("ledger.loading-journal", "Loading journal")}
           breadcrumbs={[
-            { label: "Finance" },
-            { label: "Journals", to: "/finance/journals" },
-            { label: "Journal" },
+            { label: t("ledger.finance", "Finance") },
+            { label: t("ledger.journals", "Journals"), to: "/finance/journals" },
+            { label: t("common.journal", "Journal") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading journal</strong>
-          Reading the journal register.
+          <strong>{t("ledger.loading-journal", "Loading journal")}</strong>
+          {t("ledger.reading-the-journal-register", "Reading the journal register.")}
         </div>
       </>
     );
@@ -86,29 +87,29 @@ export function JournalDetailPage({
     return (
       <>
         <PageHeader
-          title="Journal"
-          subtitle="The journal could not be loaded"
+          title={t("common.journal", "Journal")}
+          subtitle={t("ledger.the-journal-could-not-be-loaded", "The journal could not be loaded")}
           breadcrumbs={[
-            { label: "Finance" },
-            { label: "Journals", to: "/finance/journals" },
-            { label: "Journal" },
+            { label: t("ledger.finance", "Finance") },
+            { label: t("ledger.journals", "Journals"), to: "/finance/journals" },
+            { label: t("common.journal", "Journal") },
           ]}
         />
         <Panel aria-labelledby="journal-load-error">
-          <PanelHead title="Journal" id="journal-load-error" meta="" />
+          <PanelHead title={t("common.journal", "Journal")} id="journal-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              {apiErrorMessage(query.error, "The journal could not be loaded.")}
+              {apiErrorMessage(query.error, t("ledger.the-journal-could-not-be-loaded-2", "The journal could not be loaded."))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
               <Link className="btn" to="/finance/journals">
-                Back to journals
+                {t("ledger.back-to-journals", "Back to journals")}
               </Link>
             </div>
           </PanelBody>
@@ -117,7 +118,7 @@ export function JournalDetailPage({
     );
   }
 
-  const title = journal.journal_number ?? "Journal";
+  const title = journal.journal_number ?? t("common.journal", "Journal");
   const canReverseThis =
     canReverse && journal.status === "POSTED" && !journal.is_closing;
 
@@ -126,10 +127,13 @@ export function JournalDetailPage({
       <PageHeader
         documentRail
         title={title}
-        subtitle="Posted on entry · Corrections by reversing journal"
+        subtitle={t(
+          "ledger.posted-on-entry-corrections-by-reversing-journal",
+          "Posted on entry · Corrections by reversing journal",
+        )}
         breadcrumbs={[
-          { label: "Finance" },
-          { label: "Journals", to: "/finance/journals" },
+          { label: t("ledger.finance", "Finance") },
+          { label: t("ledger.journals", "Journals"), to: "/finance/journals" },
           { label: title },
         ]}
         actions={
@@ -141,7 +145,7 @@ export function JournalDetailPage({
               {journal.status}
             </StatusPill>
             {journal.is_closing ? (
-              <StatusPill tone="warning">Closing</StatusPill>
+              <StatusPill tone="warning">{t("ledger.closing", "Closing")}</StatusPill>
             ) : null}
           </span>
         }
@@ -149,38 +153,38 @@ export function JournalDetailPage({
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="journal-meta-title">
-            <PanelHead title="Journal" id="journal-meta-title" meta={sentenceCase(journal.status) ?? undefined} />
+            <PanelHead title={t("common.journal", "Journal")} id="journal-meta-title" meta={sentenceCase(journal.status) ?? undefined} />
             <div className="doc-meta-grid">
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Journal</span>
+                <span className="doc-meta-label">{t("common.journal", "Journal")}</span>
                 <span className="doc-meta-value">
                   {journal.journal_number ?? "—"}
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Document date</span>
+                <span className="doc-meta-label">{t("common.document-date", "Document date")}</span>
                 <span className="doc-meta-value">
                   {formatDate(journal.document_date)}
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Accounting date</span>
+                <span className="doc-meta-label">{t("common.accounting-date", "Accounting date")}</span>
                 <span className="doc-meta-value">
                   {formatDate(journal.accounting_date)}
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Status</span>
+                <span className="doc-meta-label">{t("common.status", "Status")}</span>
                 <span className="doc-meta-value">{sentenceCase(journal.status)}</span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Description</span>
+                <span className="doc-meta-label">{t("common.description", "Description")}</span>
                 <span className="doc-meta-value is-dim">
                   {journal.description ?? "—"}
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Source</span>
+                <span className="doc-meta-label">{t("common.source", "Source")}</span>
                 <span className="doc-meta-value is-dim">
                   {sentenceCase(journal.source_type) ?? "—"}
                 </span>
@@ -190,30 +194,36 @@ export function JournalDetailPage({
 
           <Panel aria-labelledby="journal-lines-title">
             <PanelHead
-              title="Lines"
+              title={t("common.lines", "Lines")}
               id="journal-lines-title"
-              meta={`${String(journal.lines.length).padStart(2, "0")} lines`}
+              meta={t(
+                "common.count-lines",
+                "{count} lines",
+                { count: String(journal.lines.length).padStart(2, "0") },
+              )}
             />
             <div className="table-scroll">
               <table className="data-table doc-table journal-lines-table">
                 <caption className="sr-only">
-                  Journal lines with account, description, debit, credit and
-                  dimensions.
+                  {t(
+                    "ledger.journal-lines-with-account-description-debit-credit",
+                    "Journal lines with account, description, debit, credit and dimensions.",
+                  )}
                 </caption>
                 <thead>
                   <tr>
                     <th scope="col" className="col-account">
-                      Account
+                      {t("common.account", "Account")}
                     </th>
-                    <th scope="col">Description</th>
+                    <th scope="col">{t("common.description", "Description")}</th>
                     <th scope="col" className="num col-debit">
-                      Debit
+                      {t("common.debit", "Debit")}
                     </th>
                     <th scope="col" className="num col-credit">
-                      Credit
+                      {t("common.credit", "Credit")}
                     </th>
                     <th scope="col" className="col-dimensions">
-                      Dimensions
+                      {t("common.dimensions", "Dimensions")}
                     </th>
                   </tr>
                 </thead>
@@ -260,25 +270,24 @@ export function JournalDetailPage({
             <div className="doc-summary">
               <div className="doc-summary-left">
                 <p className="doc-summary-note">
-                  <strong>
+                  {tx("ledger.count-lines-posted-on-entry-corrections-by", "{count} lines · Posted on entry · Corrections by reversing journal", { count: <strong>
                     {String(journal.lines.length).padStart(2, "0")}
-                  </strong>{" "}
-                  lines · Posted on entry · Corrections by reversing journal
+                  </strong> })}
                 </p>
               </div>
               <div className="doc-totals">
                 <dl className="totals-list">
                   <div className="totals-row">
-                    <dt>Total debit</dt>
+                    <dt>{t("ledger.total-debit", "Total debit")}</dt>
                     <dd>{formatMoneyGBP(journal.total_debit)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>Total credit</dt>
+                    <dt>{t("ledger.total-credit", "Total credit")}</dt>
                     <dd>{formatMoneyGBP(journal.total_credit)}</dd>
                   </div>
                   <div className="totals-row is-total">
-                    <dt>Difference</dt>
-                    <dd className="journal-balanced">Balanced</dd>
+                    <dt>{t("common.difference", "Difference")}</dt>
+                    <dd className="journal-balanced">{t("ledger.balanced", "Balanced")}</dd>
                   </div>
                 </dl>
               </div>
@@ -291,9 +300,9 @@ export function JournalDetailPage({
           />
         </div>
 
-        <aside className="rail" aria-label="Journal status">
+        <aside className="rail" aria-label={t("ledger.journal-status", "Journal status")}>
           <Panel aria-labelledby="journal-status-title">
-            <PanelHead title="Status" id="journal-status-title" meta="Ledger" />
+            <PanelHead title={t("common.status", "Status")} id="journal-status-title" meta={t("ledger.ledger", "Ledger")} />
             <PanelBody>
               <p className="rail-status">
                 <StatusPill
@@ -303,44 +312,44 @@ export function JournalDetailPage({
                   {journal.status}
                 </StatusPill>
                 {journal.is_closing ? (
-                  <StatusPill tone="warning">Closing</StatusPill>
+                  <StatusPill tone="warning">{t("ledger.closing", "Closing")}</StatusPill>
                 ) : null}
               </p>
               <dl>
                 <div className="kv">
-                  <dt>Posted</dt>
+                  <dt>{t("common.posted", "Posted")}</dt>
                   <dd>{formatDate(journal.created_at)}</dd>
                 </div>
                 {journal.is_closing ? (
                   <div className="kv">
-                    <dt>Closing year</dt>
+                    <dt>{t("ledger.closing-year", "Closing year")}</dt>
                     <dd>{journal.closing_fiscal_year_id ?? "—"}</dd>
                   </div>
                 ) : null}
                 {journal.reverses_id ? (
                   <div className="kv">
-                    <dt>Reverses</dt>
+                    <dt>{t("ledger.reverses", "Reverses")}</dt>
                     <dd>
                       <Link
                         className="row-link"
                         to="/finance/journals/$journalId"
                         params={{ journalId: journal.reverses_id }}
                       >
-                        View original journal
+                        {t("ledger.view-original-journal", "View original journal")}
                       </Link>
                     </dd>
                   </div>
                 ) : null}
                 {journal.reversed_by_id ? (
                   <div className="kv">
-                    <dt>Reversed by</dt>
+                    <dt>{t("ledger.reversed-by-2", "Reversed by")}</dt>
                     <dd>
                       <Link
                         className="row-link"
                         to="/finance/journals/$journalId"
                         params={{ journalId: journal.reversed_by_id }}
                       >
-                        View reversal journal
+                        {t("ledger.view-reversal-journal", "View reversal journal")}
                       </Link>
                     </dd>
                   </div>
@@ -355,7 +364,7 @@ export function JournalDetailPage({
                     setReverseOpen(true);
                   }}
                 >
-                  Reverse
+                  {t("common.action-reverse", "Reverse")}
                 </Button>
               ) : null}
             </PanelBody>

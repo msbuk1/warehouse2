@@ -6,6 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { formatMoneyGBP, compareDecimalStrings } from "@/features/ledger/format";
+import { t } from "@/lib/labels";
 import type { PriceListBreakInput, PriceListProductOut } from "./api";
 import { breakMinQtyField, nonNegativeDecimalField } from "./schemas";
 
@@ -21,7 +22,7 @@ interface BreakRowError {
 }
 
 const validateMinQty = breakMinQtyField();
-const validateUnitPrice = nonNegativeDecimalField("Unit price");
+const validateUnitPrice = nonNegativeDecimalField(t("common.unit-price", "Unit price"));
 const UNSIGNED_DECIMAL_PATTERN = /^\d+(\.\d+)?$/;
 
 export interface PriceListBreaksDialogProps {
@@ -111,7 +112,7 @@ export function PriceListBreaksDialog({
       const minQtyResult = validateMinQty.safeParse(row.minQty);
       if (!minQtyResult.success) {
         rowError.minQty =
-          minQtyResult.error.issues[0]?.message ?? "Min qty is invalid.";
+          minQtyResult.error.issues[0]?.message ?? t("pricing.min-qty-is-invalid", "Min qty is invalid.");
       } else {
         const text = row.minQty.trim();
         const duplicate = rows.slice(0, index).some((previous) => {
@@ -122,14 +123,14 @@ export function PriceListBreaksDialog({
           );
         });
         if (duplicate) {
-          rowError.minQty = "Duplicate min qty break.";
+          rowError.minQty = t("pricing.duplicate-min-qty-break", "Duplicate min qty break.");
         }
       }
       const unitPriceResult = validateUnitPrice.safeParse(row.unitPrice);
       if (!unitPriceResult.success) {
         rowError.unitPrice =
           unitPriceResult.error.issues[0]?.message ??
-          "Unit price is invalid.";
+          t("pricing.unit-price-is-invalid", "Unit price is invalid.");
       }
       if (rowError.minQty || rowError.unitPrice) {
         errors[row.key] = rowError;
@@ -147,7 +148,7 @@ export function PriceListBreaksDialog({
     onSave(breaks);
   };
 
-  const sku = product.product_code ?? "Product";
+  const sku = product.product_code ?? t("common.product", "Product");
 
   return (
     <Dialog
@@ -160,15 +161,18 @@ export function PriceListBreaksDialog({
         <div className="dialog-head-main">
           <span className="dialog-eyebrow">{sku}</span>
           <h2 id={titleId} className="dialog-title">
-            Quantity breaks
+            {t("pricing.quantity-breaks", "Quantity breaks")}
           </h2>
           <p className="dialog-sub">
-            {product.product_name ?? "Product"} · Base price{" "}
-            {formatMoneyGBP(product.unit_price)} applies at min qty 1.
+            {product.product_name ?? t("common.product", "Product")} · {t(
+              "pricing.base-price-unit-price-applies-at-min-qty",
+              "Base price {unitPrice} applies at min qty 1.",
+              { unitPrice: formatMoneyGBP(product.unit_price) },
+            )}
           </p>
         </div>
         <IconButton
-          label="Close quantity breaks"
+          label={t("pricing.close-quantity-breaks", "Close quantity breaks")}
           size="sm"
           disabled={saving}
           onClick={close}
@@ -191,23 +195,29 @@ export function PriceListBreaksDialog({
             className="empty-state"
             data-testid="price-list-breaks-empty"
           >
-            <strong>No quantity breaks</strong>
-            The base price applies at every quantity. Add a break to set a
-            lower unit price from a minimum quantity.
+            <strong>{t("pricing.no-quantity-breaks", "No quantity breaks")}</strong>
+            {t(
+              "pricing.the-base-price-applies-at-every-quantity",
+              "The base price applies at every quantity. Add a break to set a lower unit price from a minimum quantity.",
+            )}
           </div>
         ) : (
           <table className="data-table price-list-breaks-table">
             <caption className="sr-only">
-              Quantity breaks for {sku}, with minimum quantity and unit price.
+              {t(
+                "pricing.quantity-breaks-for-sku-with-minimum-quantity",
+                "Quantity breaks for {sku}, with minimum quantity and unit price.",
+                { sku },
+              )}
             </caption>
             <thead>
               <tr>
-                <th scope="col">Min qty</th>
+                <th scope="col">{t("pricing.min-qty", "Min qty")}</th>
                 <th scope="col" className="num">
-                  Unit price
+                  {t("common.unit-price", "Unit price")}
                 </th>
                 <th scope="col" className="col-actions">
-                  Action
+                  {t("common.action", "Action")}
                 </th>
               </tr>
             </thead>
@@ -220,13 +230,21 @@ export function PriceListBreaksDialog({
                   <tr key={row.key} data-testid={`price-list-break-row-${index}`}>
                     <td>
                       <label className="sr-only" htmlFor={minQtyId}>
-                        Minimum quantity for break {index + 1}
+                        {t(
+                          "pricing.minimum-quantity-for-break-index",
+                          "Minimum quantity for break {index}",
+                          { index: index + 1 },
+                        )}
                       </label>
                       <Input
                         id={minQtyId}
                         inputMode="decimal"
                         autoComplete="off"
-                        aria-label={`Minimum quantity for break ${index + 1}`}
+                        aria-label={t(
+                          "pricing.minimum-quantity-for-break-index",
+                          "Minimum quantity for break {index}",
+                          { index: index + 1 },
+                        )}
                         data-testid={`price-list-break-${index}-min-qty`}
                         value={row.minQty}
                         disabled={saving}
@@ -243,14 +261,14 @@ export function PriceListBreaksDialog({
                     </td>
                     <td className="num">
                       <label className="sr-only" htmlFor={unitPriceId}>
-                        Unit price for break {index + 1}
+                        {t("pricing.unit-price-for-break-index", "Unit price for break {index}", { index: index + 1 })}
                       </label>
                       <Input
                         id={unitPriceId}
                         inputMode="decimal"
                         autoComplete="off"
                         style={{ textAlign: "right" }}
-                        aria-label={`Unit price for break ${index + 1}`}
+                        aria-label={t("pricing.unit-price-for-break-index", "Unit price for break {index}", { index: index + 1 })}
                         data-testid={`price-list-break-${index}-unit-price`}
                         value={row.unitPrice}
                         disabled={saving}
@@ -271,11 +289,11 @@ export function PriceListBreaksDialog({
                       <Button
                         size="sm"
                         disabled={saving}
-                        aria-label={`Remove break ${index + 1}`}
+                        aria-label={t("pricing.remove-break-index", "Remove break {index}", { index: index + 1 })}
                         data-testid={`price-list-break-${index}-remove`}
                         onClick={() => removeRow(row.key)}
                       >
-                        Remove
+                        {t("common.action-remove", "Remove")}
                       </Button>
                     </td>
                   </tr>
@@ -290,13 +308,13 @@ export function PriceListBreaksDialog({
             data-testid="price-list-breaks-add"
             onClick={addRow}
           >
-            Add break
+            {t("pricing.add-break", "Add break")}
           </Button>
         </div>
       </div>
       <div className="dialog-foot">
         <Button onClick={close} disabled={saving}>
-          Cancel
+          {t("common.action-cancel", "Cancel")}
         </Button>
         <Button
           variant="primary"
@@ -304,7 +322,7 @@ export function PriceListBreaksDialog({
           disabled={saving}
           onClick={handleSave}
         >
-          {saving ? "Saving…" : "Save breaks"}
+          {saving ? t("common.action-saving", "Saving…") : t("pricing.save-breaks", "Save breaks")}
         </Button>
       </div>
     </Dialog>

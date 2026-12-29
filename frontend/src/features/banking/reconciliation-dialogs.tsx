@@ -20,6 +20,7 @@ import type {
   BankChargeKind,
   BankTransactionLineOut,
 } from "./api";
+import { t } from "@/lib/labels";
 import { plainCase, sentenceCase } from "@/lib/wording";
 
 export interface PostChargeInput {
@@ -43,17 +44,17 @@ export interface PostChargeDialogProps {
 const accountColumns: EntityPickerColumn<AccountOut>[] = [
   {
     key: "code",
-    header: "Code",
+    header: t("common.code", "Code"),
     render: (row) => <span className="sku">{row.code}</span>,
   },
   {
     key: "name",
-    header: "Name",
+    header: t("common.name", "Name"),
     render: (row) => row.name,
   },
   {
     key: "type",
-    header: "Type",
+    header: t("common.type", "Type"),
     render: (row) => sentenceCase(row.account_type),
   },
 ];
@@ -126,24 +127,34 @@ function PostChargeBody({
   if (!line) return null;
 
   const signHint = needsNegative
-    ? `Line ${formatMoneyGBP(line.amount)} · ${plainCase(kind.replaceAll("_", " "), false)} needs a negative (out) line`
-    : `Line ${formatMoneyGBP(line.amount)} · interest received needs a positive (in) line`;
+    ? t(
+      "banking.line-amount-plain-case-needs-a-negative-out",
+      "Line {amount} · {plainCase} needs a negative (out) line",
+      { amount: formatMoneyGBP(line.amount), plainCase: plainCase(kind.replaceAll("_", " "), false) },
+    )
+    : t(
+      "banking.line-amount-interest-received-needs-a-positive",
+      "Line {amount} · interest received needs a positive (in) line",
+      { amount: formatMoneyGBP(line.amount) },
+    );
 
   return (
     <>
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">Post journal</span>
+          <span className="dialog-eyebrow">{t("banking.post-journal", "Post journal")}</span>
           <h2 id={titleId} className="dialog-title">
-            Post bank charge
+            {t("banking.post-bank-charge", "Post bank charge")}
           </h2>
           <p className="dialog-sub">
-            {line.reference ?? line.description ?? "Bank line"} ·{" "}
-            {formatMoneyGBP(line.amount)}. Posting creates the journal and
-            matches this line as a charge.
+            {line.reference ?? line.description ?? t("banking.bank-line", "Bank line")} ·{" "}
+            {formatMoneyGBP(line.amount)}{t(
+              "banking.posting-creates-the-journal-and-matches-this",
+              ". Posting creates the journal and matches this line as a charge.",
+            )}
           </p>
         </div>
-        <IconButton label="Close post charge" size="sm" onClick={onClose} disabled={busy}>
+        <IconButton label={t("banking.close-post-charge", "Close post charge")} size="sm" onClick={onClose} disabled={busy}>
           <X aria-hidden="true" />
         </IconButton>
       </div>
@@ -155,11 +166,11 @@ function PostChargeBody({
         ) : null}
         <div className="form-grid">
           <div className="field">
-            <label htmlFor={kindId}>Kind *</label>
+            <label htmlFor={kindId}>{t("banking.kind", "Kind *")}</label>
             <div className="field-control">
               <Select
                 id={kindId}
-                aria-label="Charge kind"
+                aria-label={t("banking.charge-kind", "Charge kind")}
                 data-testid="post-charge-kind"
                 value={kind}
                 disabled={busy}
@@ -168,30 +179,36 @@ function PostChargeBody({
                   setAccountId("");
                 }}
               >
-                <option value="CHARGE">Charge</option>
-                <option value="INTEREST_PAID">Interest paid</option>
-                <option value="INTEREST_RECEIVED">Interest received</option>
+                <option value="CHARGE">{t("common.charge", "Charge")}</option>
+                <option value="INTEREST_PAID">{t("banking.interest-paid", "Interest paid")}</option>
+                <option value="INTEREST_RECEIVED">{t("banking.interest-received", "Interest received")}</option>
               </Select>
             </div>
             <p className={signInvalid ? "field-error" : "field-hint"} data-testid="post-charge-sign-hint">
               {signHint}
-              {signInvalid ? " — correct the kind before posting" : ""}
+              {signInvalid ? ` ${t("banking.correct-the-kind-before-posting", "— correct the kind before posting")}` : ""}
             </p>
           </div>
           <LookupField
             id="post-charge-account"
-            label={kind === "INTEREST_RECEIVED" ? "Interest account" : "Charge account"}
+            label={kind === "INTEREST_RECEIVED" ? t("banking.interest-account", "Interest account") : t("banking.charge-account", "Charge account")}
             value={
               selectedAccount
                 ? `${selectedAccount.code} · ${selectedAccount.name}`
                 : "Determination default"
             }
-            placeholder="Determination default"
+            placeholder={t("banking.determination-default", "Determination default")}
             disabled={busy}
             hint={
               accountsError
-                ? "The chart of accounts could not be loaded — the determination default still applies."
-                : "Leave blank for the determination default"
+                ? t(
+                  "banking.the-chart-of-accounts-could-not-be",
+                  "The chart of accounts could not be loaded — the determination default still applies.",
+                )
+                : t(
+                  "banking.leave-blank-for-the-determination-default",
+                  "Leave blank for the determination default",
+                )
             }
             onBrowse={() => setPickerOpen(true)}
             onClear={
@@ -199,15 +216,15 @@ function PostChargeBody({
                 ? () => setAccountId("")
                 : undefined
             }
-            browseLabel="Browse charge accounts"
+            browseLabel={t("banking.browse-charge-accounts", "Browse charge accounts")}
             testId="post-charge-account-display"
           />
           <div className="field field--full">
-            <label htmlFor={descriptionId}>Description</label>
+            <label htmlFor={descriptionId}>{t("common.description", "Description")}</label>
             <div className="field-control">
               <Input
                 id={descriptionId}
-                aria-label="Charge description"
+                aria-label={t("banking.charge-description", "Charge description")}
                 data-testid="post-charge-description"
                 autoComplete="off"
                 maxLength={255}
@@ -219,12 +236,12 @@ function PostChargeBody({
           </div>
         </div>
         <p className="field-hint" data-testid="post-charge-default-label">
-          Account blank = determination default
+          {t("banking.account-blank-determination-default", "Account blank = determination default")}
         </p>
       </div>
       <div className="dialog-foot">
         <Button onClick={onClose} disabled={busy}>
-          Cancel
+          {t("common.action-cancel", "Cancel")}
         </Button>
         <Button
           variant="primary"
@@ -238,26 +255,29 @@ function PostChargeBody({
             })
           }
         >
-          {busy ? "Posting…" : "Post charge"}
+          {busy ? t("common.action-posting", "Posting…") : t("banking.post-charge", "Post charge")}
         </Button>
       </div>
 
       <EntityPicker
         open={pickerOpen}
         title={
-          kind === "INTEREST_RECEIVED" ? "Select interest account" : "Select charge account"
+          kind === "INTEREST_RECEIVED" ? t("banking.select-interest-account", "Select interest account") : t("banking.select-charge-account", "Select charge account")
         }
-        searchLabel="Search accounts"
-        searchPlaceholder="Search code or name"
-        caption="Accounts eligible for this bank charge kind."
+        searchLabel={t("common.search-accounts", "Search accounts")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t(
+          "banking.accounts-eligible-for-this-bank-charge-kind",
+          "Accounts eligible for this bank charge kind.",
+        )}
         records={filteredAccounts}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name}`}
         columns={accountColumns}
         loading={accountsLoading}
-        error={accountsError ? "The chart of accounts could not be loaded." : undefined}
+        error={accountsError ? t("common.the-chart-of-accounts-could-not-be", "The chart of accounts could not be loaded.") : undefined}
         addedKeys={accountId ? [accountId] : []}
-        emptyMessage="No eligible accounts"
+        emptyMessage={t("common.no-eligible-accounts", "No eligible accounts")}
         onSelect={(row) => {
           setAccountId(row.id);
           setPickerOpen(false);
@@ -314,17 +334,19 @@ function ExcludeBody({
     <>
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">Exclude</span>
+          <span className="dialog-eyebrow">{t("banking.exclude", "Exclude")}</span>
           <h2 id={titleId} className="dialog-title">
-            Exclude bank line
+            {t("banking.exclude-bank-line", "Exclude bank line")}
           </h2>
           <p className="dialog-sub">
-            {line.reference ?? line.description ?? "Bank line"} ·{" "}
-            {formatMoneyGBP(line.amount)}. Excluded lines leave the
-            reconciliation until unexcluded.
+            {line.reference ?? line.description ?? t("banking.bank-line", "Bank line")} ·{" "}
+            {formatMoneyGBP(line.amount)}{t(
+              "banking.excluded-lines-leave-the-reconciliation-until-unexcluded",
+              ". Excluded lines leave the reconciliation until unexcluded.",
+            )}
           </p>
         </div>
-        <IconButton label="Close exclude" size="sm" onClick={onClose} disabled={busy}>
+        <IconButton label={t("banking.close-exclude", "Close exclude")} size="sm" onClick={onClose} disabled={busy}>
           <X aria-hidden="true" />
         </IconButton>
       </div>
@@ -335,33 +357,33 @@ function ExcludeBody({
           </div>
         ) : null}
         <div className="field">
-          <label htmlFor={reasonId}>Reason *</label>
+          <label htmlFor={reasonId}>{t("common.reason-2", "Reason *")}</label>
           <div className="field-control">
             <Input
               id={reasonId}
-              aria-label="Exclusion reason"
+              aria-label={t("banking.exclusion-reason", "Exclusion reason")}
               data-testid="exclude-reason"
               autoComplete="off"
               maxLength={500}
               value={reason}
               disabled={busy}
               aria-invalid={reasonMissing ? true : undefined}
-              placeholder="e.g. Duplicate statement line"
+              placeholder={t("banking.e-g-duplicate-statement-line", "e.g. Duplicate statement line")}
               onChange={(event) => setReason(event.target.value)}
             />
           </div>
           {reasonMissing ? (
             <p className="field-error" data-testid="exclude-reason-error">
-              Reason is required
+              {t("banking.reason-is-required", "Reason is required")}
             </p>
           ) : (
-            <p className="field-hint">Recorded on the exclusion</p>
+            <p className="field-hint">{t("banking.recorded-on-the-exclusion", "Recorded on the exclusion")}</p>
           )}
         </div>
       </div>
       <div className="dialog-foot">
         <Button onClick={onClose} disabled={busy}>
-          Cancel
+          {t("common.action-cancel", "Cancel")}
         </Button>
         <Button
           variant="danger"
@@ -369,7 +391,7 @@ function ExcludeBody({
           data-testid="exclude-submit"
           onClick={() => onConfirm(reason.trim())}
         >
-          {busy ? "Excluding…" : "Exclude"}
+          {busy ? t("banking.action-excluding", "Excluding…") : t("banking.action-exclude", "Exclude")}
         </Button>
       </div>
     </>

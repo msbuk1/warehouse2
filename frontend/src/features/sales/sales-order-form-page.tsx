@@ -108,6 +108,7 @@ import {
   multiplyDecimalStrings,
   vatAmount,
 } from "@/features/purchasing/schemas";
+import { t, tx } from "@/lib/labels";
 import { codeLabel } from "@/lib/wording";
 import {
   acknowledgeSalesOrderAndInvalidate,
@@ -374,7 +375,7 @@ function draftFromDetail(detail: SalesOrderOut): DetailDraft {
     savedAddress: detail.delivery_address_id
       ? {
           id: detail.delivery_address_id,
-          name: detail.delivery_address_name ?? "Saved address",
+          name: detail.delivery_address_name ?? t("sales.saved-address", "Saved address"),
         }
       : null,
     lines: detail.lines.map(draftLineFromServer),
@@ -629,7 +630,11 @@ export function SalesOrderFormPage({
   const settingsQuery = useQuery(accountingSettingsQueryOptions());
   const salesLeadtimeDays = settingsQuery.data?.sales_leadtime_days;
   const leadtimeHint = settingsQuery.isSuccess
-    ? `Defaults to today + ${salesLeadtimeDays ?? 5} days (sales lead time)`
+    ? t(
+      "sales.defaults-to-today-sales-leadtime-days-days-sales-lead",
+      "Defaults to today + {salesLeadtimeDays} days (sales lead time)",
+      { salesLeadtimeDays: salesLeadtimeDays ?? 5 },
+    )
     : undefined;
 
   useEffect(() => {
@@ -905,7 +910,7 @@ export function SalesOrderFormPage({
         meta = detail.acknowledged_at
           ? `${formatTimestamp(detail.acknowledged_at)} · ${detail.acknowledged_by ?? ""}`
           : detail.status < 30
-            ? "Not sent"
+            ? t("sales.not-sent", "Not sent")
             : undefined;
       } else if (step.status === 90 && detail.closed_at) {
         meta = `${formatTimestamp(detail.closed_at)} · ${detail.closed_by ?? ""}`;
@@ -920,7 +925,10 @@ export function SalesOrderFormPage({
   const currentEtag = (): string => {
     if (etag) return etag;
     if (detail) return `"${detail.version}"`;
-    throw new Error("The record ETag is not available. Reload the record and try again.");
+    throw new Error(t(
+      "common.the-record-etag-is-not-available-reload",
+      "The record ETag is not available. Reload the record and try again.",
+    ));
   };
 
   // Payload builders ----------------------------------------------------------
@@ -1022,7 +1030,7 @@ export function SalesOrderFormPage({
   /** Core save orchestration; throws on failure so enter/ack can chain. */
   const saveSalesOrder = async (): Promise<SalesOrderOut> => {
     if (!resolvedFulfilmentMethodId) {
-      throw new Error("Choose a fulfilment method.");
+      throw new Error(t("sales.choose-a-fulfilment-method", "Choose a fulfilment method."));
     }
     if (isNew) {
       const mode = intendedStatus === 10 ? "planned" : "strict";
@@ -1034,7 +1042,7 @@ export function SalesOrderFormPage({
       return result.data;
     }
     if (!detail) {
-      throw new Error("The sales order is not loaded.");
+      throw new Error(t("sales.the-sales-order-is-not-loaded", "The sales order is not loaded."));
     }
     const mode = detail.status === 10 ? "planned" : "strict";
     const patched = await updateSalesOrderAndInvalidate(
@@ -1068,8 +1076,8 @@ export function SalesOrderFormPage({
       const saved = await saveSalesOrder();
       showToast(
         saved.status === 10
-          ? "Sales order planned."
-          : "Sales order saved.",
+          ? t("sales.sales-order-planned", "Sales order planned.")
+          : t("sales.sales-order-saved", "Sales order saved."),
       );
       if (isNew) {
         void navigate({
@@ -1079,7 +1087,7 @@ export function SalesOrderFormPage({
         });
       }
     } catch (error) {
-      surfaceError(error, "The sales order could not be saved.");
+      surfaceError(error, t("sales.the-sales-order-could-not-be-saved", "The sales order could not be saved."));
     } finally {
       setBusyAction(null);
     }
@@ -1093,14 +1101,18 @@ export function SalesOrderFormPage({
     try {
       const copied = await copySalesOrderAndInvalidate(queryClient, detail.id);
       showToast(
-        `Order copied. New draft ${copied.data.document_number} opened.`,
+        t(
+          "sales.order-copied-new-draft-document-number-opened",
+          "Order copied. New draft {documentNumber} opened.",
+          { documentNumber: copied.data.document_number },
+        ),
       );
       void navigate({
         to: "/sales/sales-orders/$salesOrderId",
         params: { salesOrderId: copied.data.id },
       });
     } catch (error) {
-      surfaceError(error, "The sales order could not be copied.");
+      surfaceError(error, t("sales.the-sales-order-could-not-be-copied", "The sales order could not be copied."));
     } finally {
       setBusyAction(null);
     }
@@ -1114,10 +1126,13 @@ export function SalesOrderFormPage({
     try {
       const blob = await generateSalesOrderAcknowledgementPdf(detail.id);
       downloadPdfBlob(blob, `${detail.document_number}.pdf`);
-      showToast("Acknowledgement PDF saved to attachments.");
+      showToast(t("sales.acknowledgement-pdf-saved-to-attachments", "Acknowledgement PDF saved to attachments."));
       void queryClient.invalidateQueries({ queryKey: ["attachments"] });
     } catch (error) {
-      surfaceError(error, "The acknowledgement PDF could not be generated.");
+      surfaceError(error, t(
+        "sales.the-acknowledgement-pdf-could-not-be-generated",
+        "The acknowledgement PDF could not be generated.",
+      ));
     } finally {
       setBusyAction(null);
     }
@@ -1140,9 +1155,9 @@ export function SalesOrderFormPage({
       }
       const entered = await enterSalesOrderAndInvalidate(queryClient, detail.id);
       applyResult(entered);
-      showToast("Sales order entered.");
+      showToast(t("sales.sales-order-entered", "Sales order entered."));
     } catch (error) {
-      surfaceError(error, "The sales order could not be entered.");
+      surfaceError(error, t("sales.the-sales-order-could-not-be-entered", "The sales order could not be entered."));
     } finally {
       setBusyAction(null);
     }
@@ -1171,9 +1186,9 @@ export function SalesOrderFormPage({
         const planned = await planSalesOrderAndInvalidate(queryClient, detail.id);
         applyResult(planned);
       }
-      showToast("Sales order planned.");
+      showToast(t("sales.sales-order-planned", "Sales order planned."));
     } catch (error) {
-      surfaceError(error, "The sales order could not be planned.");
+      surfaceError(error, t("sales.the-sales-order-could-not-be-planned", "The sales order could not be planned."));
     } finally {
       setBusyAction(null);
     }
@@ -1193,7 +1208,7 @@ export function SalesOrderFormPage({
       setAckResult(null);
       setAckOpen(true);
     } catch (error) {
-      surfaceError(error, "The sales order could not be saved.");
+      surfaceError(error, t("sales.the-sales-order-could-not-be-saved", "The sales order could not be saved."));
     } finally {
       setBusyAction(null);
     }
@@ -1213,7 +1228,7 @@ export function SalesOrderFormPage({
       setAckOutcome(acknowledged.data);
       setAckBlocked(null);
       applyResult(acknowledged);
-      showToast("Sales order acknowledged.");
+      showToast(t("sales.sales-order-acknowledged", "Sales order acknowledged."));
     } catch (error) {
       const reason = detailString(error, "reason");
       if (reason === "credit_limit_exceeded") {
@@ -1223,7 +1238,10 @@ export function SalesOrderFormPage({
         });
       }
       setAckError(
-        apiErrorMessage(error, "The sales order could not be acknowledged."),
+        apiErrorMessage(error, t(
+          "sales.the-sales-order-could-not-be-acknowledged",
+          "The sales order could not be acknowledged.",
+        )),
       );
     } finally {
       setAckBusy(false);
@@ -1242,10 +1260,10 @@ export function SalesOrderFormPage({
       );
       applyResult(cancelled);
       setCancelOpen(false);
-      showToast("Sales order cancelled.");
+      showToast(t("sales.sales-order-cancelled", "Sales order cancelled."));
     } catch (error) {
       setCancelError(
-        ledgerErrorMessage(error, "The sales order could not be cancelled."),
+        ledgerErrorMessage(error, t("sales.the-sales-order-could-not-be-cancelled", "The sales order could not be cancelled.")),
       );
     } finally {
       setCancelBusy(false);
@@ -1264,10 +1282,10 @@ export function SalesOrderFormPage({
       );
       applyResult(closed);
       setCloseOpen(false);
-      showToast("Sales order closed short.");
+      showToast(t("sales.sales-order-closed-short", "Sales order closed short."));
     } catch (error) {
       setCloseError(
-        ledgerErrorMessage(error, "The sales order could not be closed short."),
+        ledgerErrorMessage(error, t("sales.the-sales-order-could-not-be-closed", "The sales order could not be closed short.")),
       );
     } finally {
       setCloseBusy(false);
@@ -1286,10 +1304,10 @@ export function SalesOrderFormPage({
         reason,
       );
       setHoldOpen(false);
-      showToast(customerOnHold ? "Customer unheld." : "Customer on hold.");
+      showToast(customerOnHold ? t("sales.customer-unheld", "Customer unheld.") : t("sales.customer-on-hold", "Customer on hold."));
     } catch (error) {
       setHoldError(
-        ledgerErrorMessage(error, "The customer hold could not be saved."),
+        ledgerErrorMessage(error, t("sales.the-customer-hold-could-not-be-saved", "The customer hold could not be saved.")),
       );
     } finally {
       setHoldBusy(false);
@@ -1339,7 +1357,10 @@ export function SalesOrderFormPage({
       setDeliveryError(
         apiErrorMessage(
           error,
-          "The default delivery address could not be loaded. Pick or type one, or save to try again.",
+          t(
+            "sales.the-default-delivery-address-could-not-be",
+            "The default delivery address could not be loaded. Pick or type one, or save to try again.",
+          ),
         ),
       );
     }
@@ -1537,17 +1558,17 @@ export function SalesOrderFormPage({
     return (
       <>
         <PageHeader
-          title="Sales order"
-          subtitle="Loading sales order"
+          title={t("common.sales-order", "Sales order")}
+          subtitle={t("sales.loading-sales-order", "Loading sales order")}
           breadcrumbs={[
-            { label: "Sales" },
-            { label: "Sales orders", to: "/sales/sales-orders" },
-            { label: "Document" },
+            { label: t("common.sales", "Sales") },
+            { label: t("sales.sales-orders", "Sales orders"), to: "/sales/sales-orders" },
+            { label: t("common.document", "Document") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading sales order</strong>
-          Reading the order.
+          <strong>{t("sales.loading-sales-order", "Loading sales order")}</strong>
+          {t("sales.reading-the-order", "Reading the order.")}
         </div>
       </>
     );
@@ -1557,33 +1578,33 @@ export function SalesOrderFormPage({
     return (
       <>
         <PageHeader
-          title="Sales order"
-          subtitle="The sales order could not be loaded"
+          title={t("common.sales-order", "Sales order")}
+          subtitle={t("sales.the-sales-order-could-not-be-loaded", "The sales order could not be loaded")}
           breadcrumbs={[
-            { label: "Sales" },
-            { label: "Sales orders", to: "/sales/sales-orders" },
-            { label: "Document" },
+            { label: t("common.sales", "Sales") },
+            { label: t("sales.sales-orders", "Sales orders"), to: "/sales/sales-orders" },
+            { label: t("common.document", "Document") },
           ]}
         />
         <Panel aria-labelledby="so-load-error-title">
-          <PanelHead title="Sales order" id="so-load-error-title" meta="" />
+          <PanelHead title={t("common.sales-order", "Sales order")} id="so-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
               {" "}
               {apiErrorMessage(
                 detailQuery.error,
-                "The sales order could not be loaded.",
+                t("common.the-sales-order-could-not-be-loaded", "The sales order could not be loaded."),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void detailQuery.refetch()}>Retry</Button>
+              <Button onClick={() => void detailQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(detailQuery.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
               <Link className="btn" to="/sales/sales-orders">
-                Back to sales orders
+                {t("sales.back-to-sales-orders", "Back to sales orders")}
               </Link>
             </div>
           </PanelBody>
@@ -1592,9 +1613,9 @@ export function SalesOrderFormPage({
     );
   }
 
-  const title = detail?.document_number ?? "New sales order";
+  const title = detail?.document_number ?? t("sales.new-sales-order", "New sales order");
   const subtitleParts = [
-    "Sales order",
+    t("common.sales-order", "Sales order"),
     detail ? statusLabel(detail.status) : intendedStatus === 10 ? "PLANNED" : "ENTERED",
     detail?.warehouse_code ?? warehouses.find((row) => row.id === warehouseId)?.code,
     detail?.currency_code ?? "GBP",
@@ -1607,13 +1628,13 @@ export function SalesOrderFormPage({
       ? ((detail.customer_code ?? "") +
         (detail.customer_name ? ` · ${detail.customer_name}` : ""))
       : customerId && customersQuery.isPending
-        ? "Loading…"
+        ? t("common.loading-2", "Loading…")
         : "";
   const deliveryAddressDisplay = defaultPending
-    ? "Loading…"
+    ? t("common.loading-2", "Loading…")
     : (savedAddress?.name ??
       (Object.values(delivery).some((value) => value.trim())
-        ? "One-off address"
+        ? t("sales.one-off-address", "One-off address")
         : ""));
   const priceListDisplay = priceListId
     ? (priceListById.get(priceListId)?.name ?? "")
@@ -1634,23 +1655,23 @@ export function SalesOrderFormPage({
   const auditEntries: Array<{ label: string; when: string; actor: string | null }> = [];
   if (detail) {
     if (detail.closed_at) {
-      auditEntries.push({ label: "Closed", when: detail.closed_at, actor: detail.closed_by });
+      auditEntries.push({ label: t("common.closed", "Closed"), when: detail.closed_at, actor: detail.closed_by });
     }
     if (detail.cancelled_at) {
       auditEntries.push({
-        label: "Cancelled",
+        label: t("common.cancelled", "Cancelled"),
         when: detail.cancelled_at,
         actor: detail.cancelled_by,
       });
     }
     if (detail.acknowledged_at) {
       auditEntries.push({
-        label: "Acknowledged",
+        label: t("sales.acknowledged", "Acknowledged"),
         when: detail.acknowledged_at,
         actor: detail.acknowledged_by,
       });
     }
-    auditEntries.push({ label: "Created", when: detail.created_at, actor: detail.created_by });
+    auditEntries.push({ label: t("common.created", "Created"), when: detail.created_at, actor: detail.created_by });
   }
 
   const chargesPanelLines = pickedLines.map((line) => {
@@ -1682,9 +1703,9 @@ export function SalesOrderFormPage({
         title={title}
         subtitle={subtitleParts.join(" · ")}
         breadcrumbs={[
-          { label: "Sales" },
-          { label: "Sales orders", to: "/sales/sales-orders" },
-          { label: detail?.document_number ?? "New SO" },
+          { label: t("common.sales", "Sales") },
+          { label: t("sales.sales-orders", "Sales orders"), to: "/sales/sales-orders" },
+          { label: detail?.document_number ?? t("sales.new-so", "New SO") },
         ]}
         unsaved={editable && isDirty}
         actions={
@@ -1697,7 +1718,7 @@ export function SalesOrderFormPage({
               </span>
             ) : null}
             <Link className="btn" to="/sales/sales-orders">
-              Back
+              {t("common.back", "Back")}
             </Link>
             {!isNew && detail && canCreate ? (
               <Button
@@ -1705,7 +1726,7 @@ export function SalesOrderFormPage({
                 disabled={busyAction !== null}
                 onClick={() => void handleCopy()}
               >
-                {busyAction === "COPY" ? "Copying…" : "Copy"}
+                {busyAction === "COPY" ? t("sales.action-copying", "Copying…") : t("common.action-copy", "Copy")}
               </Button>
             ) : null}
             {showAcknowledgementPdf ? (
@@ -1715,8 +1736,8 @@ export function SalesOrderFormPage({
                 onClick={() => void handleAcknowledgementPdf()}
               >
                 {busyAction === "ACK_PDF"
-                  ? "Generating…"
-                  : "Acknowledgement PDF"}
+                  ? t("common.action-generating", "Generating…")
+                  : t("sales.acknowledgement-pdf", "Acknowledgement PDF")}
               </Button>
             ) : null}
             {showCloseAction ? (
@@ -1729,7 +1750,7 @@ export function SalesOrderFormPage({
                   setCloseOpen(true);
                 }}
               >
-                Close short
+                {t("sales.close-short", "Close short")}
               </Button>
             ) : null}
             {editable ? (
@@ -1738,7 +1759,7 @@ export function SalesOrderFormPage({
                 disabled={busyAction !== null}
                 onClick={() => void handleSave()}
               >
-                {busyAction === "SAVE" ? "Saving…" : "Save"}
+                {busyAction === "SAVE" ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : null}
             {showEnter ? (
@@ -1747,7 +1768,7 @@ export function SalesOrderFormPage({
                 disabled={busyAction !== null}
                 onClick={() => void handleEnter()}
               >
-                {busyAction === "ENTER" ? "Entering…" : "Enter"}
+                {busyAction === "ENTER" ? t("sales.action-entering", "Entering…") : t("sales.action-enter", "Enter")}
               </Button>
             ) : null}
             {showPlan ? (
@@ -1756,7 +1777,7 @@ export function SalesOrderFormPage({
                 disabled={busyAction !== null}
                 onClick={() => void handlePlan()}
               >
-                {busyAction === "PLAN" ? "Planning…" : "Plan"}
+                {busyAction === "PLAN" ? t("sales.action-planning", "Planning…") : t("sales.action-plan", "Plan")}
               </Button>
             ) : null}
             {showAcknowledge ? (
@@ -1766,7 +1787,7 @@ export function SalesOrderFormPage({
                 disabled={!ackEnabled}
                 onClick={() => void handleAcknowledgeClick()}
               >
-                {busyAction === "ACK" ? "Working…" : "Acknowledge"}
+                {busyAction === "ACK" ? t("common.action-working", "Working…") : t("sales.action-acknowledge", "Acknowledge")}
               </Button>
             ) : null}
             {showCancelAction ? (
@@ -1779,7 +1800,7 @@ export function SalesOrderFormPage({
                   setCancelOpen(true);
                 }}
               >
-                Cancel
+                {t("common.action-cancel", "Cancel")}
               </Button>
             ) : null}
           </>
@@ -1789,35 +1810,44 @@ export function SalesOrderFormPage({
         <div className="error-state" role="alert">
           {formError}
           {hintVisible ? (
-            <p>Use PLAN and switch to Planned to save incomplete work.</p>
+            <p>{t(
+              "sales.use-plan-and-switch-to-planned-to",
+              "Use PLAN and switch to Planned to save incomplete work.",
+            )}</p>
           ) : null}
         </div>
       ) : null}
 
-      <WorkflowStrip steps={workflowSteps} label="Sales order workflow" />
+      <WorkflowStrip steps={workflowSteps} label={t("sales.sales-order-workflow", "Sales order workflow")} />
 
       <div className="document-layout">
         <div className="stack">
           <section className="form-section" aria-labelledby="so-header-title">
             <div className="form-section-head">
               <span className="ordinal">01</span>
-              <h2 id="so-header-title">Order header</h2>
+              <h2 id="so-header-title">{t("sales.order-header", "Order header")}</h2>
               <span className="panel-meta">
-                {detail?.warehouse_code ?? "GBP"}
+                {detail?.warehouse_code ?? t("common.gbp", "GBP")}
               </span>
             </div>
             <div className="form-grid">
               <LookupField
                 id="so-customer"
-                label="Customer"
+                label={t("common.customer", "Customer")}
                 required={status === 20 || (isNew && intendedStatus === 20)}
                 value={customerDisplay}
-                placeholder="Select customer"
+                placeholder={t("common.select-customer", "Select customer")}
                 disabled={!editable}
                 hint={
                   customerOnHold
-                    ? "On hold credit hold blocks strict entry and acknowledgment · Active customers only · Picked, never typed"
-                    : "Active customers only · Picked, never typed"
+                    ? t(
+                      "sales.on-hold-credit-hold-blocks-strict-entry",
+                      "On hold credit hold blocks strict entry and acknowledgment · Active customers only · Picked, never typed",
+                    )
+                    : t(
+                      "sales.active-customers-only-picked-never-typed",
+                      "Active customers only · Picked, never typed",
+                    )
                 }
                 onBrowse={() => setCustomerPickerOpen(true)}
                 onClear={
@@ -1833,7 +1863,7 @@ export function SalesOrderFormPage({
               <div className="field--full">
                 <LookupField
                   id="so-fulfilment-method"
-                  label="Fulfilment method"
+                  label={t("common.fulfilment-method", "Fulfilment method")}
                   required
                   value={
                     methodName ||
@@ -1842,16 +1872,19 @@ export function SalesOrderFormPage({
                       ? "Loading…"
                       : "")
                   }
-                  placeholder="Choose a fulfilment method"
+                  placeholder={t("sales.choose-a-fulfilment-method-2", "Choose a fulfilment method")}
                   disabled={!editable || methodLocked}
-                  hint="Required · Inherited from the customer, else the company default."
+                  hint={t(
+                    "sales.required-inherited-from-the-customer-else-the",
+                    "Required · Inherited from the customer, else the company default.",
+                  )}
                   error={
                     saveAttempted && !resolvedFulfilmentMethodId
-                      ? "Choose a fulfilment method."
+                      ? t("sales.choose-a-fulfilment-method", "Choose a fulfilment method.")
                       : undefined
                   }
                   onBrowse={() => setFulfilmentMethodPickerOpen(true)}
-                  browseLabel="Browse fulfilment methods"
+                  browseLabel={t("sales.browse-fulfilment-methods", "Browse fulfilment methods")}
                   testId="so-fulfilment-method"
                 />
                 <p
@@ -1859,22 +1892,22 @@ export function SalesOrderFormPage({
                   data-testid="so-fulfilment-method-summary"
                 >
                   {methodSummary ||
-                    (resolvedFulfilmentMethodId ? "Loading settings…" : "")}
+                    (resolvedFulfilmentMethodId ? t("sales.loading-settings", "Loading settings…") : "")}
                 </p>
               </div>
               <Field
-                label="Warehouse"
+                label={t("common.warehouse", "Warehouse")}
                 htmlFor="so-warehouse"
                 required={status === 20 || (isNew && intendedStatus === 20)}
               >
                 <Select
                   id="so-warehouse"
-                  aria-label="Warehouse"
+                  aria-label={t("common.warehouse", "Warehouse")}
                   disabled={!editable}
                   value={warehouseId}
                   onChange={(event) => handleWarehouseChange(event.target.value)}
                 >
-                  <option value="">Select warehouse</option>
+                  <option value="">{t("common.select-warehouse", "Select warehouse")}</option>
                   {warehouseFallback ? (
                     <option value={warehouseFallback.id}>
                       {warehouseFallback.code}
@@ -1888,11 +1921,11 @@ export function SalesOrderFormPage({
                   ))}
                 </Select>
               </Field>
-              <Field label="Order date" htmlFor="so-order-date" required>
+              <Field label={t("common.order-date", "Order date")} htmlFor="so-order-date" required>
                 <Input
                   id="so-order-date"
                   type="date"
-                  aria-label="Order date"
+                  aria-label={t("common.order-date", "Order date")}
                   disabled={!editable}
                   value={orderDate}
                   onChange={(event) => {
@@ -1902,7 +1935,7 @@ export function SalesOrderFormPage({
                 />
               </Field>
               <Field
-                label="Required date"
+                label={t("sales.required-date", "Required date")}
                 htmlFor="so-required-date"
                 required={status === 20 || (isNew && intendedStatus === 20)}
                 hint={leadtimeHint}
@@ -1910,7 +1943,7 @@ export function SalesOrderFormPage({
                 <Input
                   id="so-required-date"
                   type="date"
-                  aria-label="Required date"
+                  aria-label={t("sales.required-date", "Required date")}
                   disabled={!editable}
                   value={requiredDate}
                   onChange={(event) => {
@@ -1921,23 +1954,26 @@ export function SalesOrderFormPage({
                 />
               </Field>
               <Field
-                label="Due date"
+                label={t("common.due-date", "Due date")}
                 htmlFor="so-due-date"
-                hint="From payment terms · Set by the server on save"
+                hint={t(
+                  "sales.from-payment-terms-set-by-the-server",
+                  "From payment terms · Set by the server on save",
+                )}
               >
                 <Input
                   id="so-due-date"
-                  aria-label="Due date"
+                  aria-label={t("common.due-date", "Due date")}
                   readOnly
                   disabled
                   value={detail?.due_date ?? ""}
                   placeholder="—"
                 />
               </Field>
-              <Field label="Terms" htmlFor="so-terms">
+              <Field label={t("common.terms", "Terms")} htmlFor="so-terms">
                 <Select
                   id="so-terms"
-                  aria-label="Payment terms"
+                  aria-label={t("common.payment-terms-2", "Payment terms")}
                   disabled={!editable}
                   value={paymentTermId}
                   onChange={(event) => {
@@ -1959,11 +1995,14 @@ export function SalesOrderFormPage({
               </Field>
               <LookupField
                 id="so-price-list"
-                label="Price list"
+                label={t("sales.price-list", "Price list")}
                 value={priceListDisplay}
-                placeholder="Group default / retail"
+                placeholder={t("sales.group-default-retail", "Group default / retail")}
                 disabled={!editable}
-                hint="Optional · Order-header override of the group default list."
+                hint={t(
+                  "sales.optional-order-header-override-of-the-group",
+                  "Optional · Order-header override of the group default list.",
+                )}
                 onBrowse={() => setPriceListPickerOpen(true)}
                 onClear={
                   editable
@@ -1974,15 +2013,15 @@ export function SalesOrderFormPage({
                     : undefined
                 }
               />
-              <Field label="Reference" htmlFor="so-reference">
+              <Field label={t("common.reference", "Reference")} htmlFor="so-reference">
                 <Input
                   id="so-reference"
-                  aria-label="Reference"
+                  aria-label={t("common.reference", "Reference")}
                   autoComplete="off"
                   maxLength={100}
                   disabled={!editable}
                   value={reference}
-                  placeholder="e.g. Customer PO ref"
+                  placeholder={t("sales.e-g-customer-po-ref", "e.g. Customer PO ref")}
                   onChange={(event) => {
                     setReference(event.target.value);
                     setIsDirty(true);
@@ -1990,12 +2029,12 @@ export function SalesOrderFormPage({
                 />
               </Field>
               {isNew ? (
-                <Field label="Status" htmlFor="so-status-toggle">
+                <Field label={t("common.status", "Status")} htmlFor="so-status-toggle">
                   <SegmentedControl
-                    label="Sales order status"
+                    label={t("sales.sales-order-status", "Sales order status")}
                     options={[
-                      { value: "10", label: "Planned" },
-                      { value: "20", label: "Entered" },
+                      { value: "10", label: t("sales.planned", "Planned") },
+                      { value: "20", label: t("sales.entered", "Entered") },
                     ]}
                     value={String(intendedStatus)}
                     onChange={(value) => {
@@ -2008,29 +2047,31 @@ export function SalesOrderFormPage({
             </div>
             <div className="panel-body">
               <p className="cell-sub" data-testid="so-delivery-note">
-                The customer’s default delivery address is filled in. Pick
-                another saved address, or type over it for this order only.
+                {t(
+                  "sales.the-customers-default-delivery-address-is-filled",
+                  "The customer’s default delivery address is filled in. Pick another saved address, or type over it for this order only.",
+                )}
               </p>
             </div>
             <div className="form-grid">
               <LookupField
                 id="so-delivery-address"
-                label="Delivery address"
+                label={t("sales.delivery-address", "Delivery address")}
                 className="field--full"
                 value={deliveryAddressDisplay}
                 placeholder={
-                  customerId ? "Select a saved address" : "Select a customer first"
+                  customerId ? t("sales.select-a-saved-address", "Select a saved address") : t("sales.select-a-customer-first", "Select a customer first")
                 }
                 disabled={!editable || !customerId}
                 error={deliveryError ?? undefined}
                 onBrowse={() => setDeliveryPickerOpen(true)}
-                browseLabel="Browse delivery addresses"
+                browseLabel={t("sales.browse-delivery-addresses", "Browse delivery addresses")}
                 testId="so-delivery-address"
               />
-              <Field label="Delivery line 1" htmlFor="so-delivery-line1">
+              <Field label={t("sales.delivery-line-1", "Delivery line 1")} htmlFor="so-delivery-line1">
                 <Input
                   id="so-delivery-line1"
-                  aria-label="Delivery address line 1"
+                  aria-label={t("sales.delivery-address-line-1", "Delivery address line 1")}
                   autoComplete="off"
                   maxLength={200}
                   disabled={!editable}
@@ -2038,10 +2079,10 @@ export function SalesOrderFormPage({
                   onChange={(event) => updateDelivery({ line1: event.target.value })}
                 />
               </Field>
-              <Field label="Delivery line 2" htmlFor="so-delivery-line2">
+              <Field label={t("sales.delivery-line-2", "Delivery line 2")} htmlFor="so-delivery-line2">
                 <Input
                   id="so-delivery-line2"
-                  aria-label="Delivery address line 2"
+                  aria-label={t("sales.delivery-address-line-2", "Delivery address line 2")}
                   autoComplete="off"
                   maxLength={200}
                   disabled={!editable}
@@ -2049,10 +2090,10 @@ export function SalesOrderFormPage({
                   onChange={(event) => updateDelivery({ line2: event.target.value })}
                 />
               </Field>
-              <Field label="Delivery city" htmlFor="so-delivery-city">
+              <Field label={t("sales.delivery-city", "Delivery city")} htmlFor="so-delivery-city">
                 <Input
                   id="so-delivery-city"
-                  aria-label="Delivery city"
+                  aria-label={t("sales.delivery-city", "Delivery city")}
                   autoComplete="off"
                   maxLength={100}
                   disabled={!editable}
@@ -2060,10 +2101,10 @@ export function SalesOrderFormPage({
                   onChange={(event) => updateDelivery({ city: event.target.value })}
                 />
               </Field>
-              <Field label="Delivery county" htmlFor="so-delivery-county">
+              <Field label={t("sales.delivery-county", "Delivery county")} htmlFor="so-delivery-county">
                 <Input
                   id="so-delivery-county"
-                  aria-label="Delivery county"
+                  aria-label={t("sales.delivery-county", "Delivery county")}
                   autoComplete="off"
                   maxLength={100}
                   disabled={!editable}
@@ -2071,10 +2112,10 @@ export function SalesOrderFormPage({
                   onChange={(event) => updateDelivery({ county: event.target.value })}
                 />
               </Field>
-              <Field label="Delivery postcode" htmlFor="so-delivery-postcode">
+              <Field label={t("sales.delivery-postcode", "Delivery postcode")} htmlFor="so-delivery-postcode">
                 <Input
                   id="so-delivery-postcode"
-                  aria-label="Delivery postcode"
+                  aria-label={t("sales.delivery-postcode", "Delivery postcode")}
                   autoComplete="off"
                   maxLength={20}
                   disabled={!editable}
@@ -2082,10 +2123,10 @@ export function SalesOrderFormPage({
                   onChange={(event) => updateDelivery({ postcode: event.target.value })}
                 />
               </Field>
-              <Field label="Delivery country" htmlFor="so-delivery-country">
+              <Field label={t("sales.delivery-country", "Delivery country")} htmlFor="so-delivery-country">
                 <Input
                   id="so-delivery-country"
-                  aria-label="Delivery country code"
+                  aria-label={t("sales.delivery-country-code", "Delivery country code")}
                   autoComplete="off"
                   maxLength={2}
                   disabled={!editable}
@@ -2098,33 +2139,39 @@ export function SalesOrderFormPage({
 
           <Panel aria-labelledby="so-lines-title">
             <PanelHead
-              title="Order lines"
+              title={t("sales.order-lines", "Order lines")}
               id="so-lines-title"
-              meta={`${String(assessment.pickedCount).padStart(2, "0")} lines`}
+              meta={t(
+                "sales.value-lines",
+                "{value} lines",
+                { value: String(assessment.pickedCount).padStart(2, "0") },
+              )}
             />
             <div className="table-scroll">
               <table className="data-table doc-table doc-edit-table order-lines-table so-lines-table">
                 <caption className="sr-only">
-                  Sales order lines with SKU, description, type, quantity,
-                  unit price, discount, line total, VAT and fulfilment state.
+                  {t(
+                    "sales.sales-order-lines-with-sku-description-type",
+                    "Sales order lines with SKU, description, type, quantity, unit price, discount, line total, VAT and fulfilment state.",
+                  )}
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col" className={editable ? "col-sku" : "col-sku-text"}>SKU</th>
-                    <th scope="col" className="col-desc">Description</th>
-                    <th scope="col" className="col-type">Type</th>
-                    <th scope="col" className="num col-qty">Qty</th>
-                    <th scope="col" className="col-uom">UOM</th>
-                    <th scope="col" className="num col-unit">Unit price</th>
-                    <th scope="col" className="num col-disc">Disc %</th>
-                    <th scope="col" className="num col-total">Line total</th>
-                    <th scope="col" className="col-vat">VAT</th>
-                    <th scope="col" className="col-fulfilment">Fulfilment</th>
+                    <th scope="col" className={editable ? "col-sku" : "col-sku-text"}>{t("common.sku", "SKU")}</th>
+                    <th scope="col" className="col-desc">{t("common.description", "Description")}</th>
+                    <th scope="col" className="col-type">{t("common.type", "Type")}</th>
+                    <th scope="col" className="num col-qty">{t("common.qty", "Qty")}</th>
+                    <th scope="col" className="col-uom">{t("common.uom", "UOM")}</th>
+                    <th scope="col" className="num col-unit">{t("common.unit-price", "Unit price")}</th>
+                    <th scope="col" className="num col-disc">{t("common.disc", "Disc %")}</th>
+                    <th scope="col" className="num col-total">{t("common.line-total", "Line total")}</th>
+                    <th scope="col" className="col-vat">{t("common.vat", "VAT")}</th>
+                    <th scope="col" className="col-fulfilment">{t("sales.fulfilment", "Fulfilment")}</th>
                     {activeDimensions.length > 0 ? (
-                      <th scope="col" className="col-dimensions">Dimensions</th>
+                      <th scope="col" className="col-dimensions">{t("common.dimensions", "Dimensions")}</th>
                     ) : null}
                     {editable ? (
-                      <th scope="col" className="col-remove">Line</th>
+                      <th scope="col" className="col-remove">{t("common.line", "Line")}</th>
                     ) : null}
                   </tr>
                 </thead>
@@ -2155,23 +2202,27 @@ export function SalesOrderFormPage({
                             <div className="lookup-control">
                               <Input
                                 id={`so-line-${index}-sku`}
-                                aria-label={`SKU for line ${index + 1}`}
+                                aria-label={t("sales.sku-for-line-index", "SKU for line {index}", { index: index + 1 })}
                                 readOnly
                                 value={
                                   product
                                     ? product.sku
                                     : line.productSku
                                 }
-                                placeholder="Select product"
+                                placeholder={t("common.select-product", "Select product")}
                                 onClick={() => setProductPickerIndex(index)}
                               />
                               <Button
                                 type="button"
                                 size="sm"
-                                aria-label={`Browse product for line ${index + 1}`}
+                                aria-label={t(
+                                  "common.browse-product-for-line-index",
+                                  "Browse product for line {index}",
+                                  { index: index + 1 },
+                                )}
                                 onClick={() => setProductPickerIndex(index)}
                               >
-                                Browse
+                                {t("common.action-browse", "Browse")}
                               </Button>
                             </div>
                           ) : (
@@ -2200,7 +2251,7 @@ export function SalesOrderFormPage({
                             <>
                               <Input
                                 id={`so-line-${index}-quantity`}
-                                aria-label={`Quantity for line ${index + 1}`}
+                                aria-label={t("common.quantity-for-line-index", "Quantity for line {index}", { index: index + 1 })}
                                 inputMode="decimal"
                                 style={{ textAlign: "right" }}
                                 value={line.quantity}
@@ -2212,7 +2263,7 @@ export function SalesOrderFormPage({
                                 }
                               />
                               {qtyError ? (
-                                <p className="field-error">Qty must be &gt; 0</p>
+                                <p className="field-error">{t("common.qty-must-be-0", "Qty must be > 0")}</p>
                               ) : null}
                             </>
                           ) : (
@@ -2225,12 +2276,12 @@ export function SalesOrderFormPage({
                             <>
                               <Input
                                 id={`so-line-${index}-unit-price`}
-                                aria-label={`Unit price for line ${index + 1}`}
+                                aria-label={t("sales.unit-price-for-line-index", "Unit price for line {index}", { index: index + 1 })}
                                 inputMode="decimal"
                                 style={{ textAlign: "right" }}
                                 value={line.unitPrice}
                                 autoComplete="off"
-                                placeholder="Resolve"
+                                placeholder={t("sales.resolve", "Resolve")}
                                 aria-invalid={priceError ? true : undefined}
                                 onChange={(event) =>
                                   updateLine(index, { unitPrice: event.target.value })
@@ -2247,12 +2298,16 @@ export function SalesOrderFormPage({
                                     ? ` · ${preview.price_list_name}`
                                     : ""}
                                   {preview.matched_min_qty
-                                    ? ` · Min qty ${preview.matched_min_qty}`
+                                    ? ` · ${t(
+                                      "sales.min-qty-matched-min-qty",
+                                      "Min qty {matchedMinQty}",
+                                      { matchedMinQty: preview.matched_min_qty },
+                                    )}`
                                     : ""}
                                 </p>
                               ) : previewError ? (
                                 <p className="cell-sub">
-                                  Price resolves on save
+                                  {t("sales.price-resolves-on-save", "Price resolves on save")}
                                 </p>
                               ) : null}
                             </>
@@ -2274,7 +2329,11 @@ export function SalesOrderFormPage({
                           {editable ? (
                             <Input
                               id={`so-line-${index}-discount`}
-                              aria-label={`Discount percent for line ${index + 1}`}
+                              aria-label={t(
+                                "sales.discount-percent-for-line-index",
+                                "Discount percent for line {index}",
+                                { index: index + 1 },
+                              )}
                               inputMode="decimal"
                               style={{ textAlign: "right" }}
                               value={line.discountPercent}
@@ -2335,7 +2394,11 @@ export function SalesOrderFormPage({
                                       </label>
                                       <Select
                                         id={selectId}
-                                        aria-label={`${dimension.name} (${dimension.code}) for line ${index + 1}`}
+                                        aria-label={t(
+                                          "common.dimension-dimension2-for-line-index",
+                                          "{dimension} ({dimension2}) for line {index}",
+                                          { dimension: dimension.name, dimension2: dimension.code, index: index + 1 },
+                                        )}
                                         disabled={!editable || !canOverrideDimension}
                                         value={selectedId}
                                         onChange={(event) =>
@@ -2347,11 +2410,14 @@ export function SalesOrderFormPage({
                                           })
                                         }
                                       >
-                                        <option value="">Not set</option>
+                                        <option value="">{t("common.not-set", "Not set")}</option>
                                         {selectedValue && !selectedValue.is_active ? (
                                           <option value={selectedValue.id}>
-                                            {selectedValue.code} · {selectedValue.name}{" "}
-                                            (inactive)
+                                            {selectedValue.code} · {t(
+                                              "common.selected-value-inactive",
+                                              "{selectedValue} (inactive)",
+                                              { selectedValue: selectedValue.name },
+                                            )}
                                           </option>
                                         ) : null}
                                         {activeValues.map((row) => (
@@ -2375,14 +2441,22 @@ export function SalesOrderFormPage({
                                     className="sr-only"
                                     htmlFor={`so-line-${index}-dimension-reason`}
                                   >
-                                    Dimension override reason for line {index + 1}
+                                    {t(
+                                      "sales.dimension-override-reason-for-line-index",
+                                      "Dimension override reason for line {index}",
+                                      { index: index + 1 },
+                                    )}
                                   </label>
                                   <Input
                                     id={`so-line-${index}-dimension-reason`}
-                                    aria-label={`Dimension override reason for line ${index + 1}`}
+                                    aria-label={t(
+                                      "sales.dimension-override-reason-for-line-index",
+                                      "Dimension override reason for line {index}",
+                                      { index: index + 1 },
+                                    )}
                                     autoComplete="off"
                                     maxLength={500}
-                                    placeholder="Override reason"
+                                    placeholder={t("sales.override-reason", "Override reason")}
                                     value={line.dimensionReason}
                                     aria-invalid={dimError ? true : undefined}
                                     onChange={(event) =>
@@ -2393,15 +2467,17 @@ export function SalesOrderFormPage({
                                   />
                                   {dimError ? (
                                     <p className="field-error">
-                                      Override needs a reason
+                                      {t("sales.override-needs-a-reason", "Override needs a reason")}
                                     </p>
                                   ) : null}
                                 </span>
                               ) : null}
                               {!canOverrideDimension && editable ? (
                                 <p className="cell-sub">
-                                  Defaults read-only · Override needs
-                                  accounting:dimension:override
+                                  {t(
+                                    "sales.defaults-read-only-override-needs-accounting-dimension",
+                                    "Defaults read-only · Override needs accounting:dimension:override",
+                                  )}
                                 </p>
                               ) : null}
                             </div>
@@ -2414,15 +2490,15 @@ export function SalesOrderFormPage({
                                 type="button"
                                 size="sm"
                                 data-testid={`so-line-${index}-copy`}
-                                aria-label={`Copy line ${index + 1}`}
+                                aria-label={t("common.copy-line-index", "Copy line {index}", { index: index + 1 })}
                                 onClick={() => copyLine(index)}
                               >
-                                Copy
+                                {t("common.action-copy", "Copy")}
                               </Button>
                               <Button
                                 type="button"
                                 size="sm"
-                                aria-label={`Remove line ${index + 1}`}
+                                aria-label={t("common.remove-line-index", "Remove line {index}", { index: index + 1 })}
                                 onClick={() => requestRemoveLine(index)}
                               >
                                 ×
@@ -2440,47 +2516,50 @@ export function SalesOrderFormPage({
               <div className="doc-summary-left">
                 {editable ? (
                   <Button type="button" onClick={addLine}>
-                    Add line
+                    {t("common.add-line", "Add line")}
                   </Button>
                 ) : null}
                 <p className="doc-summary-note">
-                  <strong>
+                  {tx("sales.value-lines-all-prices-gbp", "{value} lines · All prices GBP", { value: <strong>
                     {String(assessment.pickedCount).padStart(2, "0")}
-                  </strong>{" "}
-                  lines · All prices GBP
+                  </strong> })}
                 </p>
                 {detail && (detail.status === 30 || detail.status >= 40) && detail.status !== 99 ? (
                   <p className="doc-summary-note" data-testid="so-acknowledged-note">
-                    Acknowledged {detail.acknowledged_at ? formatTimestamp(detail.acknowledged_at) : ""} · {detail.acknowledged_by ?? ""}
+                    {t(
+                      "sales.acknowledged-acknowledged-at-acknowledged-by",
+                      "Acknowledged {acknowledgedAt} · {acknowledgedBy}",
+                      { acknowledgedAt: detail.acknowledged_at ? formatTimestamp(detail.acknowledged_at) : "", acknowledgedBy: detail.acknowledged_by ?? "" },
+                    )}
                   </p>
                 ) : null}
               </div>
               <div className="doc-totals">
                 <dl className="totals-list">
                   <div className="totals-row">
-                    <dt>Subtotal</dt>
+                    <dt>{t("common.subtotal", "Subtotal")}</dt>
                     <dd data-testid="so-subtotal">{formatMoneyGBP(shownSubtotal)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>VAT</dt>
+                    <dt>{t("common.vat", "VAT")}</dt>
                     <dd data-testid="so-vat">
                       {shownVat === null ? "—" : formatMoneyGBP(shownVat)}
                     </dd>
                   </div>
                   <div className="totals-row">
-                    <dt>Charges net</dt>
+                    <dt>{t("common.charges-net", "Charges net")}</dt>
                     <dd data-testid="so-charges-net">
                       {formatMoneyGBP(shownChargesNet)}
                     </dd>
                   </div>
                   <div className="totals-row">
-                    <dt>VAT on charges</dt>
+                    <dt>{t("sales.vat-on-charges", "VAT on charges")}</dt>
                     <dd data-testid="so-charges-vat">
                       {formatMoneyGBP(shownChargesVat)}
                     </dd>
                   </div>
                   <div className="totals-row is-total">
-                    <dt>Total</dt>
+                    <dt>{t("common.total", "Total")}</dt>
                     <dd data-testid="so-grand-total">
                       {shownGrand === null ? "—" : formatMoneyGBP(shownGrand)}
                     </dd>
@@ -2524,12 +2603,12 @@ export function SalesOrderFormPage({
           (canViewInvoices || canCreateInvoice) ? (
             <Panel aria-labelledby="so-invoicing-title">
               <PanelHead
-                title="Invoicing"
+                title={t("sales.invoicing", "Invoicing")}
                 id="so-invoicing-title"
                 meta={
                   detail.status >= 90
-                    ? "Closed — shipped and invoiced"
-                    : "Progress"
+                    ? t("sales.closed-shipped-and-invoiced", "Closed — shipped and invoiced")
+                    : t("sales.progress", "Progress")
                 }
               />
               <PanelBody>
@@ -2537,24 +2616,31 @@ export function SalesOrderFormPage({
                   {detail.lines.map((line) => (
                     <div className="kv" key={line.id}>
                       <dt>
-                        <span className="sku">{line.product_sku}</span> Line{" "}
-                        {line.line_number} invoiced
+                        <span className="sku">{line.product_sku}</span> {t(
+                          "sales.line-line-number-invoiced",
+                          "Line {lineNumber} invoiced",
+                          { lineNumber: line.line_number },
+                        )}
                       </dt>
                       <dd data-testid={`so-invoiced-${line.id}`}>
-                        {formatQuantity(line.quantity_invoiced)} of{" "}
-                        {formatQuantity(line.quantity)} ordered
                         {line.fulfilment_status === "invoiced" ||
                         compareDecimalStrings(
                           line.quantity_invoiced,
                           line.quantity,
-                        ) >= 0
-                          ? " · Invoiced"
-                          : ""}
+                        ) >= 0 ? t(
+                          "sales.quantity-invoiced-of-quantity-ordered-invoiced",
+                          "{quantityInvoiced} of {quantity} ordered · Invoiced",
+                          { quantityInvoiced: formatQuantity(line.quantity_invoiced), quantity: formatQuantity(line.quantity) },
+                        ) : t(
+                          "sales.quantity-invoiced-of-quantity-ordered",
+                          "{quantityInvoiced} of {quantity} ordered",
+                          { quantityInvoiced: formatQuantity(line.quantity_invoiced), quantity: formatQuantity(line.quantity) },
+                        )}
                       </dd>
                     </div>
                   ))}
                   <div className="kv">
-                    <dt>Linked invoices</dt>
+                    <dt>{t("sales.linked-invoices", "Linked invoices")}</dt>
                     <dd data-testid="so-linked-invoices">
                       {canViewInvoices &&
                       (linkedInvoicesQuery.data?.data ?? []).length > 0
@@ -2572,15 +2658,17 @@ export function SalesOrderFormPage({
                               </span>
                             ),
                           )
-                        : "— none yet"}
+                        : t("sales.none-yet", "— none yet")}
                     </dd>
                   </div>
                   {detail.status >= 90 ? (
                     <div className="kv">
-                      <dt>Operational close</dt>
+                      <dt>{t("sales.operational-close", "Operational close")}</dt>
                       <dd data-testid="so-operational-close">
-                        Closed 90 — shipped and invoiced; payment is
-                        tracked on the invoices
+                        {t(
+                          "sales.closed-90-shipped-and-invoiced-payment-is",
+                          "Closed 90 — shipped and invoiced; payment is tracked on the invoices",
+                        )}
                       </dd>
                     </div>
                   ) : null}
@@ -2606,11 +2694,13 @@ export function SalesOrderFormPage({
                       params={{ salesOrderId: detail.id }}
                       data-testid="so-create-invoice"
                     >
-                      Create invoice
+                      {t("sales.create-invoice", "Create invoice")}
                     </Link>
                     <span className="cell-sub">
-                      Non-stock lines only — stock lines invoice from their
-                      dispatched shipment
+                      {t(
+                        "sales.non-stock-lines-only-stock-lines-invoice",
+                        "Non-stock lines only — stock lines invoice from their dispatched shipment",
+                      )}
                     </span>
                   </div>
                 ) : null}
@@ -2619,18 +2709,18 @@ export function SalesOrderFormPage({
           ) : null}
         </div>
 
-        <aside className="rail" aria-label="Sales order rail">
+        <aside className="rail" aria-label={t("sales.sales-order-rail", "Sales order rail")}>
           {editable ? (
             <Panel aria-labelledby="so-checks-title">
-              <PanelHead title="Document checks" id="so-checks-title" meta="Live" />
+              <PanelHead title={t("sales.document-checks", "Document checks")} id="so-checks-title" meta={t("sales.live", "Live")} />
               <PanelBody>
                 <ul className="checks-list">
                   {[
-                    { label: "Customer", ok: assessment.customerOk },
-                    { label: "Lines", ok: assessment.linesOk },
-                    { label: "Quantities", ok: assessment.quantitiesOk },
-                    { label: "Required date", ok: assessment.requiredDateOk },
-                    { label: "Dimensions", ok: assessment.dimensionsOk },
+                    { label: t("common.customer", "Customer"), ok: assessment.customerOk },
+                    { label: t("common.lines", "Lines"), ok: assessment.linesOk },
+                    { label: t("sales.quantities", "Quantities"), ok: assessment.quantitiesOk },
+                    { label: t("sales.required-date", "Required date"), ok: assessment.requiredDateOk },
+                    { label: t("common.dimensions", "Dimensions"), ok: assessment.dimensionsOk },
                   ].map((check) => (
                     <li
                       key={check.label}
@@ -2639,20 +2729,20 @@ export function SalesOrderFormPage({
                       <StatusDot tone={check.ok ? "bright" : "faint"} />
                       <span className="check-label">{check.label}</span>
                       <span className="check-value">
-                        {check.ok ? "OK" : "Error"}
+                        {check.ok ? t("sales.ok", "OK") : t("common.error", "Error")}
                       </span>
                     </li>
                   ))}
                 </ul>
                 {!assessment.strictOk && status === 20 ? (
-                  <p className="checks-note">Acknowledge blocked while errors exist</p>
+                  <p className="checks-note">{t("sales.acknowledge-blocked-while-errors-exist", "Acknowledge blocked while errors exist")}</p>
                 ) : null}
               </PanelBody>
             </Panel>
           ) : null}
 
           <Panel aria-labelledby="so-customer-card-title">
-            <PanelHead title="Customer" id="so-customer-card-title" meta="Partner" />
+            <PanelHead title={t("common.customer", "Customer")} id="so-customer-card-title" meta={t("sales.partner", "Partner")} />
             <PanelBody>
               <p className="rail-name">
                 {liveCustomerForDisplay?.name ?? detail?.customer_name ?? "—"}
@@ -2660,27 +2750,27 @@ export function SalesOrderFormPage({
               {customerId ? (
                 <p data-testid="so-customer-hold-indicator">
                   {customerOnHold ? (
-                    <StatusPill tone="danger">On hold</StatusPill>
+                    <StatusPill tone="danger">{t("sales.on-hold", "On hold")}</StatusPill>
                   ) : (
-                    <span className="cell-sub">Not on hold</span>
+                    <span className="cell-sub">{t("sales.not-on-hold", "Not on hold")}</span>
                   )}
                 </p>
               ) : null}
               <dl>
                 <div className="kv">
-                  <dt>Contact</dt>
+                  <dt>{t("sales.contact", "Contact")}</dt>
                   <dd>{liveCustomerForDisplay?.email ?? "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Phone</dt>
+                  <dt>{t("common.phone", "Phone")}</dt>
                   <dd>{liveCustomerForDisplay?.phone ?? "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Terms</dt>
+                  <dt>{t("common.terms", "Terms")}</dt>
                   <dd>{termLabel(paymentTermId || detail?.payment_term_id || null)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Credit limit</dt>
+                  <dt>{t("sales.credit-limit", "Credit limit")}</dt>
                   <dd>
                     {liveCustomerForDisplay?.credit_limit
                       ? formatMoneyGBP(liveCustomerForDisplay.credit_limit)
@@ -2688,11 +2778,11 @@ export function SalesOrderFormPage({
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>Warn only</dt>
-                  <dd>{customerWarnOnly ? "Yes" : "No"}</dd>
+                  <dt>{t("sales.warn-only", "Warn only")}</dt>
+                  <dd>{customerWarnOnly ? t("common.yes", "Yes") : t("common.no", "No")}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Location</dt>
+                  <dt>{t("common.location", "Location")}</dt>
                   <dd>
                     {[
                       liveCustomerForDisplay?.city ?? detail?.customer_city,
@@ -2709,7 +2799,7 @@ export function SalesOrderFormPage({
                   to="/master-data/customers/$customerId"
                   params={{ customerId }}
                 >
-                  View customer
+                  {t("sales.view-customer", "View customer")}
                 </Link>
               ) : null}
               {customerId && canHoldCustomer ? (
@@ -2723,7 +2813,7 @@ export function SalesOrderFormPage({
                       setHoldOpen(true);
                     }}
                   >
-                    {customerOnHold ? "Unhold" : "Hold"}
+                    {customerOnHold ? t("sales.action-unhold", "Unhold") : t("sales.action-hold", "Hold")}
                   </Button>
                 </div>
               ) : null}
@@ -2744,11 +2834,11 @@ export function SalesOrderFormPage({
 
           {detail && detail.status >= 30 && detail.status !== 99 ? (
             <Panel aria-labelledby="so-credit-title">
-              <PanelHead title="Credit outcome" id="so-credit-title" meta="At ACK" />
+              <PanelHead title={t("sales.credit-outcome", "Credit outcome")} id="so-credit-title" meta={t("sales.at-ack", "At ACK")} />
               <PanelBody>
                 <dl>
                   <div className="kv">
-                    <dt>Acknowledged</dt>
+                    <dt>{t("sales.acknowledged", "Acknowledged")}</dt>
                     <dd>
                       {detail.acknowledged_at
                         ? `${formatTimestamp(detail.acknowledged_at)} · ${detail.acknowledged_by ?? ""}`
@@ -2756,7 +2846,7 @@ export function SalesOrderFormPage({
                     </dd>
                   </div>
                   <div className="kv">
-                    <dt>Exposure at ACK</dt>
+                    <dt>{t("sales.exposure-at-ack", "Exposure at ACK")}</dt>
                     <dd data-testid="so-credit-exposure-at-ack">
                       {formatMoneyGBP(
                         ackOutcome?.credit_exposure ??
@@ -2766,22 +2856,25 @@ export function SalesOrderFormPage({
                     </dd>
                   </div>
                   <div className="kv">
-                    <dt>Override used</dt>
+                    <dt>{t("sales.override-used", "Override used")}</dt>
                     <dd data-testid="so-credit-override-at-ack">
                       {ackOutcome
                         ? ackOutcome.credit_override_used
-                          ? "Yes"
-                          : "No"
+                          ? t("common.yes", "Yes")
+                          : t("common.no", "No")
                         : detail.credit_override_reason
-                          ? "Yes"
-                          : "No"}
+                          ? t("common.yes", "Yes")
+                          : t("common.no", "No")}
                     </dd>
                   </div>
                 </dl>
                 {detail.credit_override_reason ? (
                   <p className="cell-sub">
-                    Reason: {detail.credit_override_reason} ·{" "}
-                    {detail.credit_override_by ?? ""}
+                    {t(
+                      "sales.reason-credit-override-reason-credit-override-by",
+                      "Reason: {creditOverrideReason} · {creditOverrideBy}",
+                      { creditOverrideReason: detail.credit_override_reason, creditOverrideBy: detail.credit_override_by ?? "" },
+                    )}
                   </p>
                 ) : null}
                 {ackOutcome?.credit_warning ? (
@@ -2791,28 +2884,35 @@ export function SalesOrderFormPage({
                 ) : null}
                 {ackOutcome ? (
                   <p className="cell-sub" data-testid="so-allocation-at-ack">
-                    Allocation: {ackOutcome.allocation_requested_lines} requested
-                    · {ackOutcome.allocation_allocated_lines} allocated ·{" "}
-                    {ackOutcome.allocation_shortfall_lines} shortfall — see
-                    the allocations section below for detail.
+                    {t(
+                      "sales.allocation-allocation-requested-lines-requested-allocation-a",
+                      "Allocation: {allocationRequestedLines} requested · {allocationAllocatedLines} allocated · {allocationShortfallLines} shortfall — see the allocations section below for detail.",
+                      { allocationRequestedLines: ackOutcome.allocation_requested_lines, allocationAllocatedLines: ackOutcome.allocation_allocated_lines, allocationShortfallLines: ackOutcome.allocation_shortfall_lines },
+                    )}
                   </p>
                 ) : (
                   <p className="cell-sub">
-                    Allocation counts are shown in the acknowledgment result.
+                    {t(
+                      "sales.allocation-counts-are-shown-in-the-acknowledgment",
+                      "Allocation counts are shown in the acknowledgment result.",
+                    )}
                   </p>
                 )}
                 <p className="cell-sub">
-                  The confirmation is recorded with actor and time.
+                  {t(
+                    "sales.the-confirmation-is-recorded-with-actor-and",
+                    "The confirmation is recorded with actor and time.",
+                  )}
                 </p>
               </PanelBody>
             </Panel>
           ) : null}
 
           <Panel aria-labelledby="so-audit-title">
-            <PanelHead title="Audit trail" id="so-audit-title" meta="Events" />
+            <PanelHead title={t("common.audit-trail", "Audit trail")} id="so-audit-title" meta={t("common.events", "Events")} />
             <PanelBody>
               {auditEntries.length === 0 ? (
-                <p className="cell-sub">None</p>
+                <p className="cell-sub">{t("common.none", "None")}</p>
               ) : (
                 <dl>
                   {auditEntries.map((entry) => (
@@ -2826,7 +2926,7 @@ export function SalesOrderFormPage({
                   ))}
                   {detail?.cancel_reason ? (
                     <div className="kv">
-                      <dt>Cancel reason</dt>
+                      <dt>{t("common.cancel-reason", "Cancel reason")}</dt>
                       <dd>{detail.cancel_reason}</dd>
                     </div>
                   ) : null}
@@ -2847,10 +2947,13 @@ export function SalesOrderFormPage({
 
       <EntityPicker
         open={customerPickerOpen}
-        title="Select customer"
-        searchLabel="Search customers"
-        searchPlaceholder="Search code or name"
-        caption="Active customers that sales orders can be raised against. On-hold customers are flagged."
+        title={t("common.select-customer", "Select customer")}
+        searchLabel={t("common.search-customers", "Search customers")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t(
+          "sales.active-customers-that-sales-orders-can-be-2",
+          "Active customers that sales orders can be raised against. On-hold customers are flagged.",
+        )}
         records={customers}
         getKey={(row) => row.id}
         getSearchText={(row) =>
@@ -2860,53 +2963,59 @@ export function SalesOrderFormPage({
         loading={customersQuery.isPending}
         error={
           customersQuery.isError
-            ? "The customer list could not be loaded."
+            ? t("common.the-customer-list-could-not-be-loaded", "The customer list could not be loaded.")
             : undefined
         }
         addedKeys={customerId ? [customerId] : []}
-        emptyMessage="No active customers"
+        emptyMessage={t("sales.no-active-customers", "No active customers")}
         onSelect={(row) => handleCustomerSelect(row.id)}
         onClose={() => setCustomerPickerOpen(false)}
       />
 
       <EntityPicker
         open={fulfilmentMethodPickerOpen}
-        title="Select fulfilment method"
-        searchLabel="Search fulfilment methods"
-        searchPlaceholder="Search code or name"
-        caption="Active fulfilment methods. Changing it here affects this order only."
+        title={t("sales.select-fulfilment-method", "Select fulfilment method")}
+        searchLabel={t("common.search-fulfilment-methods", "Search fulfilment methods")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t(
+          "sales.active-fulfilment-methods-changing-it-here-affects",
+          "Active fulfilment methods. Changing it here affects this order only.",
+        )}
         records={fulfilmentMethods}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name}`}
         columns={[
           {
             key: "code",
-            header: "Code",
+            header: t("common.code", "Code"),
             render: (row: FulfilmentMethodOut) => (
               <span className="sku">{row.code}</span>
             ),
           },
           {
             key: "name",
-            header: "Name",
+            header: t("common.name", "Name"),
             render: (row: FulfilmentMethodOut) => row.name,
           },
           {
             key: "summary",
-            header: "Settings",
+            header: t("common.settings", "Settings"),
             render: (row: FulfilmentMethodOut) => fulfilmentMethodSummary(row),
           },
         ]}
         loading={fulfilmentMethodsQuery.isPending}
         error={
           fulfilmentMethodsQuery.isError
-            ? "The fulfilment methods could not be loaded."
+            ? t(
+              "common.the-fulfilment-methods-could-not-be-loaded",
+              "The fulfilment methods could not be loaded.",
+            )
             : undefined
         }
         addedKeys={
           resolvedFulfilmentMethodId ? [resolvedFulfilmentMethodId] : []
         }
-        emptyMessage="No active fulfilment methods"
+        emptyMessage={t("sales.no-active-fulfilment-methods", "No active fulfilment methods")}
         onSelect={(row) => {
           methodTouchedRef.current = true;
           setFulfilmentMethodId(row.id);
@@ -2926,29 +3035,35 @@ export function SalesOrderFormPage({
 
       <EntityPicker
         open={priceListPickerOpen}
-        title="Select price list"
-        searchLabel="Search price lists"
-        searchPlaceholder="Search name"
-        caption="Active price lists that can headline an order."
+        title={t("sales.select-price-list", "Select price list")}
+        searchLabel={t("sales.search-price-lists", "Search price lists")}
+        searchPlaceholder={t("common.search-name", "Search name")}
+        caption={t(
+          "sales.active-price-lists-that-can-headline-an",
+          "Active price lists that can headline an order.",
+        )}
         records={priceLists}
         getKey={(row) => row.id}
         getSearchText={(row) => row.name}
         columns={[
-          { key: "name", header: "Price list", render: (row) => row.name },
+          { key: "name", header: t("sales.price-list", "Price list"), render: (row) => row.name },
           {
             key: "status",
-            header: "Status",
-            render: (row) => (row.is_active ? "Active" : "Inactive"),
+            header: t("common.status", "Status"),
+            render: (row) => (row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")),
           },
         ]}
         loading={priceListsQuery.isPending}
         error={
           priceListsQuery.isError
-            ? "The price list catalogue could not be loaded."
+            ? t(
+              "sales.the-price-list-catalogue-could-not-be",
+              "The price list catalogue could not be loaded.",
+            )
             : undefined
         }
         addedKeys={priceListId ? [priceListId] : []}
-        emptyMessage="No price lists"
+        emptyMessage={t("sales.no-price-lists", "No price lists")}
         onSelect={(row) => {
           setPriceListId(row.id);
           setIsDirty(true);
@@ -2959,39 +3074,42 @@ export function SalesOrderFormPage({
 
       <EntityPicker
         open={productPickerIndex !== null}
-        title="Select product"
-        searchLabel="Search products"
-        searchPlaceholder="Search SKU or description"
-        caption="Active products that can be ordered, including service and charge lines."
+        title={t("common.select-product", "Select product")}
+        searchLabel={t("common.search-products", "Search products")}
+        searchPlaceholder={t("common.search-sku-or-description", "Search SKU or description")}
+        caption={t(
+          "sales.active-products-that-can-be-ordered-including",
+          "Active products that can be ordered, including service and charge lines.",
+        )}
         records={products}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.sku} ${row.description}`}
         columns={[
           {
             key: "sku",
-            header: "SKU",
+            header: t("common.sku", "SKU"),
             render: (row: ProductRecord) => <span className="sku">{row.sku}</span>,
           },
           {
             key: "description",
-            header: "Product",
+            header: t("common.product", "Product"),
             render: (row: ProductRecord) => row.description,
           },
           {
             key: "type",
-            header: "Type",
+            header: t("common.type", "Type"),
             render: (row: ProductRecord) => row.type_code ?? "—",
           },
           {
             key: "status",
-            header: "Status",
-            render: (row: ProductRecord) => (row.is_active ? "Active" : "Inactive"),
+            header: t("common.status", "Status"),
+            render: (row: ProductRecord) => (row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")),
           },
         ]}
         loading={productsQuery.isPending}
         error={
           productsQuery.isError
-            ? "The product list could not be loaded."
+            ? t("common.the-product-list-could-not-be-loaded", "The product list could not be loaded.")
             : undefined
         }
         addedKeys={
@@ -2999,20 +3117,24 @@ export function SalesOrderFormPage({
             ? [lines[productPickerIndex].productId]
             : []
         }
-        emptyMessage="No active products"
+        emptyMessage={t("common.no-active-products", "No active products")}
         onSelect={(row) => handleProductSelect(row)}
         onClose={() => setProductPickerIndex(null)}
       />
 
       <ConfirmDialog
         open={removeIndex !== null}
-        title="Remove line"
+        title={t("common.remove-line", "Remove line")}
         description={
           removeIndex !== null
-            ? `Line ${removeIndex + 1}${lines[removeIndex]?.productSku ? ` · ${lines[removeIndex].productSku}` : ""} will be removed. This cannot be undone before saving.`
+            ? t(
+              "sales.line-remove-index-product-sku-will-be-removed-this",
+              "Line {removeIndex}{productSku} will be removed. This cannot be undone before saving.",
+              { removeIndex: removeIndex + 1, productSku: lines[removeIndex]?.productSku ? ` · ${lines[removeIndex].productSku}` : "" },
+            )
             : undefined
         }
-        confirmLabel="Remove"
+        confirmLabel={t("common.action-remove", "Remove")}
         onConfirm={() => {
           if (removeIndex !== null) {
             actuallyRemoveLine(removeIndex);
@@ -3024,11 +3146,14 @@ export function SalesOrderFormPage({
       {detail ? (
         <ReasonDialog
           open={closeOpen}
-          title="Close short"
+          title={t("sales.close-short", "Close short")}
           subject={`${detail.document_number} · ${statusLabel(detail.status)}`}
-          note="The open quantity is closed short and cannot be fulfilled again. The order moves to closed."
-          confirmLabel="Close short"
-          busyLabel="Closing…"
+          note={t(
+            "sales.the-open-quantity-is-closed-short-and",
+            "The open quantity is closed short and cannot be fulfilled again. The order moves to closed.",
+          )}
+          confirmLabel={t("sales.close-short", "Close short")}
+          busyLabel={t("sales.action-closing", "Closing…")}
           busy={closeBusy}
           error={closeError}
           onConfirm={(reason) => void handleCloseConfirm(reason)}
@@ -3044,11 +3169,14 @@ export function SalesOrderFormPage({
       {detail ? (
         <ReasonDialog
           open={cancelOpen}
-          title="Cancel sales order"
+          title={t("sales.cancel-sales-order", "Cancel sales order")}
           subject={`${detail.document_number} · ${statusLabel(detail.status)}`}
-          note="The order becomes cancelled and cannot be edited. Active allocations are released."
-          confirmLabel="Cancel order"
-          busyLabel="Cancelling…"
+          note={t(
+            "sales.the-order-becomes-cancelled-and-cannot-be",
+            "The order becomes cancelled and cannot be edited. Active allocations are released.",
+          )}
+          confirmLabel={t("sales.cancel-order", "Cancel order")}
+          busyLabel={t("common.action-cancelling", "Cancelling…")}
           busy={cancelBusy}
           error={cancelError}
           onConfirm={(reason) => void handleCancelConfirm(reason)}
@@ -3064,15 +3192,21 @@ export function SalesOrderFormPage({
       {customerId ? (
         <ReasonDialog
           open={holdOpen}
-          title={customerOnHold ? "Release credit hold" : "Place on credit hold"}
+          title={customerOnHold ? t("sales.release-credit-hold", "Release credit hold") : t("sales.place-on-credit-hold", "Place on credit hold")}
           subject={customerDisplay || undefined}
           note={
             customerOnHold
-              ? "Releasing the hold allows new strict orders and acknowledgments for this customer."
-              : "A hold blocks new strict orders and acknowledgments for this customer. History is unchanged."
+              ? t(
+                "sales.releasing-the-hold-allows-new-strict-orders",
+                "Releasing the hold allows new strict orders and acknowledgments for this customer.",
+              )
+              : t(
+                "sales.a-hold-blocks-new-strict-orders-and",
+                "A hold blocks new strict orders and acknowledgments for this customer. History is unchanged.",
+              )
           }
-          confirmLabel={customerOnHold ? "Unhold" : "Hold"}
-          busyLabel="Saving…"
+          confirmLabel={customerOnHold ? t("sales.action-unhold", "Unhold") : t("sales.action-hold", "Hold")}
+          busyLabel={t("common.action-saving", "Saving…")}
           busy={holdBusy}
           error={holdError}
           onConfirm={(reason) => void handleHoldConfirm(reason)}

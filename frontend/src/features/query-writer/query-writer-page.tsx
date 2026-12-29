@@ -15,6 +15,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
+import { t, tx } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 import {
   viewCubeFor,
@@ -131,7 +132,7 @@ export function QueryWriterPage({
     ? builder
     : emptyBuilderState(views[0]?.name ?? "");
   const queryRun = useQueryRun({
-    onExportQueued: () => showToast("Export queued in the background."),
+    onExportQueued: () => showToast(t("query-writer.export-queued-in-the-background", "Export queued in the background.")),
   });
   const { lastRun, setRunError } = queryRun;
 
@@ -142,7 +143,7 @@ export function QueryWriterPage({
   const buildBaseQuery = (): BaseQuery | string => {
     if (mode === "RAW") {
       if (!rawSql.trim()) {
-        return "Enter a SELECT or WITH statement.";
+        return t("query-writer.enter-a-select-or-with-statement", "Enter a SELECT or WITH statement.");
       }
       return { mode: "RAW", sql: rawSql };
     }
@@ -161,7 +162,7 @@ export function QueryWriterPage({
       return;
     }
     if (!configured) {
-      setRunError("The Query Writer is not configured.");
+      setRunError(t("query-writer.the-query-writer-is-not-configured", "The Query Writer is not configured."));
       return;
     }
     const base = buildBaseQuery();
@@ -225,11 +226,11 @@ export function QueryWriterPage({
     onSuccess: (saved) => {
       setLoadedSaved(saved);
       setSaveOpen(false);
-      showToast("Query saved.");
+      showToast(t("query-writer.query-saved", "Query saved."));
       invalidateSaved();
     },
     onError: (error) =>
-      setSaveError(queryErrorMessage(error, "The query could not be saved.")),
+      setSaveError(queryErrorMessage(error, t("query-writer.the-query-could-not-be-saved", "The query could not be saved."))),
   });
 
   const openSave = () => {
@@ -243,7 +244,7 @@ export function QueryWriterPage({
   const submitSave = () => {
     const name = saveName.trim();
     if (!name) {
-      setSaveError("Name is required.");
+      setSaveError(t("common.name-is-required", "Name is required."));
       return;
     }
     const base = buildBaseQuery();
@@ -267,11 +268,14 @@ export function QueryWriterPage({
       if (loadedSaved?.id === saved.id) {
         setLoadedSaved(saved);
       }
-      showToast(saved.shared ? "Query shared." : "Query no longer shared.");
+      showToast(saved.shared ? t("query-writer.query-shared", "Query shared.") : t("query-writer.query-no-longer-shared", "Query no longer shared."));
       invalidateSaved();
     },
     onError: (error) =>
-      showToast(queryErrorMessage(error, "The share setting could not be changed.")),
+      showToast(queryErrorMessage(error, t(
+        "query-writer.the-share-setting-could-not-be-changed",
+        "The share setting could not be changed.",
+      ))),
   });
 
   const deleteMutation = useMutation({
@@ -281,12 +285,12 @@ export function QueryWriterPage({
         setLoadedSaved(null);
       }
       setDeleteTarget(null);
-      showToast("Query deleted.");
+      showToast(t("query-writer.query-deleted", "Query deleted."));
       invalidateSaved();
     },
     onError: (error) => {
       setDeleteTarget(null);
-      showToast(queryErrorMessage(error, "The query could not be deleted."));
+      showToast(queryErrorMessage(error, t("query-writer.the-query-could-not-be-deleted", "The query could not be deleted.")));
     },
   });
 
@@ -302,7 +306,7 @@ export function QueryWriterPage({
         fromBuilderDefinition(saved.definition, views, views[0]?.name ?? ""),
       );
     }
-    showToast(`Loaded ${saved.name}.`);
+    showToast(t("query-writer.loaded-saved", "Loaded {saved}.", { saved: saved.name }));
   };
 
   const savedQueries = savedQueriesQuery.data ?? [];
@@ -311,12 +315,12 @@ export function QueryWriterPage({
   const savedColumns: DataTableColumn<SavedQueryOut>[] = [
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: (row) => (
         <span>
           {row.name}
           <span className="cell-sub">
-            {row.owner_user_id === userId ? "Yours" : "Shared by another user"}
+            {row.owner_user_id === userId ? t("query-writer.yours", "Yours") : t("query-writer.shared-by-another-user", "Shared by another user")}
             {row.description ? ` · ${row.description}` : ""}
           </span>
         </span>
@@ -324,30 +328,30 @@ export function QueryWriterPage({
     },
     {
       key: "mode",
-      header: "Mode",
+      header: t("query-writer.mode", "Mode"),
       render: (row) => sentenceCase(row.mode),
     },
     {
       key: "shared",
-      header: "Visibility",
+      header: t("query-writer.visibility", "Visibility"),
       render: (row) => (
         <StatusPill tone={row.shared ? "default" : "muted"}>
-          {row.shared ? "Shared" : "Private"}
+          {row.shared ? t("query-writer.shared", "Shared") : t("query-writer.private", "Private")}
         </StatusPill>
       ),
     },
     {
       key: "updated",
-      header: "Updated",
+      header: t("common.updated", "Updated"),
       render: (row) => formatTimestamp(row.updated_at),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => {
         const isOwner = row.owner_user_id === userId;
         if (!canManage && !(isOwner && canSave)) {
-          return <span className="cell-sub">Click row to load</span>;
+          return <span className="cell-sub">{t("query-writer.click-row-to-load", "Click row to load")}</span>;
         }
         return (
           <span className="row-actions">
@@ -361,7 +365,7 @@ export function QueryWriterPage({
                   shareMutation.mutate({ id: row.id, shared: !row.shared })
                 }
               >
-                {row.shared ? "Unshare" : "Share"}
+                {row.shared ? t("query-writer.action-unshare", "Unshare") : t("query-writer.action-share", "Share")}
               </button>
             ) : null}
             {isOwner && canSave ? (
@@ -371,7 +375,7 @@ export function QueryWriterPage({
                 data-testid={`qw-saved-delete-${row.id}`}
                 onClick={() => setDeleteTarget(row)}
               >
-                Delete
+                {t("common.action-delete", "Delete")}
               </button>
             ) : null}
           </span>
@@ -383,36 +387,36 @@ export function QueryWriterPage({
   const runColumns: DataTableColumn<QueryRunHistoryOut>[] = [
     {
       key: "when",
-      header: "When",
+      header: t("query-writer.when", "When"),
       render: (row) => formatTimestamp(row.created_at),
     },
     {
       key: "mode",
-      header: "Mode",
+      header: t("query-writer.mode", "Mode"),
       render: (row) => sentenceCase(row.mode),
     },
     {
       key: "outcome",
-      header: "Outcome",
+      header: t("query-writer.outcome", "Outcome"),
       render: (row) => (
         <StatusPill tone={outcomeTone(row.outcome)}>{row.outcome}</StatusPill>
       ),
     },
     {
       key: "rows",
-      header: "Rows",
+      header: t("common.rows-2", "Rows"),
       numeric: true,
       render: (row) => `${row.row_count}${row.truncated ? "+" : ""}`,
     },
     {
       key: "duration",
-      header: "Time, ms",
+      header: t("query-writer.time-ms", "Time, ms"),
       numeric: true,
       render: (row) => String(row.duration_ms),
     },
     {
       key: "statement",
-      header: "Statement",
+      header: t("query-writer.statement", "Statement"),
       render: (row) => (
         <span
           className="qw-statement-cell"
@@ -433,14 +437,17 @@ export function QueryWriterPage({
   return (
     <>
       <PageHeader
-        title="Query Writer"
-        subtitle="Ad-hoc reports over pre-joined reporting cubes · Read-only"
-        breadcrumbs={[{ label: "Query Writer" }]}
+        title={t("query-writer.query-writer", "Query Writer")}
+        subtitle={t(
+          "query-writer.ad-hoc-reports-over-pre-joined-reporting",
+          "Ad-hoc reports over pre-joined reporting cubes · Read-only",
+        )}
+        breadcrumbs={[{ label: t("query-writer.query-writer", "Query Writer") }]}
         actions={
           <>
             {canSave ? (
               <Button data-testid="qw-save-button" onClick={openSave}>
-                {updatingLoaded ? "Update query" : "Save query"}
+                {updatingLoaded ? t("query-writer.update-query", "Update query") : t("query-writer.save-query", "Save query")}
               </Button>
             ) : null}
             {canRun ? (
@@ -452,7 +459,7 @@ export function QueryWriterPage({
                 }
                 onClick={handleRun}
               >
-                {queryRun.running ? "Running…" : "Run"}
+                {queryRun.running ? t("query-writer.action-running", "Running…") : t("query-writer.action-run", "Run")}
               </Button>
             ) : null}
           </>
@@ -463,7 +470,10 @@ export function QueryWriterPage({
         <div className="error-state" role="alert" data-testid="qw-schema-error">
           {queryErrorMessage(
             schemaQuery.error,
-            "The reporting cube schema could not be loaded.",
+            t(
+              "query-writer.the-reporting-cube-schema-could-not-be",
+              "The reporting cube schema could not be loaded.",
+            ),
           )}
         </div>
       ) : null}
@@ -473,14 +483,19 @@ export function QueryWriterPage({
           role="alert"
           data-testid="qw-not-configured"
         >
-          The Query Writer is not configured — the read-only reporting
-          database login is missing. The rest of the system is unaffected.
+          {t(
+            "query-writer.the-query-writer-is-not-configured-the",
+            "The Query Writer is not configured — the read-only reporting database login is missing. The rest of the system is unaffected.",
+          )}
         </div>
       ) : null}
       {!canRun ? (
         <div className="bulk-bar" data-testid="qw-readonly-banner">
           <span>
-            Read only · reports:query:run required to run queries
+            {t(
+              "query-writer.read-only-reports-query-run-required-to",
+              "Read only · reports:query:run required to run queries",
+            )}
           </span>
         </div>
       ) : null}
@@ -489,15 +504,15 @@ export function QueryWriterPage({
         <div className="qw-main">
           <Panel aria-labelledby="qw-query-title">
             <PanelHead
-              title="Query"
+              title={t("query-writer.query", "Query")}
               id="qw-query-title"
-              meta={mode === "BUILDER" ? "Builder · One cube" : "Raw · One statement"}
+              meta={mode === "BUILDER" ? t("query-writer.builder-one-cube", "Builder · One cube") : t("query-writer.raw-one-statement", "Raw · One statement")}
               actions={
                 <SegmentedControl
-                  label="Query mode"
+                  label={t("query-writer.query-mode", "Query mode")}
                   options={[
-                    { value: "BUILDER", label: "Builder" },
-                    { value: "RAW", label: "Raw SQL" },
+                    { value: "BUILDER", label: t("query-writer.builder", "Builder") },
+                    { value: "RAW", label: t("query-writer.raw-sql", "Raw SQL") },
                   ]}
                   value={mode}
                   onChange={(value) => setMode(value as QueryMode)}
@@ -508,8 +523,15 @@ export function QueryWriterPage({
               {loadedSaved ? (
                 <div className="bulk-bar" data-testid="qw-loaded-query">
                   <span>
-                    Loaded saved query · <strong>{loadedSaved.name}</strong>
-                    {loadedSaved.owner_user_id === userId ? "" : " · Shared"}
+                    {loadedSaved.owner_user_id === userId ? tx(
+                      "query-writer.loaded-saved-query-loaded-saved",
+                      "Loaded saved query · {loadedSaved}",
+                      { loadedSaved: <strong>{loadedSaved.name}</strong> },
+                    ) : tx(
+                      "query-writer.loaded-saved-query-loaded-saved-shared",
+                      "Loaded saved query · {loadedSaved} · Shared",
+                      { loadedSaved: <strong>{loadedSaved.name}</strong> },
+                    )}
                   </span>
                   <span className="bulk-actions">
                     <Button
@@ -518,14 +540,14 @@ export function QueryWriterPage({
                       data-testid="qw-clear-loaded"
                       onClick={() => setLoadedSaved(null)}
                     >
-                      New query
+                      {t("query-writer.new-query", "New query")}
                     </Button>
                   </span>
                 </div>
               ) : null}
               {schemaQuery.isLoading ? (
                 <div className="loading-line" role="status">
-                  Loading reporting cube schema
+                  {t("query-writer.loading-reporting-cube-schema", "Loading reporting cube schema")}
                 </div>
               ) : mode === "BUILDER" ? (
                 <BuilderPanel
@@ -538,7 +560,7 @@ export function QueryWriterPage({
                   <SqlEditor
                     value={rawSql}
                     onChange={setRawSql}
-                    ariaLabel="Raw SQL query"
+                    ariaLabel={t("query-writer.raw-sql-query", "Raw SQL query")}
                   />
                   <QueryParameters
                     sql={rawSql}
@@ -549,9 +571,13 @@ export function QueryWriterPage({
               )}
               <div className="form-grid qw-limit-row">
                 <Field
-                  label="Row limit"
+                  label={t("query-writer.row-limit", "Row limit")}
                   htmlFor="qw-row-limit"
-                  hint={`Optional · Default ${limits.default_limit} · Max ${limits.max_limit} · Timeout ${Math.round(limits.timeout_ms / 1000)} s`}
+                  hint={t(
+                    "query-writer.optional-default-default-limit-max-max-limit-timeout-timeout",
+                    "Optional · Default {defaultLimit} · Max {maxLimit} · Timeout {timeoutMs} s",
+                    { defaultLimit: limits.default_limit, maxLimit: limits.max_limit, timeoutMs: Math.round(limits.timeout_ms / 1000) },
+                  )}
                 >
                   <Input
                     id="qw-row-limit"
@@ -568,12 +594,16 @@ export function QueryWriterPage({
 
           <Panel aria-labelledby="qw-results-title">
             <PanelHead
-              title="Results"
+              title={t("query-writer.results", "Results")}
               id="qw-results-title"
               meta={
                 lastRun
-                  ? `${lastRun.result.row_count} rows · ${lastRun.result.duration_ms} ms`
-                  : "No run yet"
+                  ? t(
+                    "query-writer.row-count-rows-duration-ms-ms",
+                    "{rowCount} rows · {durationMs} ms",
+                    { rowCount: lastRun.result.row_count, durationMs: lastRun.result.duration_ms },
+                  )
+                  : t("query-writer.no-run-yet", "No run yet")
               }
               actions={
                 lastRun && canRun ? (
@@ -584,8 +614,8 @@ export function QueryWriterPage({
                     onClick={queryRun.exportLast}
                   >
                     {queryRun.exporting
-                      ? "Exporting…"
-                      : "Export to CSV"}
+                      ? t("common.action-exporting", "Exporting…")
+                      : t("query-writer.export-to-csv", "Export to CSV")}
                   </Button>
                 ) : undefined
               }
@@ -596,16 +626,16 @@ export function QueryWriterPage({
           </Panel>
         </div>
 
-        <aside className="rail" aria-label="Reporting cubes">
+        <aside className="rail" aria-label={t("query-writer.reporting-cubes", "Reporting cubes")}>
           <Panel aria-labelledby="qw-schema-title">
             <PanelHead
-              title="Reporting cubes"
+              title={t("query-writer.reporting-cubes", "Reporting cubes")}
               id="qw-schema-title"
-              meta={`${views.length} cubes · Read only`}
+              meta={t("query-writer.views-cubes-read-only", "{views} cubes · Read only", { views: views.length })}
             />
             <PanelBody>
               {views.length === 0 && !schemaQuery.isLoading ? (
-                <span className="cell-sub">No reporting cubes available.</span>
+                <span className="cell-sub">{t("query-writer.no-reporting-cubes-available", "No reporting cubes available.")}</span>
               ) : null}
               {views.map((view, index) => {
                 const cube = viewCubeFor(view.name);
@@ -637,7 +667,7 @@ export function QueryWriterPage({
                           <span className="qw-col-type">
                             {column.category}
                             {column.category === "jsonb"
-                              ? " · Not in builder"
+                              ? ` · ${t("query-writer.not-in-builder", "Not in builder")}`
                               : ""}
                           </span>
                         </li>
@@ -647,17 +677,14 @@ export function QueryWriterPage({
                           className="qw-schema-group"
                           data-testid={`qw-schema-id-group-${view.name}`}
                         >
-                          ID columns · Raw join only
+                          {t("query-writer.id-columns-raw-join-only", "ID columns · Raw join only")}
                         </li>
                       ) : null}
                       {idColumns.map((column) => (
                         <li key={column.name}>
                           <span>{column.name}</span>
                           <span className="qw-col-type">
-                            {column.category} · ID
-                            {column.category === "jsonb"
-                              ? " · Not in builder"
-                              : ""}
+                            {column.category} · {column.category === "jsonb" ? t("query-writer.id-not-in-builder", "ID · Not in builder") : t("query-writer.id", "ID")}
                           </span>
                         </li>
                       ))}
@@ -672,25 +699,35 @@ export function QueryWriterPage({
 
       <Panel aria-labelledby="qw-saved-title">
         <PanelHead
-          title="Saved queries"
+          title={t("query-writer.saved-queries", "Saved queries")}
           id="qw-saved-title"
-          meta={`${savedQueries.length} saved · Click to load`}
+          meta={t(
+            "query-writer.saved-queries-saved-click-to-load",
+            "{savedQueries} saved · Click to load",
+            { savedQueries: savedQueries.length },
+          )}
         />
         <DataTable
           columns={savedColumns}
           rows={savedQueries}
           getRowKey={(row) => row.id}
           onRowClick={loadSaved}
-          caption="Saved queries visible to you: your own plus queries shared by others. Click a row to load it."
-          emptyTitle="No saved queries"
-          emptyMessage="Save a query to reuse it later. Saved queries are private until shared."
+          caption={t(
+            "query-writer.saved-queries-visible-to-you-your-own",
+            "Saved queries visible to you: your own plus queries shared by others. Click a row to load it.",
+          )}
+          emptyTitle={t("query-writer.no-saved-queries", "No saved queries")}
+          emptyMessage={t(
+            "query-writer.save-a-query-to-reuse-it-later",
+            "Save a query to reuse it later. Saved queries are private until shared.",
+          )}
         />
         {savedQueriesQuery.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
               {queryErrorMessage(
                 savedQueriesQuery.error,
-                "Saved queries could not be loaded.",
+                t("query-writer.saved-queries-could-not-be-loaded", "Saved queries could not be loaded."),
               )}
             </div>
           </PanelBody>
@@ -699,23 +736,35 @@ export function QueryWriterPage({
 
       <Panel aria-labelledby="qw-history-title">
         <PanelHead
-          title="Run history"
+          title={t("query-writer.run-history", "Run history")}
           id="qw-history-title"
-          meta={`${runs.length} runs · Click for detail`}
+          meta={t(
+            "query-writer.runs-runs-click-for-detail",
+            "{runs} runs · Click for detail",
+            { runs: runs.length },
+          )}
         />
         <DataTable
           columns={runColumns}
           rows={runs}
           getRowKey={(row) => row.id}
           onRowClick={setHistoryDetail}
-          caption="Audited query run history: actor scope applies (your runs, or every run with reports:query:manage)."
-          emptyTitle="No runs yet"
-          emptyMessage="Every run — including blocked and timed-out ones — is recorded here."
+          caption={t(
+            "query-writer.audited-query-run-history-actor-scope-applies",
+            "Audited query run history: actor scope applies (your runs, or every run with reports:query:manage).",
+          )}
+          emptyTitle={t("query-writer.no-runs-yet", "No runs yet")}
+          emptyMessage={t(
+            "query-writer.every-run-including-blocked-and-timed-out",
+            "Every run — including blocked and timed-out ones — is recorded here.",
+          )}
         />
         <div className="panel-body">
           <span className="cell-sub">
-            Click a row for the full statement and parameters · Every run is
-            audited · Result rows are never stored.
+            {t(
+              "query-writer.click-a-row-for-the-full-statement",
+              "Click a row for the full statement and parameters · Every run is audited · Result rows are never stored.",
+            )}
           </span>
         </div>
         {runsQuery.isError ? (
@@ -723,7 +772,7 @@ export function QueryWriterPage({
             <div className="error-state" role="alert">
               {queryErrorMessage(
                 runsQuery.error,
-                "Run history could not be loaded.",
+                t("query-writer.run-history-could-not-be-loaded", "Run history could not be loaded."),
               )}
             </div>
           </PanelBody>
@@ -743,14 +792,14 @@ export function QueryWriterPage({
         <div className="dialog-head">
           <div className="dialog-head-main">
             <span className="dialog-eyebrow">
-              {mode === "BUILDER" ? "Saved builder query" : "Saved raw query"}
+              {mode === "BUILDER" ? t("query-writer.saved-builder-query", "Saved builder query") : t("query-writer.saved-raw-query", "Saved raw query")}
             </span>
             <h2 id={saveTitleId} className="dialog-title">
-              {updatingLoaded ? "Update saved query" : "Save query"}
+              {updatingLoaded ? t("query-writer.update-saved-query", "Update saved query") : t("query-writer.save-query", "Save query")}
             </h2>
           </div>
           <IconButton
-            label="Close save dialog"
+            label={t("query-writer.close-save-dialog", "Close save dialog")}
             size="sm"
             onClick={() => {
               if (!saveMutation.isPending) {
@@ -772,7 +821,7 @@ export function QueryWriterPage({
             </div>
           ) : null}
           <div className="field">
-            <label htmlFor="qw-save-name">Name *</label>
+            <label htmlFor="qw-save-name">{t("query-writer.name", "Name *")}</label>
             <Input
               id="qw-save-name"
               data-testid="qw-save-name"
@@ -782,7 +831,7 @@ export function QueryWriterPage({
             />
           </div>
           <div className="field">
-            <label htmlFor="qw-save-description">Description</label>
+            <label htmlFor="qw-save-description">{t("common.description", "Description")}</label>
             <Textarea
               id="qw-save-description"
               data-testid="qw-save-description"
@@ -793,7 +842,7 @@ export function QueryWriterPage({
           </div>
           {canManage ? (
             <div className="field">
-              <label htmlFor="qw-save-shared">Share with other reporters</label>
+              <label htmlFor="qw-save-shared">{t("query-writer.share-with-other-reporters", "Share with other reporters")}</label>
               <label className="check-control" htmlFor="qw-save-shared">
                 <input
                   id="qw-save-shared"
@@ -803,20 +852,27 @@ export function QueryWriterPage({
                   disabled={saveMutation.isPending}
                   onChange={(event) => setSaveShared(event.target.checked)}
                 />
-                <span>{saveShared ? "Shared" : "Private"}</span>
+                <span>{saveShared ? t("query-writer.shared", "Shared") : t("query-writer.private", "Private")}</span>
               </label>
             </div>
           ) : (
             <p className="field-hint">
-              Saved queries are private. Sharing requires reports:query:manage.
+              {t(
+                "query-writer.saved-queries-are-private-sharing-requires-reports",
+                "Saved queries are private. Sharing requires reports:query:manage.",
+              )}
             </p>
           )}
           {updatingLoaded ? (
             <p className="field-hint">
-              Saving updates the loaded query “{loadedSaved?.name}”.
+              {t(
+                "query-writer.saving-updates-the-loaded-query-loaded-saved",
+                "Saving updates the loaded query “{loadedSaved}",
+                { loadedSaved: loadedSaved?.name },
+              )}”.
             </p>
           ) : (
-            <p className="field-hint">Saving creates a new saved query.</p>
+            <p className="field-hint">{t("query-writer.saving-creates-a-new-saved-query", "Saving creates a new saved query.")}</p>
           )}
         </div>
         <div className="dialog-foot">
@@ -824,7 +880,7 @@ export function QueryWriterPage({
             onClick={() => setSaveOpen(false)}
             disabled={saveMutation.isPending}
           >
-            Cancel
+            {t("common.action-cancel", "Cancel")}
           </Button>
           <Button
             variant="primary"
@@ -832,21 +888,25 @@ export function QueryWriterPage({
             disabled={saveMutation.isPending}
             onClick={submitSave}
           >
-            {saveMutation.isPending ? "Saving…" : "Save query"}
+            {saveMutation.isPending ? t("common.action-saving", "Saving…") : t("query-writer.save-query", "Save query")}
           </Button>
         </div>
       </Dialog>
 
       <ConfirmDialog
         open={deleteTarget !== null}
-        title="Delete saved query"
+        title={t("query-writer.delete-saved-query", "Delete saved query")}
         description={
           deleteTarget
-            ? `Delete “${deleteTarget.name}”. Run history stays; this cannot be undone.`
+            ? t(
+              "query-writer.delete-delete-target-run-history-stays-this-cannot",
+              "Delete “{deleteTarget}”. Run history stays; this cannot be undone.",
+              { deleteTarget: deleteTarget.name },
+            )
             : ""
         }
-        confirmLabel="Delete"
-        busyLabel="Deleting…"
+        confirmLabel={t("common.action-delete", "Delete")}
+        busyLabel={t("query-writer.action-deleting", "Deleting…")}
         busy={deleteMutation.isPending}
         onConfirm={() => {
           if (deleteTarget) {
@@ -868,14 +928,14 @@ export function QueryWriterPage({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">Run history</span>
+            <span className="dialog-eyebrow">{t("query-writer.run-history", "Run history")}</span>
             <h2 id={historyTitleId} className="dialog-title">
-              {sentenceCase(historyDetail?.outcome) ?? "Run"}{" "}
+              {sentenceCase(historyDetail?.outcome) ?? t("common.run", "Run")}{" "}
               {historyDetail ? `· ${historyDetail.mode.toLowerCase()}` : ""}
             </h2>
           </div>
           <IconButton
-            label="Close run detail"
+            label={t("query-writer.close-run-detail", "Close run detail")}
             size="sm"
             onClick={() => setHistoryDetail(null)}
           >
@@ -887,8 +947,15 @@ export function QueryWriterPage({
             <p className="field-hint">
               {formatTimestamp(historyDetail.created_at)} ·{" "}
               {historyDetail.row_count}
-              {historyDetail.truncated ? "+" : ""} rows ·{" "}
-              {historyDetail.duration_ms} ms
+              {historyDetail.truncated ? t(
+                "query-writer.rows-duration-ms-ms",
+                "+ rows · {durationMs} ms",
+                { durationMs: historyDetail.duration_ms },
+              ) : t(
+                "query-writer.rows-duration-ms-ms-2",
+                "rows · {durationMs} ms",
+                { durationMs: historyDetail.duration_ms },
+              )}
             </p>
             {historyDetail.error_code ? (
               <div className="error-state" role="alert">
@@ -907,7 +974,7 @@ export function QueryWriterPage({
           </div>
         ) : null}
         <div className="dialog-foot">
-          <Button onClick={() => setHistoryDetail(null)}>Close</Button>
+          <Button onClick={() => setHistoryDetail(null)}>{t("common.action-close", "Close")}</Button>
         </div>
       </Dialog>
     </>

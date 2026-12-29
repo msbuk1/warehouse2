@@ -26,6 +26,7 @@ import { apiErrorMessage, conflictField, isConflict } from "./errors";
 import { accountQueryOptions, accountsQueryOptions } from "./queries";
 import { accountSchema, type AccountFormValues } from "./schemas";
 import { AccountBalancePanel } from "./account-balance-panel";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface AccountFormPageProps {
@@ -153,14 +154,14 @@ export function AccountFormPage({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["ledger", "accounts"] });
       void queryClient.invalidateQueries({ queryKey: ["ledger", "account"] });
-      showToast(editing ? "Account updated." : "Account created.");
+      showToast(editing ? t("ledger.account-updated", "Account updated.") : t("ledger.account-created", "Account created."));
       void navigate({ to: "/finance/accounts" });
     },
     onError: (error) => {
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "code") {
-          const message = apiErrorMessage(error, "The code already exists.");
+          const message = apiErrorMessage(error, t("common.the-code-already-exists", "The code already exists."));
           setError("code", { type: "server", message });
           setFormError(message);
           return;
@@ -168,13 +169,16 @@ export function AccountFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "The account changed since this form was loaded.",
+            t(
+              "ledger.the-account-changed-since-this-form-was",
+              "The account changed since this form was loaded.",
+            ),
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "The account could not be saved."),
+        apiErrorMessage(error, t("ledger.the-account-could-not-be-saved", "The account could not be saved.")),
       );
     },
   });
@@ -197,25 +201,25 @@ export function AccountFormPage({
     }
   };
 
-  const title = editing ? (account?.code ?? "Edit account") : "New account";
+  const title = editing ? (account?.code ?? t("ledger.edit-account", "Edit account")) : t("ledger.new-account", "New account");
   const subtitle = editing
-    ? `${account?.name ?? "Chart of accounts"} · ${sentenceCase(account?.account_type) ?? ""}`
-    : "Create an account in the chart";
+    ? `${account?.name ?? t("ledger.chart-of-accounts", "Chart of accounts")} · ${sentenceCase(account?.account_type) ?? ""}`
+    : t("ledger.create-an-account-in-the-chart", "Create an account in the chart");
 
   const pickerColumns = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row: AccountOut) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "Name",
+      header: t("common.name", "Name"),
       render: (row: AccountOut) => row.name,
     },
     {
       key: "type",
-      header: "Type",
+      header: t("common.type", "Type"),
       render: (row: AccountOut) => sentenceCase(row.account_type),
     },
   ];
@@ -226,17 +230,17 @@ export function AccountFormPage({
     return (
       <>
         <PageHeader
-          title="Edit account"
-          subtitle="Loading account record"
+          title={t("ledger.edit-account", "Edit account")}
+          subtitle={t("ledger.loading-account-record", "Loading account record")}
           breadcrumbs={[
-            { label: "Finance" },
-            { label: "Accounts", to: "/finance/accounts" },
-            { label: "Edit" },
+            { label: t("ledger.finance", "Finance") },
+            { label: t("ledger.accounts", "Accounts"), to: "/finance/accounts" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading account</strong>
-          Reading the chart of accounts.
+          <strong>{t("ledger.loading-account", "Loading account")}</strong>
+          {t("ledger.reading-the-chart-of-accounts", "Reading the chart of accounts.")}
         </div>
       </>
     );
@@ -246,29 +250,29 @@ export function AccountFormPage({
     return (
       <>
         <PageHeader
-          title="Edit account"
-          subtitle="The account could not be loaded"
+          title={t("ledger.edit-account", "Edit account")}
+          subtitle={t("ledger.the-account-could-not-be-loaded", "The account could not be loaded")}
           breadcrumbs={[
-            { label: "Finance" },
-            { label: "Accounts", to: "/finance/accounts" },
-            { label: "Edit" },
+            { label: t("ledger.finance", "Finance") },
+            { label: t("ledger.accounts", "Accounts"), to: "/finance/accounts" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <Panel aria-labelledby="account-load-error">
-          <PanelHead title="Account" id="account-load-error" meta="" />
+          <PanelHead title={t("common.account", "Account")} id="account-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 accountQuery.error,
-                "The account could not be loaded.",
+                t("ledger.the-account-could-not-be-loaded-2", "The account could not be loaded."),
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void accountQuery.refetch()}>
-                Retry
+                {t("common.action-retry", "Retry")}
               </Button>
               <Link className="btn" to="/finance/accounts">
-                Back to accounts
+                {t("ledger.back-to-accounts", "Back to accounts")}
               </Link>
             </div>
           </PanelBody>
@@ -283,15 +287,15 @@ export function AccountFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "Finance" },
-          { label: "Accounts", to: "/finance/accounts" },
+          { label: t("ledger.finance", "Finance") },
+          { label: t("ledger.accounts", "Accounts"), to: "/finance/accounts" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/finance/accounts">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -300,11 +304,14 @@ export function AccountFormPage({
                 form="account-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="account-read-only">
-                Read only · accounting:account:edit required
+                {t(
+                  "ledger.read-only-accounting-account-edit-required",
+                  "Read only · accounting:account:edit required",
+                )}
               </span>
             )}
           </>
@@ -327,29 +334,32 @@ export function AccountFormPage({
                 {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    Reload record
+                    {t("common.reload-record", "Reload record")}
                   </Button>
                 </div>
               </div>
             ) : null}
             {isSystem ? (
               <div className="error-state" role="alert">
-                System account. Type and flags cannot be changed.
+                {t(
+                  "ledger.system-account-type-and-flags-cannot-be",
+                  "System account. Type and flags cannot be changed.",
+                )}
               </div>
             ) : null}
 
             <section className="form-section" aria-labelledby="account-identity">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="account-identity">Identity</h2>
-                <span className="panel-meta">Immutable code</span>
+                <h2 id="account-identity">{t("common.identity", "Identity")}</h2>
+                <span className="panel-meta">{t("ledger.immutable-code", "Immutable code")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Code"
+                  label={t("common.code", "Code")}
                   htmlFor="account-code"
                   required
-                  hint={editing ? "Code is immutable" : "e.g. 1190"}
+                  hint={editing ? t("common.code-is-immutable", "Code is immutable") : "e.g. 1190"}
                   error={errors.code?.message}
                 >
                   <Input
@@ -361,7 +371,7 @@ export function AccountFormPage({
                   />
                 </Field>
                 <Field
-                  label="Name"
+                  label={t("common.name", "Name")}
                   htmlFor="account-name"
                   required
                   error={errors.name?.message}
@@ -374,10 +384,10 @@ export function AccountFormPage({
                   />
                 </Field>
                 <Field
-                  label="Account type"
+                  label={t("ledger.account-type", "Account type")}
                   htmlFor="account-type-input"
                   required
-                  hint={isSystem ? "System accounts cannot be re-typed" : undefined}
+                  hint={isSystem ? t("ledger.system-accounts-cannot-be-re-typed", "System accounts cannot be re-typed") : undefined}
                   error={errors.accountType?.message}
                 >
                   <Select
@@ -394,7 +404,7 @@ export function AccountFormPage({
                 </Field>
                 <LookupField
                   id="account-parent"
-                  label="Parent account"
+                  label={t("ledger.parent-account", "Parent account")}
                   value={
                     parent
                       ? `${parent.code} · ${parent.name}`
@@ -402,23 +412,23 @@ export function AccountFormPage({
                         ? "Loading…"
                         : ""
                   }
-                  placeholder="No parent"
+                  placeholder={t("ledger.no-parent", "No parent")}
                   disabled={!canEdit}
                   hint={
                     isSystem
-                      ? "Parent can change on system accounts"
-                      : "Header the account rolls up into"
+                      ? t("ledger.parent-can-change-on-system-accounts", "Parent can change on system accounts")
+                      : t("ledger.header-the-account-rolls-up-into", "Header the account rolls up into")
                   }
                   onBrowse={() => setPickerOpen(true)}
                   onClear={() =>
                     setValue("parentId", "", { shouldValidate: true })
                   }
-                  browseLabel="Browse parent accounts"
+                  browseLabel={t("ledger.browse-parent-accounts", "Browse parent accounts")}
                 />
                 <Field
-                  label="Description"
+                  label={t("common.description", "Description")}
                   htmlFor="account-description"
-                  hint="Optional · What this account is used for"
+                  hint={t("ledger.optional-what-this-account-is-used-for", "Optional · What this account is used for")}
                   error={errors.description?.message}
                   className="field--full"
                 >
@@ -436,14 +446,14 @@ export function AccountFormPage({
             <section className="form-section" aria-labelledby="account-flags">
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="account-flags">Posting flags</h2>
-                <span className="panel-meta">Header accounts take no posting</span>
+                <h2 id="account-flags">{t("ledger.posting-flags", "Posting flags")}</h2>
+                <span className="panel-meta">{t("ledger.header-accounts-take-no-posting", "Header accounts take no posting")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Header account"
+                  label={t("ledger.header-account", "Header account")}
                   htmlFor="account-header"
-                  hint="Cannot be posted to directly"
+                  hint={t("ledger.cannot-be-posted-to-directly", "Cannot be posted to directly")}
                 >
                   <label className="check-control" htmlFor="account-header">
                     <input
@@ -452,13 +462,13 @@ export function AccountFormPage({
                       disabled={fieldsDisabled}
                       {...register("isHeader")}
                     />
-                    <span>{isHeader ? "On" : "Off"}</span>
+                    <span>{isHeader ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
                 <Field
-                  label="Control account"
+                  label={t("ledger.control-account", "Control account")}
                   htmlFor="account-control"
-                  hint="Posted only by its subledger"
+                  hint={t("ledger.posted-only-by-its-subledger", "Posted only by its subledger")}
                 >
                   <label className="check-control" htmlFor="account-control">
                     <input
@@ -467,13 +477,16 @@ export function AccountFormPage({
                       disabled={fieldsDisabled}
                       {...register("isControl")}
                     />
-                    <span>{isControl ? "On" : "Off"}</span>
+                    <span>{isControl ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
                 <Field
-                  label="Active"
+                  label={t("common.active", "Active")}
                   htmlFor="account-active"
-                  hint="Inactive accounts cannot receive postings"
+                  hint={t(
+                    "ledger.inactive-accounts-cannot-receive-postings",
+                    "Inactive accounts cannot receive postings",
+                  )}
                 >
                   <label className="check-control" htmlFor="account-active">
                     <input
@@ -482,37 +495,37 @@ export function AccountFormPage({
                       disabled={fieldsDisabled}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "On" : "Off"}</span>
+                    <span>{isActive ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
               </div>
             </section>
           </div>
 
-          <aside className="rail" aria-label="Account record rail">
+          <aside className="rail" aria-label={t("ledger.account-record-rail", "Account record rail")}>
             <Panel aria-labelledby="account-status-title">
-              <PanelHead title="Status" id="account-status-title" meta="Ledger" />
+              <PanelHead title={t("common.status", "Status")} id="account-status-title" meta={t("ledger.ledger", "Ledger")} />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "Active" : "Inactive"}
+                    {isActive ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                   {account?.is_system ? (
-                    <StatusPill tone="default">System</StatusPill>
+                    <StatusPill tone="default">{t("common.system", "System")}</StatusPill>
                   ) : null}
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>Parent</dt>
+                    <dt>{t("ledger.parent", "Parent")}</dt>
                     <dd>{parent?.code ?? "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Header</dt>
-                    <dd>{isHeader ? "Yes" : "No"}</dd>
+                    <dt>{t("ledger.header", "Header")}</dt>
+                    <dd>{isHeader ? t("common.yes", "Yes") : t("common.no", "No")}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Control</dt>
-                    <dd>{isControl ? "Yes" : "No"}</dd>
+                    <dt>{t("ledger.control", "Control")}</dt>
+                    <dd>{isControl ? t("common.yes", "Yes") : t("common.no", "No")}</dd>
                   </div>
                 </dl>
               </PanelBody>
@@ -533,10 +546,10 @@ export function AccountFormPage({
 
       <EntityPicker
         open={pickerOpen}
-        title="Select parent account"
-        searchLabel="Search accounts"
-        searchPlaceholder="Search code or name"
-        caption="Accounts that can be used as the parent account."
+        title={t("ledger.select-parent-account", "Select parent account")}
+        searchLabel={t("common.search-accounts", "Search accounts")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t("ledger.accounts-that-can-be-used-as-the", "Accounts that can be used as the parent account.")}
         records={availableParents}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name}`}
@@ -544,11 +557,11 @@ export function AccountFormPage({
         loading={accountsQuery.isPending}
         error={
           accountsQuery.isError
-            ? "The chart of accounts could not be loaded."
+            ? t("common.the-chart-of-accounts-could-not-be", "The chart of accounts could not be loaded.")
             : undefined
         }
         addedKeys={parentId ? [parentId] : []}
-        emptyMessage="No other accounts"
+        emptyMessage={t("ledger.no-other-accounts", "No other accounts")}
         onSelect={(row) => {
           setValue("parentId", row.id, { shouldValidate: true });
           setPickerOpen(false);

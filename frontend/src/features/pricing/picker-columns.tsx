@@ -5,6 +5,7 @@ import type {
   ProductTypeRecord,
 } from "@/lib/api/catalog";
 import type { CustomerOut } from "@/features/partners/api";
+import { t } from "@/lib/labels";
 import type { PriceListOut } from "./api";
 
 /** Shared EntityPicker columns/labels for pricing screens (feature 14). */
@@ -12,14 +13,14 @@ import type { PriceListOut } from "./api";
 export const productPickerColumns: EntityPickerColumn<ProductRecord>[] = [
   {
     key: "sku",
-    header: "SKU",
+    header: t("common.sku", "SKU"),
     render: (row) => <span className="sku">{row.sku}</span>,
   },
-  { key: "description", header: "Product", render: (row) => row.description },
+  { key: "description", header: t("common.product", "Product"), render: (row) => row.description },
   {
     key: "status",
-    header: "Status",
-    render: (row) => (row.is_active ? "Active" : "Inactive"),
+    header: t("common.status", "Status"),
+    render: (row) => (row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")),
   },
 ];
 
@@ -30,14 +31,14 @@ export function productLabel(product: ProductRecord): string {
 export const customerPickerColumns: EntityPickerColumn<CustomerOut>[] = [
   {
     key: "code",
-    header: "Code",
+    header: t("common.code", "Code"),
     render: (row) => <span className="sku">{row.code}</span>,
   },
-  { key: "name", header: "Customer", render: (row) => row.name },
+  { key: "name", header: t("common.customer", "Customer"), render: (row) => row.name },
   {
     key: "status",
-    header: "Status",
-    render: (row) => (row.is_active ? "Active" : "Inactive"),
+    header: t("common.status", "Status"),
+    render: (row) => (row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")),
   },
 ];
 
@@ -49,20 +50,20 @@ export const categoryPickerColumns: EntityPickerColumn<ProductCategoryRecord>[] 
   [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
-    { key: "name", header: "Category", render: (row) => row.name },
+    { key: "name", header: t("common.category", "Category"), render: (row) => row.name },
     {
       key: "description",
-      header: "Description",
+      header: t("common.description", "Description"),
       secondary: true,
       render: (row) => row.description ?? "—",
     },
     {
       key: "status",
-      header: "Status",
-      render: (row) => (row.is_active ? "Active" : "Inactive"),
+      header: t("common.status", "Status"),
+      render: (row) => (row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")),
     },
   ];
 
@@ -74,14 +75,14 @@ export const productTypePickerColumns: EntityPickerColumn<ProductTypeRecord>[] =
   [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
-    { key: "name", header: "Type", render: (row) => row.name },
+    { key: "name", header: t("common.type", "Type"), render: (row) => row.name },
     {
       key: "status",
-      header: "Status",
-      render: (row) => (row.is_active ? "Active" : "Inactive"),
+      header: t("common.status", "Status"),
+      render: (row) => (row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")),
     },
   ];
 
@@ -90,16 +91,16 @@ export function productTypeLabel(productType: ProductTypeRecord): string {
 }
 
 export const priceListPickerColumns: EntityPickerColumn<PriceListOut>[] = [
-  { key: "name", header: "Price list", render: (row) => row.name },
+  { key: "name", header: t("pricing.price-list", "Price list"), render: (row) => row.name },
   {
     key: "ranges",
-    header: "Ranges",
+    header: t("pricing.ranges", "Ranges"),
     numeric: true,
     render: (row) => row.ranges.length,
   },
   {
     key: "products",
-    header: "Products",
+    header: t("common.products", "Products"),
     numeric: true,
     render: (row) =>
       row.ranges.reduce(
@@ -109,7 +110,7 @@ export const priceListPickerColumns: EntityPickerColumn<PriceListOut>[] = [
   },
   {
     key: "status",
-    header: "Status",
-    render: (row) => (row.is_active ? "Active" : "Inactive"),
+    header: t("common.status", "Status"),
+    render: (row) => (row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")),
   },
 ];

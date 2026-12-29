@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Pagination } from "@/components/ui/pagination";
 import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { formatDate, formatMoneyGBP } from "@/features/ledger/format";
+import { t } from "@/lib/labels";
 import { DimensionControls } from "./dimension-controls";
 import { cleanExportParams } from "./format";
 import { GlTreeTable, TotalsStrip } from "./gl-tree-table";
@@ -31,7 +32,7 @@ export interface ProfitLossSearch {
 }
 
 const PAGE_SIZE = 20;
-const DATE_RANGE_ERROR = "From date must be on or before to date.";
+const DATE_RANGE_ERROR = t("reporting.from-date-must-be-on-or-before", "From date must be on or before to date.");
 
 export function ProfitLossPage({
   search,
@@ -113,23 +114,36 @@ export function ProfitLossPage({
   };
 
   const dimensionSummary = meta?.dimension_code
-    ? ` · Dimension ${meta.dimension_code}, ${meta.dimension_mode ?? ""}`
+    ? ` · ${t(
+      "reporting.dimension-dimension-code-dimension-mode",
+      "Dimension {dimensionCode}, {dimensionMode}",
+      { dimensionCode: meta.dimension_code, dimensionMode: meta.dimension_mode ?? "" },
+    )}`
     : "";
   const printSummary = meta
-    ? `${formatDate(meta.from_date)} to ${formatDate(meta.to_date)}${
-        meta.show_comparatives && meta.comparative_from_date
-          ? ` · Comparative ${formatDate(meta.comparative_from_date)} to ${formatDate(meta.comparative_to_date)}`
-          : ""
-      }${dimensionSummary}`
-    : "Loading, defaults to the current fiscal period";
+    ? t("reporting.from-date-to-to-date-comparative-from-date-dimension-summary", "{fromDate} to {toDate}{comparativeFromDate}{dimensionSummary}", { fromDate: formatDate(meta.from_date), toDate: formatDate(meta.to_date), comparativeFromDate: meta.show_comparatives && meta.comparative_from_date
+          ? ` · ${t(
+            "reporting.comparative-comparative-from-date-to-comparative-to-date",
+            "Comparative {comparativeFromDate} to {comparativeToDate}",
+            { comparativeFromDate: formatDate(meta.comparative_from_date), comparativeToDate: formatDate(meta.comparative_to_date) },
+          )}`
+          : "", dimensionSummary })
+    : t(
+      "reporting.loading-defaults-to-the-current-fiscal-period",
+      "Loading, defaults to the current fiscal period",
+    );
 
   return (
     <ReportShell
-      title="Profit and loss"
+      title={t("reporting.profit-and-loss", "Profit and loss")}
       subtitle={
         meta
-          ? `${formatDate(meta.from_date)} to ${formatDate(meta.to_date)} · Excludes closing entries`
-          : "Defaults to the current fiscal period"
+          ? t(
+            "reporting.from-date-to-to-date-excludes-closing-entries",
+            "{fromDate} to {toDate} · Excludes closing entries",
+            { fromDate: formatDate(meta.from_date), toDate: formatDate(meta.to_date) },
+          )
+          : t("reporting.defaults-to-the-current-fiscal-period", "Defaults to the current fiscal period")
       }
       printSummary={printSummary}
       exportRequest={
@@ -152,10 +166,10 @@ export function ProfitLossPage({
           : null
       }
       paramsPanel={
-        <Panel aria-label="Profit and loss parameters">
+        <Panel aria-label={t("reporting.profit-and-loss-parameters", "Profit and loss parameters")}>
           <form
             className="filter-bar"
-            aria-label="Profit and loss parameters"
+            aria-label={t("reporting.profit-and-loss-parameters", "Profit and loss parameters")}
             onSubmit={(event) => {
               event.preventDefault();
               apply();
@@ -163,7 +177,7 @@ export function ProfitLossPage({
           >
             <DateField
               id="pl-from"
-              label="From"
+              label={t("common.from", "From")}
               value={fromInput}
               onChange={setFromInput}
               invalid={Boolean(dateError)}
@@ -171,7 +185,7 @@ export function ProfitLossPage({
             />
             <DateField
               id="pl-to"
-              label="To"
+              label={t("common.to", "To")}
               value={toInput}
               onChange={setToInput}
               invalid={Boolean(dateError)}
@@ -179,13 +193,13 @@ export function ProfitLossPage({
             />
             <ToggleField
               id="pl-comparatives"
-              label="Show comparatives"
+              label={t("reporting.show-comparatives", "Show comparatives")}
               checked={comparativesInput}
               onChange={setComparativesInput}
             />
             <ToggleField
               id="pl-show-zeros"
-              label="Show zero lines"
+              label={t("reporting.show-zero-lines", "Show zero lines")}
               checked={showZerosInput}
               onChange={setShowZerosInput}
             />
@@ -217,16 +231,19 @@ export function ProfitLossPage({
     >
       <Panel aria-labelledby="profit-loss-title">
         <PanelHead
-          title="Profit and loss"
+          title={t("reporting.profit-and-loss", "Profit and loss")}
           id="profit-loss-title"
-          meta={data ? `${data.pagination.total} rows` : "Loading"}
+          meta={data ? t("reporting.total-rows", "{total} rows", { total: data.pagination.total }) : t("common.loading", "Loading")}
         />
         {query.isPending ? (
-          <ReportLoading label="Reading posted journals for the period." />
+          <ReportLoading label={t("reporting.reading-posted-journals-for-the-period", "Reading posted journals for the period.")} />
         ) : query.isError ? (
           <ReportError
             error={query.error}
-            fallback="The profit and loss statement could not be loaded."
+            fallback={t(
+              "reporting.the-profit-and-loss-statement-could-not",
+              "The profit and loss statement could not be loaded.",
+            )}
             onRetry={() => void query.refetch()}
           />
         ) : data ? (
@@ -235,24 +252,24 @@ export function ProfitLossPage({
               <TotalsStrip
                 items={[
                   {
-                    label: "Income total",
+                    label: t("reporting.income-total", "Income total"),
                     value: formatMoneyGBP(data.totals.income_total),
                     testId: "pl-income-total",
                   },
                   {
-                    label: "Expenses total",
+                    label: t("reporting.expenses-total", "Expenses total"),
                     value: formatMoneyGBP(data.totals.expenses_total),
                     testId: "pl-expenses-total",
                   },
                   {
-                    label: "Profit for period",
+                    label: t("reporting.profit-for-period", "Profit for period"),
                     value: formatMoneyGBP(data.totals.profit_for_period),
                     testId: "pl-profit-total",
                   },
                   ...(showComparatives
                     ? [
                         {
-                          label: "Comparative profit",
+                          label: t("reporting.comparative-profit", "Comparative profit"),
                           value: formatMoneyGBP(
                             data.totals.comparative_profit_for_period ?? "0",
                           ),
@@ -265,16 +282,23 @@ export function ProfitLossPage({
             </PanelBody>
             <GlTreeTable
               rows={data.data}
-              caption="Profit and loss grouped by account type with income, expenses and profit for the period."
+              caption={t(
+                "reporting.profit-and-loss-grouped-by-account-type",
+                "Profit and loss grouped by account type with income, expenses and profit for the period.",
+              )}
               columns={[
                 {
                   key: "amount",
                   header: (
                     <>
-                      Amount
+                      {t("common.amount", "Amount")}
                       {meta ? (
                         <span className="cell-sub">
-                          {formatDate(meta.from_date)} to {formatDate(meta.to_date)}
+                          {t(
+                            "reporting.from-date-to-to-date",
+                            "{fromDate} to {toDate}",
+                            { fromDate: formatDate(meta.from_date), toDate: formatDate(meta.to_date) },
+                          )}
                         </span>
                       ) : null}
                     </>
@@ -287,11 +311,14 @@ export function ProfitLossPage({
                         key: "comparative",
                         header: (
                           <>
-                            Comparative
+                            {t("reporting.comparative", "Comparative")}
                             {meta?.comparative_from_date ? (
                               <span className="cell-sub">
-                                {formatDate(meta.comparative_from_date)} to{" "}
-                                {formatDate(meta.comparative_to_date)}
+                                {t(
+                                  "reporting.comparative-from-date-to-comparative-to-date",
+                                  "{comparativeFromDate} to {comparativeToDate}",
+                                  { comparativeFromDate: formatDate(meta.comparative_from_date), comparativeToDate: formatDate(meta.comparative_to_date) },
+                                )}
                               </span>
                             ) : null}
                           </>
@@ -310,8 +337,11 @@ export function ProfitLossPage({
                   filled={{ from: meta?.from_date, to: meta?.to_date }}
                 />
               )}
-              emptyTitle="No data for period"
-              emptyMessage="No posted revenue or expense journals in this period."
+              emptyTitle={t("reporting.no-data-for-period", "No data for period")}
+              emptyMessage={t(
+                "reporting.no-posted-revenue-or-expense-journals-in",
+                "No posted revenue or expense journals in this period.",
+              )}
             />
             <PanelFoot>
               <Pagination
@@ -321,7 +351,7 @@ export function ProfitLossPage({
                 onPageChange={(page) =>
                   onSearchChange({ ...search, page })
                 }
-                unit="rows"
+                unit={t("common.rows", "rows")}
               />
             </PanelFoot>
           </>

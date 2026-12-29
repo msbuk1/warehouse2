@@ -8,6 +8,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { downloadReportExport } from "@/features/reporting/api";
 import { reportExportStatusQueryOptions } from "@/features/reporting/queries";
 import { ApiError } from "@/lib/api/client";
+import { t, tn } from "@/lib/labels";
 
 import { queryErrorMessage, type QueryRunOut } from "./api";
 import type { QueryRunState } from "./use-query-run";
@@ -69,9 +70,12 @@ function ResultsGrid({ result }: { result: QueryRunOut }) {
           columns={columns}
           rows={pageRows}
           getRowKey={(row) => row.__key}
-          caption="Query results. Values are read-only; export to CSV for the full result."
-          emptyTitle="No rows"
-          emptyMessage="The query returned no rows."
+          caption={t(
+            "query-writer.query-results-values-are-read-only-export",
+            "Query results. Values are read-only; export to CSV for the full result.",
+          )}
+          emptyTitle={t("query-writer.no-rows", "No rows")}
+          emptyMessage={t("query-writer.the-query-returned-no-rows", "The query returned no rows.")}
         />
       </div>
       <Pagination
@@ -79,7 +83,7 @@ function ResultsGrid({ result }: { result: QueryRunOut }) {
         pageSize={RESULTS_PAGE_SIZE}
         total={result.rows.length}
         onPageChange={setPage}
-        unit="rows"
+        unit={t("common.rows", "rows")}
       />
     </>
   );
@@ -109,12 +113,15 @@ function QueryExportStatus({ exportId }: { exportId: string }) {
       URL.revokeObjectURL(url);
     } catch (error) {
       if (error instanceof ApiError && error.status === 410) {
-        setDownloadError("This export has expired. Run the export again.");
+        setDownloadError(t(
+          "query-writer.this-export-has-expired-run-the-export",
+          "This export has expired. Run the export again.",
+        ));
       } else if (error instanceof ApiError && error.status === 409) {
-        setDownloadError("The export has not finished yet.");
+        setDownloadError(t("query-writer.the-export-has-not-finished-yet", "The export has not finished yet."));
       } else {
         setDownloadError(
-          queryErrorMessage(error, "The export could not be downloaded."),
+          queryErrorMessage(error, t("query-writer.the-export-could-not-be-downloaded", "The export could not be downloaded.")),
         );
       }
     } finally {
@@ -131,7 +138,10 @@ function QueryExportStatus({ exportId }: { exportId: string }) {
       >
         {queryErrorMessage(
           statusQuery.error,
-          "The export status could not be loaded.",
+          t(
+            "query-writer.the-export-status-could-not-be-loaded",
+            "The export status could not be loaded.",
+          ),
         )}
       </div>
     );
@@ -139,7 +149,7 @@ function QueryExportStatus({ exportId }: { exportId: string }) {
   if (!status) {
     return (
       <div className="loading-line" role="status" data-testid="qw-export-status">
-        Export queued
+        {t("query-writer.export-queued", "Export queued")}
       </div>
     );
   }
@@ -150,7 +160,11 @@ function QueryExportStatus({ exportId }: { exportId: string }) {
         role="alert"
         data-testid="qw-export-status"
       >
-        The export failed{status.error ? `: ${status.error}` : "."}
+        {t(
+          "query-writer.the-export-failed-error",
+          "The export failed{error}",
+          { error: status.error ? `: ${status.error}` : "." },
+        )}
       </div>
     );
   }
@@ -158,9 +172,11 @@ function QueryExportStatus({ exportId }: { exportId: string }) {
     return (
       <div className="bulk-bar" data-testid="qw-export-status">
         <span>
-          Export ready
-          {status.rows !== null ? ` · ${status.rows} rows` : ""}
-          {status.expires_at ? ` · expires ${status.expires_at.slice(0, 10)}` : ""}
+          {t("query-writer.export-ready-rows-expires-at", "Export ready{rows}{expiresAt}", { rows: status.rows !== null ? ` · ${t("common.rows-rows", "{rows} rows", { rows: status.rows })}` : "", expiresAt: status.expires_at ? ` · ${t(
+            "query-writer.expires-expires-at",
+            "expires {expiresAt}",
+            { expiresAt: status.expires_at.slice(0, 10) },
+          )}` : "" })}
         </span>
         <span className="filter-actions">
           {downloadError ? (
@@ -174,7 +190,7 @@ function QueryExportStatus({ exportId }: { exportId: string }) {
             onClick={() => void onDownload()}
             data-testid="qw-export-download"
           >
-            {downloading ? "Downloading…" : "Download"}
+            {downloading ? t("common.action-downloading", "Downloading…") : t("common.action-download", "Download")}
           </Button>
         </span>
       </div>
@@ -182,7 +198,7 @@ function QueryExportStatus({ exportId }: { exportId: string }) {
   }
   return (
     <div className="loading-line" role="status" data-testid="qw-export-status">
-      {status.status === "RUNNING" ? "Export running" : "Export queued"}
+      {status.status === "RUNNING" ? t("query-writer.export-running", "Export running") : t("query-writer.export-queued", "Export queued")}
       {status.progress !== null && status.progress !== undefined
         ? ` · ${status.progress}%`
         : ""}
@@ -215,17 +231,19 @@ export function QueryResults({ queryRun }: { queryRun: QueryRunState }) {
               data-testid="qw-truncation-notice"
             >
               <span className="bulk-count">
-                Only the first {lastRun.result.row_count}{" "}
-                {lastRun.result.row_count === 1 ? "row is" : "rows are"} shown.
+                {tn("query-writer.only-the-first-count-rows-are-shown", lastRun.result.row_count, { one: "Only the first {count} row is shown.", other: "Only the first {count} rows are shown." })}
               </span>
-              <span>Narrow the query, or export to CSV for the full result.</span>
+              <span>{t(
+                "query-writer.narrow-the-query-or-export-to-csv",
+                "Narrow the query, or export to CSV for the full result.",
+              )}</span>
             </div>
           ) : null}
           <ResultsGrid key={lastRun.result.run_id} result={lastRun.result} />
         </>
       ) : (
         <div data-testid="qw-no-results">
-          <EmptyState title="No results yet">Run a query to see its rows here.</EmptyState>
+          <EmptyState title={t("query-writer.no-results-yet", "No results yet")}>{t("query-writer.run-a-query-to-see-its-rows", "Run a query to see its rows here.")}</EmptyState>
         </div>
       )}
     </>

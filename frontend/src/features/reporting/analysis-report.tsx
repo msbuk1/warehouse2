@@ -6,6 +6,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Pagination } from "@/components/ui/pagination";
 import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { formatMoneyGBP } from "@/features/ledger/format";
+import { t } from "@/lib/labels";
 import type {
   PurchaseGroupBy,
   SalesGroupBy,
@@ -57,7 +58,7 @@ function GroupByToggle({
   return (
     <div className="filter-field">
       <span className="mini-label" id={`${idPrefix}-groupby-label`}>
-        Group by
+        {t("reporting.group-by", "Group by")}
       </span>
       <div
         className="segmented"
@@ -122,7 +123,7 @@ export function SalesAnalysisPage(props: SalesAnalysisPageProps) {
       ? [
           {
             key: "product",
-            header: "Product",
+            header: t("common.product", "Product"),
             render: (row) => (
               <>
                 {row.product_code ? <span className="sku">{row.product_code}</span> : null}{" "}
@@ -132,14 +133,14 @@ export function SalesAnalysisPage(props: SalesAnalysisPageProps) {
           },
           {
             key: "category",
-            header: "Category",
+            header: t("common.category", "Category"),
             render: (row) => row.category_name ?? "—",
           },
         ]
       : [
           {
             key: "party",
-            header: "Customer",
+            header: t("common.customer", "Customer"),
             render: (row) => (
               <>
                 {row.party_code ? <span className="sku">{row.party_code}</span> : null}{" "}
@@ -151,19 +152,19 @@ export function SalesAnalysisPage(props: SalesAnalysisPageProps) {
   columns.push(
     {
       key: "net",
-      header: "Net revenue",
+      header: t("reporting.net-revenue", "Net revenue"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.net_revenue),
     },
     {
       key: "vat",
-      header: "VAT",
+      header: t("common.vat", "VAT"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.vat_amount),
     },
     {
       key: "docs",
-      header: "Documents",
+      header: t("reporting.documents", "Documents"),
       numeric: true,
       render: (row) => String(row.document_count),
     },
@@ -171,12 +172,16 @@ export function SalesAnalysisPage(props: SalesAnalysisPageProps) {
 
   return (
     <ReportShell
-      title="Sales analysis"
-      subtitle={data ? data.meta.semantics_note : "Posted sales invoices and credit notes"}
+      title={t("reporting.sales-analysis", "Sales analysis")}
+      subtitle={data ? data.meta.semantics_note : t("reporting.posted-sales-invoices-and-credit-notes", "Posted sales invoices and credit notes")}
       printSummary={
         data
-          ? `Group by ${data.meta.group_by} · ${data.meta.from_date ?? "all dates"} to ${data.meta.to_date ?? "all dates"}`
-          : "Loading"
+          ? t(
+            "reporting.group-by-group-by-from-date-to-to-date",
+            "Group by {groupBy} · {fromDate} to {toDate}",
+            { groupBy: data.meta.group_by, fromDate: data.meta.from_date ?? t("reporting.all-dates", "all dates"), toDate: data.meta.to_date ?? t("reporting.all-dates", "all dates") },
+          )
+          : t("common.loading", "Loading")
       }
       exportRequest={
         canExport
@@ -191,10 +196,10 @@ export function SalesAnalysisPage(props: SalesAnalysisPageProps) {
           : null
       }
       paramsPanel={
-        <Panel aria-label="Sales analysis parameters">
+        <Panel aria-label={t("reporting.sales-analysis-parameters", "Sales analysis parameters")}>
           <form
             className="filter-bar"
-            aria-label="Sales analysis parameters"
+            aria-label={t("reporting.sales-analysis-parameters", "Sales analysis parameters")}
             onSubmit={(event) => {
               event.preventDefault();
               apply();
@@ -203,14 +208,14 @@ export function SalesAnalysisPage(props: SalesAnalysisPageProps) {
             <GroupByToggle
               idPrefix="sales-analysis"
               options={[
-                { value: "customer", label: "Customer" },
-                { value: "product", label: "Product" },
+                { value: "customer", label: t("common.customer", "Customer") },
+                { value: "product", label: t("common.product", "Product") },
               ]}
               value={groupByInput}
               onChange={setGroupByInput}
             />
-            <DateField id="sales-analysis-from" label="From" value={fromInput} onChange={setFromInput} />
-            <DateField id="sales-analysis-to" label="To" value={toInput} onChange={setToInput} />
+            <DateField id="sales-analysis-from" label={t("common.from", "From")} value={fromInput} onChange={setFromInput} />
+            <DateField id="sales-analysis-to" label={t("common.to", "To")} value={toInput} onChange={setToInput} />
             <ParamActions onReset={reset} />
           </form>
         </Panel>
@@ -218,16 +223,16 @@ export function SalesAnalysisPage(props: SalesAnalysisPageProps) {
     >
       <Panel aria-labelledby="sales-analysis-title">
         <PanelHead
-          title="Sales analysis"
+          title={t("reporting.sales-analysis", "Sales analysis")}
           id="sales-analysis-title"
-          meta={data ? `${data.pagination.total} rows` : "Loading"}
+          meta={data ? t("reporting.total-rows", "{total} rows", { total: data.pagination.total }) : t("common.loading", "Loading")}
         />
         {query.isPending ? (
-          <ReportLoading label="Reading posted sales documents." />
+          <ReportLoading label={t("reporting.reading-posted-sales-documents", "Reading posted sales documents.")} />
         ) : query.isError ? (
           <ReportError
             error={query.error}
-            fallback="The sales analysis could not be loaded."
+            fallback={t("reporting.the-sales-analysis-could-not-be-loaded", "The sales analysis could not be loaded.")}
             onRetry={() => void query.refetch()}
           />
         ) : data ? (
@@ -247,9 +252,16 @@ export function SalesAnalysisPage(props: SalesAnalysisPageProps) {
                 row.product_code ??
                 "unassigned"
               }
-              caption={`Sales analysis grouped by ${groupBy} with net revenue, VAT and document count.`}
-              emptyTitle="No sales"
-              emptyMessage="No posted sales documents in this window."
+              caption={t(
+                "reporting.sales-analysis-grouped-by-group-by-with-net",
+                "Sales analysis grouped by {groupBy} with net revenue, VAT and document count.",
+                { groupBy },
+              )}
+              emptyTitle={t("reporting.no-sales", "No sales")}
+              emptyMessage={t(
+                "reporting.no-posted-sales-documents-in-this-window",
+                "No posted sales documents in this window.",
+              )}
             />
             <PanelFoot>
               <Pagination
@@ -259,7 +271,7 @@ export function SalesAnalysisPage(props: SalesAnalysisPageProps) {
                 onPageChange={(page) =>
                   onSearchChange({ ...search, page })
                 }
-                unit="rows"
+                unit={t("common.rows", "rows")}
               />
             </PanelFoot>
           </>
@@ -310,7 +322,7 @@ export function PurchaseAnalysisPage(props: PurchaseAnalysisPageProps) {
       ? [
           {
             key: "product",
-            header: "Product",
+            header: t("common.product", "Product"),
             render: (row) => (
               <>
                 {row.product_code ? <span className="sku">{row.product_code}</span> : null}{" "}
@@ -320,14 +332,14 @@ export function PurchaseAnalysisPage(props: PurchaseAnalysisPageProps) {
           },
           {
             key: "category",
-            header: "Category",
+            header: t("common.category", "Category"),
             render: (row) => row.category_name ?? "—",
           },
         ]
       : [
           {
             key: "party",
-            header: "Supplier",
+            header: t("common.supplier", "Supplier"),
             render: (row) => (
               <>
                 {row.party_code ? <span className="sku">{row.party_code}</span> : null}{" "}
@@ -339,19 +351,19 @@ export function PurchaseAnalysisPage(props: PurchaseAnalysisPageProps) {
   columns.push(
     {
       key: "net",
-      header: "Net amount",
+      header: t("reporting.net-amount", "Net amount"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.net_amount),
     },
     {
       key: "vat",
-      header: "VAT",
+      header: t("common.vat", "VAT"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.vat_amount),
     },
     {
       key: "docs",
-      header: "Documents",
+      header: t("reporting.documents", "Documents"),
       numeric: true,
       render: (row) => String(row.document_count),
     },
@@ -359,12 +371,19 @@ export function PurchaseAnalysisPage(props: PurchaseAnalysisPageProps) {
 
   return (
     <ReportShell
-      title="Purchase analysis"
-      subtitle={data ? data.meta.semantics_note : "Posted purchase invoices and supplier credits"}
+      title={t("reporting.purchase-analysis", "Purchase analysis")}
+      subtitle={data ? data.meta.semantics_note : t(
+        "reporting.posted-purchase-invoices-and-supplier-credits",
+        "Posted purchase invoices and supplier credits",
+      )}
       printSummary={
         data
-          ? `Group by ${data.meta.group_by} · ${data.meta.from_date ?? "all dates"} to ${data.meta.to_date ?? "all dates"}`
-          : "Loading"
+          ? t(
+            "reporting.group-by-group-by-from-date-to-to-date",
+            "Group by {groupBy} · {fromDate} to {toDate}",
+            { groupBy: data.meta.group_by, fromDate: data.meta.from_date ?? t("reporting.all-dates", "all dates"), toDate: data.meta.to_date ?? t("reporting.all-dates", "all dates") },
+          )
+          : t("common.loading", "Loading")
       }
       exportRequest={
         canExport
@@ -379,10 +398,10 @@ export function PurchaseAnalysisPage(props: PurchaseAnalysisPageProps) {
           : null
       }
       paramsPanel={
-        <Panel aria-label="Purchase analysis parameters">
+        <Panel aria-label={t("reporting.purchase-analysis-parameters", "Purchase analysis parameters")}>
           <form
             className="filter-bar"
-            aria-label="Purchase analysis parameters"
+            aria-label={t("reporting.purchase-analysis-parameters", "Purchase analysis parameters")}
             onSubmit={(event) => {
               event.preventDefault();
               apply();
@@ -391,14 +410,14 @@ export function PurchaseAnalysisPage(props: PurchaseAnalysisPageProps) {
             <GroupByToggle
               idPrefix="purchase-analysis"
               options={[
-                { value: "supplier", label: "Supplier" },
-                { value: "product", label: "Product" },
+                { value: "supplier", label: t("common.supplier", "Supplier") },
+                { value: "product", label: t("common.product", "Product") },
               ]}
               value={groupByInput}
               onChange={setGroupByInput}
             />
-            <DateField id="purchase-analysis-from" label="From" value={fromInput} onChange={setFromInput} />
-            <DateField id="purchase-analysis-to" label="To" value={toInput} onChange={setToInput} />
+            <DateField id="purchase-analysis-from" label={t("common.from", "From")} value={fromInput} onChange={setFromInput} />
+            <DateField id="purchase-analysis-to" label={t("common.to", "To")} value={toInput} onChange={setToInput} />
             <ParamActions onReset={reset} />
           </form>
         </Panel>
@@ -406,16 +425,19 @@ export function PurchaseAnalysisPage(props: PurchaseAnalysisPageProps) {
     >
       <Panel aria-labelledby="purchase-analysis-title">
         <PanelHead
-          title="Purchase analysis"
+          title={t("reporting.purchase-analysis", "Purchase analysis")}
           id="purchase-analysis-title"
-          meta={data ? `${data.pagination.total} rows` : "Loading"}
+          meta={data ? t("reporting.total-rows", "{total} rows", { total: data.pagination.total }) : t("common.loading", "Loading")}
         />
         {query.isPending ? (
-          <ReportLoading label="Reading posted purchase documents." />
+          <ReportLoading label={t("reporting.reading-posted-purchase-documents", "Reading posted purchase documents.")} />
         ) : query.isError ? (
           <ReportError
             error={query.error}
-            fallback="The purchase analysis could not be loaded."
+            fallback={t(
+              "reporting.the-purchase-analysis-could-not-be-loaded",
+              "The purchase analysis could not be loaded.",
+            )}
             onRetry={() => void query.refetch()}
           />
         ) : data ? (
@@ -435,9 +457,16 @@ export function PurchaseAnalysisPage(props: PurchaseAnalysisPageProps) {
                 row.product_code ??
                 "unassigned"
               }
-              caption={`Purchase analysis grouped by ${groupBy} with net amount, VAT and document count.`}
-              emptyTitle="No purchases"
-              emptyMessage="No posted purchase documents in this window."
+              caption={t(
+                "reporting.purchase-analysis-grouped-by-group-by-with-net",
+                "Purchase analysis grouped by {groupBy} with net amount, VAT and document count.",
+                { groupBy },
+              )}
+              emptyTitle={t("reporting.no-purchases", "No purchases")}
+              emptyMessage={t(
+                "reporting.no-posted-purchase-documents-in-this-window",
+                "No posted purchase documents in this window.",
+              )}
             />
             <PanelFoot>
               <Pagination
@@ -447,7 +476,7 @@ export function PurchaseAnalysisPage(props: PurchaseAnalysisPageProps) {
                 onPageChange={(page) =>
                   onSearchChange({ ...search, page })
                 }
-                unit="rows"
+                unit={t("common.rows", "rows")}
               />
             </PanelFoot>
           </>

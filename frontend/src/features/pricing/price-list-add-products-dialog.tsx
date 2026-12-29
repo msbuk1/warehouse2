@@ -12,6 +12,7 @@ import type {
   ProductRecord,
   ProductTypeRecord,
 } from "@/lib/api/catalog";
+import { t, tn } from "@/lib/labels";
 
 type SelectionMode = "INDIVIDUAL" | "CATEGORY" | "PRODUCT_TYPE";
 
@@ -164,14 +165,17 @@ export function PriceListAddProductsDialog({
 
   const searchLabel =
     mode === "INDIVIDUAL"
-      ? "Filter products"
+      ? t("pricing.filter-products", "Filter products")
       : mode === "CATEGORY"
-        ? "Filter categories"
-        : "Filter product types";
+        ? t("pricing.filter-categories", "Filter categories")
+        : t("pricing.filter-product-types", "Filter product types");
   const searchPlaceholder =
     mode === "INDIVIDUAL"
-      ? "Search SKU, description, category or type"
-      : "Search code or name";
+      ? t(
+        "pricing.search-sku-description-category-or-type",
+        "Search SKU, description, category or type",
+      )
+      : t("common.search-code-or-name", "Search code or name");
 
   const toggleInList = (
     values: string[],
@@ -199,12 +203,16 @@ export function PriceListAddProductsDialog({
       className="picker price-list-add-dialog"
     >
       <div className="picker-head">
-        <h2 id={titleId}>Add products to range</h2>
+        <h2 id={titleId}>{t("pricing.add-products-to-range", "Add products to range")}</h2>
         <span className="panel-meta">
-          {String(addableProducts.length).padStart(2, "0")} to add
+          {t(
+            "pricing.count-to-add",
+            "{count} to add",
+            { count: String(addableProducts.length).padStart(2, "0") },
+          )}
         </span>
         <IconButton
-          label="Close add products dialog"
+          label={t("pricing.close-add-products-dialog", "Close add products dialog")}
           size="sm"
           disabled={busy}
           onClick={close}
@@ -215,11 +223,11 @@ export function PriceListAddProductsDialog({
 
       <div className="price-list-add-toolbar">
         <SegmentedControl
-          label="Product selection mode"
+          label={t("pricing.product-selection-mode", "Product selection mode")}
           options={[
-            { value: "INDIVIDUAL", label: "Individual" },
-            { value: "CATEGORY", label: "Category" },
-            { value: "PRODUCT_TYPE", label: "Product type" },
+            { value: "INDIVIDUAL", label: t("pricing.individual", "Individual") },
+            { value: "CATEGORY", label: t("common.category", "Category") },
+            { value: "PRODUCT_TYPE", label: t("pricing.product-type", "Product type") },
           ]}
           value={mode}
           onChange={(value) => {
@@ -229,7 +237,11 @@ export function PriceListAddProductsDialog({
         />
         <div className="price-list-add-preview" data-testid="price-list-add-preview">
           <span data-testid="price-list-add-count">
-            Will add {addableProducts.length} products
+            {t(
+              "pricing.will-add-addable-products-products",
+              "Will add {addableProducts} products",
+              { addableProducts: addableProducts.length },
+            )}
           </span>
         </div>
       </div>
@@ -267,27 +279,29 @@ export function PriceListAddProductsDialog({
 
       <div className="picker-scroll">
         {loading ? (
-          <div className="empty-state">Loading product catalogue…</div>
+          <div className="empty-state">{t("pricing.loading-product-catalogue", "Loading product catalogue…")}</div>
         ) : error ? (
           <div className="empty-state error-state" role="alert">
             {error}
           </div>
         ) : mode === "INDIVIDUAL" ? (
           filteredProducts.length === 0 ? (
-            <div className="empty-state">No matching products</div>
+            <div className="empty-state">{t("pricing.no-matching-products", "No matching products")}</div>
           ) : (
             <table className="data-table picker-table price-list-add-table">
               <caption className="sr-only">
-                Active products with SKU, description, RRP and whether already
-                in this range.
+                {t(
+                  "pricing.active-products-with-sku-description-rrp-and",
+                  "Active products with SKU, description, RRP and whether already in this range.",
+                )}
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Add</th>
-                  <th scope="col">SKU</th>
-                  <th scope="col">Product</th>
+                  <th scope="col">{t("pricing.add", "Add")}</th>
+                  <th scope="col">{t("common.sku", "SKU")}</th>
+                  <th scope="col">{t("common.product", "Product")}</th>
                   <th scope="col" className="num">
-                    RRP
+                    {t("pricing.rrp", "RRP")}
                   </th>
                 </tr>
               </thead>
@@ -298,7 +312,11 @@ export function PriceListAddProductsDialog({
                       <input
                         type="checkbox"
                         checked={selectedProductIds.includes(product.id)}
-                        aria-label={`Select ${product.sku} ${product.description}`}
+                        aria-label={t(
+                          "pricing.select-sku-description",
+                          "Select {sku} {description}",
+                          { sku: product.sku, description: product.description },
+                        )}
                         onChange={(event) =>
                           toggleInList(
                             selectedProductIds,
@@ -329,7 +347,7 @@ export function PriceListAddProductsDialog({
           )
         ) : mode === "CATEGORY" ? (
           categoryRows.length === 0 ? (
-            <div className="empty-state">No matching categories</div>
+            <div className="empty-state">{t("pricing.no-matching-categories", "No matching categories")}</div>
           ) : (
             <div className="price-list-choice-list">
               {categoryRows.map(({ category, productCount }) => (
@@ -337,7 +355,11 @@ export function PriceListAddProductsDialog({
                   <input
                     type="checkbox"
                     checked={selectedCategoryIds.includes(category.id)}
-                    aria-label={`Select category ${category.code} ${category.name}`}
+                    aria-label={t(
+                      "pricing.select-category-category-category2",
+                      "Select category {category} {category2}",
+                      { category: category.code, category2: category.name },
+                    )}
                     onChange={(event) =>
                       toggleInList(
                         selectedCategoryIds,
@@ -352,8 +374,7 @@ export function PriceListAddProductsDialog({
                       {category.code} · {category.name}
                     </span>
                     <span className="cell-sub">
-                      {productCount} active product
-                      {productCount === 1 ? "" : "s"}
+                      {tn("pricing.count-active-products", productCount, { one: "{count} active product", other: "{count} active products" })}
                     </span>
                   </span>
                 </label>
@@ -361,7 +382,7 @@ export function PriceListAddProductsDialog({
             </div>
           )
         ) : productTypeRows.length === 0 ? (
-          <div className="empty-state">No matching product types</div>
+          <div className="empty-state">{t("pricing.no-matching-product-types", "No matching product types")}</div>
         ) : (
           <div className="price-list-choice-list">
             {productTypeRows.map(({ productType, productCount }) => (
@@ -369,7 +390,11 @@ export function PriceListAddProductsDialog({
                 <input
                   type="checkbox"
                   checked={selectedTypeIds.includes(productType.id)}
-                  aria-label={`Select product type ${productType.code} ${productType.name}`}
+                  aria-label={t(
+                    "pricing.select-product-type-product-type-product-type2",
+                    "Select product type {productType} {productType2}",
+                    { productType: productType.code, productType2: productType.name },
+                  )}
                   onChange={(event) =>
                     toggleInList(
                       selectedTypeIds,
@@ -384,8 +409,7 @@ export function PriceListAddProductsDialog({
                     {productType.code} · {productType.name}
                   </span>
                   <span className="cell-sub">
-                    {productCount} active product
-                    {productCount === 1 ? "" : "s"}
+                    {tn("pricing.count-active-products", productCount, { one: "{count} active product", other: "{count} active products" })}
                   </span>
                 </span>
               </label>
@@ -396,7 +420,7 @@ export function PriceListAddProductsDialog({
 
       <div className="dialog-foot">
         <Button onClick={close} disabled={busy}>
-          Cancel
+          {t("common.action-cancel", "Cancel")}
         </Button>
         <Button
           variant="primary"
@@ -404,7 +428,11 @@ export function PriceListAddProductsDialog({
           disabled={!canConfirm}
           onClick={() => onConfirm(addableProducts)}
         >
-          {busy ? "Adding…" : `Add ${addableProducts.length} products`}
+          {busy ? t("common.action-adding", "Adding…") : t(
+            "pricing.add-addable-products-products",
+            "Add {addableProducts} products",
+            { addableProducts: addableProducts.length },
+          )}
         </Button>
       </div>
     </Dialog>

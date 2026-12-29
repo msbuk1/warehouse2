@@ -7,6 +7,8 @@ import {
 } from "./client";
 import type { components, operations } from "./schema";
 
+import { t } from "@/lib/labels";
+
 type UomPage = components["schemas"]["Page_UomOut_"];
 type ProductCategoryPage = components["schemas"]["Page_ProductCategoryOut_"];
 type ProductTypePage = components["schemas"]["Page_ProductTypeOut_"];
@@ -308,7 +310,7 @@ export function updateUom(
 export async function deactivateUom(uomId: string): Promise<void> {
   const current = await getUomRecord(uomId);
   if (!current.etag) {
-    throw new Error("The unit of measure did not return an ETag.");
+    throw new Error(t("common.the-unit-of-measure-did-not-return", "The unit of measure did not return an ETag."));
   }
   await updateUom(uomId, { is_active: false }, current.etag);
 }
@@ -361,7 +363,10 @@ export async function deactivateProductCategory(
 ): Promise<void> {
   const current = await getProductCategoryRecord(categoryId);
   if (!current.etag) {
-    throw new Error("The product category did not return an ETag.");
+    throw new Error(t(
+      "common.the-product-category-did-not-return-an",
+      "The product category did not return an ETag.",
+    ));
   }
   await updateProductCategory(categoryId, { is_active: false }, current.etag);
 }
@@ -413,7 +418,7 @@ export function updateProductType(
 export async function deactivateProductType(typeId: string): Promise<void> {
   const current = await getProductTypeRecord(typeId);
   if (!current.etag) {
-    throw new Error("The product type did not return an ETag.");
+    throw new Error(t("common.the-product-type-did-not-return-an", "The product type did not return an ETag."));
   }
   await updateProductType(typeId, { is_active: false }, current.etag);
 }
@@ -460,7 +465,7 @@ export function updateProduct(
 export async function deactivateProduct(productId: string): Promise<void> {
   const current = await getProductRecord(productId);
   if (!current.etag) {
-    throw new Error("The product did not return an ETag.");
+    throw new Error(t("common.the-product-did-not-return-an-etag", "The product did not return an ETag."));
   }
   await updateProduct(productId, { is_active: false }, current.etag);
 }

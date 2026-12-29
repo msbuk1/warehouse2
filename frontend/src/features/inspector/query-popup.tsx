@@ -24,6 +24,7 @@ import {
   rawRunPayload,
   useQueryRun,
 } from "@/features/query-writer/use-query-run";
+import { t } from "@/lib/labels";
 
 import { inspectorRecordQuery } from "./api";
 import { recordHeading } from "./format";
@@ -65,12 +66,12 @@ export default function QueryPopup({
     <>
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">Record inspector</span>
+          <span className="dialog-eyebrow">{t("inspector.record-inspector", "Record inspector")}</span>
           <h2 id={titleId} className="dialog-title" ref={titleRef} tabIndex={-1}>
-            Query{record ? <RecordCode record={record} /> : null}
+            {t("inspector.query", "Query")}{record ? <RecordCode record={record} /> : null}
           </h2>
         </div>
-        <IconButton label="Close query" onClick={onClose}>
+        <IconButton label={t("inspector.close-query", "Close query")} onClick={onClose}>
           <X aria-hidden="true" />
         </IconButton>
       </div>
@@ -86,15 +87,20 @@ export default function QueryPopup({
         <div className="dialog-body">
           {schema ? (
             <div className="error-state" role="alert">
-              Queries are not set up on this system: the read-only reporting login is
-              missing. Everything else still works.
+              {t(
+                "inspector.queries-are-not-set-up-on-this",
+                "Queries are not set up on this system: the read-only reporting login is missing. Everything else still works.",
+              )}
             </div>
           ) : schemaQuery.isError ? (
             <div className="error-state" role="alert">
-              {queryErrorMessage(schemaQuery.error, "The reporting views could not be loaded.")}
+              {queryErrorMessage(schemaQuery.error, t(
+                "inspector.the-reporting-views-could-not-be-loaded",
+                "The reporting views could not be loaded.",
+              ))}
             </div>
           ) : (
-            <p role="status">Loading…</p>
+            <p role="status">{t("common.loading-2", "Loading…")}</p>
           )}
         </div>
       )}
@@ -148,7 +154,7 @@ function QueryWorkspace({
 
   const run = () => {
     if (!draft.sql.trim()) {
-      queryRun.setRunError("Choose a view or enter a SELECT statement.");
+      queryRun.setRunError(t("inspector.choose-a-view-or-enter-a-select", "Choose a view or enter a SELECT statement."));
       return;
     }
     const limit = parseRowLimit(rowLimit, limits.max_limit);
@@ -165,7 +171,7 @@ function QueryWorkspace({
     <div className="inspector-query-body">
       <nav aria-labelledby="inspector-query-views">
         <h3 id="inspector-query-views">
-          {record ? `Views with this ${record.type}` : "Reporting views"}
+          {record ? t("inspector.views-with-this-type", "Views with this {type}", { type: record.type }) : t("inspector.reporting-views", "Reporting views")}
         </h3>
         <ul>
           {views.map((view) => (
@@ -184,7 +190,7 @@ function QueryWorkspace({
       </nav>
       <div className="inspector-query-work">
         <SqlEditor
-          ariaLabel="SQL query"
+          ariaLabel={t("inspector.sql-query", "SQL query")}
           value={draft.sql}
           completions={completions}
           onChange={(sql) => onDraftChange({ ...draft, sql })}
@@ -199,36 +205,43 @@ function QueryWorkspace({
             <>
               <Button variant="primary" disabled={queryRun.running} onClick={run}>
                 <Play aria-hidden="true" />
-                {queryRun.running ? "Running…" : "Run"}
+                {queryRun.running ? t("inspector.action-running", "Running…") : t("inspector.action-run", "Run")}
               </Button>
               <Button
                 disabled={!queryRun.lastRun || queryRun.exporting}
                 onClick={queryRun.exportLast}
               >
                 <Download aria-hidden="true" />
-                Export to CSV
+                {t("inspector.export-to-csv", "Export to CSV")}
               </Button>
             </>
           ) : (
-            <p>You need the reports:query:run permission to run queries.</p>
+            <p>{t(
+              "inspector.you-need-the-reports-query-run-permission",
+              "You need the reports:query:run permission to run queries.",
+            )}</p>
           )}
           {canSave ? (
             <Button aria-expanded={saving} onClick={() => setSaving(!saving)}>
               <Save aria-hidden="true" />
-              Save
+              {t("common.action-save", "Save")}
             </Button>
           ) : null}
           <Button onClick={() => openInQueryWriter(draft)}>
             <ExternalLink aria-hidden="true" />
-            Open in Query Writer
-            <span className="sr-only"> (opens in a new tab)</span>
+            {t("inspector.open-in-query-writer", "Open in Query Writer")}
+            <span className="sr-only"> {t("inspector.opens-in-a-new-tab", "(opens in a new tab)")}</span>
           </Button>
           {canRun ? (
             <label>
-              Row limit
+              {t("inspector.row-limit", "Row limit")}
               <Input
                 inputMode="numeric"
-                placeholder={`${limits.default_limit}, up to ${limits.max_limit}`}
+                placeholder={t(
+                  "inspector.default-limit-up-to-max-limit",
+                  "{defaultLimit}, up to {maxLimit}",
+                  { defaultLimit: limits.default_limit, maxLimit: limits.max_limit },
+                )}
                 value={rowLimit}
                 onChange={(event) => setRowLimit(event.target.value)}
               />
@@ -257,13 +270,17 @@ function SaveQuery({ sql }: { sql: string }) {
   };
 
   if (save.isSuccess) {
-    return <p role="status">Saved as “{save.data.name}”. Find it in Query Writer.</p>;
+    return <p role="status">{t(
+      "inspector.saved-as-name-find-it-in-query",
+      "Saved as “{name}”. Find it in Query Writer.",
+      { name: save.data.name },
+    )}</p>;
   }
   return (
     <form onSubmit={submit}>
       <div className="inspector-query-tools">
         <label>
-          Query name
+          {t("inspector.query-name", "Query name")}
           <Input
             className="is-wide"
             autoFocus
@@ -276,12 +293,12 @@ function SaveQuery({ sql }: { sql: string }) {
           type="submit"
           disabled={save.isPending || !name.trim() || !sql.trim()}
         >
-          Save query
+          {t("inspector.save-query", "Save query")}
         </Button>
       </div>
       {save.isError ? (
         <div className="error-state" role="alert">
-          {queryErrorMessage(save.error, "The query could not be saved.")}
+          {queryErrorMessage(save.error, t("inspector.the-query-could-not-be-saved", "The query could not be saved."))}
         </div>
       ) : null}
     </form>

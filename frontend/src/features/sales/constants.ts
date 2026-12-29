@@ -1,4 +1,5 @@
 import type { StatusPillTone } from "@/components/ui/status-pill";
+import { t } from "@/lib/labels";
 import { codeLabel } from "@/lib/wording";
 
 /**
@@ -24,15 +25,15 @@ export const DIMENSION_OVERRIDE_PERMISSION = "accounting:dimension:override";
 export type SalesOrderStatus = 10 | 20 | 30 | 40 | 50 | 60 | 70 | 90 | 99;
 
 export const STATUS_LABELS: Record<number, string> = {
-  10: "Planned",
-  20: "Entered",
-  30: "Acknowledged",
-  40: "Allocated",
-  50: "Packing",
-  60: "Shipped",
-  70: "Invoiced",
-  90: "Closed",
-  99: "Cancelled",
+  10: t("sales.planned", "Planned"),
+  20: t("sales.entered", "Entered"),
+  30: t("sales.acknowledged", "Acknowledged"),
+  40: t("common.allocated", "Allocated"),
+  50: t("sales.packing", "Packing"),
+  60: t("common.shipped", "Shipped"),
+  70: t("common.invoiced", "Invoiced"),
+  90: t("common.closed", "Closed"),
+  99: t("common.cancelled", "Cancelled"),
 };
 
 export const STATUS_TONES: Record<number, StatusPillTone> = {
@@ -80,25 +81,25 @@ export interface WorkflowStatusStep {
 
 /** Canonical sales-order workflow order (DESIGN.md documents). */
 export const WORKFLOW_STEPS: WorkflowStatusStep[] = [
-  { status: 10, label: "Planned" },
-  { status: 20, label: "Entered" },
-  { status: 30, label: "Acknowledged" },
-  { status: 40, label: "Allocated" },
-  { status: 60, label: "Shipped" },
-  { status: 70, label: "Invoiced" },
-  { status: 90, label: "Closed" },
+  { status: 10, label: t("sales.planned", "Planned") },
+  { status: 20, label: t("sales.entered", "Entered") },
+  { status: 30, label: t("sales.acknowledged", "Acknowledged") },
+  { status: 40, label: t("common.allocated", "Allocated") },
+  { status: 60, label: t("common.shipped", "Shipped") },
+  { status: 70, label: t("common.invoiced", "Invoiced") },
+  { status: 90, label: t("common.closed", "Closed") },
 ];
 
 export const STATUS_FILTER_OPTIONS = [
-  { value: "", label: "All" },
-  { value: "10", label: "Planned" },
-  { value: "20", label: "Entered" },
-  { value: "30", label: "Acknowledged" },
-  { value: "40", label: "Allocated" },
-  { value: "60", label: "Shipped" },
-  { value: "70", label: "Invoiced" },
-  { value: "90", label: "Closed" },
-  { value: "99", label: "Cancelled" },
+  { value: "", label: t("common.all", "All") },
+  { value: "10", label: t("sales.planned", "Planned") },
+  { value: "20", label: t("sales.entered", "Entered") },
+  { value: "30", label: t("sales.acknowledged", "Acknowledged") },
+  { value: "40", label: t("common.allocated", "Allocated") },
+  { value: "60", label: t("common.shipped", "Shipped") },
+  { value: "70", label: t("common.invoiced", "Invoiced") },
+  { value: "90", label: t("common.closed", "Closed") },
+  { value: "99", label: t("common.cancelled", "Cancelled") },
 ];
 
 /** Product type codes whose lines never allocate or ship (GLD-08). */
@@ -115,16 +116,16 @@ export function isStockTypeCode(typeCode: string | null | undefined): boolean {
 }
 
 export const LINE_FULFILMENT_LABELS: Record<string, string> = {
-  unfulfilled: "Unfulfilled",
-  allocated: "Allocated",
-  shipped: "Shipped",
-  "service-completed": "Service completed",
-  invoiced: "Invoiced",
+  unfulfilled: t("sales.unfulfilled", "Unfulfilled"),
+  allocated: t("common.allocated", "Allocated"),
+  shipped: t("common.shipped", "Shipped"),
+  "service-completed": t("sales.service-completed", "Service completed"),
+  invoiced: t("common.invoiced", "Invoiced"),
 };
 
 export function lineFulfilmentLabel(status: string | null | undefined): string {
   if (!status) {
-    return "Unfulfilled";
+    return t("sales.unfulfilled", "Unfulfilled");
   }
   return LINE_FULFILMENT_LABELS[status] ?? codeLabel(status.replace(/-/g, " "));
 }

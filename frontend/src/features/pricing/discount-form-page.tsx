@@ -20,6 +20,7 @@ import {
   productTypesQueryOptions,
   productsQueryOptions,
 } from "@/features/master-data/queries";
+import { t } from "@/lib/labels";
 import {
   createDiscount,
   deactivateDiscount,
@@ -138,21 +139,21 @@ export function DiscountFormPage({
   const productDisplay = selectedProduct
     ? productLabel(selectedProduct)
     : productDisplayValue ||
-      (productId && productsQuery.isPending ? "Loading…" : "");
+      (productId && productsQuery.isPending ? t("common.loading-2", "Loading…") : "");
   const selectedType = (typesQuery.data?.data ?? []).find(
     (row) => row.id === productTypeId,
   );
   const productTypeDisplay = selectedType
     ? productTypeLabel(selectedType)
     : productTypeDisplayValue ||
-      (productTypeId && typesQuery.isPending ? "Loading…" : "");
+      (productTypeId && typesQuery.isPending ? t("common.loading-2", "Loading…") : "");
   const selectedCategory = (categoriesQuery.data?.data ?? []).find(
     (row) => row.id === categoryId,
   );
   const categoryDisplay = selectedCategory
     ? categoryLabel(selectedCategory)
     : categoryDisplayValue ||
-      (categoryId && categoriesQuery.isPending ? "Loading…" : "");
+      (categoryId && categoriesQuery.isPending ? t("common.loading-2", "Loading…") : "");
 
   useEffect(() => {
     if (!record) {
@@ -184,7 +185,7 @@ export function DiscountFormPage({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["pricing", "discounts"] });
       void queryClient.invalidateQueries({ queryKey: ["pricing", "discount"] });
-      showToast(editing ? "Discount updated." : "Discount created.");
+      showToast(editing ? t("pricing.discount-updated", "Discount updated.") : t("pricing.discount-created", "Discount created."));
       void navigate({ to: "/sales/discounts" });
     },
     onError: (error) => {
@@ -192,31 +193,37 @@ export function DiscountFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "The discount changed since this form was loaded.",
+            t(
+              "pricing.the-discount-changed-since-this-form-was",
+              "The discount changed since this form was loaded.",
+            ),
           ),
         );
         return;
       }
-      setFormError(apiErrorMessage(error, "The discount could not be saved."));
+      setFormError(apiErrorMessage(error, t("pricing.the-discount-could-not-be-saved", "The discount could not be saved.")));
     },
   });
 
   const deactivate = useMutation({
     mutationFn: () => {
       if (!discountId) {
-        throw new Error("No discount selected.");
+        throw new Error(t("pricing.no-discount-selected", "No discount selected."));
       }
       return deactivateDiscount(discountId);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["pricing", "discounts"] });
-      showToast("Discount deactivated. Order lines keep their discounts.");
+      showToast(t(
+        "pricing.discount-deactivated-order-lines-keep-their-discounts",
+        "Discount deactivated. Order lines keep their discounts.",
+      ));
       setDeactivateOpen(false);
       void navigate({ to: "/sales/discounts" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The discount could not be deactivated."),
+        apiErrorMessage(error, t("pricing.the-discount-could-not-be-deactivated", "The discount could not be deactivated.")),
       );
     },
   });
@@ -267,27 +274,34 @@ export function DiscountFormPage({
   };
 
   const title = editing
-    ? (record ? `${scopeLabel(record.scope_type)} discount` : "Edit discount")
-    : "New discount";
+    ? (record ? t(
+      "pricing.scope-type-discount",
+      "{scopeType} discount",
+      { scopeType: scopeLabel(record.scope_type) },
+    ) : t("pricing.edit-discount", "Edit discount"))
+    : t("pricing.new-discount", "New discount");
   const subtitle = editing
-    ? `${record ? discountTargetLabel(record) : "Discount"} · ${record?.discount_pct ?? "—"}%`
-    : "Create a percentage discount for a product, type or category";
+    ? `${record ? discountTargetLabel(record) : t("pricing.discount-2", "Discount")} · ${record?.discount_pct ?? "—"}%`
+    : t(
+      "pricing.create-a-percentage-discount-for-a-product",
+      "Create a percentage discount for a product, type or category",
+    );
 
   if (editing && discountQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="Edit discount"
-          subtitle="Loading discount record"
+          title={t("pricing.edit-discount", "Edit discount")}
+          subtitle={t("pricing.loading-discount-record", "Loading discount record")}
           breadcrumbs={[
-            { label: "Sales" },
-            { label: "Discounts", to: "/sales/discounts" },
-            { label: "Edit" },
+            { label: t("common.sales", "Sales") },
+            { label: t("pricing.discounts", "Discounts"), to: "/sales/discounts" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <div className="empty-state">
-          <strong>Loading discount</strong>
-          Reading the discount master.
+          <strong>{t("pricing.loading-discount", "Loading discount")}</strong>
+          {t("pricing.reading-the-discount-master", "Reading the discount master.")}
         </div>
       </>
     );
@@ -297,24 +311,24 @@ export function DiscountFormPage({
     return (
       <>
         <PageHeader
-          title="Edit discount"
-          subtitle="The discount could not be loaded"
+          title={t("pricing.edit-discount", "Edit discount")}
+          subtitle={t("pricing.the-discount-could-not-be-loaded", "The discount could not be loaded")}
           breadcrumbs={[
-            { label: "Sales" },
-            { label: "Discounts", to: "/sales/discounts" },
-            { label: "Edit" },
+            { label: t("common.sales", "Sales") },
+            { label: t("pricing.discounts", "Discounts"), to: "/sales/discounts" },
+            { label: t("common.edit", "Edit") },
           ]}
         />
         <Panel aria-labelledby="discount-load-error">
-          <PanelHead title="Discount" id="discount-load-error" meta="!" />
+          <PanelHead title={t("pricing.discount-2", "Discount")} id="discount-load-error" meta="!" />
           <PanelBody>
             <div className="error-state" role="alert">
-              {apiErrorMessage(discountQuery.error, "The discount could not be loaded.")}
+              {apiErrorMessage(discountQuery.error, t("pricing.the-discount-could-not-be-loaded-2", "The discount could not be loaded."))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void discountQuery.refetch()}>Retry</Button>
+              <Button onClick={() => void discountQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
               <Link className="btn" to="/sales/discounts">
-                Back to discounts
+                {t("pricing.back-to-discounts", "Back to discounts")}
               </Link>
             </div>
           </PanelBody>
@@ -329,15 +343,15 @@ export function DiscountFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "Sales" },
-          { label: "Discounts", to: "/sales/discounts" },
+          { label: t("common.sales", "Sales") },
+          { label: t("pricing.discounts", "Discounts"), to: "/sales/discounts" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/sales/discounts">
-              Cancel
+              {t("common.cancel", "Cancel")}
             </Link>
             {canEdit ? (
               <Button
@@ -346,11 +360,11 @@ export function DiscountFormPage({
                 form="discount-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "Saving…" : "Save"}
+                {save.isPending ? t("common.action-saving", "Saving…") : t("common.action-save", "Save")}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="discount-read-only">
-                Read only · sales:pricing:edit required
+                {t("pricing.read-only-sales-pricing-edit-required", "Read only · sales:pricing:edit required")}
               </span>
             )}
           </>
@@ -373,7 +387,7 @@ export function DiscountFormPage({
                 {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    Reload record
+                    {t("common.reload-record", "Reload record")}
                   </Button>
                 </div>
               </div>
@@ -382,15 +396,18 @@ export function DiscountFormPage({
             <section className="form-section" aria-labelledby="discount-scope">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="discount-scope">Scope</h2>
-                <span className="panel-meta">Highest discount wins · No stacking</span>
+                <h2 id="discount-scope">{t("common.scope", "Scope")}</h2>
+                <span className="panel-meta">{t("pricing.highest-discount-wins-no-stacking", "Highest discount wins · No stacking")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Scope"
+                  label={t("common.scope", "Scope")}
                   htmlFor="discount-scope-type"
                   required
-                  hint="Switching scope clears the previous target"
+                  hint={t(
+                    "pricing.switching-scope-clears-the-previous-target",
+                    "Switching scope clears the previous target",
+                  )}
                   error={errors.scopeType?.message}
                 >
                   <Select
@@ -402,61 +419,64 @@ export function DiscountFormPage({
                       changeScope(event.target.value as DiscountScopeType)
                     }
                   >
-                    <option value="PRODUCT">Product</option>
-                    <option value="TYPE">Type</option>
-                    <option value="CATEGORY">Category</option>
+                    <option value="PRODUCT">{t("common.product", "Product")}</option>
+                    <option value="TYPE">{t("common.type", "Type")}</option>
+                    <option value="CATEGORY">{t("common.category", "Category")}</option>
                   </Select>
                 </Field>
                 {scopeType === "PRODUCT" ? (
                   <LookupField
                     id="discount-product"
-                    label="Product"
+                    label={t("common.product", "Product")}
                     required
                     value={productDisplay}
-                    placeholder="Open the record picker"
-                    hint="Foreign keys are picked, never typed."
+                    placeholder={t("common.open-the-record-picker", "Open the record picker")}
+                    hint={t("pricing.foreign-keys-are-picked-never-typed", "Foreign keys are picked, never typed.")}
                     error={errors.productId?.message}
                     disabled={!canEdit}
                     onBrowse={() => setPickerOpen(true)}
                     onClear={productId ? clearScopeTarget : undefined}
-                    browseLabel="Browse discount products"
+                    browseLabel={t("pricing.browse-discount-products", "Browse discount products")}
                     testId="discount-product-display"
                   />
                 ) : scopeType === "TYPE" ? (
                   <LookupField
                     id="discount-product-type"
-                    label="Product type"
+                    label={t("pricing.product-type", "Product type")}
                     required
                     value={productTypeDisplay}
-                    placeholder="Open the record picker"
-                    hint="Applies to every product of this type."
+                    placeholder={t("common.open-the-record-picker", "Open the record picker")}
+                    hint={t("pricing.applies-to-every-product-of-this-type", "Applies to every product of this type.")}
                     error={errors.productTypeId?.message}
                     disabled={!canEdit}
                     onBrowse={() => setPickerOpen(true)}
                     onClear={productTypeId ? clearScopeTarget : undefined}
-                    browseLabel="Browse product types"
+                    browseLabel={t("pricing.browse-product-types", "Browse product types")}
                     testId="discount-product-type-display"
                   />
                 ) : (
                   <LookupField
                     id="discount-category"
-                    label="Category"
+                    label={t("common.category", "Category")}
                     required
                     value={categoryDisplay}
-                    placeholder="Open the record picker"
-                    hint="Applies to every product in this category."
+                    placeholder={t("common.open-the-record-picker", "Open the record picker")}
+                    hint={t(
+                      "pricing.applies-to-every-product-in-this-category",
+                      "Applies to every product in this category.",
+                    )}
                     error={errors.categoryId?.message}
                     disabled={!canEdit}
                     onBrowse={() => setPickerOpen(true)}
                     onClear={categoryId ? clearScopeTarget : undefined}
-                    browseLabel="Browse categories"
+                    browseLabel={t("pricing.browse-categories", "Browse categories")}
                     testId="discount-category-display"
                   />
                 )}
                 <Field
-                  label="Active"
+                  label={t("common.active", "Active")}
                   htmlFor="discount-active"
-                  hint="Inactive discounts never apply"
+                  hint={t("pricing.inactive-discounts-never-apply", "Inactive discounts never apply")}
                 >
                   <label className="check-control" htmlFor="discount-active">
                     <input
@@ -465,7 +485,7 @@ export function DiscountFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "On" : "Off"}</span>
+                    <span>{isActive ? t("common.on", "On") : t("common.off", "Off")}</span>
                   </label>
                 </Field>
               </div>
@@ -474,18 +494,22 @@ export function DiscountFormPage({
             <section className="form-section" aria-labelledby="discount-terms">
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="discount-terms">Terms</h2>
-                <span className="panel-meta">Percentage · Validity</span>
+                <h2 id="discount-terms">{t("common.terms", "Terms")}</h2>
+                <span className="panel-meta">{t("pricing.percentage-validity", "Percentage · Validity")}</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="Discount %"
+                  label={t("pricing.discount", "Discount %")}
                   htmlFor="discount-pct"
                   required
                   hint={
                     discountPct.trim()
-                      ? `${discountPct.trim()}% · Between 0 and 100`
-                      : "Decimal string · Between 0 and 100"
+                      ? t(
+                        "pricing.discount-pct-between-0-and-100",
+                        "{discountPct}% · Between 0 and 100",
+                        { discountPct: discountPct.trim() },
+                      )
+                      : t("pricing.decimal-string-between-0-and-100", "Decimal string · Between 0 and 100")
                   }
                   error={errors.discountPct?.message}
                 >
@@ -498,9 +522,9 @@ export function DiscountFormPage({
                   />
                 </Field>
                 <Field
-                  label="Valid from"
+                  label={t("common.valid-from", "Valid from")}
                   htmlFor="discount-valid-from"
-                  hint="Leave blank for no start bound"
+                  hint={t("pricing.leave-blank-for-no-start-bound", "Leave blank for no start bound")}
                   error={errors.validFrom?.message}
                 >
                   <Input
@@ -511,9 +535,9 @@ export function DiscountFormPage({
                   />
                 </Field>
                 <Field
-                  label="Valid to"
+                  label={t("common.valid-to", "Valid to")}
                   htmlFor="discount-valid-to"
-                  hint="Leave blank for no end bound"
+                  hint={t("pricing.leave-blank-for-no-end-bound", "Leave blank for no end bound")}
                   error={errors.validTo?.message}
                 >
                   <Input
@@ -527,22 +551,22 @@ export function DiscountFormPage({
             </section>
           </div>
 
-          <aside className="rail" aria-label="Discount record rail">
+          <aside className="rail" aria-label={t("pricing.discount-record-rail", "Discount record rail")}>
             <Panel aria-labelledby="discount-status-title">
-              <PanelHead title="Status" id="discount-status-title" meta="Pricing" />
+              <PanelHead title={t("common.status", "Status")} id="discount-status-title" meta={t("pricing.pricing", "Pricing")} />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "Active" : "Inactive"}
+                    {isActive ? t("common.active", "Active") : t("common.inactive", "Inactive")}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>Scope</dt>
+                    <dt>{t("common.scope", "Scope")}</dt>
                     <dd>{scopeLabel(scopeType)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>Target</dt>
+                    <dt>{t("pricing.target", "Target")}</dt>
                     <dd>
                       {record
                         ? discountTargetLabel(record)
@@ -554,7 +578,7 @@ export function DiscountFormPage({
                     </dd>
                   </div>
                   <div className="kv">
-                    <dt>Discount</dt>
+                    <dt>{t("pricing.discount-2", "Discount")}</dt>
                     <dd>{record ? `${record.discount_pct}%` : "—"}</dd>
                   </div>
                 </dl>
@@ -563,11 +587,13 @@ export function DiscountFormPage({
 
             {editing && canEdit && record?.is_active ? (
               <Panel aria-labelledby="discount-danger-title">
-                <PanelHead title="Danger zone" id="discount-danger-title" meta="Audited" />
+                <PanelHead title={t("common.danger-zone", "Danger zone")} id="discount-danger-title" meta={t("common.audited", "Audited")} />
                 <div className="danger-zone">
                   <p>
-                    Deactivation stops this discount applying to new lines.
-                    Order lines keep their discounts.
+                    {t(
+                      "pricing.deactivation-stops-this-discount-applying-to-new",
+                      "Deactivation stops this discount applying to new lines. Order lines keep their discounts.",
+                    )}
                   </p>
                   <Button
                     variant="danger"
@@ -577,7 +603,7 @@ export function DiscountFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    Deactivate
+                    {t("common.action-deactivate", "Deactivate")}
                   </Button>
                 </div>
               </Panel>
@@ -589,10 +615,10 @@ export function DiscountFormPage({
       {scopeType === "PRODUCT" ? (
         <EntityPicker
           open={pickerOpen}
-          title="Select product"
-          searchLabel="Search products"
-          searchPlaceholder="Search SKU or description"
-          caption="Products that can carry this discount."
+          title={t("common.select-product", "Select product")}
+          searchLabel={t("common.search-products", "Search products")}
+          searchPlaceholder={t("common.search-sku-or-description", "Search SKU or description")}
+          caption={t("pricing.products-that-can-carry-this-discount", "Products that can carry this discount.")}
           records={productsQuery.data?.data ?? []}
           getKey={(row) => row.id}
           getSearchText={(row) => `${row.sku} ${row.description}`}
@@ -600,7 +626,10 @@ export function DiscountFormPage({
           loading={productsQuery.isPending}
           error={
             productsQuery.isError
-              ? "The product catalogue could not be loaded."
+              ? t(
+                "pricing.the-product-catalogue-could-not-be-loaded",
+                "The product catalogue could not be loaded.",
+              )
               : undefined
           }
           addedKeys={productId ? [productId] : []}
@@ -619,10 +648,13 @@ export function DiscountFormPage({
       ) : scopeType === "TYPE" ? (
         <EntityPicker
           open={pickerOpen}
-          title="Select product type"
-          searchLabel="Search product types"
-          searchPlaceholder="Search code or name"
-          caption="Product types that can carry this discount."
+          title={t("pricing.select-product-type", "Select product type")}
+          searchLabel={t("pricing.search-product-types", "Search product types")}
+          searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+          caption={t(
+            "pricing.product-types-that-can-carry-this-discount",
+            "Product types that can carry this discount.",
+          )}
           records={typesQuery.data?.data ?? []}
           getKey={(row) => row.id}
           getSearchText={(row) => `${row.code} ${row.name}`}
@@ -630,7 +662,10 @@ export function DiscountFormPage({
           loading={typesQuery.isPending}
           error={
             typesQuery.isError
-              ? "The product type catalogue could not be loaded."
+              ? t(
+                "pricing.the-product-type-catalogue-could-not-be",
+                "The product type catalogue could not be loaded.",
+              )
               : undefined
           }
           addedKeys={productTypeId ? [productTypeId] : []}
@@ -649,10 +684,13 @@ export function DiscountFormPage({
       ) : (
         <EntityPicker
           open={pickerOpen}
-          title="Select product category"
-          searchLabel="Search product categories"
-          searchPlaceholder="Search code, name or description"
-          caption="Product categories that can carry this discount."
+          title={t("common.select-product-category", "Select product category")}
+          searchLabel={t("pricing.search-product-categories", "Search product categories")}
+          searchPlaceholder={t("pricing.search-code-name-or-description", "Search code, name or description")}
+          caption={t(
+            "pricing.product-categories-that-can-carry-this-discount",
+            "Product categories that can carry this discount.",
+          )}
           records={categoriesQuery.data?.data ?? []}
           getKey={(row) => row.id}
           getSearchText={(row) =>
@@ -662,7 +700,10 @@ export function DiscountFormPage({
           loading={categoriesQuery.isPending}
           error={
             categoriesQuery.isError
-              ? "The category catalogue could not be loaded."
+              ? t(
+                "pricing.the-category-catalogue-could-not-be-loaded",
+                "The category catalogue could not be loaded.",
+              )
               : undefined
           }
           addedKeys={categoryId ? [categoryId] : []}
@@ -682,13 +723,17 @@ export function DiscountFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="Deactivate discount"
+        title={t("pricing.deactivate-discount", "Deactivate discount")}
         description={
           record
-            ? `${scopeLabel(record.scope_type)} · ${discountTargetLabel(record)} · ${record.discount_pct}%. Order lines keep their discounts.`
+            ? t(
+              "pricing.scope-type-record-discount-pct-order-lines-keep-their",
+              "{scopeType} · {record} · {discountPct}%. Order lines keep their discounts.",
+              { scopeType: scopeLabel(record.scope_type), record: discountTargetLabel(record), discountPct: record.discount_pct },
+            )
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

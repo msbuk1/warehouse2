@@ -11,6 +11,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { ApiError } from "@/lib/api/client";
 import type { AuditEventRecord } from "@/lib/api/identity";
 import { auditQueryOptions } from "@/features/identity/queries";
+import { t } from "@/lib/labels";
 
 const PAGE_SIZE = 25;
 
@@ -46,22 +47,22 @@ export function AuditPage() {
   const columns: DataTableColumn<AuditEventRecord>[] = [
     {
       key: "time",
-      header: "Time",
+      header: t("identity.time", "Time"),
       render: (row) => stamp(row.occurred_at),
     },
     {
       key: "actor",
-      header: "Actor",
+      header: t("identity.actor", "Actor"),
       render: (row) => <span className="sku">{row.actor}</span>,
     },
     {
       key: "action",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => row.action,
     },
     {
       key: "entity",
-      header: "Entity",
+      header: t("identity.entity", "Entity"),
       render: (row) => (
         <>
           {row.entity_type}
@@ -72,22 +73,22 @@ export function AuditPage() {
     },
     {
       key: "payload",
-      header: "Fields",
+      header: t("common.fields", "Fields"),
       render: (row) => <span className="cell-sub">{payloadSummary(row)}</span>,
     },
     {
       key: "reason",
-      header: "Reason",
+      header: t("common.reason", "Reason"),
       render: (row) => row.reason ?? "—",
     },
     {
       key: "privileged",
-      header: "Privileged",
+      header: t("identity.privileged", "Privileged"),
       render: (row) =>
         row.privileged ? (
-          <StatusPill tone="warning">Privileged</StatusPill>
+          <StatusPill tone="warning">{t("identity.privileged", "Privileged")}</StatusPill>
         ) : (
-          <StatusPill tone="muted">Routine</StatusPill>
+          <StatusPill tone="muted">{t("identity.routine", "Routine")}</StatusPill>
         ),
     },
   ];
@@ -95,15 +96,18 @@ export function AuditPage() {
   return (
     <>
       <PageHeader
-        title="Audit"
-        subtitle="Append-only · Privileged actions are marked"
-        breadcrumbs={[{ label: "System" }, { label: "Audit" }]}
+        title={t("identity.audit", "Audit")}
+        subtitle={t(
+          "identity.append-only-privileged-actions-are-marked",
+          "Append-only · Privileged actions are marked",
+        )}
+        breadcrumbs={[{ label: t("common.system", "System") }, { label: t("identity.audit", "Audit") }]}
       />
       <Panel aria-labelledby="audit-title">
         <PanelHead
-          title="Audit events"
+          title={t("identity.audit-events", "Audit events")}
           id="audit-title"
-          meta={query.data ? `${query.data.pagination.total} events` : "Loading"}
+          meta={query.data ? t("identity.total-events", "{total} events", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
@@ -115,15 +119,15 @@ export function AuditPage() {
           }}
         >
           <label className="filter-field filter-search">
-            <span>Actor</span>
+            <span>{t("identity.actor", "Actor")}</span>
             <Input
               value={actorInput}
               onChange={(event) => setActorInput(event.target.value)}
-              placeholder="Login"
+              placeholder={t("identity.login", "Login")}
             />
           </label>
           <label className="filter-field filter-search">
-            <span>Action</span>
+            <span>{t("common.action", "Action")}</span>
             <Input
               value={actionInput}
               onChange={(event) => setActionInput(event.target.value)}
@@ -139,10 +143,10 @@ export function AuditPage() {
                 setPage(1);
               }}
             />
-            <span>Privileged only</span>
+            <span>{t("identity.privileged-only", "Privileged only")}</span>
           </label>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setActorInput("");
@@ -153,24 +157,24 @@ export function AuditPage() {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state" role="status">
-            <strong>Loading audit</strong>
-            Reading the append-only trail.
+            <strong>{t("identity.loading-audit", "Loading audit")}</strong>
+            {t("identity.reading-the-append-only-trail", "Reading the append-only trail.")}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
               {query.error instanceof ApiError
                 ? query.error.message
-                : "The audit trail could not be loaded."}
+                : t("identity.the-audit-trail-could-not-be-loaded", "The audit trail could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
             </div>
           </div>
         ) : (
@@ -178,9 +182,12 @@ export function AuditPage() {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => String(row.id)}
-            caption="Audit events with time, actor, action, entity, changed fields, reason and privileged marker."
-            emptyTitle="No audit events"
-            emptyMessage="Nothing matches the current filter."
+            caption={t(
+              "identity.audit-events-with-time-actor-action-entity",
+              "Audit events with time, actor, action, entity, changed fields, reason and privileged marker.",
+            )}
+            emptyTitle={t("identity.no-audit-events", "No audit events")}
+            emptyMessage={t("identity.nothing-matches-the-current-filter", "Nothing matches the current filter.")}
           />
         )}
         {query.data ? (
@@ -190,7 +197,7 @@ export function AuditPage() {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="events"
+              unit={t("identity.events", "events")}
             />
           </PanelFoot>
         ) : null}

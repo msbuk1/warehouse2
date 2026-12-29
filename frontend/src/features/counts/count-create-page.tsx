@@ -23,6 +23,7 @@ import { createStockCount } from "./api";
 import { apiErrorMessage } from "./errors";
 import { countCreateSchema } from "./schemas";
 import { countsKeys } from "./queries";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 /**
@@ -115,7 +116,7 @@ export function CountCreatePage() {
       });
       if (!parsed.success) {
         throw new Error(
-          parsed.error.issues[0]?.message ?? "The stock count is incomplete.",
+          parsed.error.issues[0]?.message ?? t("counts.the-stock-count-is-incomplete", "The stock count is incomplete."),
         );
       }
       return createStockCount({
@@ -132,14 +133,14 @@ export function CountCreatePage() {
       void queryClient.invalidateQueries({
         queryKey: countsKeys.session(result.data.id),
       });
-      showToast("Stock count session opened.");
+      showToast(t("counts.stock-count-session-opened", "Stock count session opened."));
       void navigate({
         to: "/inventory/counts/$sessionId",
         params: { sessionId: result.data.id },
       });
     },
     onError: (error) => {
-      setFormError(apiErrorMessage(error, "The stock count could not be opened."));
+      setFormError(apiErrorMessage(error, t("counts.the-stock-count-could-not-be-opened", "The stock count could not be opened.")));
     },
   });
 
@@ -153,14 +154,18 @@ export function CountCreatePage() {
     <div>
       <span className="mini-label">{title}</span>
       {locations.length === 0 ? (
-        <p className="cell-sub">None</p>
+        <p className="cell-sub">{t("common.none", "None")}</p>
       ) : (
         locations.map((location) => (
           <label key={location.id} className="check-row">
             <input
               id={`count-location-${location.id}`}
               type="checkbox"
-              aria-label={`Include location ${location.code}`}
+              aria-label={t(
+                "counts.include-location-location",
+                "Include location {location}",
+                { location: location.code },
+              )}
               checked={selectedLocationIds.includes(location.id)}
               onChange={(event) =>
                 toggleLocation(location.id, event.target.checked)
@@ -182,16 +187,19 @@ export function CountCreatePage() {
     <>
       <PageHeader
         documentRail
-        title="New stock count"
-        subtitle="Opens a draft session · The snapshot is taken when counting starts"
+        title={t("counts.new-stock-count", "New stock count")}
+        subtitle={t(
+          "counts.opens-a-draft-session-the-snapshot-is",
+          "Opens a draft session · The snapshot is taken when counting starts",
+        )}
         breadcrumbs={[
-          { label: "Inventory" },
-          { label: "Counts", to: "/inventory/counts" },
-          { label: "New count" },
+          { label: t("common.inventory", "Inventory") },
+          { label: t("counts.counts", "Counts"), to: "/inventory/counts" },
+          { label: t("counts.new-count", "New count") },
         ]}
         actions={
           <Link className="btn" to="/inventory/counts">
-            Cancel
+            {t("common.cancel", "Cancel")}
           </Link>
         }
       />
@@ -204,22 +212,22 @@ export function CountCreatePage() {
         <div className="stack">
           <Panel aria-labelledby="count-create-scope-title">
             <PanelHead
-              title="Scope"
+              title={t("common.scope", "Scope")}
               id="count-create-scope-title"
-              meta="Step 01 · Open the session"
+              meta={t("counts.step-01-open-the-session", "Step 01 · Open the session")}
             />
             <PanelBody>
-              <Field label="Warehouse" htmlFor="count-warehouse" required>
+              <Field label={t("common.warehouse", "Warehouse")} htmlFor="count-warehouse" required>
                 <Select
                   id="count-warehouse"
-                  aria-label="Warehouse"
+                  aria-label={t("common.warehouse", "Warehouse")}
                   value={warehouseId}
                   onChange={(event) => {
                     setWarehouseId(event.target.value);
                     setLocationSelection(null);
                   }}
                 >
-                  <option value="">Select warehouse</option>
+                  <option value="">{t("common.select-warehouse", "Select warehouse")}</option>
                   {warehouses.map((warehouse) => (
                     <option key={warehouse.id} value={warehouse.id}>
                       {warehouse.code} · {warehouse.name}
@@ -229,21 +237,27 @@ export function CountCreatePage() {
               </Field>
               {!warehouseId ? (
                 <p className="form-hint" role="alert">
-                  Warehouse is required.
+                  {t("common.warehouse-is-required", "Warehouse is required.")}
                 </p>
               ) : locationsQuery.isPending ? (
-                <p className="cell-sub">Loading locations…</p>
+                <p className="cell-sub">{t("counts.loading-locations", "Loading locations…")}</p>
               ) : (
                 <>
                   {renderLocationGroup(
-                    "Sellable locations · Ticked by default",
+                    t("counts.sellable-locations-ticked-by-default", "Sellable locations · Ticked by default"),
                     sellableLocations,
-                    "Untick a location to leave it out of this count.",
+                    t(
+                      "counts.untick-a-location-to-leave-it-out",
+                      "Untick a location to leave it out of this count.",
+                    ),
                   )}
                   {renderLocationGroup(
-                    "Virtual locations · Not ticked by default",
+                    t("counts.virtual-locations-not-ticked-by-default", "Virtual locations · Not ticked by default"),
                     virtualLocations,
-                    "Virtual stock is only counted when ticked explicitly.",
+                    t(
+                      "counts.virtual-stock-is-only-counted-when-ticked",
+                      "Virtual stock is only counted when ticked explicitly.",
+                    ),
                   )}
                 </>
               )}
@@ -252,28 +266,35 @@ export function CountCreatePage() {
 
           <Panel aria-labelledby="count-create-products-title">
             <PanelHead
-              title="Products"
+              title={t("common.products", "Products")}
               id="count-create-products-title"
               meta={
                 selectedProducts.length === 0
-                  ? "All products"
-                  : `${selectedProducts.length} products`
+                  ? t("common.all-products", "All products")
+                  : t(
+                    "counts.selected-products-products",
+                    "{selectedProducts} products",
+                    { selectedProducts: selectedProducts.length },
+                  )
               }
             />
             <PanelBody>
               <p className="cell-sub">
                 {selectedProducts.length === 0
-                  ? "No product limit — every active product in the selected locations is counted."
-                  : "Only the products below are counted."}
+                  ? t(
+                    "counts.no-product-limit-every-active-product-in",
+                    "No product limit — every active product in the selected locations is counted.",
+                  )
+                  : t("counts.only-the-products-below-are-counted", "Only the products below are counted.")}
               </p>
-              <div className="dimension-list" aria-label="Selected products">
+              <div className="dimension-list" aria-label={t("counts.selected-products", "Selected products")}>
                 {selectedProducts.map((product) => (
                   <span key={product.id} className="cell-sub">
                     {product.sku} · {product.description}
                     <button
                       type="button"
                       className="row-action"
-                      aria-label={`Remove product ${product.sku}`}
+                      aria-label={t("counts.remove-product-sku", "Remove product {sku}", { sku: product.sku })}
                       onClick={() =>
                         setProductIds((current) =>
                           current.filter((id) => id !== product.id),
@@ -287,26 +308,35 @@ export function CountCreatePage() {
               </div>
               <div className="form-actions">
                 <Button type="button" onClick={() => setProductPickerOpen(true)}>
-                  Add product
+                  {t("counts.add-product", "Add product")}
                 </Button>
               </div>
             </PanelBody>
             <PanelFoot>
               <p className="cell-sub">
-                {selectedLocationIds.length} locations in scope
-                {warehouseId === "" ? " · No warehouse selected" : ""}
+                {warehouseId === "" ? t(
+                  "counts.selected-location-ids-locations-in-scope-no-warehouse-select",
+                  "{selectedLocationIds} locations in scope · No warehouse selected",
+                  { selectedLocationIds: selectedLocationIds.length },
+                ) : t(
+                  "counts.selected-location-ids-locations-in-scope",
+                  "{selectedLocationIds} locations in scope",
+                  { selectedLocationIds: selectedLocationIds.length },
+                )}
               </p>
             </PanelFoot>
           </Panel>
         </div>
 
-        <aside className="rail" aria-label="Create stock count">
+        <aside className="rail" aria-label={t("counts.create-stock-count", "Create stock count")}>
           <Panel aria-labelledby="count-create-title">
-            <PanelHead title="Create" id="count-create-title" meta="Draft only" />
+            <PanelHead title={t("common.create", "Create")} id="count-create-title" meta={t("counts.draft-only", "Draft only")} />
             <PanelBody>
               <p className="cell-sub">
-                Creating opens a draft session. Nothing is counted or posted
-                until you start counting from the session sheet.
+                {t(
+                  "counts.creating-opens-a-draft-session-nothing-is",
+                  "Creating opens a draft session. Nothing is counted or posted until you start counting from the session sheet.",
+                )}
               </p>
             </PanelBody>
             <PanelFoot>
@@ -320,8 +350,8 @@ export function CountCreatePage() {
                 }}
               >
                 {create.isPending
-                  ? "Creating…"
-                  : "Create count session"}
+                  ? t("common.action-creating", "Creating…")
+                  : t("counts.create-count-session", "Create count session")}
               </Button>
             </PanelFoot>
           </Panel>
@@ -330,35 +360,38 @@ export function CountCreatePage() {
 
       <EntityPicker
         open={productPickerOpen}
-        title="Select product"
-        searchLabel="Search products"
-        searchPlaceholder="Search SKU or description"
-        caption="Active products that can be limited to this count."
+        title={t("common.select-product", "Select product")}
+        searchLabel={t("common.search-products", "Search products")}
+        searchPlaceholder={t("common.search-sku-or-description", "Search SKU or description")}
+        caption={t(
+          "counts.active-products-that-can-be-limited-to",
+          "Active products that can be limited to this count.",
+        )}
         records={products}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.sku} ${row.description}`}
         columns={[
           {
             key: "sku",
-            header: "SKU",
+            header: t("common.sku", "SKU"),
             render: (row: ProductRecord) => (
               <span className="sku">{row.sku}</span>
             ),
           },
           {
             key: "description",
-            header: "Description",
+            header: t("common.description", "Description"),
             render: (row: ProductRecord) => row.description,
           },
         ]}
         loading={productsQuery.isPending}
         error={
           productsQuery.isError
-            ? "The product list could not be loaded."
+            ? t("common.the-product-list-could-not-be-loaded", "The product list could not be loaded.")
             : undefined
         }
         addedKeys={productIds}
-        emptyMessage="No active products"
+        emptyMessage={t("common.no-active-products", "No active products")}
         onSelect={(row) => {
           setProductIds((current) =>
             current.includes(row.id) ? current : [...current, row.id],

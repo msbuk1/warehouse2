@@ -30,6 +30,7 @@ import {
   paymentQueryOptions,
   reversePaymentAndInvalidate,
 } from "@/features/purchasing/payment-queries";
+import { t, tx } from "@/lib/labels";
 import { ApplyCustomerCreditDialog } from "./apply-credit-dialog";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { salesInvoicesQueryOptions } from "./queries";
@@ -151,9 +152,12 @@ export function ReceiptDetailPage({
       });
       setReverseOpen(false);
       setReverseReason("");
-      showToast("Customer receipt reversed.");
+      showToast(t("sales-invoicing.customer-receipt-reversed", "Customer receipt reversed."));
     } catch (error) {
-      setReverseError(apiErrorMessage(error, "The customer receipt could not be reversed."));
+      setReverseError(apiErrorMessage(error, t(
+        "sales-invoicing.the-customer-receipt-could-not-be-reversed",
+        "The customer receipt could not be reversed.",
+      )));
     } finally {
       setReverseBusy(false);
     }
@@ -163,13 +167,13 @@ export function ReceiptDetailPage({
     return (
       <>
         <PageHeader
-          title="Customer receipt"
-          subtitle="Loading customer receipt"
-          breadcrumbs={[{ label: "Banking" }, { label: "Customer receipts", to: "/sales/customer-receipts" }, { label: "Document" }]}
+          title={t("sales-invoicing.customer-receipt", "Customer receipt")}
+          subtitle={t("sales-invoicing.loading-customer-receipt", "Loading customer receipt")}
+          breadcrumbs={[{ label: t("common.banking", "Banking") }, { label: t("sales-invoicing.customer-receipts", "Customer receipts"), to: "/sales/customer-receipts" }, { label: t("common.document", "Document") }]}
         />
         <div className="empty-state">
-          <strong>Loading customer receipt</strong>
-          Reading the receipt.
+          <strong>{t("sales-invoicing.loading-customer-receipt", "Loading customer receipt")}</strong>
+          {t("sales-invoicing.reading-the-receipt", "Reading the receipt.")}
         </div>
       </>
     );
@@ -179,25 +183,31 @@ export function ReceiptDetailPage({
     return (
       <>
         <PageHeader
-          title="Customer receipt"
-          subtitle="The customer receipt could not be loaded"
-          breadcrumbs={[{ label: "Banking" }, { label: "Customer receipts", to: "/sales/customer-receipts" }, { label: "Document" }]}
+          title={t("sales-invoicing.customer-receipt", "Customer receipt")}
+          subtitle={t(
+            "sales-invoicing.the-customer-receipt-could-not-be-loaded",
+            "The customer receipt could not be loaded",
+          )}
+          breadcrumbs={[{ label: t("common.banking", "Banking") }, { label: t("sales-invoicing.customer-receipts", "Customer receipts"), to: "/sales/customer-receipts" }, { label: t("common.document", "Document") }]}
         />
         <Panel aria-labelledby="receipt-load-error-title">
-          <PanelHead title="Customer receipt" id="receipt-load-error-title" meta="" />
+          <PanelHead title={t("sales-invoicing.customer-receipt", "Customer receipt")} id="receipt-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              {apiErrorMessage(detailQuery.error, "The customer receipt could not be loaded.")}
+              {apiErrorMessage(detailQuery.error, t(
+                "sales-invoicing.the-customer-receipt-could-not-be-loaded-2",
+                "The customer receipt could not be loaded.",
+              ))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void detailQuery.refetch()}>Retry</Button>
+              <Button onClick={() => void detailQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(detailQuery.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
               <Link className="btn" to="/sales/customer-receipts">
-                Back to customer receipts
+                {t("sales-invoicing.back-to-customer-receipts", "Back to customer receipts")}
               </Link>
             </div>
           </PanelBody>
@@ -213,7 +223,7 @@ export function ReceiptDetailPage({
   const allocationColumns: DataTableColumn<PaymentAllocationOut>[] = [
     {
       key: "invoice",
-      header: "Invoice #",
+      header: t("common.invoice", "Invoice #"),
       render: (row) => {
         if (!row.sales_invoice_id) return "—";
         const invoice = invoiceById.get(row.sales_invoice_id);
@@ -232,18 +242,18 @@ export function ReceiptDetailPage({
     },
     {
       key: "source",
-      header: "Source",
-      render: (row) => (row.source_type === "PARTY_CREDIT" ? "Customer credit" : "Cash"),
+      header: t("common.source", "Source"),
+      render: (row) => (row.source_type === "PARTY_CREDIT" ? t("sales-invoicing.customer-credit", "Customer credit") : t("common.cash", "Cash")),
     },
     {
       key: "amount",
-      header: "Amount",
+      header: t("common.amount", "Amount"),
       numeric: true,
       render: (row) => formatMoneyGBP(row.amount),
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.status === "ACTIVE" ? "default" : "danger"}>{row.status}</StatusPill>
       ),
@@ -256,14 +266,14 @@ export function ReceiptDetailPage({
         documentRail
         title={payment.document_number}
         subtitle={[
-          "Customer receipt",
+          t("sales-invoicing.customer-receipt", "Customer receipt"),
           paymentStatusLabel(payment.status),
           customer ? `${customer.code} · ${customer.name}` : "—",
           method ? `${method.code} · ${method.name}` : "—",
         ].join(" · ")}
         breadcrumbs={[
-          { label: "Banking" },
-          { label: "Customer receipts", to: "/sales/customer-receipts" },
+          { label: t("common.banking", "Banking") },
+          { label: t("sales-invoicing.customer-receipts", "Customer receipts"), to: "/sales/customer-receipts" },
           { label: payment.document_number },
         ]}
         actions={
@@ -274,7 +284,7 @@ export function ReceiptDetailPage({
               </StatusPill>
             </span>
             <Link className="btn" to="/sales/customer-receipts">
-              Back
+              {t("common.back", "Back")}
             </Link>
             {!isReversed && canReverse ? (
               <Button
@@ -285,7 +295,7 @@ export function ReceiptDetailPage({
                   setReverseOpen(true);
                 }}
               >
-                Reverse
+                {t("common.action-reverse", "Reverse")}
               </Button>
             ) : null}
           </>
@@ -293,18 +303,25 @@ export function ReceiptDetailPage({
       />
       {isReversed ? (
         <div className="error-state" role="alert" data-testid="receipt-reversed-notice">
-          This customer receipt has been reversed
-          {payment.reversed_by ? ` by ${payment.reversed_by}` : ""}
-          {payment.reversed_at ? ` on ${formatTimestamp(payment.reversed_at)}.` : "."}{" "}
-          Allocated invoices are reopened and any customer credit it created
-          is reversed.
-          {payment.reversal_reason ? ` Reason: ${payment.reversal_reason}` : ""}
+          {t("sales-invoicing.this-customer-receipt-has-been-reversed-reversed-by", "This customer receipt has been reversed{reversedBy}{reversedAt} Allocated invoices are reopened and any customer credit it created is reversed.", { reversedBy: payment.reversed_by ? ` ${t("sales-invoicing.by-reversed-by", "by {reversedBy}", { reversedBy: payment.reversed_by })}` : "", reversedAt: payment.reversed_at ? ` ${t(
+            "sales-invoicing.on-reversed-at",
+            "on {reversedAt}.",
+            { reversedAt: formatTimestamp(payment.reversed_at) },
+          )}` : "." })}
+          {payment.reversal_reason ? ` ${t(
+            "sales-invoicing.reason-reversal-reason",
+            "Reason: {reversalReason}",
+            { reversalReason: payment.reversal_reason },
+          )}` : ""}
         </div>
       ) : null}
       {payment.is_late ? (
         <div className="error-state" role="alert" data-testid="receipt-late-notice">
-          Late receipt — bank date {payment.document_date} is preserved;
-          posted in accounting period {payment.accounting_date}.
+          {t(
+            "sales-invoicing.late-receipt-bank-date-document-date-is-preserved",
+            "Late receipt — bank date {documentDate} is preserved; posted in accounting period {accountingDate}.",
+            { documentDate: payment.document_date, accountingDate: payment.accounting_date },
+          )}
         </div>
       ) : null}
 
@@ -312,40 +329,56 @@ export function ReceiptDetailPage({
         <div className="stack">
           <Panel aria-labelledby="receipt-detail-allocations-title">
             <PanelHead
-              title="Allocations"
+              title={t("common.allocations", "Allocations")}
               id="receipt-detail-allocations-title"
-              meta={`${String(payment.allocations.length).padStart(2, "0")} lines`}
+              meta={t(
+                "common.count-lines",
+                "{count} lines",
+                { count: String(payment.allocations.length).padStart(2, "0") },
+              )}
             />
             <DataTable
               columns={allocationColumns}
               rows={payment.allocations}
               getRowKey={(row) => row.id}
-              caption="Allocations of this receipt to sales invoices, with cash or held customer-credit sourcing and live or reversed state."
-              emptyTitle="No allocations"
-              emptyMessage="This receipt settled no invoice directly."
+              caption={t(
+                "sales-invoicing.allocations-of-this-receipt-to-sales-invoices",
+                "Allocations of this receipt to sales invoices, with cash or held customer-credit sourcing and live or reversed state.",
+              )}
+              emptyTitle={t("common.no-allocations", "No allocations")}
+              emptyMessage={t(
+                "sales-invoicing.this-receipt-settled-no-invoice-directly",
+                "This receipt settled no invoice directly.",
+              )}
             />
             <div className="doc-summary">
               <div className="doc-summary-left">
                 <p className="doc-summary-note">
                   {payment.allocations.length === 0
-                    ? "No invoice was settled by this receipt."
-                    : "Cash lines draw on this receipt; credit lines draw on held customer credit."}
+                    ? t(
+                      "sales-invoicing.no-invoice-was-settled-by-this-receipt",
+                      "No invoice was settled by this receipt.",
+                    )
+                    : t(
+                      "sales-invoicing.cash-lines-draw-on-this-receipt-credit",
+                      "Cash lines draw on this receipt; credit lines draw on held customer credit.",
+                    )}
                 </p>
               </div>
               <div className="doc-totals">
                 <dl className="totals-list">
                   <div className="totals-row">
-                    <dt>Cash allocated</dt>
+                    <dt>{t("sales-invoicing.cash-allocated", "Cash allocated")}</dt>
                     <dd>{formatMoneyGBP(payment.allocated_amount)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>Unallocated to credit</dt>
+                    <dt>{t("sales-invoicing.unallocated-to-credit", "Unallocated to credit")}</dt>
                     <dd data-testid="receipt-unallocated-credit">
                       {formatMoneyGBP(payment.unallocated_amount)}
                     </dd>
                   </div>
                   <div className="totals-row is-total">
-                    <dt>Receipt</dt>
+                    <dt>{t("sales-invoicing.receipt-2", "Receipt")}</dt>
                     <dd data-testid="receipt-amount-total">{formatMoneyGBP(payment.amount)}</dd>
                   </div>
                 </dl>
@@ -356,27 +389,27 @@ export function ReceiptDetailPage({
           {payment.party_credit_id ? (
             <Panel aria-labelledby="receipt-detail-credit-title">
               <PanelHead
-                title="Customer credit created"
+                title={t("sales-invoicing.customer-credit-created", "Customer credit created")}
                 id="receipt-detail-credit-title"
-                meta={creditRow ? "Held" : "Credit"}
+                meta={creditRow ? t("sales-invoicing.held", "Held") : t("common.credit", "Credit")}
               />
               <PanelBody>
                 <p className="doc-summary-note" data-testid="receipt-credit-created">
-                  The unallocated remainder of{" "}
-                  {formatMoneyGBP(payment.unallocated_amount)} is held as
-                  customer credit on this account.
+                  {t(
+                    "sales-invoicing.the-unallocated-remainder-of-unallocated-amount-is-held",
+                    "The unallocated remainder of {unallocatedAmount} is held as customer credit on this account.",
+                    { unallocatedAmount: formatMoneyGBP(payment.unallocated_amount) },
+                  )}
                   {creditRow ? (
                     <>
                       {" "}
-                      Remaining credit{" "}
-                      <strong data-testid="receipt-credit-remaining">
+                      {tx("sales-invoicing.remaining-credit-remaining-amount", "Remaining credit {remainingAmount}.", { remainingAmount: <strong data-testid="receipt-credit-remaining">
                         {formatMoneyGBP(creditRow.remaining_amount)}
-                      </strong>
-                      .
+                      </strong> })}
                     </>
                   ) : null}{" "}
                   <Link className="row-link" to="/sales/customer-credits">
-                    View customer cash allocation
+                    {t("sales-invoicing.view-customer-cash-allocation", "View customer cash allocation")}
                   </Link>
                 </p>
                 {creditRow &&
@@ -389,13 +422,15 @@ export function ReceiptDetailPage({
                         data-testid="receipt-apply-credit-open"
                         onClick={() => setApplyCreditTarget(creditRow)}
                       >
-                        Apply credit to open invoices
+                        {t("sales-invoicing.apply-credit-to-open-invoices", "Apply credit to open invoices")}
                       </Button>
                     </div>
                   ) : (
                     <p className="field-hint">
-                      Remaining credit can be applied to open invoices by a user
-                      with finance:receipt:post.
+                      {t(
+                        "sales-invoicing.remaining-credit-can-be-applied-to-open",
+                        "Remaining credit can be applied to open invoices by a user with finance:receipt:post.",
+                      )}
                     </p>
                   )
                 ) : null}
@@ -404,52 +439,52 @@ export function ReceiptDetailPage({
           ) : null}
         </div>
 
-        <aside className="rail" aria-label="Customer receipt rail">
+        <aside className="rail" aria-label={t("sales-invoicing.customer-receipt-rail", "Customer receipt rail")}>
           <Panel aria-labelledby="receipt-detail-meta-title">
-            <PanelHead title="Receipt" id="receipt-detail-meta-title" meta="O2C" />
+            <PanelHead title={t("sales-invoicing.receipt-2", "Receipt")} id="receipt-detail-meta-title" meta="O2C" />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>Customer</dt>
+                  <dt>{t("common.customer", "Customer")}</dt>
                   <dd>{customer ? `${customer.code} · ${customer.name}` : "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Payment method</dt>
+                  <dt>{t("common.payment-method", "Payment method")}</dt>
                   <dd>{method ? `${method.code} · ${method.name}` : "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Reference</dt>
+                  <dt>{t("common.reference", "Reference")}</dt>
                   <dd>{payment.reference ?? "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Bank / document date</dt>
+                  <dt>{t("sales-invoicing.bank-document-date", "Bank / document date")}</dt>
                   <dd>{payment.document_date}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Accounting date</dt>
+                  <dt>{t("common.accounting-date", "Accounting date")}</dt>
                   <dd>
                     {payment.accounting_date}
-                    {payment.is_late ? <span className="cell-sub"> Late</span> : null}
+                    {payment.is_late ? <span className="cell-sub"> {t("sales-invoicing.late", "Late")}</span> : null}
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>Prepayment</dt>
-                  <dd>{payment.is_prepayment ? "Prepayment" : "—"}</dd>
+                  <dt>{t("sales-invoicing.prepayment", "Prepayment")}</dt>
+                  <dd>{payment.is_prepayment ? t("sales-invoicing.prepayment", "Prepayment") : "—"}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Currency</dt>
+                  <dt>{t("common.currency", "Currency")}</dt>
                   <dd>{payment.currency_code}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Status</dt>
+                  <dt>{t("common.status", "Status")}</dt>
                   <dd>{paymentStatusLabel(payment.status)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>AR account</dt>
+                  <dt>{t("sales-invoicing.ar-account", "AR account")}</dt>
                   <dd>{accountLabel(payment.ar_gl_account_id, accountById)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Bank account</dt>
+                  <dt>{t("common.bank-account", "Bank account")}</dt>
                   <dd data-testid="receipt-bank-account-name">
                     {payment.bank_account_id
                       ? (bankAccountById.get(payment.bank_account_id)?.name ??
@@ -458,46 +493,46 @@ export function ReceiptDetailPage({
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>Bank GL account</dt>
+                  <dt>{t("sales-invoicing.bank-gl-account", "Bank GL account")}</dt>
                   <dd>{accountLabel(payment.bank_gl_account_id, accountById)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Journal</dt>
+                  <dt>{t("common.journal", "Journal")}</dt>
                   <dd>
                     {payment.journal_entry_id
-                      ? (journalQuery.data?.journal_number ?? "Posted")
+                      ? (journalQuery.data?.journal_number ?? t("common.posted", "Posted"))
                       : "—"}
                   </dd>
                 </div>
                 {payment.reversal_journal_entry_id ? (
                   <div className="kv">
-                    <dt>Reversal journal</dt>
-                    <dd>{reversalJournalQuery.data?.journal_number ?? "Posted"}</dd>
+                    <dt>{t("sales-invoicing.reversal-journal", "Reversal journal")}</dt>
+                    <dd>{reversalJournalQuery.data?.journal_number ?? t("common.posted", "Posted")}</dd>
                   </div>
                 ) : null}
               </dl>
             </PanelBody>
           </Panel>
           <Panel aria-labelledby="receipt-detail-audit-title">
-            <PanelHead title="Audit trail" id="receipt-detail-audit-title" meta="Events" />
+            <PanelHead title={t("common.audit-trail", "Audit trail")} id="receipt-detail-audit-title" meta={t("common.events", "Events")} />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>Created</dt>
+                  <dt>{t("common.created", "Created")}</dt>
                   <dd>
                     {formatTimestamp(payment.created_at)} · {payment.created_by}
                   </dd>
                 </div>
                 {isReversed ? (
                   <div className="kv">
-                    <dt>Reversed</dt>
+                    <dt>{t("common.reversed", "Reversed")}</dt>
                     <dd>
                       {formatTimestamp(payment.reversed_at)} · {payment.reversed_by ?? "—"}
                     </dd>
                   </div>
                 ) : null}
                 <div className="kv">
-                  <dt>Updated</dt>
+                  <dt>{t("common.updated", "Updated")}</dt>
                   <dd>{formatTimestamp(payment.updated_at)}</dd>
                 </div>
               </dl>
@@ -526,21 +561,22 @@ export function ReceiptDetailPage({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">Confirm</span>
+            <span className="dialog-eyebrow">{t("common.confirm", "Confirm")}</span>
             <h2 id={titleId} className="dialog-title">
-              Reverse customer receipt
+              {t("sales-invoicing.reverse-customer-receipt", "Reverse customer receipt")}
             </h2>
             <p className="dialog-sub">
               {payment.document_number} · {formatMoneyGBP(payment.amount)}
             </p>
             <p className="dialog-sub">
-              The journal will be reversed, allocations removed and invoices
-              reopened, and any customer credit this receipt created will be
-              reversed. This cannot be undone here.
+              {t(
+                "sales-invoicing.the-journal-will-be-reversed-allocations-removed",
+                "The journal will be reversed, allocations removed and invoices reopened, and any customer credit this receipt created will be reversed. This cannot be undone here.",
+              )}
             </p>
           </div>
           <IconButton
-            label="Close reverse dialog"
+            label={t("sales-invoicing.close-reverse-dialog", "Close reverse dialog")}
             size="sm"
             onClick={() => {
               if (!reverseBusy) setReverseOpen(false);
@@ -556,14 +592,14 @@ export function ReceiptDetailPage({
             </div>
           ) : null}
           <div className="field">
-            <label htmlFor={reasonId}>Reason, optional</label>
+            <label htmlFor={reasonId}>{t("sales-invoicing.reason-optional", "Reason, optional")}</label>
             <Input
               id={reasonId}
               value={reverseReason}
               autoComplete="off"
               maxLength={500}
               disabled={reverseBusy}
-              placeholder="e.g. Bank error"
+              placeholder={t("sales-invoicing.e-g-bank-error", "e.g. Bank error")}
               onChange={(event) => setReverseReason(event.target.value)}
             />
           </div>
@@ -576,14 +612,14 @@ export function ReceiptDetailPage({
             }}
             disabled={reverseBusy}
           >
-            Cancel
+            {t("common.action-cancel", "Cancel")}
           </Button>
           <Button
             variant="danger"
             disabled={reverseBusy}
             onClick={() => void handleReverseConfirm()}
           >
-            {reverseBusy ? "Reversing…" : "Reverse receipt"}
+            {reverseBusy ? t("sales-invoicing.action-reversing", "Reversing…") : t("sales-invoicing.reverse-receipt", "Reverse receipt")}
           </Button>
         </div>
       </Dialog>

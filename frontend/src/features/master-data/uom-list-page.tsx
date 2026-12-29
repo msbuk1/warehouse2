@@ -21,6 +21,7 @@ import {
 import {
   uomsQueryOptions,
 } from "@/features/master-data/queries";
+import { t } from "@/lib/labels";
 
 export interface UomListPageProps {
   canEdit: boolean;
@@ -65,13 +66,16 @@ export function UomListPage({ canEdit }: UomListPageProps) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["master-data", "uoms"] });
       void queryClient.invalidateQueries({ queryKey: ["master-data", "uom"] });
-      showToast("Unit of measure deactivated.");
+      showToast(t("master-data.unit-of-measure-deactivated", "Unit of measure deactivated."));
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "The unit of measure could not be deactivated."),
+        apiErrorMessage(error, t(
+          "master-data.the-unit-of-measure-could-not-be",
+          "The unit of measure could not be deactivated.",
+        )),
       );
     },
   });
@@ -79,12 +83,12 @@ export function UomListPage({ canEdit }: UomListPageProps) {
   const columns: DataTableColumn<UomRecord>[] = [
     {
       key: "code",
-      header: "Code",
+      header: t("common.code", "Code"),
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "description",
-      header: "Description",
+      header: t("common.description", "Description"),
       render: (row) => (
         <Link
           className="row-link"
@@ -97,34 +101,34 @@ export function UomListPage({ canEdit }: UomListPageProps) {
     },
     {
       key: "precision",
-      header: "Precision",
+      header: t("master-data.precision", "Precision"),
       numeric: true,
-      render: (row) => `${row.precision} dp`,
+      render: (row) => t("master-data.precision-dp", "{precision} dp", { precision: row.precision }),
     },
     {
       key: "base",
-      header: "Base UOM",
+      header: t("master-data.base-uom", "Base UOM"),
       render: (row) =>
         row.base_uom_id ? (uomCodes.get(row.base_uom_id) ?? "—") : "—",
     },
     {
       key: "factor",
-      header: "Factor",
+      header: t("master-data.factor", "Factor"),
       numeric: true,
       render: (row) => row.conversion_factor ?? "—",
     },
     {
       key: "active",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "Active" : "Inactive"}
+          {row.is_active ? t("common.active", "Active") : t("common.inactive", "Inactive")}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -132,7 +136,7 @@ export function UomListPage({ canEdit }: UomListPageProps) {
             to="/master-data/uoms/$uomId"
             params={{ uomId: row.id }}
           >
-            {canEdit ? "Edit" : "View"}
+            {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -143,7 +147,7 @@ export function UomListPage({ canEdit }: UomListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              Deactivate
+              {t("common.action-deactivate", "Deactivate")}
             </button>
           ) : null}
         </span>
@@ -156,30 +160,33 @@ export function UomListPage({ canEdit }: UomListPageProps) {
   return (
     <>
       <PageHeader
-        title="Units of measure"
-        subtitle="Codes · Decimal precision · Base conversion"
-        breadcrumbs={[{ label: "Master data" }, { label: "Units of measure" }]}
+        title={t("master-data.units-of-measure", "Units of measure")}
+        subtitle={t(
+          "master-data.codes-decimal-precision-base-conversion",
+          "Codes · Decimal precision · Base conversion",
+        )}
+        breadcrumbs={[{ label: t("common.master-data-2", "Master data") }, { label: t("master-data.units-of-measure", "Units of measure") }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/master-data/uoms/new">
-              New UOM
+              {t("master-data.new-uom", "New UOM")}
             </Link>
           ) : (
             <span className="cell-sub" data-testid="uom-list-read-only">
-              Read only · catalog:uom:edit required
+              {t("master-data.read-only-catalog-uom-edit-required", "Read only · catalog:uom:edit required")}
             </span>
           )
         }
       />
       <Panel aria-labelledby="uoms-title">
         <PanelHead
-          title="Unit master"
+          title={t("master-data.unit-master", "Unit master")}
           id="uoms-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Unit of measure filters"
+          aria-label={t("master-data.unit-of-measure-filters", "Unit of measure filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -195,17 +202,17 @@ export function UomListPage({ canEdit }: UomListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="uom-search">Search</label>
+            <label htmlFor="uom-search">{t("common.search", "Search")}</label>
             <Input
               id="uom-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search code or description"
+              placeholder={t("master-data.search-code-or-description", "Search code or description")}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="uom-status">Status</label>
+            <label htmlFor="uom-status">{t("common.status", "Status")}</label>
             <Select
               id="uom-status"
               value={statusInput}
@@ -215,13 +222,13 @@ export function UomListPage({ canEdit }: UomListPageProps) {
                 )
               }
             >
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="all">{t("common.all", "All")}</option>
+              <option value="active">{t("common.active", "Active")}</option>
+              <option value="inactive">{t("common.inactive", "Inactive")}</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -230,28 +237,28 @@ export function UomListPage({ canEdit }: UomListPageProps) {
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading units of measure</strong>
-            Reading the unit master.
+            <strong>{t("master-data.loading-units-of-measure", "Loading units of measure")}</strong>
+            {t("master-data.reading-the-unit-master", "Reading the unit master.")}
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
               {apiErrorMessage(
                 query.error,
-                "The unit list could not be loaded.",
+                t("master-data.the-unit-list-could-not-be-loaded", "The unit list could not be loaded."),
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -261,12 +268,18 @@ export function UomListPage({ canEdit }: UomListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Units of measure with code, description, quantity precision, optional base unit, conversion factor and active status."
-            emptyTitle={filterActive ? "No matching units" : "No units of measure"}
+            caption={t(
+              "master-data.units-of-measure-with-code-description-quantity",
+              "Units of measure with code, description, quantity precision, optional base unit, conversion factor and active status.",
+            )}
+            emptyTitle={filterActive ? t("master-data.no-matching-units", "No matching units") : t("master-data.no-units-of-measure", "No units of measure")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No units of measure have been created yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t(
+                  "master-data.no-units-of-measure-have-been-created",
+                  "No units of measure have been created yet.",
+                )
             }
           />
         )}
@@ -277,20 +290,24 @@ export function UomListPage({ canEdit }: UomListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="units"
+              unit={t("master-data.units", "units")}
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="Deactivate unit of measure"
+        title={t("master-data.deactivate-unit-of-measure", "Deactivate unit of measure")}
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.description}. Existing quantities keep their precision.`
+            ? t(
+              "master-data.pending-deactivate-description-existing-quantities-keep-thei",
+              "{pendingDeactivate} · {description}. Existing quantities keep their precision.",
+              { pendingDeactivate: pendingDeactivate.code, description: pendingDeactivate.description },
+            )
             : undefined
         }
-        confirmLabel="Deactivate"
+        confirmLabel={t("common.action-deactivate", "Deactivate")}
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

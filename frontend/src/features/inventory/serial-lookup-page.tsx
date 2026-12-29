@@ -17,6 +17,7 @@ import {
   locationsQueryOptions,
   productsQueryOptions,
 } from "@/features/master-data/queries";
+import { t } from "@/lib/labels";
 import type { LotBalanceRecord } from "./api";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import {
@@ -78,7 +79,7 @@ export function SerialLookupPage() {
   const balanceColumns: DataTableColumn<LotBalanceRecord>[] = [
     {
       key: "location",
-      header: "Location",
+      header: t("common.location", "Location"),
       render: (row) => {
         const location = locationById.get(row.location_id);
         return location
@@ -88,12 +89,12 @@ export function SerialLookupPage() {
     },
     {
       key: "warehouse",
-      header: "Warehouse",
+      header: t("common.warehouse", "Warehouse"),
       render: (row) => row.warehouse_code ?? "—",
     },
     {
       key: "qty",
-      header: "Quantity",
+      header: t("common.quantity", "Quantity"),
       numeric: true,
       render: (row) => formatQuantity(row.qty),
     },
@@ -110,69 +111,73 @@ export function SerialLookupPage() {
   return (
     <>
       <PageHeader
-        title="Serial lookup"
-        subtitle="One serialised unit · Quantity 0 or 1"
-        breadcrumbs={[{ label: "Inventory" }, { label: "Serial lookup" }]}
+        title={t("inventory.serial-lookup", "Serial lookup")}
+        subtitle={t("inventory.one-serialised-unit-quantity-0-or-1", "One serialised unit · Quantity 0 or 1")}
+        breadcrumbs={[{ label: t("common.inventory", "Inventory") }, { label: t("inventory.serial-lookup", "Serial lookup") }]}
         actions={
           <Link className="btn" to="/inventory/lots">
-            Lots
+            {t("inventory.lots", "Lots")}
           </Link>
         }
       />
       <Panel aria-labelledby="serial-lookup-title">
-        <PanelHead title="Find a unit" id="serial-lookup-title" meta="By number" />
+        <PanelHead title={t("inventory.find-a-unit", "Find a unit")} id="serial-lookup-title" meta={t("inventory.by-number", "By number")} />
         <form
           className="filter-bar"
-          aria-label="Serial lookup"
+          aria-label={t("inventory.serial-lookup", "Serial lookup")}
           onSubmit={(event) => {
             event.preventDefault();
             submit();
           }}
         >
           <div className="filter-field">
-            <label htmlFor="serial-number">Serial number</label>
+            <label htmlFor="serial-number">{t("common.serial-number", "Serial number")}</label>
             <Input
               id="serial-number"
               value={serialInput}
               autoComplete="off"
-              placeholder="Enter serial number"
+              placeholder={t("inventory.enter-serial-number", "Enter serial number")}
               onChange={(event) => setSerialInput(event.target.value)}
             />
           </div>
           <LookupField
             id="serial-product"
-            label="Product, optional"
+            label={t("inventory.product-optional", "Product, optional")}
             value={
               selectedProduct
                 ? `${selectedProduct.sku} · ${selectedProduct.description}`
                 : ""
             }
-            placeholder="Only if the serial is ambiguous"
+            placeholder={t("inventory.only-if-the-serial-is-ambiguous", "Only if the serial is ambiguous")}
             onBrowse={() => setProductPickerOpen(true)}
             onClear={() => setProductInput("")}
             className="filter-field"
           />
           <div className="filter-actions">
             <Button type="submit" disabled={!serialInput.trim()}>
-              Lookup
+              {t("inventory.action-lookup", "Lookup")}
             </Button>
           </div>
         </form>
         <PanelBody>
           {submitted === null ? (
             <p className="cell-sub">
-              Enter a serial number to see its product, status and current
-              location balance.
+              {t(
+                "inventory.enter-a-serial-number-to-see-its",
+                "Enter a serial number to see its product, status and current location balance.",
+              )}
             </p>
           ) : query.isPending ? (
-            <p className="cell-sub">Looking up the serial number.</p>
+            <p className="cell-sub">{t("inventory.looking-up-the-serial-number", "Looking up the serial number.")}</p>
           ) : query.isError ? (
             <div data-testid="serial-lookup-error">
               {candidates.length > 0 ? (
                 <>
                   <div className="error-state" role="alert">
-                    This serial number exists for more than one product.
-                    pick the product to continue:
+                    {t(
+                      "inventory.this-serial-number-exists-for-more-than",
+                      "This serial number exists for more than one product. pick the product to continue:",
+                    )}
                   </div>
                   <div className="form-actions">
                     {candidates.map((productId, index) => {
@@ -188,7 +193,7 @@ export function SerialLookupPage() {
                             })
                           }
                         >
-                          {product ? `${product.sku} · ${product.description}` : "Unknown product"}
+                          {product ? `${product.sku} · ${product.description}` : t("inventory.unknown-product", "Unknown product")}
                         </Button>
                       );
                     })}
@@ -196,21 +201,24 @@ export function SerialLookupPage() {
                 </>
               ) : query.error instanceof ApiError && query.error.status === 404 ? (
                 <div className="error-state" role="alert">
-                  Serial number not found.
+                  {t("inventory.serial-number-not-found", "Serial number not found.")}
                 </div>
               ) : (
                 <>
                   <div className="error-state" role="alert">
                     {apiErrorMessage(
                       query.error,
-                      "The serial number could not be looked up.",
+                      t(
+                        "inventory.the-serial-number-could-not-be-looked",
+                        "The serial number could not be looked up.",
+                      ),
                     )}
                   </div>
                   <div className="form-actions">
-                    <Button onClick={() => void query.refetch()}>Retry</Button>
+                    <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
                     {isUnauthenticated(query.error) ? (
                       <Link className="btn" to="/login">
-                        Sign in
+                        {t("common.sign-in", "Sign in")}
                       </Link>
                     ) : null}
                   </div>
@@ -221,21 +229,21 @@ export function SerialLookupPage() {
             <div data-testid="serial-result">
               <div className="doc-meta-grid">
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">Product</span>
+                  <span className="doc-meta-label">{t("common.product", "Product")}</span>
                   <span className="doc-meta-value">
                     {foundProduct
                       ? `${foundProduct.sku} · ${foundProduct.description}`
-                      : "Unknown product"}
+                      : t("inventory.unknown-product", "Unknown product")}
                   </span>
                 </div>
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">Serial</span>
+                  <span className="doc-meta-label">{t("common.serial", "Serial")}</span>
                   <span className="doc-meta-value">
                     {serial.serial_number ?? "—"}
                   </span>
                 </div>
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">Status</span>
+                  <span className="doc-meta-label">{t("common.status", "Status")}</span>
                   <span className="doc-meta-value">
                     <StatusPill tone={lotStatusTone(serial.status)}>
                       {lotStatusLabel(serial.status)}
@@ -243,19 +251,19 @@ export function SerialLookupPage() {
                   </span>
                 </div>
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">Received</span>
+                  <span className="doc-meta-label">{t("common.received", "Received")}</span>
                   <span className="doc-meta-value">
                     {formatDate(serial.received_date)}
                   </span>
                 </div>
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">Expiry</span>
+                  <span className="doc-meta-label">{t("common.expiry", "Expiry")}</span>
                   <span className="doc-meta-value">
                     {formatDate(serial.expiry_date)}
                   </span>
                 </div>
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">Updated</span>
+                  <span className="doc-meta-label">{t("common.updated", "Updated")}</span>
                   <span className="doc-meta-value">
                     {formatTimestamp(serial.updated_at)}
                   </span>
@@ -265,9 +273,15 @@ export function SerialLookupPage() {
                 columns={balanceColumns}
                 rows={serial.balances ?? []}
                 getRowKey={(row) => row.id}
-                caption="Current location balance of this serialised unit; quantity is 0 or 1."
-                emptyTitle="No current balance"
-                emptyMessage="This unit is not at any location (quantity 0 everywhere)."
+                caption={t(
+                  "inventory.current-location-balance-of-this-serialised-unit",
+                  "Current location balance of this serialised unit; quantity is 0 or 1.",
+                )}
+                emptyTitle={t("inventory.no-current-balance", "No current balance")}
+                emptyMessage={t(
+                  "inventory.this-unit-is-not-at-any-location",
+                  "This unit is not at any location (quantity 0 everywhere).",
+                )}
               />
               <div className="form-actions">
                 <Link
@@ -276,7 +290,7 @@ export function SerialLookupPage() {
                   params={{ lotId: serial.id }}
                   hash="lot-trace"
                 >
-                  View lot and trace
+                  {t("inventory.view-lot-and-trace", "View lot and trace")}
                 </Link>
               </div>
             </div>
@@ -286,31 +300,34 @@ export function SerialLookupPage() {
 
       <EntityPicker
         open={productPickerOpen}
-        title="Select product"
-        searchLabel="Search products"
-        searchPlaceholder="Search SKU or description"
-        caption="Only needed when a serial number exists for more than one product."
+        title={t("common.select-product", "Select product")}
+        searchLabel={t("common.search-products", "Search products")}
+        searchPlaceholder={t("common.search-sku-or-description", "Search SKU or description")}
+        caption={t(
+          "inventory.only-needed-when-a-serial-number-exists",
+          "Only needed when a serial number exists for more than one product.",
+        )}
         records={products}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.sku} ${row.description}`}
         columns={[
           {
             key: "sku",
-            header: "SKU",
+            header: t("common.sku", "SKU"),
             render: (row: ProductRecord) => <span className="sku">{row.sku}</span>,
           },
           {
             key: "description",
-            header: "Description",
+            header: t("common.description", "Description"),
             render: (row: ProductRecord) => row.description,
           },
         ]}
         loading={productsQuery.isPending}
         error={
-          productsQuery.isError ? "The product list could not be loaded." : undefined
+          productsQuery.isError ? t("common.the-product-list-could-not-be-loaded", "The product list could not be loaded.") : undefined
         }
         addedKeys={productInput ? [productInput] : []}
-        emptyMessage="No products"
+        emptyMessage={t("common.no-products", "No products")}
         onSelect={(row) => setProductInput(row.id)}
         onClose={() => setProductPickerOpen(false)}
       />

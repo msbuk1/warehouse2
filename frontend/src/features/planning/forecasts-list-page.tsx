@@ -39,6 +39,7 @@ import {
   warehousePickerColumns,
 } from "./pickers";
 import { forecastsQueryOptions, importForecastsAndInvalidate } from "./queries";
+import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 export interface ForecastsListPageProps {
@@ -139,12 +140,12 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
       setImportResult(result);
       setImportError(null);
       setImportRows([]);
-      showToast("Forecasts imported.");
+      showToast(t("planning.forecasts-imported", "Forecasts imported."));
     },
     onError: (error) => {
       setImportResult(null);
       setImportError(
-        apiErrorMessage(error, "The forecast import was rejected."),
+        apiErrorMessage(error, t("planning.the-forecast-import-was-rejected", "The forecast import was rejected.")),
       );
       setImportRows(importRowErrors(error));
     },
@@ -163,7 +164,7 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
   const columns: DataTableColumn<ForecastOut>[] = [
     {
       key: "product",
-      header: "Product",
+      header: t("common.product", "Product"),
       render: (row) => {
         const product = productById.get(row.product_id);
         return product ? (
@@ -177,7 +178,7 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
     },
     {
       key: "warehouse",
-      header: "Warehouse",
+      header: t("common.warehouse", "Warehouse"),
       render: (row) => {
         const warehouse = warehouseById.get(row.warehouse_id);
         return warehouse ? (
@@ -189,40 +190,40 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
         );
       },
     },
-    { key: "periodType", header: "Period type", render: (row) => sentenceCase(row.period_type) },
-    { key: "periodStart", header: "Period", render: (row) => row.period_start },
+    { key: "periodType", header: t("planning.period-type", "Period type"), render: (row) => sentenceCase(row.period_type) },
+    { key: "periodStart", header: t("common.period", "Period"), render: (row) => row.period_start },
     {
       key: "quantity",
-      header: "Quantity",
+      header: t("common.quantity", "Quantity"),
       numeric: true,
       render: (row) => formatQuantity(row.quantity),
     },
     {
       key: "confidence",
-      header: "Confidence",
+      header: t("planning.confidence-2", "Confidence"),
       numeric: true,
       render: (row) => (row.confidence === null ? "—" : `${row.confidence}%`),
     },
     {
       key: "source",
-      header: "Source",
+      header: t("common.source", "Source"),
       render: (row) => (
         <StatusPill tone={forecastSourceTone(row.source)}>{row.source}</StatusPill>
       ),
     },
     {
       key: "version",
-      header: "Ver",
+      header: t("planning.ver", "Ver"),
       numeric: true,
       render: (row) => `${row.version}`,
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) =>
         canEdit ? (
           <button type="button" className="row-action" onClick={() => openEdit(row)}>
-            Edit
+            {t("common.action-edit", "Edit")}
           </button>
         ) : null,
     },
@@ -233,9 +234,12 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
   return (
     <>
       <PageHeader
-        title="Forecasts"
-        subtitle="Demand forecasts by product, warehouse and period"
-        breadcrumbs={[{ label: "Planning" }, { label: "Forecasts" }]}
+        title={t("planning.forecasts", "Forecasts")}
+        subtitle={t(
+          "planning.demand-forecasts-by-product-warehouse-and-period",
+          "Demand forecasts by product, warehouse and period",
+        )}
+        breadcrumbs={[{ label: t("planning.planning", "Planning") }, { label: t("planning.forecasts", "Forecasts") }]}
         actions={
           <>
             {canImport ? (
@@ -244,7 +248,7 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
                   ref={fileInputRef}
                   type="file"
                   accept=".csv,text/csv"
-                  aria-label="Import forecast CSV"
+                  aria-label={t("planning.import-forecast-csv", "Import forecast CSV")}
                   hidden
                   onChange={(event) => {
                     const file = event.target.files?.[0];
@@ -261,22 +265,29 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
                   disabled={importCsv.isPending}
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  {importCsv.isPending ? "Importing…" : "Import CSV"}
+                  {importCsv.isPending ? t("common.action-importing", "Importing…") : t("planning.import-csv", "Import CSV")}
                 </Button>
-                <Button onClick={downloadTemplate}>Download template</Button>
+                <Button onClick={downloadTemplate}>{t("planning.download-template", "Download template")}</Button>
               </>
             ) : canEdit ? (
               <span className="cell-sub" data-testid="forecast-import-read-only">
-                Read only · {FORECAST_IMPORT_PERMISSION} required to import
+                {t(
+                  "planning.read-only-permission-required-to-import",
+                  "Read only · {permission} required to import",
+                  { permission: FORECAST_IMPORT_PERMISSION },
+                )}
               </span>
             ) : (
               <span className="cell-sub" data-testid="forecast-list-read-only">
-                Read only · planning:forecast:edit required to change forecasts
+                {t(
+                  "planning.read-only-planning-forecast-edit-required-to",
+                  "Read only · planning:forecast:edit required to change forecasts",
+                )}
               </span>
             )}
             {canEdit ? (
               <Button variant="primary" onClick={openCreate}>
-                New forecast
+                {t("planning.new-forecast", "New forecast")}
               </Button>
             ) : null}
           </>
@@ -286,18 +297,23 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
       {importResult ? (
         <div className="panel-body" data-testid="forecast-import-result">
           <p className="doc-summary-note">
-            Import complete: {importResult.created} created ·{" "}
-            {importResult.updated} updated · {importResult.unchanged} unchanged
-            {importResult.rejected.length > 0
-              ? ` · ${importResult.rejected.length} rejected`
-              : ""}
-            .
+            {t("planning.import-complete-created-created-updated-updated-unchanged", "Import complete: {created} created · {updated} updated · {unchanged} unchanged{rejected}.", { created: importResult.created, updated: importResult.updated, unchanged: importResult.unchanged, rejected: importResult.rejected.length > 0
+              ? ` · ${t(
+                "planning.rejected-rejected",
+                "{rejected} rejected",
+                { rejected: importResult.rejected.length },
+              )}`
+              : "" })}
           </p>
           {importResult.rejected.length > 0 ? (
             <ul>
               {importResult.rejected.map((rejected) => (
                 <li key={`${rejected.row}-${rejected.message}`}>
-                  Row {rejected.row}: {rejected.message}
+                  {t(
+                    "planning.row-row-message",
+                    "Row {row}: {message}",
+                    { row: rejected.row, message: rejected.message },
+                  )}
                 </li>
               ))}
             </ul>
@@ -318,13 +334,13 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
       ) : null}
       <Panel aria-labelledby="forecasts-title">
         <PanelHead
-          title="Demand forecasts"
+          title={t("planning.demand-forecasts", "Demand forecasts")}
           id="forecasts-title"
-          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
+          meta={query.data ? t("common.total-records", "{total} records", { total: query.data.pagination.total }) : t("common.loading", "Loading")}
         />
         <form
           className="filter-bar"
-          aria-label="Forecast filters"
+          aria-label={t("planning.forecast-filters", "Forecast filters")}
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -339,31 +355,31 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
         >
           <LookupField
             id="forecast-filter-product"
-            label="Product"
+            label={t("common.product", "Product")}
             value={selectedProductInput ? productLabel(selectedProductInput) : ""}
-            placeholder="All products"
+            placeholder={t("common.all-products", "All products")}
             onBrowse={() => setProductPickerOpen(true)}
             onClear={productInput ? () => setProductInput("") : undefined}
-            browseLabel="Browse filter products"
+            browseLabel={t("planning.browse-filter-products", "Browse filter products")}
             testId="forecast-filter-product-display"
           />
           <LookupField
             id="forecast-filter-warehouse"
-            label="Warehouse"
+            label={t("common.warehouse", "Warehouse")}
             value={
               selectedWarehouseInput ? warehouseLabel(selectedWarehouseInput) : ""
             }
-            placeholder="All warehouses"
+            placeholder={t("planning.all-warehouses", "All warehouses")}
             onBrowse={() => setWarehousePickerOpen(true)}
             onClear={warehouseInput ? () => setWarehouseInput("") : undefined}
-            browseLabel="Browse filter warehouses"
+            browseLabel={t("planning.browse-filter-warehouses", "Browse filter warehouses")}
             testId="forecast-filter-warehouse-display"
           />
           <div className="filter-field">
-            <label htmlFor="forecast-filter-period-type">Period type</label>
+            <label htmlFor="forecast-filter-period-type">{t("planning.period-type", "Period type")}</label>
             <Select
               id="forecast-filter-period-type"
-              aria-label="Forecast period type filter"
+              aria-label={t("planning.forecast-period-type-filter", "Forecast period type filter")}
               value={periodTypeInput}
               onChange={(event) =>
                 setPeriodTypeInput(event.target.value as ForecastPeriodType | "")
@@ -377,27 +393,27 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="forecast-filter-period-from">Period from</label>
+            <label htmlFor="forecast-filter-period-from">{t("planning.period-from", "Period from")}</label>
             <Input
               id="forecast-filter-period-from"
-              aria-label="Forecast period from"
+              aria-label={t("planning.forecast-period-from", "Forecast period from")}
               type="date"
               value={periodFromInput}
               onChange={(event) => setPeriodFromInput(event.target.value)}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="forecast-filter-period-to">Period to</label>
+            <label htmlFor="forecast-filter-period-to">{t("planning.period-to", "Period to")}</label>
             <Input
               id="forecast-filter-period-to"
-              aria-label="Forecast period to"
+              aria-label={t("planning.forecast-period-to", "Forecast period to")}
               type="date"
               value={periodToInput}
               onChange={(event) => setPeriodToInput(event.target.value)}
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">Apply</Button>
+            <Button type="submit">{t("common.action-apply", "Apply")}</Button>
             <Button
               onClick={() => {
                 setProductInput("");
@@ -409,25 +425,25 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
                 setPage(1);
               }}
             >
-              Reset
+              {t("common.action-reset", "Reset")}
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>Loading forecasts</strong>
-            Reading the forecast register.
+            <strong>{t("planning.loading-forecasts", "Loading forecasts")}</strong>
+            {t("planning.reading-the-forecast-register", "Reading the forecast register.")}
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              {apiErrorMessage(query.error, "The forecast list could not be loaded.")}
+              {apiErrorMessage(query.error, t("planning.the-forecast-list-could-not-be-loaded", "The forecast list could not be loaded."))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>Retry</Button>
+              <Button onClick={() => void query.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
             </div>
@@ -437,12 +453,15 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Demand forecasts with product, warehouse, period, quantity, confidence, source and version."
-            emptyTitle={filterActive ? "No matching forecasts" : "No forecasts"}
+            caption={t(
+              "planning.demand-forecasts-with-product-warehouse-period-quantity",
+              "Demand forecasts with product, warehouse, period, quantity, confidence, source and version.",
+            )}
+            emptyTitle={filterActive ? t("planning.no-matching-forecasts", "No matching forecasts") : t("planning.no-forecasts", "No forecasts")}
             emptyMessage={
               filterActive
-                ? "No matches for the current filters."
-                : "No forecasts have been recorded yet."
+                ? t("common.no-matches-for-the-current-filters", "No matches for the current filters.")
+                : t("planning.no-forecasts-have-been-recorded-yet", "No forecasts have been recorded yet.")
             }
           />
         )}
@@ -453,7 +472,7 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="forecasts"
+              unit={t("planning.forecasts-2", "forecasts")}
             />
           </PanelFoot>
         ) : null}
@@ -469,10 +488,10 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
       />
       <EntityPicker
         open={productPickerOpen}
-        title="Select product"
-        searchLabel="Search products"
-        searchPlaceholder="Search SKU or description"
-        caption="Products for the forecast filter."
+        title={t("common.select-product", "Select product")}
+        searchLabel={t("common.search-products", "Search products")}
+        searchPlaceholder={t("common.search-sku-or-description", "Search SKU or description")}
+        caption={t("planning.products-for-the-forecast-filter", "Products for the forecast filter.")}
         records={productsQuery.data?.data ?? []}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.sku} ${row.description}`}
@@ -480,7 +499,7 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
         loading={productsQuery.isPending}
         error={
           productsQuery.isError
-            ? apiErrorMessage(productsQuery.error, "The product list could not be loaded.")
+            ? apiErrorMessage(productsQuery.error, t("common.the-product-list-could-not-be-loaded", "The product list could not be loaded."))
             : undefined
         }
         onSelect={(row) => setProductInput(row.id)}
@@ -488,10 +507,10 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
       />
       <EntityPicker
         open={warehousePickerOpen}
-        title="Select warehouse"
-        searchLabel="Search warehouses"
-        searchPlaceholder="Search code or name"
-        caption="Warehouses for the forecast filter."
+        title={t("common.select-warehouse", "Select warehouse")}
+        searchLabel={t("planning.search-warehouses", "Search warehouses")}
+        searchPlaceholder={t("common.search-code-or-name", "Search code or name")}
+        caption={t("planning.warehouses-for-the-forecast-filter", "Warehouses for the forecast filter.")}
         records={warehousesQuery.data?.data ?? []}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name}`}
@@ -499,7 +518,7 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
         loading={warehousesQuery.isPending}
         error={
           warehousesQuery.isError
-            ? apiErrorMessage(warehousesQuery.error, "The warehouse list could not be loaded.")
+            ? apiErrorMessage(warehousesQuery.error, t("planning.the-warehouse-list-could-not-be-loaded", "The warehouse list could not be loaded."))
             : undefined
         }
         onSelect={(row) => setWarehouseInput(row.id)}

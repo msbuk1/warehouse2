@@ -15,6 +15,7 @@ import { formatQuantity, formatTimestamp } from "@/features/inventory/format";
 import { formatMoneyGBP, todayISODate } from "@/features/ledger/format";
 import { locationsQueryOptions, productsQueryOptions } from "@/features/master-data/queries";
 import { salesOrderQueryOptions } from "@/features/sales/queries";
+import { t, tx } from "@/lib/labels";
 import type { SalesReturnLineOut } from "./api";
 import { dispositionLabel, returnStatusLabel, returnStatusTone } from "./constants";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
@@ -145,13 +146,16 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
 
   const receiptLineError = (line: SalesReturnLineOut): string | null => {
     const draft = receiptDrafts[line.id];
-    if (!draft?.locationId) return "Location is required";
+    if (!draft?.locationId) return t("sales-invoicing.location-is-required", "Location is required");
     const product = productById.get(line.product_id);
     const tracked = Boolean(product?.lot_tracked || product?.serial_tracked);
     const hasLot = Boolean(draft.lotNumber.trim() || line.lot_number);
     const hasSerial = Boolean(draft.serialNumber.trim() || line.serial_number);
     if (tracked && !hasLot && !hasSerial) {
-      return "Tracked item: lot or serial is required";
+      return t(
+        "sales-invoicing.tracked-item-lot-or-serial-is-required",
+        "Tracked item: lot or serial is required",
+      );
     }
     return null;
   };
@@ -177,9 +181,12 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
           };
         }),
       });
-      showToast("Return stock receipt recorded.");
+      showToast(t("sales-invoicing.return-stock-receipt-recorded", "Return stock receipt recorded."));
     } catch (error) {
-      setReceiptError(apiErrorMessage(error, "The return receipt could not be recorded."));
+      setReceiptError(apiErrorMessage(error, t(
+        "sales-invoicing.the-return-receipt-could-not-be-recorded",
+        "The return receipt could not be recorded.",
+      )));
     } finally {
       setReceiptBusy(false);
     }
@@ -192,9 +199,12 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
     try {
       await issueReturnCreditAndInvalidate(queryClient, salesReturn.id, creditDate);
       setCreditOpen(false);
-      showToast("Return credit note issued.");
+      showToast(t("sales-invoicing.return-credit-note-issued", "Return credit note issued."));
     } catch (error) {
-      setCreditError(apiErrorMessage(error, "The return credit note could not be issued."));
+      setCreditError(apiErrorMessage(error, t(
+        "sales-invoicing.the-return-credit-note-could-not-be",
+        "The return credit note could not be issued.",
+      )));
     } finally {
       setCreditBusy(false);
     }
@@ -204,13 +214,13 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
     return (
       <>
         <PageHeader
-          title="Sales return"
-          subtitle="Loading sales return"
-          breadcrumbs={[{ label: "Sales" }, { label: "Sales returns", to: "/sales/sales-returns" }, { label: "RMA" }]}
+          title={t("sales-invoicing.sales-return", "Sales return")}
+          subtitle={t("sales-invoicing.loading-sales-return", "Loading sales return")}
+          breadcrumbs={[{ label: t("common.sales", "Sales") }, { label: t("sales-invoicing.sales-returns", "Sales returns"), to: "/sales/sales-returns" }, { label: t("sales-invoicing.rma-2", "RMA") }]}
         />
         <div className="empty-state">
-          <strong>Loading sales return</strong>
-          Reading the RMA.
+          <strong>{t("sales-invoicing.loading-sales-return", "Loading sales return")}</strong>
+          {t("sales-invoicing.reading-the-rma", "Reading the RMA.")}
         </div>
       </>
     );
@@ -220,25 +230,31 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
     return (
       <>
         <PageHeader
-          title="Sales return"
-          subtitle="The sales return could not be loaded"
-          breadcrumbs={[{ label: "Sales" }, { label: "Sales returns", to: "/sales/sales-returns" }, { label: "RMA" }]}
+          title={t("sales-invoicing.sales-return", "Sales return")}
+          subtitle={t(
+            "sales-invoicing.the-sales-return-could-not-be-loaded",
+            "The sales return could not be loaded",
+          )}
+          breadcrumbs={[{ label: t("common.sales", "Sales") }, { label: t("sales-invoicing.sales-returns", "Sales returns"), to: "/sales/sales-returns" }, { label: t("sales-invoicing.rma-2", "RMA") }]}
         />
         <Panel aria-labelledby="return-load-error-title">
-          <PanelHead title="Sales return" id="return-load-error-title" meta="" />
+          <PanelHead title={t("sales-invoicing.sales-return", "Sales return")} id="return-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              {apiErrorMessage(detailQuery.error, "The sales return could not be loaded.")}
+              {apiErrorMessage(detailQuery.error, t(
+                "sales-invoicing.the-sales-return-could-not-be-loaded-2",
+                "The sales return could not be loaded.",
+              ))}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void detailQuery.refetch()}>Retry</Button>
+              <Button onClick={() => void detailQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
               {isUnauthenticated(detailQuery.error) ? (
                 <Link className="btn" to="/login">
-                  Sign in
+                  {t("common.sign-in", "Sign in")}
                 </Link>
               ) : null}
               <Link className="btn" to="/sales/sales-returns">
-                Back to sales returns
+                {t("sales-invoicing.back-to-sales-returns", "Back to sales returns")}
               </Link>
             </div>
           </PanelBody>
@@ -255,41 +271,45 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
   const lineColumns: DataTableColumn<SalesReturnLineOut>[] = [
     {
       key: "line",
-      header: "Line",
+      header: t("common.line", "Line"),
       render: (row) => String(row.line_number).padStart(2, "0"),
     },
     {
       key: "sku",
-      header: "SKU",
+      header: t("common.sku", "SKU"),
       render: (row) => <span className="sku">{row.product_sku}</span>,
     },
     {
       key: "type",
-      header: "Type",
+      header: t("common.type", "Type"),
       render: (row) =>
-        row.is_stocked ? `Stocked · ${dispositionLabel(row.disposition)}` : "Non-stocked · RMA credit only",
+        row.is_stocked ? t(
+          "sales-invoicing.stocked-disposition",
+          "Stocked · {disposition}",
+          { disposition: dispositionLabel(row.disposition) },
+        ) : t("sales-invoicing.non-stocked-rma-credit-only", "Non-stocked · RMA credit only"),
     },
     {
       key: "quantity",
-      header: "Qty",
+      header: t("common.qty", "Qty"),
       numeric: true,
       render: (row) => formatQuantity(row.quantity),
     },
     {
       key: "lotSerial",
-      header: "Lot / serial",
+      header: t("common.lot-serial", "Lot / serial"),
       render: (row) =>
         row.serial_number ?? row.lot_number ?? row.untraceable_reason ?? "—",
     },
     {
       key: "unitCost",
-      header: "Unit cost",
+      header: t("common.unit-cost", "Unit cost"),
       numeric: true,
       render: (row) => (row.unit_cost ? formatMoneyGBP(row.unit_cost) : "—"),
     },
     {
       key: "credited",
-      header: "Credited",
+      header: t("sales-invoicing.credited", "Credited"),
       numeric: true,
       render: (row) => formatQuantity(row.credited_quantity),
     },
@@ -301,16 +321,16 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
         documentRail
         title={salesReturn.document_number}
         subtitle={[
-          "Sales return",
+          t("sales-invoicing.sales-return", "Sales return"),
           returnStatusLabel(salesReturn.status),
-          `RMA ${salesReturn.rma_reference}`,
+          t("sales-invoicing.rma-number", "RMA {reference}", { reference: salesReturn.rma_reference }),
           soNumber ?? undefined,
         ]
           .filter(Boolean)
           .join(" · ")}
         breadcrumbs={[
-          { label: "Sales" },
-          { label: "Sales returns", to: "/sales/sales-returns" },
+          { label: t("common.sales", "Sales") },
+          { label: t("sales-invoicing.sales-returns", "Sales returns"), to: "/sales/sales-returns" },
           { label: salesReturn.document_number },
         ]}
         actions={
@@ -321,63 +341,64 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
               </StatusPill>
             </span>
             <Link className="btn" to="/sales/sales-returns">
-              Back
+              {t("common.back", "Back")}
             </Link>
           </>
         }
       />
 
       <Panel aria-labelledby="return-completeness-title">
-        <PanelHead title="Completion" id="return-completeness-title" meta="Two parts" />
+        <PanelHead title={t("sales-invoicing.completion", "Completion")} id="return-completeness-title" meta={t("sales-invoicing.two-parts", "Two parts")} />
         <PanelBody>
           <dl>
             <div className="kv">
-              <dt>Stock receipt</dt>
+              <dt>{t("sales-invoicing.stock-receipt", "Stock receipt")}</dt>
               <dd data-testid="return-stock-state">
                 {salesReturn.requires_stock_receipt ? (
                   salesReturn.stock_document_id ? (
-                    <span>Recorded ✓</span>
+                    <span>{t("sales-invoicing.recorded", "Recorded ✓")}</span>
                   ) : (
-                    <span>Pending …</span>
+                    <span>{t("sales-invoicing.pending", "Pending …")}</span>
                   )
                 ) : (
-                  <span>Not required ✓</span>
+                  <span>{t("sales-invoicing.not-required", "Not required ✓")}</span>
                 )}
               </dd>
             </div>
             <div className="kv">
-              <dt>Credit note</dt>
+              <dt>{t("sales-invoicing.credit-note-2", "Credit note")}</dt>
               <dd data-testid="return-credit-state">
                 {salesReturn.credit_note_id ? (
                   creditNumber ? (
                     <span>
-                      Issued ✓ ·{" "}
-                      <Link
+                      {tx("sales-invoicing.issued-credit-number", "Issued ✓ · {creditNumber}", { creditNumber: <Link
                         className="row-link"
                         to="/sales/sales-invoices/$salesInvoiceId"
                         params={{ salesInvoiceId: salesReturn.credit_note_id }}
                       >
                         {creditNumber}
-                      </Link>
+                      </Link> })}
                     </span>
                   ) : (
-                    <span>Issued ✓</span>
+                    <span>{t("sales-invoicing.issued-2", "Issued ✓")}</span>
                   )
                 ) : (
-                  <span>Pending …</span>
+                  <span>{t("sales-invoicing.pending", "Pending …")}</span>
                 )}
               </dd>
             </div>
             <div className="kv">
-              <dt>Complete</dt>
+              <dt>{t("sales-invoicing.complete", "Complete")}</dt>
               <dd data-testid="return-complete-state">
-                {salesReturn.is_complete ? "Complete ✓" : "Not complete …"}
+                {salesReturn.is_complete ? t("sales-invoicing.complete-2", "Complete ✓") : t("sales-invoicing.not-complete", "Not complete …")}
               </dd>
             </div>
           </dl>
           <p className="doc-summary-note">
-            Stock and credit are recorded separately; neither alone completes
-            the return.
+            {t(
+              "sales-invoicing.stock-and-credit-are-recorded-separately-neither",
+              "Stock and credit are recorded separately; neither alone completes the return.",
+            )}
           </p>
         </PanelBody>
       </Panel>
@@ -385,18 +406,18 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="return-detail-meta-title">
-            <PanelHead title="RMA detail" id="return-detail-meta-title" meta={salesReturn.reason_code} />
+            <PanelHead title={t("sales-invoicing.rma-detail", "RMA detail")} id="return-detail-meta-title" meta={salesReturn.reason_code} />
             <div className="doc-meta-grid">
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">RMA reference</span>
+                <span className="doc-meta-label">{t("sales-invoicing.rma-reference", "RMA reference")}</span>
                 <span className="doc-meta-value">{salesReturn.rma_reference}</span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Reason code</span>
+                <span className="doc-meta-label">{t("sales-invoicing.reason-code-2", "Reason code")}</span>
                 <span className="doc-meta-value">{salesReturn.reason_code}</span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Sales order</span>
+                <span className="doc-meta-label">{t("common.sales-order", "Sales order")}</span>
                 <span className="doc-meta-value">
                   {soNumber ? (
                     <Link
@@ -412,7 +433,7 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">Original invoice</span>
+                <span className="doc-meta-label">{t("sales-invoicing.original-invoice", "Original invoice")}</span>
                 <span className="doc-meta-value">
                   {salesReturn.sales_invoice_id && invoiceQuery.data?.data ? (
                     <Link
@@ -429,7 +450,7 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
               </div>
               {salesReturn.reason_text ? (
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">Reason text</span>
+                  <span className="doc-meta-label">{t("sales-invoicing.reason-text-2", "Reason text")}</span>
                   <span className="doc-meta-value">{salesReturn.reason_text}</span>
                 </div>
               ) : null}
@@ -438,23 +459,30 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
 
           <Panel aria-labelledby="return-lines-title">
             <PanelHead
-              title="Return lines"
+              title={t("sales-invoicing.return-lines", "Return lines")}
               id="return-lines-title"
-              meta={`${String(salesReturn.lines.length).padStart(2, "0")} lines`}
+              meta={t(
+                "common.count-lines",
+                "{count} lines",
+                { count: String(salesReturn.lines.length).padStart(2, "0") },
+              )}
             />
             <DataTable
               columns={lineColumns}
               rows={salesReturn.lines}
               getRowKey={(row) => row.id}
-              caption="Return lines with SKU, stocked or non-stocked type and disposition, quantity, lot or serial, unit cost and credited quantity."
-              emptyTitle="No lines"
-              emptyMessage="This RMA has no lines."
+              caption={t(
+                "sales-invoicing.return-lines-with-sku-stocked-or-non",
+                "Return lines with SKU, stocked or non-stocked type and disposition, quantity, lot or serial, unit cost and credited quantity.",
+              )}
+              emptyTitle={t("common.no-lines", "No lines")}
+              emptyMessage={t("sales-invoicing.this-rma-has-no-lines", "This RMA has no lines.")}
             />
           </Panel>
 
           {canProcess && salesReturn.requires_stock_receipt && !salesReturn.stock_document_id ? (
             <Panel aria-labelledby="return-record-receipt-title">
-              <PanelHead title="Record stock receipt" id="return-record-receipt-title" meta="Stock in" />
+              <PanelHead title={t("sales-invoicing.record-stock-receipt", "Record stock receipt")} id="return-record-receipt-title" meta={t("sales-invoicing.stock-in", "Stock in")} />
               <PanelBody>
                 {receiptError ? (
                   <div className="error-state" role="alert" data-testid="return-receipt-error">
@@ -462,10 +490,10 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
                   </div>
                 ) : null}
                 <div className="field">
-                  <label htmlFor="return-receipt-date">Document date</label>
+                  <label htmlFor="return-receipt-date">{t("common.document-date", "Document date")}</label>
                   <Input
                     id="return-receipt-date"
-                    aria-label="Return receipt document date"
+                    aria-label={t("sales-invoicing.return-receipt-document-date", "Return receipt document date")}
                     type="date"
                     value={receiptDate}
                     disabled={receiptBusy}
@@ -475,15 +503,17 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
                 <div className="table-scroll">
                   <table className="data-table doc-table doc-edit-table">
                     <caption className="sr-only">
-                      Stock receipt lines with location, lot number and
-                      serial number per receivable return line.
+                      {t(
+                        "sales-invoicing.stock-receipt-lines-with-location-lot-number",
+                        "Stock receipt lines with location, lot number and serial number per receivable return line.",
+                      )}
                     </caption>
                     <thead>
                       <tr>
-                        <th scope="col">SKU</th>
-                        <th scope="col">Location *</th>
-                        <th scope="col">Lot number</th>
-                        <th scope="col">Serial number</th>
+                        <th scope="col">{t("common.sku", "SKU")}</th>
+                        <th scope="col">{t("sales-invoicing.location", "Location *")}</th>
+                        <th scope="col">{t("common.lot-number", "Lot number")}</th>
+                        <th scope="col">{t("common.serial-number", "Serial number")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -507,7 +537,11 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
                             <td>
                               <Select
                                 id={`return-receipt-${index}-location`}
-                                aria-label={`Receipt location for ${line.product_sku}`}
+                                aria-label={t(
+                                  "sales-invoicing.receipt-location-for-product-sku",
+                                  "Receipt location for {productSku}",
+                                  { productSku: line.product_sku },
+                                )}
                                 value={draft.locationId}
                                 disabled={receiptBusy}
                                 aria-invalid={error ? true : undefined}
@@ -519,7 +553,7 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
                                 }
                               >
                                 <option value="">
-                                  {locationsQuery.isPending ? "Loading locations" : "Select location"}
+                                  {locationsQuery.isPending ? t("sales-invoicing.loading-locations", "Loading locations") : t("common.select-location", "Select location")}
                                 </option>
                                 {locations.map((location) => (
                                   <option key={location.id} value={location.id}>
@@ -536,7 +570,11 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
                             <td>
                               <Input
                                 id={`return-receipt-${index}-lot`}
-                                aria-label={`Receipt lot number for ${line.product_sku}`}
+                                aria-label={t(
+                                  "sales-invoicing.receipt-lot-number-for-product-sku",
+                                  "Receipt lot number for {productSku}",
+                                  { productSku: line.product_sku },
+                                )}
                                 autoComplete="off"
                                 maxLength={100}
                                 value={draft.lotNumber}
@@ -552,7 +590,11 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
                             <td>
                               <Input
                                 id={`return-receipt-${index}-serial`}
-                                aria-label={`Receipt serial number for ${line.product_sku}`}
+                                aria-label={t(
+                                  "sales-invoicing.receipt-serial-number-for-product-sku",
+                                  "Receipt serial number for {productSku}",
+                                  { productSku: line.product_sku },
+                                )}
                                 autoComplete="off"
                                 maxLength={100}
                                 value={draft.serialNumber}
@@ -579,7 +621,7 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
                     data-testid="return-record-receipt-submit"
                     onClick={() => void handleRecordReceipt()}
                   >
-                    {receiptBusy ? "Recording…" : "Record receipt"}
+                    {receiptBusy ? t("common.action-recording", "Recording…") : t("sales-invoicing.record-receipt", "Record receipt")}
                   </Button>
                 </div>
               </PanelBody>
@@ -588,19 +630,22 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
 
           {canProcess && !salesReturn.credit_note_id ? (
             <Panel aria-labelledby="return-issue-credit-title">
-              <PanelHead title="Issue credit note" id="return-issue-credit-title" meta="Financial side" />
+              <PanelHead title={t("sales-invoicing.issue-credit-note", "Issue credit note")} id="return-issue-credit-title" meta={t("sales-invoicing.financial-side", "Financial side")} />
               <PanelBody>
                 <div className="field">
-                  <label htmlFor="return-credit-date">Document date</label>
+                  <label htmlFor="return-credit-date">{t("common.document-date", "Document date")}</label>
                   <Input
                     id="return-credit-date"
-                    aria-label="Return credit document date"
+                    aria-label={t("sales-invoicing.return-credit-document-date", "Return credit document date")}
                     type="date"
                     value={creditDate}
                     onChange={(event) => setCreditDate(event.target.value)}
                   />
                   <p className="field-hint">
-                    Issues the linked credit note for the return lines.
+                    {t(
+                      "sales-invoicing.issues-the-linked-credit-note-for-the",
+                      "Issues the linked credit note for the return lines.",
+                    )}
                   </p>
                 </div>
                 <div className="form-actions">
@@ -613,7 +658,7 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
                       setCreditOpen(true);
                     }}
                   >
-                    Issue credit note
+                    {t("sales-invoicing.issue-credit-note", "Issue credit note")}
                   </Button>
                 </div>
               </PanelBody>
@@ -621,45 +666,45 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
           ) : null}
         </div>
 
-        <aside className="rail" aria-label="Return rail">
+        <aside className="rail" aria-label={t("sales-invoicing.return-rail", "Return rail")}>
           <Panel aria-labelledby="return-rail-title">
-            <PanelHead title="RMA" id="return-rail-title" meta="O2C" />
+            <PanelHead title={t("sales-invoicing.rma-2", "RMA")} id="return-rail-title" meta="O2C" />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>Status</dt>
+                  <dt>{t("common.status", "Status")}</dt>
                   <dd>{returnStatusLabel(salesReturn.status)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Stock</dt>
-                  <dd>{stockDone ? "Recorded ✓" : "Pending …"}</dd>
+                  <dt>{t("sales-invoicing.stock", "Stock")}</dt>
+                  <dd>{stockDone ? t("sales-invoicing.recorded", "Recorded ✓") : t("sales-invoicing.pending", "Pending …")}</dd>
                 </div>
                 <div className="kv">
-                  <dt>Credit</dt>
-                  <dd>{creditDone ? "Issued ✓" : "Pending …"}</dd>
+                  <dt>{t("common.credit", "Credit")}</dt>
+                  <dd>{creditDone ? t("sales-invoicing.issued-2", "Issued ✓") : t("sales-invoicing.pending", "Pending …")}</dd>
                 </div>
                 {salesReturn.stock_journal_entry_id ? (
                   <div className="kv">
-                    <dt>Stock journal</dt>
-                    <dd>Posted</dd>
+                    <dt>{t("sales-invoicing.stock-journal", "Stock journal")}</dt>
+                    <dd>{t("common.posted", "Posted")}</dd>
                   </div>
                 ) : null}
               </dl>
             </PanelBody>
           </Panel>
           <Panel aria-labelledby="return-audit-title">
-            <PanelHead title="Audit trail" id="return-audit-title" meta="Events" />
+            <PanelHead title={t("common.audit-trail", "Audit trail")} id="return-audit-title" meta={t("common.events", "Events")} />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>Created</dt>
+                  <dt>{t("common.created", "Created")}</dt>
                   <dd>
                     {formatTimestamp(salesReturn.created_at)} · {salesReturn.created_by}
                   </dd>
                 </div>
                 {salesReturn.received_at ? (
                   <div className="kv">
-                    <dt>Received</dt>
+                    <dt>{t("common.received", "Received")}</dt>
                     <dd>
                       {formatTimestamp(salesReturn.received_at)} · {salesReturn.received_by ?? "—"}
                     </dd>
@@ -667,14 +712,14 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
                 ) : null}
                 {salesReturn.credited_at ? (
                   <div className="kv">
-                    <dt>Credited</dt>
+                    <dt>{t("sales-invoicing.credited", "Credited")}</dt>
                     <dd>
                       {formatTimestamp(salesReturn.credited_at)} · {salesReturn.credited_by ?? "—"}
                     </dd>
                   </div>
                 ) : null}
                 <div className="kv">
-                  <dt>Updated</dt>
+                  <dt>{t("common.updated", "Updated")}</dt>
                   <dd>{formatTimestamp(salesReturn.updated_at)}</dd>
                 </div>
               </dl>
@@ -685,10 +730,14 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
 
       <ConfirmDialog
         open={creditOpen}
-        title="Issue return credit note"
-        description={`${salesReturn.document_number}: issue the linked credit note on ${creditDate}? The credit applies to the original invoice first; any excess becomes customer credit.`}
-        confirmLabel="Issue credit note"
-        busyLabel="Issuing…"
+        title={t("sales-invoicing.issue-return-credit-note", "Issue return credit note")}
+        description={t(
+          "sales-invoicing.document-number-issue-the-linked-credit-note-on",
+          "{documentNumber}: issue the linked credit note on {creditDate}? The credit applies to the original invoice first; any excess becomes customer credit.",
+          { documentNumber: salesReturn.document_number, creditDate },
+        )}
+        confirmLabel={t("sales-invoicing.issue-credit-note", "Issue credit note")}
+        busyLabel={t("sales-invoicing.action-issuing", "Issuing…")}
         busy={creditBusy}
         error={creditError}
         onConfirm={() => void handleIssueCredit()}

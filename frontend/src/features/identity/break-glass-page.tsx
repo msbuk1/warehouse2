@@ -24,6 +24,7 @@ import {
 } from "@/features/identity/queries";
 import { isReauthenticationRequired } from "@/features/identity/errors";
 import { ReauthDialog } from "@/features/identity/reauth-dialog";
+import { t } from "@/lib/labels";
 
 function stamp(value: string): string {
   return new Date(value).toISOString().slice(0, 16).replace("T", " ");
@@ -55,14 +56,14 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
       setReason("");
       setError(null);
       void queryClient.invalidateQueries({ queryKey: identityKeys.breakGlass });
-      showToast("Break-glass access granted and audited.");
+      showToast(t("identity.break-glass-access-granted-and-audited", "Break-glass access granted and audited."));
     },
     onError: (cause) => {
       if (isReauthenticationRequired(cause)) {
         setReauthOpen(true);
         return;
       }
-      setError(cause instanceof ApiError ? cause.message : "The grant failed.");
+      setError(cause instanceof ApiError ? cause.message : t("identity.the-grant-failed", "The grant failed."));
     },
   });
 
@@ -70,59 +71,59 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
     mutationFn: (assignmentId: string) => revokeBreakGlass(assignmentId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: identityKeys.breakGlass });
-      showToast("Break-glass access revoked.");
+      showToast(t("identity.break-glass-access-revoked", "Break-glass access revoked."));
     },
     onError: (cause) => {
       if (isReauthenticationRequired(cause)) {
         setReauthOpen(true);
         return;
       }
-      setError(cause instanceof ApiError ? cause.message : "The revocation failed.");
+      setError(cause instanceof ApiError ? cause.message : t("identity.the-revocation-failed", "The revocation failed."));
     },
   });
 
   const columns: DataTableColumn<BreakGlassRecord>[] = [
     {
       key: "login",
-      header: "User",
+      header: t("identity.user", "User"),
       render: (row) => <span className="sku">{row.login}</span>,
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status", "Status"),
       render: (row) =>
         row.is_active ? (
-          <StatusPill tone="warning">Active</StatusPill>
+          <StatusPill tone="warning">{t("common.active", "Active")}</StatusPill>
         ) : row.revoked_at ? (
-          <StatusPill tone="muted">Revoked</StatusPill>
+          <StatusPill tone="muted">{t("identity.revoked", "Revoked")}</StatusPill>
         ) : (
-          <StatusPill tone="muted">Expired</StatusPill>
+          <StatusPill tone="muted">{t("identity.expired", "Expired")}</StatusPill>
         ),
     },
     {
       key: "assigned",
-      header: "Granted",
+      header: t("identity.granted", "Granted"),
       render: (row) => (
         <>
           {stamp(row.assigned_at)}
           <br />
-          <span className="cell-sub">{row.assigned_by ?? "System"}</span>
+          <span className="cell-sub">{row.assigned_by ?? t("common.system", "System")}</span>
         </>
       ),
     },
     {
       key: "expires",
-      header: "Expires",
+      header: t("identity.expires", "Expires"),
       render: (row) => stamp(row.expires_at),
     },
     {
       key: "reason",
-      header: "Reason",
+      header: t("common.reason", "Reason"),
       render: (row) => row.reason ?? "—",
     },
     {
       key: "actions",
-      header: "Action",
+      header: t("common.action", "Action"),
       render: (row) =>
         canRequest && row.is_active ? (
           <button
@@ -131,7 +132,7 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
             disabled={revoke.isPending}
             onClick={() => revoke.mutate(row.assignment_id)}
           >
-            Revoke
+            {t("identity.action-revoke", "Revoke")}
           </button>
         ) : (
           <span className="cell-sub">—</span>
@@ -142,9 +143,12 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
   return (
     <>
       <PageHeader
-        title="Break glass"
-        subtitle="Explicit · Time-bound · Audited · No implicit god mode"
-        breadcrumbs={[{ label: "System" }, { label: "Break glass" }]}
+        title={t("identity.break-glass", "Break glass")}
+        subtitle={t(
+          "identity.explicit-time-bound-audited-no-implicit-god",
+          "Explicit · Time-bound · Audited · No implicit god mode",
+        )}
+        breadcrumbs={[{ label: t("common.system", "System") }, { label: t("identity.break-glass", "Break glass") }]}
       />
       {error ? (
         <div className="error-state" role="alert">
@@ -154,26 +158,33 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
       <div className="identity-grid">
         <Panel aria-labelledby="break-glass-list-title">
           <PanelHead
-            title="Emergency access grants"
+            title={t("identity.emergency-access-grants", "Emergency access grants")}
             id="break-glass-list-title"
             meta={
               grantsQuery.data
-                ? `${grantsQuery.data.filter((grant) => grant.is_active).length} active`
-                : "Loading"
+                ? t(
+                  "identity.count-active",
+                  "{count} active",
+                  { count: grantsQuery.data.filter((grant) => grant.is_active).length },
+                )
+                : t("common.loading", "Loading")
             }
           />
           {grantsQuery.isPending ? (
             <div className="empty-state" role="status">
-              <strong>Loading grants</strong>
-              Reading active and expired break-glass access.
+              <strong>{t("identity.loading-grants", "Loading grants")}</strong>
+              {t(
+                "identity.reading-active-and-expired-break-glass-access",
+                "Reading active and expired break-glass access.",
+              )}
             </div>
           ) : grantsQuery.isError ? (
             <div className="panel-body">
               <div className="error-state" role="alert">
-                Break-glass grants could not be loaded.
+                {t("identity.break-glass-grants-could-not-be-loaded", "Break-glass grants could not be loaded.")}
               </div>
               <div className="form-actions">
-                <Button onClick={() => void grantsQuery.refetch()}>Retry</Button>
+                <Button onClick={() => void grantsQuery.refetch()}>{t("common.action-retry", "Retry")}</Button>
               </div>
             </div>
           ) : (
@@ -181,29 +192,32 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
               columns={columns}
               rows={grantsQuery.data}
               getRowKey={(row) => row.assignment_id}
-              caption="Break-glass grants with user, status, grant time, expiry and reason."
-              emptyTitle="No grants"
-              emptyMessage="No break-glass access has been granted."
+              caption={t(
+                "identity.break-glass-grants-with-user-status-grant",
+                "Break-glass grants with user, status, grant time, expiry and reason.",
+              )}
+              emptyTitle={t("identity.no-grants", "No grants")}
+              emptyMessage={t("identity.no-break-glass-access-has-been-granted", "No break-glass access has been granted.")}
             />
           )}
         </Panel>
 
         <Panel aria-labelledby="break-glass-form-title">
           <PanelHead
-            title="Grant access"
+            title={t("identity.grant-access", "Grant access")}
             id="break-glass-form-title"
-            meta="Reason required"
+            meta={t("common.reason-required", "Reason required")}
           />
           <PanelBody>
             {canRequest ? (
               <div className="form-grid">
-                <Field label="User" htmlFor="break-glass-user" required>
+                <Field label={t("identity.user", "User")} htmlFor="break-glass-user" required>
                   <Select
                     id="break-glass-user"
                     value={userId}
                     onChange={(event) => setUserId(event.target.value)}
                   >
-                    <option value="">Select a user</option>
+                    <option value="">{t("identity.select-a-user", "Select a user")}</option>
                     {usersQuery.data?.data.map((user) => (
                       <option key={user.id} value={user.id}>
                         {user.login} · {user.display_name}
@@ -212,10 +226,10 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
                   </Select>
                 </Field>
                 <Field
-                  label="Duration, minutes"
+                  label={t("identity.duration-minutes", "Duration, minutes")}
                   htmlFor="break-glass-duration"
                   required
-                  hint="5 to 120 minutes"
+                  hint={t("identity.5-to-120-minutes", "5 to 120 minutes")}
                 >
                   <Input
                     id="break-glass-duration"
@@ -227,11 +241,14 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
                   />
                 </Field>
                 <Field
-                  label="Reason"
+                  label={t("common.reason", "Reason")}
                   htmlFor="break-glass-reason"
                   required
                   className="field--full"
-                  hint="At least 10 characters. Recorded in the audit trail."
+                  hint={t(
+                    "identity.at-least-10-characters-recorded-in-the",
+                    "At least 10 characters. Recorded in the audit trail.",
+                  )}
                 >
                   <Textarea
                     id="break-glass-reason"
@@ -243,14 +260,20 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
               </div>
             ) : (
               <div className="empty-state">
-                <strong>Read only</strong>
-                You can view grants but not request or revoke them.
+                <strong>{t("common.read-only", "Read only")}</strong>
+                {t(
+                  "identity.you-can-view-grants-but-not-request",
+                  "You can view grants but not request or revoke them.",
+                )}
               </div>
             )}
           </PanelBody>
           {canRequest ? (
             <PanelFoot>
-              <span>Privileged action · Re-authentication required</span>
+              <span>{t(
+                "identity.privileged-action-re-authentication-required",
+                "Privileged action · Re-authentication required",
+              )}</span>
               <Button
                 variant="primary"
                 disabled={
@@ -261,7 +284,7 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
                 }
                 onClick={() => grant.mutate()}
               >
-                {grant.isPending ? "Granting…" : "Grant"}
+                {grant.isPending ? t("identity.action-granting", "Granting…") : t("identity.action-grant", "Grant")}
               </Button>
             </PanelFoot>
           ) : null}
@@ -270,7 +293,10 @@ export function BreakGlassPage({ canRequest }: BreakGlassPageProps) {
       <ReauthDialog
         open={reauthOpen}
         onClose={() => setReauthOpen(false)}
-        onAuthenticated={() => showToast("Re-authenticated. Submit the action again.")}
+        onAuthenticated={() => showToast(t(
+          "identity.re-authenticated-submit-the-action-again",
+          "Re-authenticated. Submit the action again.",
+        ))}
       />
     </>
   );
