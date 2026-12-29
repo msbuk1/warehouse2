@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { trimDecimalZeros } from "@/features/charges/constants";
 import {
   compareDecimalStrings,
   isValidUnsignedDecimal,
@@ -362,3 +363,32 @@ export const purchaseOrderFormSchema = z
   });
 
 export type PurchaseOrderFormValues = z.infer<typeof purchaseOrderFormSchema>;
+
+/**
+ * Warns when a quantity breaks what the supplier agreed. It never blocks the
+ * order: the buyer may have a reason.
+ */
+export function quantityWarning(
+  quantity: string,
+  minimum: string | null | undefined,
+  multiple: string | null | undefined,
+): string | null {
+  if (!isPositiveQuantity(quantity)) return null;
+  const problems: string[] = [];
+  if (minimum && compareDecimalStrings(normalizeDecimalText(quantity), minimum) < 0) {
+    problems.push(`below the minimum of ${trimDecimalZeros(minimum)}`);
+  }
+  const amount = parseScaled(quantity);
+  const step = parseScaled(multiple ?? "0");
+  if (multiple && amount && step && step.scaled > 0n) {
+    const scale = Math.max(amount.scale, step.scale);
+    const left = amount.scaled * 10n ** BigInt(scale - amount.scale);
+    const right = step.scaled * 10n ** BigInt(scale - step.scale);
+    if (left % right !== 0n) {
+      problems.push(`not a multiple of ${trimDecimalZeros(multiple)}`);
+    }
+  }
+  if (problems.length === 0) return null;
+  const text = problems.join(" and ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

@@ -23,7 +23,7 @@ def test_20261229_0074_custom_labels_migration_and_downgrade(
     get_settings.cache_clear()
     engine = create_engine(test_database_url)
     try:
-        command.downgrade(config, "20261228_0071")
+        command.downgrade(config, "20261228_0073")
         assert "label_text" not in inspect(engine).get_table_names()
         assert "language" not in {c["name"] for c in inspect(engine).get_columns("app_user")}
 

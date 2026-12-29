@@ -1,7 +1,7 @@
 """Add custom labels, languages and each user's language.
 
 Revision ID: 20261229_0074
-Revises: 20261228_0071
+Revises: 20261228_0073
 Create Date: 2026-12-29
 
 ``label_language`` holds the languages users can choose; English is inserted
@@ -19,7 +19,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "20261229_0074"
-down_revision: str | None = "20261228_0071"
+down_revision: str | None = "20261228_0073"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

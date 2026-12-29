@@ -38,6 +38,7 @@ from app.domains.finance.banking.models import BankAccount
 from app.domains.finance.banking.services import REVEAL_SCOPE, BankAccountService
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import AppUser
+from app.domains.partners.incoterms import IncotermChoice
 from app.domains.partners.models import Customer, PaymentTerm, Supplier
 from app.domains.platform.attachments.service import AttachmentService
 from app.domains.platform.attachments.storage import (
@@ -1373,6 +1374,22 @@ class DocumentDesignService:
         wording = built_in_text()["printed.purchase-order-terms"]
         return wording.replace("{location}", profile.purchase_terms_location)
 
+    @staticmethod
+    def _described(description: str, part_number: str | None, delivery_terms: str | None) -> str:
+        """The description, with what was agreed with the supplier on lines below it."""
+
+        wording = built_in_text()
+        printed = [description]
+        if part_number:
+            printed.append(
+                wording["printed.purchase-order-part-number"].replace("{part_number}", part_number)
+            )
+        if delivery_terms:
+            printed.append(
+                wording["printed.purchase-order-line-delivery"].replace("{terms}", delivery_terms)
+            )
+        return "\n".join(printed)
+
     def po_data(self, po_id: uuid.UUID) -> tuple[dict[str, Any], PurchaseOrder]:
         order = self._session.get(PurchaseOrder, po_id)
         if order is None:
@@ -1399,6 +1416,7 @@ class DocumentDesignService:
             "reference": order.reference,
             "currency_code": order.currency_code,
             "payment_term_code": term_code,
+            "delivery_terms": IncotermChoice.of(order).label,
             "confirmed_by": order.confirmed_by,
             "confirmed_at": order.confirmed_at,
             "status_label": STATUS_LABELS.get(order.status, str(order.status)),
@@ -1426,6 +1444,7 @@ class DocumentDesignService:
             "warehouse_address": _address_text(*_address_parts(warehouse.address))
             if warehouse is not None
             else None,
+            "goods_in_instructions": order.goods_in_instructions,
         }
         lines = [
             {
@@ -1441,6 +1460,13 @@ class DocumentDesignService:
                 "gross_amount": line.gross_amount,
                 "expected_date": line.expected_date,
                 "vat_rate_pct": line.vat_rate_pct,
+                "supplier_part_number": line.supplier_part_number,
+                "line_delivery_terms": IncotermChoice.of(line).label,
+                "description_and_supplier_details": self._described(
+                    line.product_description,
+                    line.supplier_part_number,
+                    IncotermChoice.of(line).label,
+                ),
             }
             for line in order.lines
         ]
@@ -1843,13 +1869,24 @@ class DocumentDesignService:
                 "warehouse_code": "MAIN-WAREHOUSE-01",
                 "warehouse_name": "Main Warehouse (Example) Limited",
                 "warehouse_address": "Example Distribution Park\nExampleton\nEX1 3AA",
+                "delivery_terms": "DAP Exampleton (Incoterms 2020)",
+                "goods_in_instructions": "Example instructions for deliveries to this warehouse",
             }
+            description = (
+                "Example product with a deliberately long description for layout testing purposes"
+            )
+            part_number = "EXAMPLE-PART-001"
+            line_terms = "FCA Example Port (Incoterms 2020)"
             lines = [
                 {
                     "line_number": Decimal(1),
                     "product_sku": "EXAMPLE-SKU-WITH-A-VERY-LONG-CODE-001",
-                    "product_description": "Example product with a deliberately long description "
-                    "for layout testing purposes",
+                    "product_description": description,
+                    "supplier_part_number": part_number,
+                    "line_delivery_terms": line_terms,
+                    "description_and_supplier_details": self._described(
+                        description, part_number, line_terms
+                    ),
                     "quantity": Decimal("1234.500"),
                     "uom_code": "EA",
                     "unit_cost": Decimal("1234.5600"),

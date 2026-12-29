@@ -38,6 +38,25 @@ class IncotermChoice(NamedTuple):
             fields.get("incoterm_location"),
         )
 
+    @classmethod
+    def of(cls, record: IncotermMixin) -> IncotermChoice:
+        """The terms that ``record`` holds."""
+
+        return cls(record.incoterm_code, record.incoterm_version, record.incoterm_location)
+
+    @property
+    def label(self) -> str:
+        """As written on a document, such as "DAP Crewe (Incoterms 2020)"; blank without a term."""
+
+        if self.code is None:
+            return ""
+        return f"{' '.join(filter(None, (self.code, self.location)))} (Incoterms {self.version})"
+
+    def store_on(self, record: IncotermMixin) -> None:
+        """Write already checked terms to ``record``."""
+
+        record.incoterm_code, record.incoterm_version, record.incoterm_location = self
+
 
 NO_INCOTERM = IncotermChoice()
 
@@ -94,10 +113,17 @@ class IncotermService:
         return rule
 
     def apply(self, record: IncotermMixin, choice: IncotermChoice) -> None:
-        """Store ``choice`` on ``record``, or refuse anything not on the active list.
+        """Store ``choice`` on ``record``, or refuse anything not on the active list."""
 
-        A rule the record already holds stays allowed after it is deactivated,
-        so an old term does not block other changes.
+        self.checked(choice, held=IncotermChoice.of(record)).store_on(record)
+
+    def checked(
+        self, choice: IncotermChoice, *, held: IncotermChoice = NO_INCOTERM
+    ) -> IncotermChoice:
+        """Return ``choice`` tidied, or refuse anything not on the active list.
+
+        ``held`` is what the record has now. Its rule stays allowed after it is
+        deactivated, so an old term does not block other changes.
         """
 
         code = (choice.code or "").strip().upper() or None
@@ -110,11 +136,8 @@ class IncotermService:
                     details={"field": "incoterm_code"},
                 )
         else:
-            held = (record.incoterm_code, record.incoterm_version) == (code, version)
-            self._check(code, version, location, held=held)
-        record.incoterm_code = code
-        record.incoterm_version = version
-        record.incoterm_location = location
+            self._check(code, version, location, held=(held.code, held.version) == (code, version))
+        return IncotermChoice(code, version, location)
 
     def _check(self, code: str, version: str, location: str | None, *, held: bool) -> None:
         rule = self._session.get(Incoterm, (code, version))
