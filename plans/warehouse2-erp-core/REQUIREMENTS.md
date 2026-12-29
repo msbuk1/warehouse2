@@ -1,7 +1,7 @@
 # Warehouse 2 ERP Core — Domain Slice Plan
 
 - **Initiative:** `warehouse2-erp-core`
-- **Status:** Features 01–22, 24–25, 27, 28, 30, 40 and 41 are implemented. Feature 38 is in progress (Stage 1 done; Stages 2 and 3 not started). The remaining features (00 go-live, 23, 26 and 48) are planned, not started.
+- **Status:** Features 01–22, 24–25, 27, 28, 30, 40 and 41 are implemented. Feature 38 is in progress (Stage 1 done; Stage 2 label store slice 1 built; remainder of Stage 2 and Stage 3 not started). The remaining features (00 go-live, 23, 26 and 48) are planned, not started.
 - **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0047 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
@@ -254,7 +254,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 27 | Attachments and document files | 01, 02, 03 | — | Done | Content-addressed store, allowlisted links, shared panel, supersede, cleanup, metadata search |
 | 28 | Document designer | 01, 02, 03, 04, 05, 06C, 09, 27 | — | Done | Company profile/logo, structured block templates (sections, drag canvas), browser print + ReportLab PDF, party-scoped defaults; real SO/package data plugs in at 15/16 |
 | 30 | Bulk sales-chain actions | 03, 15, 16, 17 | — | Done | Multi-select bulk acknowledge/allocate/create-shipments on sales orders and dispatch/create-invoices on shipments; per-document savepoint isolation and X-36 results, shared dialog inputs, idempotency; no migration |
-| 38 | Modern interface, themes and custom labels | 02, 03 | — | In progress | Stage 1 (look and personal settings) in slices: 1 to 3 built, wording by area to follow; then custom labels and translation files |
+| 38 | Modern interface, themes and custom labels | 02, 03 | - | In progress | Stage 1 (look, themes, spacing, plain wording) done. Stage 2 custom labels: label store, language column, `labels:manage` permission and server endpoints built (slice 1, ADR-0054); Labels screen, profile language choice and moving screens to labels remain; Stage 3 translation files not started |
 | 39 | Customer billing and delivery addresses | 05, 15, 16 | — | Done | Saved delivery addresses with one default, same as billing, order default, address picker, one-off addresses, update billing address |
 | 40 | Record inspector and field catalogue | 03, 21, 22, 38 | — | Done | Field declarations for customers, suppliers, products, sales orders, purchase orders and sales invoices, generated reporting views for the first three, read-only requests for one record and its related records, each user's saved on/off setting, the panel with a record's fields and related records, the Query popup with export, and the order and shipment on the invoice lines view; other record types are separate, later work |
 | 41 | Supplier items, delivery terms and goods-in instructions | 04, 05, 09, 28 | — | Done | Supplier item master with purchase price order, Incoterms list, goods-in instructions; copied to purchase orders and printed on them |
