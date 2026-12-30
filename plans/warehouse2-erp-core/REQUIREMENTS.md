@@ -1,7 +1,7 @@
 # Warehouse 2 ERP Core — Domain Slice Plan
 
 - **Initiative:** `warehouse2-erp-core`
-- **Status:** Features 01–22, 24–25, 27, 28, 30, 38, 40 and 41 are implemented. Feature 48 is in progress (slice 1 provider plumbing built; slice 2 read-only assistant not started). The remaining features (00 go-live, 23 and 26) are planned, not started.
+- **Status:** Features 01–22, 24–25, 27, 28, 30, 38, 40 and 41 are implemented. Feature 48 is in progress (slice 1 provider plumbing built; slice 2 read-only assistant in progress). Feature 23 is in progress (design agreed 2026-12-30; not built). Feature 26 is not started; 00 go-live is not started and built last.
 - **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0047 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
@@ -29,7 +29,7 @@ These are settled and are not reopened by this plan:
 | Every generated document line references its source document line, not just the source header. Links are immutable, parent counters are rollups, and a derived `document_chain` view drives related documents and traceability. | ADR-0013 |
 | SO and PO headers support flat, weight and volume charges. Each charge resolves its own account through 06A; purchase charges are expensed and sales charges are income. Landed cost and freight-forwarder amortisation are out of scope for v1. | ADR-0014 |
 | Opening balances load through one privileged, audited cutover path. The trial balance posts as one journal excluding the AR, AP and inventory control accounts; opening AR/AP items post their gross outstanding with no VAT posting and are excluded from VAT returns and cutoffs; opening stock posts an `IN` movement. Sign-off requires the detail to equal the control lines and the Opening Balance account to be zero. | ADR-0015 |
-| Bulk master data import uses one shared CSV engine: whole-file validation, per-row errors, dry run, atomic commit, checksum idempotency and audit. Create is the default; update matches on the immutable code and reports changes; import never deletes. | ADR-0016 |
+| Data loading uses one shared CSV engine with multi-file owner sessions, validator-generated templates, mapping profiles, recipes/aliases, one issue model, dependency-ordered migration sets, atomic master batches and document-atomic transactional loads. Validation may run as an asynchronous job. Two-checksum replay and execution-plan comparison protect commits. Mass-change batches reverse only when their approved plans contain updates and no creates; transactional batches reverse per document through normal compensating commands and refuse progressed documents. Orders load as fully validated Planned without approval bypass. The batch owns committed evidence and history; import never deletes. | ADR-0016, amended 2026-12-30 |
 | A payment run proposes due supplier invoices, nets off credits and debit notes, is reviewed and confirmed (no approval), posts one payment per supplier through the feature-12 aggregate, and produces one bank file and remittances. The file format is DEC-32. | ADR-0017 |
 | Statements are built from posted records only, stored per version and delivered as PDFs. Reminder policies produce suggestions that a user releases; the scheduler never sends. Paid, disputed, held and promised accounts are excluded, and credit holds block new acknowledgments. | ADR-0018 |
 | Accounting dimensions are a generic registry (values flat in v1) captured on journal lines and document lines. Resolution is explicit line → source line → source header → master default → dimension default. Required dimensions can be enforced for all postings or P&L only; reports filter and group by dimension. | ADR-0019 |
@@ -247,7 +247,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 20 | Stock counts | 03, 06A, 07 | — | Done | Count session, approval before posting (DEC-13 recorded, ADR-0037; DEC-30 recorded, ADR-0029), adjustment posting; blind counts, counted-at expected bound, seeded 5190 adjustment-expense role |
 | 21 | Reporting and dashboard | 06, 06A, 07, 11, 12, 13, 17, 18, 19, 20 | — | Done | Read-only; posted records only; async exports; DEC-15/28 recorded (ADR-0039/0044); balance sheet + comparatives added, seven reporting views published for 22 |
 | 22 | Query report writer | 01, 03, 21 | — | Done | Dedicated Reporting role (unassigned, MFA); single-view builder + raw SQL over approved views; read-only DB role, 1,000/5,000 row cap, 30s timeout, audit; export re-runs in worker |
-| 23 | Bulk master data import | 01, 04, 05, 06C, 14 | — | Not started | Templates, dry run, per-row errors, create/update, import centre; master data only |
+| 23 | Data Load Tool | 01, 04, 05, 06C, 07, 09, 14, 15, 41 | — | In progress — design agreed 2026-12-30 (issue #162); not built | Staged: shared engine, v1 master entities and load centre first, including feature-41 supplier items; then stock adjustments, sales orders and purchase orders. Multi-file sessions use async validation jobs, two-checksum batch identity and current-plan commit checks. Mass-change batches reverse only when their approved plans contain updates and no creates; transactional batches reverse per document through normal compensating commands and refuse progressed documents. Orders are fully validated Planned without approval bypass. Other reviewed constraints are batch-owned committed evidence, grouped price-list rows, strict stock target identity, persisted document/row recovery, entity-view-filtered history, post-mapping cleanliness and bounded streaming. DL-01…DL-07, X-29/X-30; journals, opening balances and stock counts stay with their owning features; spec: plans/warehouse2-erp-core/features/23 - bulk master data import.md |
 | 24 | Payment runs | 12, 13 | DEC-16, DEC-32 | Done | Proposal, review, confirm, bank file and remittances; reuses the payment aggregate; debit-note allocations net at confirm; BACS 80-char labels / 106-char records |
 | 25 | Customer statements and credit control | 17, 21 | — | Done | Statements, reminder policies and suggestions, disputes, promises, credit holds, customer history; download/print delivery in v1 (SMTP deferred to v2) |
 | 26 | Budgets and budget-vs-actual | 06, 06D, 21 | — | Not started | Versioned budgets by account, period and dimension; spread, copy, import and variance |
@@ -274,7 +274,7 @@ Feature 02 is the UI prerequisite for every feature that ships screens. Backend 
 | 3c | 28 | 01+02+03+04+05+06C+09+27; cross-cutting, buildable now (real SO/package data plugs in at 15/16) |
 | 4 | 07, 09, 14 | 07 needs 06A+06D; 09 needs 06C+06D; 14 needs 04+05 |
 | 5 | 08, 15, 18 | 08 needs 07; 15 needs 14+06C; 18 needs 07+09 |
-| 5a | 23 | 04+05+06C+14; independent of the order slices |
+| 5a | 23 | Master data needs 04+05+06C+14+41; transactional stage needs 07+09+15 as well |
 | 6 | 10, 16, 19, 20 | 10 needs 08+09+06A+06C; 16 needs 15+06A+06C; 19 needs 18; 20 needs 07+06A |
 | 7 | 11, 12, 17 | 11 needs 10+06A+06C; 12 needs 11+06A; 17 needs 12+16+06A+06C |
 | 8 | 13, 21 | 13 needs 12; 21 needs all posting slices |
@@ -300,6 +300,7 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 | X-28 | 06A, 06C, 09, 10, 11, 15, 16, 17 |
 | X-29 | 01, 06, 23 |
 | X-30 | 23 |
+| DL-01…DL-07 | 23 |
 | X-31…X-32 | 27 |
 | X-33 | 04, 05, 09, 15, 16, 25, 39 |
 | X-34 | 03, 06B |
