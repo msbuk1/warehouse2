@@ -2,6 +2,19 @@ import type { StatusPillTone } from "@/components/ui/status-pill";
 import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
+export function importModeWord(mode: string): string {
+  switch (mode) {
+    case "CREATE":
+      return t("imports.mode-create", "Create");
+    case "UPDATE":
+      return t("imports.mode-update", "Update");
+    case "UPSERT":
+      return t("imports.mode-upsert", "Create or update");
+    default:
+      return mode;
+  }
+}
+
 export function fileStatusWord(status: string): string {
   switch (status) {
     case "UPLOADED":

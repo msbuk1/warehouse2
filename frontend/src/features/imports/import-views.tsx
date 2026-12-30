@@ -435,18 +435,31 @@ export function DocumentResultsTable({
       key: "issues",
       header: t("imports.column-issues", "Issues"),
       render: (row) => {
-        const lines = row.issues.map((issue) => issueLine(asRecord(issue)));
+        const issues = row.issues.map((issue) => asRecord(issue));
         return (
           <>
-            {tn("imports.document-issue-count", lines.length, {
+            {tn("imports.document-issue-count", issues.length, {
               one: "{count} issue",
               other: "{count} issues",
             })}
-            {lines.map((line, index) => (
-              <span className="cell-sub" key={`${index}-${line}`}>
-                {line}
-              </span>
-            ))}
+            {issues.map((issue, index) => {
+              const severity =
+                typeof issue.severity === "string" ? issue.severity : undefined;
+              const kind =
+                typeof issue.kind === "string" && issue.kind
+                  ? sentenceCase(issue.kind)
+                  : "";
+              return (
+                <span className="cell-sub" key={`${index}-${issueLine(issue)}`}>
+                  {severity ? (
+                    <StatusPill tone={severityTone(severity)}>
+                      {severityWord(severity)}
+                    </StatusPill>
+                  ) : null}
+                  <span>{[kind, issueLine(issue)].filter(Boolean).join(" · ")}</span>
+                </span>
+              );
+            })}
           </>
         );
       },
