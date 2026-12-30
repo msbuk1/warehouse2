@@ -103,3 +103,21 @@ export async function listEveryDimensionValue(
     }
   }
 }
+
+/** Every version of a year's budget, so the report can offer all of them. */
+export async function listEveryBudget(
+  fiscalYearId: string,
+  signal?: AbortSignal,
+): Promise<BudgetOut[]> {
+  const budgets: BudgetOut[] = [];
+  for (let page = 1; ; page += 1) {
+    const result = await apiRequest<PageEnvelope<BudgetOut>>(
+      `${BASE}?fiscal_year_id=${fiscalYearId}&page=${page}&page_size=100`,
+      { signal },
+    );
+    budgets.push(...result.data);
+    if (result.data.length === 0 || budgets.length >= result.pagination.total) {
+      return budgets;
+    }
+  }
+}

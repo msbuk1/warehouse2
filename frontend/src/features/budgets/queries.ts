@@ -1,6 +1,12 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 
-import { getBudget, listBudgets, listEveryDimensionValue, type BudgetListParams } from "./api";
+import {
+  getBudget,
+  listBudgets,
+  listEveryBudget,
+  listEveryDimensionValue,
+  type BudgetListParams,
+} from "./api";
 
 export const budgetKeys = {
   all: ["budgets"] as const,
@@ -13,6 +19,15 @@ export function budgetsQueryOptions(params: BudgetListParams) {
     queryKey: [...budgetKeys.lists, params],
     queryFn: ({ signal }) => listBudgets(params, signal),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Kept under the list key, so a new or activated version refreshes it. */
+export function yearBudgetsQueryOptions(fiscalYearId: string) {
+  return queryOptions({
+    queryKey: [...budgetKeys.lists, "year", fiscalYearId],
+    queryFn: ({ signal }) => listEveryBudget(fiscalYearId, signal),
+    enabled: fiscalYearId !== "",
   });
 }
 

@@ -75,6 +75,7 @@ import { Route as AppReportsIndexRouteImport } from './routes/_app/reports.index
 import { Route as AppReportsAgedPayablesRouteImport } from './routes/_app/reports.aged-payables'
 import { Route as AppReportsAgedReceivablesRouteImport } from './routes/_app/reports.aged-receivables'
 import { Route as AppReportsBalanceSheetRouteImport } from './routes/_app/reports.balance-sheet'
+import { Route as AppReportsBudgetVsActualRouteImport } from './routes/_app/reports.budget-vs-actual'
 import { Route as AppReportsDormantStockRouteImport } from './routes/_app/reports.dormant-stock'
 import { Route as AppReportsInventoryValuationRouteImport } from './routes/_app/reports.inventory-valuation'
 import { Route as AppReportsProfitLossRouteImport } from './routes/_app/reports.profit-loss'
@@ -589,6 +590,12 @@ const AppReportsBalanceSheetRoute = AppReportsBalanceSheetRouteImport.update({
   path: '/balance-sheet',
   getParentRoute: () => AppReportsRoute,
 } as any)
+const AppReportsBudgetVsActualRoute =
+  AppReportsBudgetVsActualRouteImport.update({
+    id: '/budget-vs-actual',
+    path: '/budget-vs-actual',
+    getParentRoute: () => AppReportsRoute,
+  } as any)
 const AppReportsDormantStockRoute = AppReportsDormantStockRouteImport.update({
   id: '/dormant-stock',
   path: '/dormant-stock',
@@ -1599,6 +1606,7 @@ export interface FileRoutesByFullPath {
   '/reports/aged-payables': typeof AppReportsAgedPayablesRoute
   '/reports/aged-receivables': typeof AppReportsAgedReceivablesRoute
   '/reports/balance-sheet': typeof AppReportsBalanceSheetRoute
+  '/reports/budget-vs-actual': typeof AppReportsBudgetVsActualRoute
   '/reports/dormant-stock': typeof AppReportsDormantStockRoute
   '/reports/inventory-valuation': typeof AppReportsInventoryValuationRoute
   '/reports/profit-loss': typeof AppReportsProfitLossRoute
@@ -1794,6 +1802,7 @@ export interface FileRoutesByTo {
   '/reports/aged-payables': typeof AppReportsAgedPayablesRoute
   '/reports/aged-receivables': typeof AppReportsAgedReceivablesRoute
   '/reports/balance-sheet': typeof AppReportsBalanceSheetRoute
+  '/reports/budget-vs-actual': typeof AppReportsBudgetVsActualRoute
   '/reports/dormant-stock': typeof AppReportsDormantStockRoute
   '/reports/inventory-valuation': typeof AppReportsInventoryValuationRoute
   '/reports/profit-loss': typeof AppReportsProfitLossRoute
@@ -2016,6 +2025,7 @@ export interface FileRoutesById {
   '/_app/reports/aged-payables': typeof AppReportsAgedPayablesRoute
   '/_app/reports/aged-receivables': typeof AppReportsAgedReceivablesRoute
   '/_app/reports/balance-sheet': typeof AppReportsBalanceSheetRoute
+  '/_app/reports/budget-vs-actual': typeof AppReportsBudgetVsActualRoute
   '/_app/reports/dormant-stock': typeof AppReportsDormantStockRoute
   '/_app/reports/inventory-valuation': typeof AppReportsInventoryValuationRoute
   '/_app/reports/profit-loss': typeof AppReportsProfitLossRoute
@@ -2251,6 +2261,7 @@ export interface FileRouteTypes {
     | '/reports/aged-payables'
     | '/reports/aged-receivables'
     | '/reports/balance-sheet'
+    | '/reports/budget-vs-actual'
     | '/reports/dormant-stock'
     | '/reports/inventory-valuation'
     | '/reports/profit-loss'
@@ -2446,6 +2457,7 @@ export interface FileRouteTypes {
     | '/reports/aged-payables'
     | '/reports/aged-receivables'
     | '/reports/balance-sheet'
+    | '/reports/budget-vs-actual'
     | '/reports/dormant-stock'
     | '/reports/inventory-valuation'
     | '/reports/profit-loss'
@@ -2667,6 +2679,7 @@ export interface FileRouteTypes {
     | '/_app/reports/aged-payables'
     | '/_app/reports/aged-receivables'
     | '/_app/reports/balance-sheet'
+    | '/_app/reports/budget-vs-actual'
     | '/_app/reports/dormant-stock'
     | '/_app/reports/inventory-valuation'
     | '/_app/reports/profit-loss'
@@ -3306,6 +3319,13 @@ declare module '@tanstack/react-router' {
       path: '/balance-sheet'
       fullPath: '/reports/balance-sheet'
       preLoaderRoute: typeof AppReportsBalanceSheetRouteImport
+      parentRoute: typeof AppReportsRoute
+    }
+    '/_app/reports/budget-vs-actual': {
+      id: '/_app/reports/budget-vs-actual'
+      path: '/budget-vs-actual'
+      fullPath: '/reports/budget-vs-actual'
+      preLoaderRoute: typeof AppReportsBudgetVsActualRouteImport
       parentRoute: typeof AppReportsRoute
     }
     '/_app/reports/dormant-stock': {
@@ -4514,6 +4534,7 @@ interface AppReportsRouteChildren {
   AppReportsAgedPayablesRoute: typeof AppReportsAgedPayablesRoute
   AppReportsAgedReceivablesRoute: typeof AppReportsAgedReceivablesRoute
   AppReportsBalanceSheetRoute: typeof AppReportsBalanceSheetRoute
+  AppReportsBudgetVsActualRoute: typeof AppReportsBudgetVsActualRoute
   AppReportsDormantStockRoute: typeof AppReportsDormantStockRoute
   AppReportsInventoryValuationRoute: typeof AppReportsInventoryValuationRoute
   AppReportsProfitLossRoute: typeof AppReportsProfitLossRoute
@@ -4532,6 +4553,7 @@ const AppReportsRouteChildren: AppReportsRouteChildren = {
   AppReportsAgedPayablesRoute: AppReportsAgedPayablesRoute,
   AppReportsAgedReceivablesRoute: AppReportsAgedReceivablesRoute,
   AppReportsBalanceSheetRoute: AppReportsBalanceSheetRoute,
+  AppReportsBudgetVsActualRoute: AppReportsBudgetVsActualRoute,
   AppReportsDormantStockRoute: AppReportsDormantStockRoute,
   AppReportsInventoryValuationRoute: AppReportsInventoryValuationRoute,
   AppReportsProfitLossRoute: AppReportsProfitLossRoute,

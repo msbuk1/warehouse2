@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | 1 | Server: tables, versions, rows, spreading, copying, activation, permissions | Built |
 | 2 | Screens: budget list, entry grid, spread and copy dialogs | Built |
-| 3 | Budget-vs-actual report | Not started |
+| 3 | Budget-vs-actual report | Built |
 | 4 | CSV import | Not started |
 
 ## Requirements
@@ -39,9 +39,9 @@
 2. Add models: `Budget` (fiscal year, name, version, status, notes, actor, timestamps) and `BudgetLine` (budget, account, period, amount, dimension map validated by 06D). Add a unique key per budget + account + period + dimension set, checks for 2 dp amounts and a partial unique index for one `ACTIVE` budget per fiscal year.
 3. Add one Alembic revision; keep it reversible.
 4. Implement `BudgetService`: create draft, update lines, spread, repeat, copy with uplift, activate (archive the previous active), and archive. Reject edits to an active budget.
-5. Implement `BudgetReportService.variance(budget, period_from, period_to, dimensions)`: read the P&L actuals from feature 21's read model, join the chosen version's lines (the active budget by default), compute period and YTD budget, actual, variance and variance %, and classify favourable/adverse by account normal balance.
+5. Implement `BudgetVarianceService.variance(budget, period_from, period_to, dimensions)`: read the P&L actuals from feature 21's read model, join the chosen version's lines (the active budget by default), compute period and YTD budget, actual, variance and variance %, and classify favourable/adverse by account normal balance.
 6. Register the budget import definition with feature 01's engine: template, account lookup, period validation, dimension validation, dry run and atomic commit.
-7. Add endpoints: `GET/POST /api/v1/budgets`, `GET/PATCH /api/v1/budgets/{id}`, `POST /api/v1/budgets/{id}/spread`, `POST /api/v1/budgets/{id}/copy`, `POST /api/v1/budgets/{id}/activate`, `POST /api/v1/budgets/{id}/archive`, `GET /api/v1/budgets/{id}/variance`. Use `ETag` and `Idempotency-Key`.
+7. Add endpoints: `GET/POST /api/v1/budgets`, `GET/PATCH /api/v1/budgets/{id}`, `POST /api/v1/budgets/{id}/spread`, `POST /api/v1/budgets/{id}/copy`, `POST /api/v1/budgets/{id}/activate`, `POST /api/v1/budgets/{id}/archive`, `GET /api/v1/reports/financial/budget-vs-actual`. Use `ETag` and `Idempotency-Key`.
 8. Add the frontend screens and wire the generated client; keep the grid keyboard-first and show the resolved dimension values.
 9. Add tests:
    - `test_R2R_76_one_active_budget_per_fiscal_year`

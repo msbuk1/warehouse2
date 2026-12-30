@@ -6,6 +6,7 @@ import { t } from "@/lib/labels";
 
 export interface ReportLauncherProps {
   canFinancial: boolean;
+  canBudget: boolean;
   canOperational: boolean;
 }
 
@@ -16,6 +17,7 @@ interface LauncherItem {
   to:
     | "/reports/trial-balance"
     | "/reports/profit-loss"
+    | "/reports/budget-vs-actual"
     | "/reports/balance-sheet"
     | "/reports/aged-receivables"
     | "/reports/aged-payables"
@@ -36,6 +38,10 @@ const FINANCIAL_ITEMS: LauncherItem[] = [
     "Debit / credit by account · Post-closing option",
   ), to: "/reports/trial-balance" },
   { key: "profit_loss", label: t("reporting.profit-and-loss", "Profit and loss"), detail: t("reporting.income-and-expenses-for-a-period", "Income and expenses for a period"), to: "/reports/profit-loss" },
+  { key: "budget_vs_actual", label: t("reporting.budget-vs-actual", "Budget vs actual"), detail: t(
+    "reporting.budget-actual-and-variance-by-period",
+    "Budget, actual and variance by period and year to date",
+  ), to: "/reports/budget-vs-actual" },
   { key: "balance_sheet", label: t("reporting.balance-sheet", "Balance sheet"), detail: t(
     "reporting.assets-liabilities-and-equity-at-a-date",
     "Assets, liabilities and equity at a date",
@@ -97,7 +103,7 @@ function ReportGroupPanel({
  * Report launcher. Groups the session cannot view are hidden entirely;
  * a session with reports:view alone sees the hint instead of links.
  */
-export function ReportLauncher({ canFinancial, canOperational }: ReportLauncherProps) {
+export function ReportLauncher({ canFinancial, canBudget, canOperational }: ReportLauncherProps) {
   return (
     <>
       <PageHeader
@@ -112,7 +118,11 @@ export function ReportLauncher({ canFinancial, canOperational }: ReportLauncherP
         <ReportGroupPanel
           title={t("reporting.financial-reports", "Financial reports")}
           meta={t("reporting.audited-runs", "Audited runs")}
-          items={FINANCIAL_ITEMS}
+          items={
+            canBudget
+              ? FINANCIAL_ITEMS
+              : FINANCIAL_ITEMS.filter((item) => item.key !== "budget_vs_actual")
+          }
           testIdPrefix="financial"
         />
       ) : null}

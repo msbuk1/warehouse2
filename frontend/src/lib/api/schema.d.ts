@@ -6063,6 +6063,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/financial/budget-vs-actual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Budget vs actual
+         * @description Whole periods; the current period and the active budget by default.
+         */
+        get: operations["budget_vs_actual_api_v1_reports_financial_budget_vs_actual_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/financial/balance-sheet": {
         parameters: {
             query?: never;
@@ -9035,6 +9055,102 @@ export interface components {
             notes?: string | null;
             /** Rows */
             rows?: components["schemas"]["BudgetRowInput"][];
+        };
+        /** BudgetVarianceMetaOut */
+        BudgetVarianceMetaOut: {
+            /** Dimension Id */
+            dimension_id: string | null;
+            /** Dimension Mode */
+            dimension_mode: string | null;
+            /** Dimension Value Id */
+            dimension_value_id: string | null;
+            /** Dimension Code */
+            dimension_code: string | null;
+            /** Dimension Value Code */
+            dimension_value_code: string | null;
+            /** Report Key */
+            report_key: string;
+            /** Show Zeros */
+            show_zeros: boolean;
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /**
+             * Budget Id
+             * Format: uuid
+             */
+            budget_id: string;
+            /** Budget Name */
+            budget_name: string;
+            /** Budget Version Number */
+            budget_version_number: number;
+            /** Budget Status */
+            budget_status: string;
+            /** Period From */
+            period_from: number;
+            /** Period To */
+            period_to: number;
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /**
+             * Year Start Date
+             * Format: date
+             */
+            year_start_date: string;
+        };
+        /** BudgetVarianceOut */
+        BudgetVarianceOut: {
+            /** Data */
+            data: components["schemas"]["BudgetVarianceRowOut"][];
+            pagination: components["schemas"]["PageMeta"];
+            totals: components["schemas"]["BudgetVarianceTotalsOut"];
+            meta: components["schemas"]["BudgetVarianceMetaOut"];
+        };
+        /** BudgetVarianceRowOut */
+        BudgetVarianceRowOut: {
+            /** Account Id */
+            account_id: string | null;
+            /** Account Code */
+            account_code: string | null;
+            /** Account Name */
+            account_name: string;
+            /** Account Type */
+            account_type: string | null;
+            /** Row Kind */
+            row_kind: string;
+            /** Section */
+            section: string | null;
+            /** Depth */
+            depth: number;
+            /** Dimension Value Id */
+            dimension_value_id: string | null;
+            /** Dimension Value Code */
+            dimension_value_code: string | null;
+            /** Dimension Value Name */
+            dimension_value_name: string | null;
+            /** Dimension Bucket Label */
+            dimension_bucket_label: string | null;
+            period: components["schemas"]["VarianceFiguresOut"];
+            year_to_date: components["schemas"]["VarianceFiguresOut"];
+        };
+        /** BudgetVarianceTotalsOut */
+        BudgetVarianceTotalsOut: {
+            period_income: components["schemas"]["VarianceFiguresOut"];
+            period_expenses: components["schemas"]["VarianceFiguresOut"];
+            period_profit: components["schemas"]["VarianceFiguresOut"];
+            year_to_date_income: components["schemas"]["VarianceFiguresOut"];
+            year_to_date_expenses: components["schemas"]["VarianceFiguresOut"];
+            year_to_date_profit: components["schemas"]["VarianceFiguresOut"];
         };
         /**
          * BulkActionResponse
@@ -23619,6 +23735,22 @@ export interface components {
             value: string;
             /** Negative Quantity */
             negative_quantity: boolean;
+        };
+        /**
+         * VarianceFiguresOut
+         * @description Actual against budget; a blank budget is null, not zero (R2R-79/80).
+         */
+        VarianceFiguresOut: {
+            /** Actual */
+            actual: string;
+            /** Budget */
+            budget: string | null;
+            /** Variance */
+            variance: string;
+            /** Variance Percentage */
+            variance_percentage: string | null;
+            /** Outcome */
+            outcome: ("FAVOURABLE" | "ADVERSE") | null;
         };
         /**
          * VatCodeCreateRequest
@@ -41098,6 +41230,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfitLossOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    budget_vs_actual_api_v1_reports_financial_budget_vs_actual_get: {
+        parameters: {
+            query?: {
+                fiscal_year_id?: string | null;
+                budget_id?: string | null;
+                period_from?: number | null;
+                period_to?: number | null;
+                show_zeros?: boolean;
+                dimension_id?: string | null;
+                dimension_mode?: string | null;
+                dimension_value_id?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetVarianceOut"];
                 };
             };
             /** @description Validation Error */

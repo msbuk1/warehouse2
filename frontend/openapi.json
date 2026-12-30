@@ -29754,6 +29754,226 @@
         }
       }
     },
+    "/api/v1/reports/financial/budget-vs-actual": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Budget vs actual",
+        "description": "Whole periods; the current period and the active budget by default.",
+        "operationId": "budget_vs_actual_api_v1_reports_financial_budget_vs_actual_get",
+        "parameters": [
+          {
+            "name": "fiscal_year_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fiscal Year Id"
+            }
+          },
+          {
+            "name": "budget_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Budget Id"
+            }
+          },
+          {
+            "name": "period_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 12,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period From"
+            }
+          },
+          {
+            "name": "period_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 12,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period To"
+            }
+          },
+          {
+            "name": "show_zeros",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Show Zeros"
+            }
+          },
+          {
+            "name": "dimension_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dimension Id"
+            }
+          },
+          {
+            "name": "dimension_mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(group|filter)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dimension Mode"
+            }
+          },
+          {
+            "name": "dimension_value_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dimension Value Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetVarianceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reports/financial/balance-sheet": {
       "get": {
         "tags": [
@@ -39563,6 +39783,330 @@
         "type": "object",
         "title": "BudgetUpdateRequest",
         "description": "Change a draft. Each supplied row replaces that row; other rows stay."
+      },
+      "BudgetVarianceMetaOut": {
+        "properties": {
+          "dimension_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Id"
+          },
+          "dimension_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Mode"
+          },
+          "dimension_value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Id"
+          },
+          "dimension_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Code"
+          },
+          "dimension_value_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Code"
+          },
+          "report_key": {
+            "type": "string",
+            "title": "Report Key"
+          },
+          "show_zeros": {
+            "type": "boolean",
+            "title": "Show Zeros"
+          },
+          "fiscal_year_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Fiscal Year Id"
+          },
+          "budget_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Budget Id"
+          },
+          "budget_name": {
+            "type": "string",
+            "title": "Budget Name"
+          },
+          "budget_version_number": {
+            "type": "integer",
+            "title": "Budget Version Number"
+          },
+          "budget_status": {
+            "type": "string",
+            "title": "Budget Status"
+          },
+          "period_from": {
+            "type": "integer",
+            "title": "Period From"
+          },
+          "period_to": {
+            "type": "integer",
+            "title": "Period To"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "year_start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Year Start Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dimension_id",
+          "dimension_mode",
+          "dimension_value_id",
+          "dimension_code",
+          "dimension_value_code",
+          "report_key",
+          "show_zeros",
+          "fiscal_year_id",
+          "budget_id",
+          "budget_name",
+          "budget_version_number",
+          "budget_status",
+          "period_from",
+          "period_to",
+          "from_date",
+          "to_date",
+          "year_start_date"
+        ],
+        "title": "BudgetVarianceMetaOut"
+      },
+      "BudgetVarianceOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/BudgetVarianceRowOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/BudgetVarianceTotalsOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/BudgetVarianceMetaOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination",
+          "totals",
+          "meta"
+        ],
+        "title": "BudgetVarianceOut"
+      },
+      "BudgetVarianceRowOut": {
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "account_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Code"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "account_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Type"
+          },
+          "row_kind": {
+            "type": "string",
+            "title": "Row Kind"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "dimension_value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Id"
+          },
+          "dimension_value_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Code"
+          },
+          "dimension_value_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Name"
+          },
+          "dimension_bucket_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Bucket Label"
+          },
+          "period": {
+            "$ref": "#/components/schemas/VarianceFiguresOut"
+          },
+          "year_to_date": {
+            "$ref": "#/components/schemas/VarianceFiguresOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "account_code",
+          "account_name",
+          "account_type",
+          "row_kind",
+          "section",
+          "depth",
+          "dimension_value_id",
+          "dimension_value_code",
+          "dimension_value_name",
+          "dimension_bucket_label",
+          "period",
+          "year_to_date"
+        ],
+        "title": "BudgetVarianceRowOut"
+      },
+      "BudgetVarianceTotalsOut": {
+        "properties": {
+          "period_income": {
+            "$ref": "#/components/schemas/VarianceFiguresOut"
+          },
+          "period_expenses": {
+            "$ref": "#/components/schemas/VarianceFiguresOut"
+          },
+          "period_profit": {
+            "$ref": "#/components/schemas/VarianceFiguresOut"
+          },
+          "year_to_date_income": {
+            "$ref": "#/components/schemas/VarianceFiguresOut"
+          },
+          "year_to_date_expenses": {
+            "$ref": "#/components/schemas/VarianceFiguresOut"
+          },
+          "year_to_date_profit": {
+            "$ref": "#/components/schemas/VarianceFiguresOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period_income",
+          "period_expenses",
+          "period_profit",
+          "year_to_date_income",
+          "year_to_date_expenses",
+          "year_to_date_profit"
+        ],
+        "title": "BudgetVarianceTotalsOut"
       },
       "BulkActionResponse": {
         "properties": {
@@ -81912,6 +82456,65 @@
         ],
         "title": "ValuationRowOut",
         "description": "One valuation row at on-hand x WAC; negatives are flagged."
+      },
+      "VarianceFiguresOut": {
+        "properties": {
+          "actual": {
+            "type": "string",
+            "title": "Actual"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget"
+          },
+          "variance": {
+            "type": "string",
+            "title": "Variance"
+          },
+          "variance_percentage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variance Percentage"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "FAVOURABLE",
+                  "ADVERSE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "actual",
+          "budget",
+          "variance",
+          "variance_percentage",
+          "outcome"
+        ],
+        "title": "VarianceFiguresOut",
+        "description": "Actual against budget; a blank budget is null, not zero (R2R-79/80)."
       },
       "VatCodeCreateRequest": {
         "properties": {

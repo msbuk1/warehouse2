@@ -40,6 +40,7 @@ from app.core.config import get_settings
 from app.core.errors import UnprocessableError
 from app.domains.finance.ledger.service import FiscalCalendarService
 from app.domains.reporting.aged import AgedReportService
+from app.domains.reporting.budget_variance import BudgetVarianceService
 from app.domains.reporting.gl_reports import GlFinancialReportService
 from app.domains.reporting.operational import OperationalReportService
 from app.domains.reporting.vat import compute_vat_return
@@ -76,10 +77,13 @@ class ReportDefinition:
     group: str  # financial | operational
     columns: tuple[ReportColumn, ...]
     generate: Callable[[Session, dict[str, Any]], Iterable[dict[str, Any]]]
+    # Needed as well as the group's scope, for a report over a second area.
+    extra_permission: str | None = None
 
     @property
-    def view_permission(self) -> str:
-        return GROUP_VIEW_PERMISSIONS[self.group]
+    def view_permissions(self) -> tuple[str, ...]:
+        group = GROUP_VIEW_PERMISSIONS[self.group]
+        return (group, self.extra_permission) if self.extra_permission else (group,)
 
     def columns_snapshot(self) -> list[dict[str, str]]:
         """The key+label list frozen onto the ``ReportExport`` row."""
@@ -271,6 +275,28 @@ def _generate_profit_loss(session: Session, params: dict[str, Any]) -> Iterator[
             **_gl_identity(row),
             "amount": row.amount,
             "comparative_amount": row.comparative_amount,
+        }
+
+
+def _generate_budget_vs_actual(
+    session: Session, params: dict[str, Any]
+) -> Iterator[dict[str, Any]]:
+    result = BudgetVarianceService(session).variance(
+        fiscal_year_id=_uuid_param(params, "fiscal_year_id"),
+        budget_id=_uuid_param(params, "budget_id"),
+        period_from=_int_param(params, "period_from"),
+        period_to=_int_param(params, "period_to"),
+        show_zeros=_bool_param(params, "show_zeros"),
+        **_dimension_params(params),
+    )
+    for row in result.rows:
+        yield {
+            **_gl_identity(row),
+            **{
+                f"{prefix}_{name}": getattr(figures, name)
+                for prefix, figures in (("period", row.period), ("ytd", row.year_to_date))
+                for name in ("actual", "budget", "variance", "variance_percentage", "outcome")
+            },
         }
 
 
@@ -665,6 +691,17 @@ _GL_AMOUNT_TAIL: tuple[ReportColumn, ...] = (
     _col("amount", "Amount", "money"),
     _col("comparative_amount", "Comparative amount", "money"),
 )
+_VARIANCE_COLUMNS: tuple[ReportColumn, ...] = tuple(
+    column
+    for prefix, label in (("period", "Period"), ("ytd", "Year to date"))
+    for column in (
+        _col(f"{prefix}_actual", f"{label} actual", "money"),
+        _col(f"{prefix}_budget", f"{label} budget", "money"),
+        _col(f"{prefix}_variance", f"{label} variance", "money"),
+        _col(f"{prefix}_variance_percentage", f"{label} variance %", "decimal"),
+        _col(f"{prefix}_outcome", f"{label} favourable or adverse"),
+    )
+)
 _AGED_COLUMNS: tuple[ReportColumn, ...] = (
     _col("control_account_code", "Control account code"),
     _col("control_account_name", "Control account name"),
@@ -714,6 +751,14 @@ REPORT_REGISTRY: dict[str, ReportDefinition] = {
         group="financial",
         columns=_GL_HEAD + _GL_AMOUNT_TAIL + _GL_DIMENSION_TAIL,
         generate=_generate_balance_sheet,
+    ),
+    "budget_vs_actual": ReportDefinition(
+        key="budget_vs_actual",
+        title="Budget vs actual",
+        group="financial",
+        columns=_GL_HEAD + _VARIANCE_COLUMNS + _GL_DIMENSION_TAIL,
+        generate=_generate_budget_vs_actual,
+        extra_permission="accounting:budget:view",
     ),
     "aged_receivables": ReportDefinition(
         key="aged_receivables",
@@ -896,10 +941,10 @@ def get_report_definition(report_key: str) -> ReportDefinition:
     return definition
 
 
-def group_view_permission(report_key: str) -> str | None:
-    """The group view scope for a stored key (``None`` when unknown)."""
+def report_view_permissions(report_key: str) -> tuple[str, ...] | None:
+    """The view scopes for a stored key (``None`` when unknown)."""
     definition = REPORT_REGISTRY.get(report_key)
-    return definition.view_permission if definition is not None else None
+    return definition.view_permissions if definition is not None else None
 
 
 __all__ = [
@@ -910,5 +955,5 @@ __all__ = [
     "ReportDefinition",
     "format_cell",
     "get_report_definition",
-    "group_view_permission",
+    "report_view_permissions",
 ]

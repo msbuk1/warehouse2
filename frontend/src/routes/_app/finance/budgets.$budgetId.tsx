@@ -13,6 +13,7 @@ function BudgetRoute() {
     <BudgetPage
       budgetId={budgetId}
       canEdit={auth.hasPermission(session, "accounting:budget:edit")}
+      canCompare={auth.hasPermission(session, "reports:financial:view")}
       canActivate={auth.hasPermission(session, "accounting:budget:activate")}
     />
   );

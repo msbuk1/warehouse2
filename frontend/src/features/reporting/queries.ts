@@ -10,6 +10,7 @@ import {
   getDashboard,
   getDormantStock,
   getInventoryValuation,
+  getBudgetVariance,
   getProfitLoss,
   getPurchaseAnalysis,
   getPurchaseOrderStatus,
@@ -22,6 +23,7 @@ import {
   getVatReturn,
   type AgedParams,
   type BalanceSheetParams,
+  type BudgetVarianceParams,
   type DormantStockParams,
   type InventoryValuationParams,
   type ProfitLossParams,
@@ -40,6 +42,8 @@ export const reportingKeys = {
     ["reporting", "trial-balance", params] as const,
   profitLoss: (params: ProfitLossParams) =>
     ["reporting", "profit-loss", params] as const,
+  budgetVariance: (params: BudgetVarianceParams) =>
+    ["reporting", "budget-vs-actual", params] as const,
   balanceSheet: (params: BalanceSheetParams) =>
     ["reporting", "balance-sheet", params] as const,
   agedReceivables: (params: AgedParams) =>
@@ -82,6 +86,16 @@ export function profitLossQueryOptions(params: ProfitLossParams) {
     queryKey: reportingKeys.profitLoss(params),
     queryFn: ({ signal }) => getProfitLoss(params, signal),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function budgetVarianceQueryOptions(params: BudgetVarianceParams) {
+  return queryOptions({
+    queryKey: reportingKeys.budgetVariance(params),
+    queryFn: ({ signal }) => getBudgetVariance(params, signal),
+    placeholderData: keepPreviousData,
+    // A budget can be activated or changed just before the report is opened.
+    refetchOnMount: "always",
   });
 }
 

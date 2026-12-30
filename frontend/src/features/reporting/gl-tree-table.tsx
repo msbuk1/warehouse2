@@ -53,6 +53,8 @@ export interface GlAmountColumn<Row> {
   value: (row: Row) => string | null;
   /** Blank instead of £0.00 on an exact zero (trial-balance Dr/Cr). */
   blankZero?: boolean;
+  /** Replaces the money text, for a percentage or a word. */
+  render?: (row: Row) => ReactNode;
 }
 
 export interface GlTreeTableProps<Row extends GlRowBase> {
@@ -135,6 +137,13 @@ export function GlTreeTable<Row extends GlRowBase>({
                   </td>
                   <td>{row.section ? sentenceCase(row.section) : "—"}</td>
                   {columns.map((column) => {
+                    if (column.render) {
+                      return (
+                        <td key={column.key} className="num">
+                          {column.render(row)}
+                        </td>
+                      );
+                    }
                     const raw = column.value(row);
                     const formatted =
                       raw === null ? "—" : formatMoneyGBP(raw);

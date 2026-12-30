@@ -117,6 +117,16 @@ class BudgetView:
     rows: list[RowView]
 
 
+@dataclass(frozen=True)
+class BudgetAmount:
+    """One stored line in the account's normal balance, for reports."""
+
+    account_id: uuid.UUID
+    period_number: int
+    dimensions: dict[uuid.UUID, uuid.UUID]
+    amount: Decimal
+
+
 def dimension_key(pairs: Iterable[tuple[uuid.UUID, uuid.UUID]]) -> DimensionKey:
     """Canonical key for (dimension, value) pairs; a repeated dimension is a 422."""
 
@@ -273,6 +283,27 @@ class BudgetService:
             ],
             rows=rows,
         )
+
+    def amounts(self, budget: Budget) -> builtins.list[BudgetAmount]:
+        """Every line of the budget, in the accounts' normal balance."""
+
+        lines = self._session.execute(
+            select(BudgetLine)
+            .options(joinedload(BudgetLine.account), joinedload(BudgetLine.period))
+            .where(BudgetLine.budget_id == budget.id)
+        ).scalars()
+        return [
+            BudgetAmount(
+                account_id=line.account_id,
+                period_number=line.period.period_number,
+                dimensions={
+                    uuid.UUID(dimension_id): uuid.UUID(value_id)
+                    for dimension_id, value_id in dimension_map_key(read_dimension_map(line))
+                },
+                amount=_flip(line.account, line.amount),
+            )
+            for line in lines
+        ]
 
     # -- drafts --------------------------------------------------------------
 
