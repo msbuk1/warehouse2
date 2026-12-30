@@ -246,6 +246,11 @@ const openButton = (page: Page) =>
 
 const panel = (page: Page) => page.locator("#assistant-panel");
 
+/** Horizontal edges of a bounding box, for docked/rail geometry asserts. */
+const rightEdge = (box: { x: number; width: number } | null) =>
+  (box?.x ?? 0) + (box?.width ?? 0);
+const leftEdge = (box: { x: number; width: number } | null) => box?.x ?? 0;
+
 async function openPanel(page: Page) {
   await openButton(page).click();
   await expect(panel(page)).toBeVisible();
@@ -859,8 +864,8 @@ test("the panel docks beside main on desktop and overlays on mobile", async ({
   expect(mainBox).not.toBeNull();
   expect(sidebarBox).not.toBeNull();
   const viewportWidth = page.viewportSize()?.width ?? 0;
-  const panelRight = (panelBox?.x ?? 0) + (panelBox?.width ?? 0);
-  const mainRight = (mainBox?.x ?? 0) + (mainBox?.width ?? 0);
+  const panelRight = rightEdge(panelBox);
+  const mainRight = rightEdge(mainBox);
 
   if (viewportWidth > 980) {
     await expect(page.locator(".app-frame")).toHaveClass(/assistant-open/);
@@ -868,17 +873,16 @@ test("the panel docks beside main on desktop and overlays on mobile", async ({
     // The inspector tab shifts to the panel's left edge instead of
     // covering the docked column.
     expect(tabBox).not.toBeNull();
-    expect((tabBox?.x ?? 0) + (tabBox?.width ?? 0)).toBeLessThanOrEqual(
-      (panelBox?.x ?? viewportWidth) + 2,
-    );
-    // Docked: main ends where the panel begins (2px tolerance), the
-    // sidebar keeps its full 236px beside both, and nothing is covered.
+    expect(rightEdge(tabBox)).toBeLessThanOrEqual(leftEdge(panelBox) + 2);
+    // Docked: main ends where the panel begins (2px tolerance), and
+    // nothing is covered. Sidebar width follows the auto-collapse
+    // threshold: rail at narrow desktop widths, full 236px above 1280px.
     expect(panelBox?.x ?? -1).toBeGreaterThanOrEqual(mainRight - 2);
     expect(panelRight).toBeLessThanOrEqual(viewportWidth + 2);
-    expect(Math.round(sidebarBox?.width ?? 0)).toBe(236);
-    expect((sidebarBox?.x ?? 0) + (sidebarBox?.width ?? 0)).toBeLessThanOrEqual(
-      (mainBox?.x ?? 0) + 2,
+    expect(Math.round(sidebarBox?.width ?? 0)).toBe(
+      viewportWidth <= 1280 ? 68 : 236,
     );
+    expect(rightEdge(sidebarBox)).toBeLessThanOrEqual(leftEdge(mainBox) + 2);
   } else {
     // Mobile keeps the slide-over: fixed to the right edge, over main.
     await expect(panel(page)).toHaveCSS("position", "fixed");
@@ -915,15 +919,41 @@ test("the sidebar collapses to an icon rail on desktop and expands again", async
   await expect(expand).toHaveAttribute("aria-expanded", "false");
   expect(Math.round((await sidebar.boundingBox())?.width ?? 0)).toBe(68);
 
+  // The current page's group (Overview, on the dashboard) keeps its dot
+  // on the group icon in the rail.
+  const overviewParent = page.locator(".nav-parent").first();
+  const dot = overviewParent.locator(".nav-dot");
+  await expect(dot).toBeVisible();
+  const dotBox = await dot.boundingBox();
+  const parentBox = await overviewParent.boundingBox();
+  expect(dotBox).not.toBeNull();
+  expect(parentBox).not.toBeNull();
+  expect(leftEdge(dotBox)).toBeGreaterThanOrEqual(leftEdge(parentBox));
+  expect(rightEdge(dotBox)).toBeLessThanOrEqual(rightEdge(parentBox));
+
   // The choice survives a reload (localStorage), and rail items still
   // navigate: open the System group from its icon, follow Settings.
   await page.reload();
   await expect(
     page.getByRole("button", { name: "Expand navigation" }),
   ).toBeVisible();
+  // The brand becomes a home icon link in the rail head.
+  const brand = page.getByRole("link", { name: "Warehouse 2 dashboard" });
+  await expect(brand).toBeVisible();
+  await expect(brand.locator(".sidebar-brand-icon svg")).toBeVisible();
   await page.getByRole("button", { name: "System", exact: true }).click();
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  const settingsLink = page.getByRole("link", {
+    name: "Settings",
+    exact: true,
+  });
+  // Leaf items show their icon in the rail (name still the label).
+  await expect(settingsLink.locator(".nav-link-icon svg")).toBeVisible();
+  await settingsLink.click();
   await expect(page).toHaveURL(/\/system\/settings$/);
+
+  // The rail brand icon navigates home.
+  await brand.click();
+  await expect(page).toHaveURL(/\/$/);
 
   await page.getByRole("button", { name: "Expand navigation" }).click();
   await expect(page.locator(".app-frame")).not.toHaveClass(/nav-collapsed/);
@@ -931,4 +961,98 @@ test("the sidebar collapses to an icon rail on desktop and expands again", async
     page.getByRole("button", { name: "Collapse navigation" }),
   ).toHaveAttribute("aria-expanded", "true");
   expect(Math.round((await sidebar.boundingBox())?.width ?? 0)).toBe(236);
+});
+
+test("opening the assistant auto-collapses the sidebar at narrow desktop widths and restores it on close", async ({
+  page,
+}) => {
+  await mockPanel(page);
+  await page.goto("/system/settings");
+  const viewportWidth = page.viewportSize()?.width ?? 0;
+  const sidebar = page.locator("#sidebar");
+  const frame = page.locator(".app-frame");
+  const width = async () =>
+    Math.round((await sidebar.boundingBox())?.width ?? 0);
+
+  if (viewportWidth <= 980) {
+    // Mobile drawer widths are unaffected (covered by the docked test).
+    return;
+  }
+  await expect(sidebar).toBeVisible();
+  expect(await width()).toBe(236);
+
+  if (viewportWidth > 1280) {
+    // Wide desktop: opening the assistant leaves the sidebar as-is.
+    await openPanel(page);
+    await expect(frame).not.toHaveClass(/nav-collapsed/);
+    expect(await width()).toBe(236);
+    return;
+  }
+
+  // Narrow desktop (981-1280px): opening auto-collapses to the rail.
+  await openPanel(page);
+  await expect(frame).toHaveClass(/nav-collapsed/);
+  expect(await width()).toBe(68);
+  // Main keeps more than the full-sidebar docked width (236 + 480 taken).
+  const mainWidth = (await page.locator("#main").boundingBox())?.width ?? 0;
+  expect(mainWidth).toBeGreaterThan(viewportWidth - 236 - 480);
+  // Auto-collapse is session-only: the persisted manual preference is
+  // not overwritten.
+  expect(
+    await page.evaluate(() =>
+      window.localStorage.getItem("w2.sidebar-collapsed"),
+    ),
+  ).not.toBe("collapsed");
+
+  // A manual expand after auto-collapse is respected on close.
+  await page.getByRole("button", { name: "Expand navigation" }).click();
+  expect(await width()).toBe(236);
+  await page.keyboard.press("Escape");
+  await expect(panel(page)).toHaveCount(0);
+  await expect(frame).not.toHaveClass(/nav-collapsed/);
+  expect(await width()).toBe(236);
+
+  // Reopening auto-collapses again; a manual collapse then stays
+  // collapsed when the panel closes.
+  await openPanel(page);
+  await expect(frame).toHaveClass(/nav-collapsed/);
+  await page.getByRole("button", { name: "Expand navigation" }).click();
+  await page.getByRole("button", { name: "Collapse navigation" }).click();
+  expect(await width()).toBe(68);
+  await page.keyboard.press("Escape");
+  await expect(panel(page)).toHaveCount(0);
+  await expect(frame).toHaveClass(/nav-collapsed/);
+  expect(await width()).toBe(68);
+});
+
+test("the inspector panel sits beside the docked assistant instead of covering it", async ({
+  page,
+}) => {
+  await mockPanel(page, { inspector: true });
+  // A record page, so the inspector tab opens its panel (not the query
+  // dialog). The record data itself is irrelevant to the geometry.
+  await page.goto(
+    "/inventory/products/11111111-1111-1111-1111-1111-1111-1111-1111",
+  );
+  await openPanel(page);
+  const viewportWidth = page.viewportSize()?.width ?? 0;
+  if (viewportWidth <= 980) {
+    // Mobile keeps the overlay stacking (assistant above inspector).
+    return;
+  }
+
+  const tab = page.locator(".inspector-tab");
+  await expect(tab).toBeVisible();
+  await tab.click();
+  const inspectorPanel = page.locator(".inspector-panel");
+  await expect(inspectorPanel).toBeVisible();
+
+  const assistantBox = await panel(page).boundingBox();
+  const inspectorBox = await inspectorPanel.boundingBox();
+  const tabBox = await tab.boundingBox();
+  expect(assistantBox).not.toBeNull();
+  expect(inspectorBox).not.toBeNull();
+  expect(rightEdge(inspectorBox)).toBeLessThanOrEqual(leftEdge(assistantBox) + 2);
+  // The expanded tab sits at the shifted panel's left edge too.
+  expect(rightEdge(tabBox)).toBeLessThanOrEqual(leftEdge(inspectorBox) + 2);
 });

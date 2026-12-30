@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/labels";
+import { readPersistedPreference, writePersistedPreference } from "@/lib/persisted-preference";
 
 const DOCUMENT_RAIL_STORAGE_KEY = "w2.document-rail";
 const DOCUMENT_RAIL_ATTRIBUTE = "data-document-rail";
@@ -9,27 +10,13 @@ const DOCUMENT_RAIL_ATTRIBUTE = "data-document-rail";
 type DocumentRailPreference = "hidden" | "shown";
 
 function readPreference(): DocumentRailPreference {
-  if (typeof window === "undefined") {
-    return "shown";
-  }
-  try {
-    const stored = window.localStorage.getItem(DOCUMENT_RAIL_STORAGE_KEY);
-    return stored === "hidden" ? "hidden" : "shown";
-  } catch {
-    return "shown";
-  }
+  return readPersistedPreference(DOCUMENT_RAIL_STORAGE_KEY) === "hidden"
+    ? "hidden"
+    : "shown";
 }
 
 function writePreference(preference: DocumentRailPreference): void {
-  if (typeof window === "undefined") {
-    return;
-  }
-  try {
-    window.localStorage.setItem(DOCUMENT_RAIL_STORAGE_KEY, preference);
-  } catch {
-    // Storage can be unavailable or full (private mode, quota, policy);
-    // keep the in-memory state for the current screen.
-  }
+  writePersistedPreference(DOCUMENT_RAIL_STORAGE_KEY, preference);
 }
 
 function applyPreference(preference: DocumentRailPreference): void {

@@ -827,31 +827,38 @@ a {
   font-weight: 700;
 }
 
-/* Desktop collapse toggle for the icon rail. Hidden in the mobile drawer
-   (980px block below) so the drawer keeps its close button alone. */
-.sidebar-collapse-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--control-sm);
-  height: var(--control-sm);
-  padding: 0;
-  border: 1px solid var(--nav-ink);
-  border-radius: var(--radius-control);
+/* Home icon for the rail head; the brand text shows only when expanded. */
+.sidebar-brand-icon {
+  display: none;
+}
+
+.sidebar-brand-icon svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  stroke-width: 1.75;
+}
+
+/* Desktop collapse toggle for the icon rail: the shared IconButton
+   (.icon-btn-sm) recoloured for the dark sidebar. Hidden in the mobile
+   drawer (980px block below) so the drawer keeps its close button alone. */
+.sidebar-head .sidebar-collapse-toggle {
+  border-color: var(--nav-ink);
   background: transparent;
   color: var(--nav-strong);
 }
 
-.sidebar-collapse-toggle:hover {
+.sidebar-head .sidebar-collapse-toggle:hover {
   background: var(--nav-hover);
+  color: var(--nav-strong);
 }
 
-.sidebar-collapse-toggle:focus-visible {
+.sidebar-head .sidebar-collapse-toggle:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -3px;
 }
 
-.sidebar-collapse-toggle svg {
+.sidebar-head .sidebar-collapse-toggle svg {
   width: 18px;
   height: 18px;
   flex: none;
@@ -953,10 +960,25 @@ a.nav-link:focus-visible {
   font-size: var(--text-xs);
 }
 
+/* Leaf item icon: shown only in the rail (see below); expanded rows are
+   label-only, as before. */
+.nav-link-icon {
+  display: none;
+}
+
+.nav-link-icon svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  stroke-width: 1.75;
+}
+
 /* Collapsed sidebar (desktop only): an icon rail. Group headings hide,
-   their icons stay; opening a group shows its items icon-only (their
-   labels move to aria-label/title in sidebar.tsx). The 980px block below
-   keeps the mobile drawer full width with labels. */
+   their icons stay, and the current page's dot stays on the group icon;
+   the brand becomes a home icon link. Opening a group shows each item's
+   icon in place of its label (labels move to aria-label/title in
+   sidebar.tsx). The 980px block below keeps the mobile drawer full
+   width with labels. */
 @media (min-width: 981px) {
   .app-frame.nav-collapsed {
     --sidebar-w: var(--sidebar-rail-w);
@@ -972,18 +994,33 @@ a.nav-link:focus-visible {
   }
 
   .app-frame.nav-collapsed .sidebar-brand {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .app-frame.nav-collapsed .sidebar-brand-icon {
+    display: inline-flex;
+  }
+
+  .app-frame.nav-collapsed .sidebar-brand-label {
     display: none;
   }
 
   .app-frame.nav-collapsed .nav-parent {
+    position: relative;
     justify-content: center;
     padding: 4px 0;
   }
 
   .app-frame.nav-collapsed .nav-parent-label,
-  .app-frame.nav-collapsed .nav-dot,
   .app-frame.nav-collapsed .nav-marker {
     display: none;
+  }
+
+  .app-frame.nav-collapsed .nav-dot {
+    position: absolute;
+    top: 5px;
+    right: 6px;
   }
 
   .app-frame.nav-collapsed .nav-link {
@@ -991,8 +1028,13 @@ a.nav-link:focus-visible {
     padding: 4px 0;
   }
 
-  .app-frame.nav-collapsed .nav-link > span {
+  .app-frame.nav-collapsed .nav-link-label,
+  .app-frame.nav-collapsed .nav-count {
     display: none;
+  }
+
+  .app-frame.nav-collapsed .nav-link-icon {
+    display: inline-flex;
   }
 }
 
@@ -5245,7 +5287,7 @@ main > * > .workflow {
     display: flex;
   }
 
-  .sidebar-collapse-toggle {
+  .sidebar-head .sidebar-collapse-toggle {
     display: none;
   }
 
@@ -7501,14 +7543,24 @@ dialog.inspector-query {
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--assistant-w);
 }
 
-/* The record inspector tab is fixed to the right edge; with the assistant
-   docked beside main it would cover the panel, so on desktop it sits
-   against the panel's left edge instead. The open inspector panel keeps
-   its own placement (over the docked column until closed), and mobile
-   keeps the tab at the edge under the overlay panel, as before. */
+/* The record inspector is fixed to the right edge; with the assistant
+   docked beside main it would cover the panel, so on desktop the whole
+   inspector shifts left by the assistant column: the closed tab sits
+   against the panel's left edge, and the open panel (and its expanded
+   tab) sit between main and the assistant, stacking over main's right
+   edge as the inspector always has. Mobile keeps the tab and panel at
+   the edge under the overlay assistant panel, as before. */
 @media (min-width: 981px) {
   .app-frame.assistant-open .inspector-tab:not([aria-expanded="true"]) {
     right: var(--assistant-w);
+  }
+
+  .app-frame.assistant-open .inspector-panel {
+    right: var(--assistant-w);
+  }
+
+  .app-frame.assistant-open .inspector-tab[aria-expanded="true"] {
+    right: calc(var(--assistant-w) + var(--inspector-w));
   }
 }
 
@@ -7535,7 +7587,7 @@ dialog.inspector-query {
     position: fixed;
     inset: 0 0 0 auto;
     z-index: 36;
-    width: min(480px, 100vw);
+    width: min(var(--assistant-w), 100vw);
     height: auto;
   }
 }

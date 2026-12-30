@@ -131,7 +131,7 @@ Touch screens use 44px controls and sidebar rows (40px for small controls) in bo
 - **Top bar:** 58px, sticky, `screen-soft`. The help icon and the user menu are on the right.
 - **Main:** breadcrumb, page header, then panels. It uses the full width.
 - **Status bar:** one quiet line at the end of the page with connection, currency, time, user and version.
-- **Record inspector:** only for reporting users who switch it on (feature 40). A 30px tab (40px on a touch screen) sits on the right-hand edge at every width (against the assistant panel's left edge while that panel is docked open on desktop), and the page keeps that much room free so the tab never covers a control. It opens a side panel over the page.
+- **Record inspector:** only for reporting users who switch it on (feature 40). A 30px tab (40px on a touch screen) sits on the right-hand edge at every width, and the page keeps that much room free so the tab never covers a control. On desktop with the assistant panel docked open, the closed tab sits against that panel's left edge instead of covering it; with the inspector panel itself open, tab and panel shift left of the assistant too and stack over main. It opens a side panel over the page.
 - **Assistant panel:** a 480px column docked beside main on desktop (above 980px), so opening it shrinks the page instead of covering it. At 980px and below it slides over the page. It does not print.
 
 ### User menu
@@ -144,7 +144,7 @@ A question mark just to the left of the user menu. It opens the company's help s
 
 ### Sidebar
 
-A single-open accordion. All groups start closed; the group that holds the current page has a dot. Opening a group closes the other one. Each parent has an icon, `aria-expanded` and `aria-controls`. At 980px and below it is a drawer: focus is trapped, `Escape` closes it, focus returns to the menu button and `main` is `inert` while it is open.
+A single-open accordion. All groups start closed; the group that holds the current page has a dot. Opening a group closes the other one. Each parent has an icon, `aria-expanded` and `aria-controls`. At 980px and below it is a drawer: focus is trapped, `Escape` closes it, focus returns to the menu button and `main` is `inert` while it is open. On desktop the sidebar can collapse to a 68px icon rail: each item shows its icon instead of its label (the label stays as the accessible name and hover title), the current page's dot stays on the group icon, and the brand becomes a home icon link. Opening the assistant panel at narrow desktop widths (980px to 1280px) collapses the rail for as long as the panel is open, unless the user toggles the sidebar themselves.
 
 ### Shape
 

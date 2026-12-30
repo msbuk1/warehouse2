@@ -357,7 +357,8 @@ are the single rule copy. Feature tests use those stable IDs.
   a labelled user-preference block after the fixed system policy. Never used
   for permissions or scope; `GET /api/v1/auth/session` or profile exposes it
   as ordinary user preference data.
-- **Frontend:** slide-out assistant panel in the app shell, shown only when
+- **Frontend:** assistant panel docked beside main in the app shell on
+  desktop, slide-over on small screens, shown only when
   configured and the user has `assistant:use`; virtualised message list with
   latest-first fetches and older-message loading, cursor conversation pages,
   fetch/ReadableStream SSE client with heartbeats, idempotent replay

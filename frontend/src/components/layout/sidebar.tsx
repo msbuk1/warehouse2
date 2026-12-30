@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Database,
   FileText,
+  House,
   Landmark,
   LayoutDashboard,
   BookOpen,
@@ -17,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 
+import { IconButton } from "@/components/ui/icon-button";
 import { t } from "@/lib/labels";
 import { NAV_GROUPS, type NavItem } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
@@ -40,26 +42,47 @@ export interface SidebarProps {
   /** Permissions the signed-in user holds; permission-gated entries hide without theirs. */
   permissions?: readonly string[];
   /** Desktop icon-rail state. On mobile the drawer always shows labels. */
-  collapsed?: boolean;
-  /** Toggles the rail; the button renders only when this is passed. */
-  onToggleCollapsed?: () => void;
+  collapsed: boolean;
+  /** Toggles the rail. */
+  onToggleCollapsed: () => void;
 }
 
-function navItem(
-  item: NavItem,
-  active: boolean,
-  onNavigate: () => void,
-  collapsed: boolean,
-) {
+function navItem({
+  item,
+  active,
+  onNavigate,
+  collapsed,
+}: {
+  item: NavItem;
+  active: boolean;
+  onNavigate: () => void;
+  collapsed: boolean;
+}) {
+  const Icon = item.icon;
+  // The leaf icon renders in both modes; CSS shows it only in the rail
+  // (expanded mode keeps its label-only layout, mobile drawer included).
+  const icon = (
+    <span className="nav-link-icon" aria-hidden="true">
+      <Icon aria-hidden="true" />
+    </span>
+  );
   if (item.stub || !item.to) {
     return (
       <span
         key={item.label}
         className="nav-link is-stub"
         aria-disabled="true"
-        title={t("layout.not-built-in-this-slice", "Not built in this slice")}
+        // In the rail the label is hidden, so the stub keeps its name
+        // here and on hover (title) instead.
+        aria-label={collapsed ? item.label : undefined}
+        title={
+          collapsed
+            ? item.label
+            : t("layout.not-built-in-this-slice", "Not built in this slice")
+        }
       >
-        <span>{item.label}</span>
+        {icon}
+        <span className="nav-link-label">{item.label}</span>
         {item.count ? <span className="nav-count">{item.count}</span> : null}
       </span>
     );
@@ -78,7 +101,8 @@ function navItem(
       title={collapsed ? item.label : undefined}
       onClick={onNavigate}
     >
-      <span>{item.label}</span>
+      {icon}
+      <span className="nav-link-label">{item.label}</span>
       {item.count ? <span className="nav-count">{item.count}</span> : null}
     </Link>
   );
@@ -88,7 +112,7 @@ export function Sidebar({
   onNavigate,
   closeButtonRef,
   permissions,
-  collapsed = false,
+  collapsed,
   onToggleCollapsed,
 }: SidebarProps) {
   const visibleGroups = NAV_GROUPS.map((group) => ({
@@ -119,6 +143,7 @@ export function Sidebar({
   const collapseLabel = collapsed
     ? t("layout.expand-navigation", "Expand navigation")
     : t("layout.collapse-navigation", "Collapse navigation");
+  const brandLabel = t("layout.warehouse-2-dashboard", "Warehouse 2 dashboard");
 
   return (
     <nav
@@ -128,8 +153,18 @@ export function Sidebar({
       aria-label={t("layout.main-navigation", "Main navigation")}
     >
       <div className="sidebar-head">
-        <Link className="sidebar-brand" to="/" aria-label={t("layout.warehouse-2-dashboard", "Warehouse 2 dashboard")}>
-          {t("layout.warehouse-2", "Warehouse 2")}
+        <Link
+          className="sidebar-brand"
+          to="/"
+          aria-label={brandLabel}
+          title={collapsed ? brandLabel : undefined}
+        >
+          <span className="sidebar-brand-icon" aria-hidden="true">
+            <House aria-hidden="true" />
+          </span>
+          <span className="sidebar-brand-label">
+            {t("layout.warehouse-2", "Warehouse 2")}
+          </span>
         </Link>
         <button
           ref={closeButtonRef}
@@ -140,22 +175,19 @@ export function Sidebar({
         >
           <X aria-hidden="true" />
         </button>
-        {onToggleCollapsed ? (
-          <button
-            type="button"
-            className="sidebar-collapse-toggle"
-            aria-expanded={!collapsed}
-            aria-label={collapseLabel}
-            title={collapseLabel}
-            onClick={onToggleCollapsed}
-          >
-            {collapsed ? (
-              <PanelLeftOpen data-icon="inline-start" aria-hidden="true" />
-            ) : (
-              <PanelLeftClose data-icon="inline-start" aria-hidden="true" />
-            )}
-          </button>
-        ) : null}
+        <IconButton
+          label={collapseLabel}
+          size="sm"
+          className="sidebar-collapse-toggle"
+          aria-expanded={!collapsed}
+          onClick={onToggleCollapsed}
+        >
+          {collapsed ? (
+            <PanelLeftOpen aria-hidden="true" />
+          ) : (
+            <PanelLeftClose aria-hidden="true" />
+          )}
+        </IconButton>
       </div>
 
       {visibleGroups.map((group) => {
@@ -200,15 +232,16 @@ export function Sidebar({
             </button>
             <div className="nav-panel" id={panelId} hidden={!expanded}>
               {group.items.map((item) =>
-                navItem(
+                navItem({
                   item,
-                  item.to === pathname ||
+                  active:
+                    item.to === pathname ||
                     (item.to !== undefined &&
                       item.to !== "/" &&
                       pathname.startsWith(`${item.to}/`)),
                   onNavigate,
                   collapsed,
-                ),
+                }),
               )}
             </div>
           </section>
