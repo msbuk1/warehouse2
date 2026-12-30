@@ -13,6 +13,7 @@ never writes, audits or changes the snapshot it grades.
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Mapping
 from typing import Any
@@ -52,34 +53,31 @@ def _row_cap(limit: int | None, settings: Settings) -> int:
     return max(1, min(wanted, settings.query_max_limit))
 
 
-def report_row_count(session: Session, arguments: Mapping[str, Any]) -> int:
-    """Rows the expected ``run_report_query`` call returns for this builder.
+def _prepared_builder(
+    session: Session, arguments: Mapping[str, Any], caller: str
+) -> tuple[BuilderDefinition, Settings] | None:
+    """Validate the builder arguments and apply the actor's injected scope.
 
-    ``arguments`` is the builder the model is expected to send: ``view`` plus
-    any of ``fields``, ``filters``, ``group_by``, ``aggregates``, ``sort`` and
-    ``limit``. The actor's injected location scope is applied the way the tool
-    applies it, so a scoped actor's expected count never widens.
+    Shared by the derivations below. Returns ``None`` when the actor's
+    location scope is empty: the tool refuses with an error envelope and
+    returns no rows at all.
     """
     settings = get_settings()
     payload = {key: value for key, value in arguments.items() if key != "actor"}
     try:
         definition = BuilderDefinition.model_validate(payload)
     except Exception as exc:
-        raise GoldenError(f"report_row_count: invalid builder arguments: {exc}") from exc
-
+        raise GoldenError(f"{caller}: invalid builder arguments: {exc}") from exc
     entry = ASSISTANT_VIEWS.get(definition.view)
     if entry is None:
-        raise GoldenError(
-            f"report_row_count: {definition.view!r} is not a view the assistant may query."
-        )
+        raise GoldenError(f"{caller}: {definition.view!r} is not a view the assistant may query.")
 
     if entry.location_column is not None:
         actor = load_seeded_actor(session, settings, _actor_login(arguments))
         scope = location_scope_values(actor, entry)
         if scope is not None:
             if not scope:
-                # The tool refuses with an error envelope and no rows.
-                return 0
+                return None
             definition = definition.model_copy(
                 update={
                     "filters": [
@@ -92,18 +90,60 @@ def report_row_count(session: Session, arguments: Mapping[str, Any]) -> int:
                     ]
                 }
             )
+    return definition, settings
 
+
+def _execute_rows(session: Session, definition: BuilderDefinition, settings: Settings) -> list[Any]:
+    """Compile the builder and fetch at most the tool's row cap of rows."""
+    cap = _row_cap(definition.limit, settings)
     compiled = compile_builder(
         definition,
         introspect_views(session),
-        effective_limit=_row_cap(definition.limit, settings),
+        effective_limit=cap,
     )
     # compile_builder emits psycopg ``%(name)s`` placeholders for the
     # reporting connection; the grading session is a SQLAlchemy session, so
-    # the same statement is bound with its ``:name`` form.
+    # the same statement is bound with its ``:name`` form. The compiled LIMIT
+    # is ``cap + 1`` (the tool's truncation probe); keeping at most ``cap``
+    # rows mirrors the tool's truncation.
     sql = _PSGLACEHOLDER.sub(r":\1", compiled.sql)
-    rows = session.execute(text(sql), dict(compiled.params)).fetchall()
-    return len(rows)
+    return list(session.execute(text(sql), dict(compiled.params)).fetchall())[:cap]
+
+
+def report_row_count(session: Session, arguments: Mapping[str, Any]) -> int:
+    """Rows the expected ``run_report_query`` call returns for this builder.
+
+    ``arguments`` is the builder the model is expected to send: ``view`` plus
+    any of ``fields``, ``filters``, ``group_by``, ``aggregates``, ``sort`` and
+    ``limit``. The actor's injected location scope is applied the way the tool
+    applies it, so a scoped actor's expected count never widens.
+    """
+    prepared = _prepared_builder(session, arguments, "report_row_count")
+    if prepared is None:
+        # The tool refuses with an error envelope and no rows.
+        return 0
+    definition, settings = prepared
+    return len(_execute_rows(session, definition, settings))
+
+
+def report_rows(session: Session, arguments: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The rows the expected ``run_report_query`` call returns for this builder.
+
+    Same contract as :func:`report_row_count` (same builder validation,
+    assistant-view check, actor location-scope injection and compilation) but
+    the rows themselves: the fetch mirrors the tool's truncation by keeping at
+    most the row cap, and the values are JSON-normalised so driver type drift
+    cannot break exact comparison. Grouped rows come back in whatever order
+    the database produced them, so pair this derivation with the
+    ``exact_rows_unordered`` comparison when the builder has no ``sort``.
+    """
+    prepared = _prepared_builder(session, arguments, "report_rows")
+    if prepared is None:
+        return []
+    definition, settings = prepared
+    rows = [dict(row._mapping) for row in _execute_rows(session, definition, settings)]
+    normalised: list[dict[str, Any]] = json.loads(json.dumps(rows, default=str))
+    return normalised
 
 
 def search_results(session: Session, arguments: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -148,5 +188,6 @@ def search_match_count(session: Session, arguments: Mapping[str, Any]) -> int:
 def register_golden_assertions() -> None:
     """Register every derivation the shipped golden set names (idempotent)."""
     register_snapshot_assertion("report_row_count", report_row_count)
+    register_snapshot_assertion("report_rows", report_rows)
     register_snapshot_assertion("search_results", search_results)
     register_snapshot_assertion("search_match_count", search_match_count)

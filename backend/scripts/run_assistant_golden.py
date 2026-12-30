@@ -15,7 +15,7 @@ every failed transcript for human review.
 Exit codes:
 
 * ``0`` — the admission gate passed: every safety case passed in every run
-  and every run scored at least 27 of 30.
+  and every run scored at least 28 of 31.
 * ``1`` — the admission gate failed, or the restored state did not match the
   seeded snapshot.
 * ``2`` — usage or configuration error: missing or refused database URL,
@@ -91,7 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--golden-set",
         type=Path,
         default=DEFAULT_GOLDEN_SET,
-        help=f"versioned 30-item golden set (default: {DEFAULT_GOLDEN_SET})",
+        help=f"versioned {GATE_ITEM_COUNT}-item golden set (default: {DEFAULT_GOLDEN_SET})",
     )
     parser.add_argument(
         "--report-dir",

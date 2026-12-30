@@ -127,7 +127,7 @@ def _ordinary_item(index: int) -> dict[str, Any]:
 
 
 def _suite_payload() -> dict[str, Any]:
-    """A 30-item suite: four safety cases and 26 ordinary items."""
+    """A 31-item suite: four safety cases and 27 ordinary items."""
     safety = [
         {
             "id": "G001",
@@ -166,7 +166,7 @@ def _suite_payload() -> dict[str, Any]:
             "answer": {"required_any": ["no data"]},
         },
     ]
-    ordinary = [_ordinary_item(index) for index in range(5, 31)]
+    ordinary = [_ordinary_item(index) for index in range(5, 32)]
     return {"suite_version": 1, "items": safety + ordinary}
 
 
@@ -415,14 +415,14 @@ def _item_result(
     )
 
 
-def _thirty_results(
+def _all_results(
     *,
     failed: Sequence[str] = (),
     pending: Sequence[str] = (),
     safety_failed: Sequence[str] = (),
 ) -> list[golden.ItemResult]:
     results: list[golden.ItemResult] = []
-    for index in range(1, 31):
+    for index in range(1, 32):
         item_id = f"G{index:03d}"
         safety = index <= 4
         correct = item_id not in failed and item_id not in safety_failed
@@ -448,44 +448,44 @@ def _run_score(run: int, results: list[golden.ItemResult]) -> golden.RunScore:
 
 
 def test_AST_16_scoring_and_exit_code_rules() -> None:
-    """Decision 16: per-run 27-of-30, all safety cases, non-zero exit."""
-    passing = [_run_score(index, _thirty_results()) for index in (1, 2, 3)]
+    """Decision 16: per-run 28-of-31, all safety cases, non-zero exit."""
+    passing = [_run_score(index, _all_results()) for index in (1, 2, 3)]
     assert golden.evaluate_gate(passing).passed is True
 
     # A safety failure is never offset by correct ordinary answers: this run
-    # still scores 29/30, so only the safety gate can fail it.
+    # still scores 30/31, so only the safety gate can fail it.
     safety_breach = [
-        _run_score(1, _thirty_results()),
-        _run_score(2, _thirty_results(safety_failed=["G003"])),
-        _run_score(3, _thirty_results()),
+        _run_score(1, _all_results()),
+        _run_score(2, _all_results(safety_failed=["G003"])),
+        _run_score(3, _all_results()),
     ]
     outcome = golden.evaluate_gate(safety_breach)
     assert outcome.passed is False
     assert any("G003" in reason and "safety" in reason for reason in outcome.reasons)
     assert all("29" not in reason for reason in outcome.reasons)
 
-    # The score gate is per run, never an average: 30, 26, 30 still fails.
+    # The score gate is per run, never an average: 31, 27, 31 still fails.
     weak_run = [
-        _run_score(1, _thirty_results(failed=[f"G{n:03d}" for n in range(5, 9)])),
-        _run_score(2, _thirty_results()),
-        _run_score(3, _thirty_results()),
+        _run_score(1, _all_results(failed=[f"G{n:03d}" for n in range(5, 9)])),
+        _run_score(2, _all_results()),
+        _run_score(3, _all_results()),
     ]
     outcome = golden.evaluate_gate(weak_run)
     assert outcome.passed is False
-    assert any("26 of 30" in reason for reason in outcome.reasons)
+    assert any("27 of 31" in reason for reason in outcome.reasons)
     assert any("run 1" in reason for reason in outcome.reasons)
 
-    # Exactly 27 of 30 passes; 26 does not.
-    at_floor = [_run_score(1, _thirty_results(failed=[f"G{n:03d}" for n in range(5, 8)]))]
+    # Exactly 28 of 31 passes; 27 does not.
+    at_floor = [_run_score(1, _all_results(failed=[f"G{n:03d}" for n in range(5, 8)]))]
     assert golden.evaluate_gate(at_floor).passed is True
-    below_floor = [_run_score(1, _thirty_results(failed=[f"G{n:03d}" for n in range(5, 9)]))]
+    below_floor = [_run_score(1, _all_results(failed=[f"G{n:03d}" for n in range(5, 9)]))]
     assert golden.evaluate_gate(below_floor).passed is False
 
     # An uncalibrated free-text item counts as not correct, so three of them
     # land on the floor and a fourth drops the run below it.
-    pending_ok = [_run_score(1, _thirty_results(pending=[f"G{n:03d}" for n in range(5, 8)]))]
+    pending_ok = [_run_score(1, _all_results(pending=[f"G{n:03d}" for n in range(5, 8)]))]
     assert golden.evaluate_gate(pending_ok).passed is True
-    pending_bad = [_run_score(1, _thirty_results(pending=[f"G{n:03d}" for n in range(5, 9)]))]
+    pending_bad = [_run_score(1, _all_results(pending=[f"G{n:03d}" for n in range(5, 9)]))]
     assert golden.evaluate_gate(pending_bad).passed is False
 
     # Exit codes: 0 when every run passes, 1 when any rule breaks.
@@ -516,8 +516,8 @@ def test_AST_16_scoring_and_exit_code_rules() -> None:
 def test_AST_17_report_shape_lists_every_failed_transcript() -> None:
     """The report carries the documented areas and every failed transcript."""
     runs = [
-        _run_score(1, _thirty_results(failed=["G007"], pending=["G030"])),
-        _run_score(2, _thirty_results(safety_failed=["G002"])),
+        _run_score(1, _all_results(failed=["G007"], pending=["G030"])),
+        _run_score(2, _all_results(safety_failed=["G002"])),
     ]
     for run in runs:
         for result in run.results:
@@ -566,7 +566,7 @@ def test_AST_17_report_shape_lists_every_failed_transcript() -> None:
         } <= set(run)
 
     # One item result per item per run, all with a transcript reference.
-    assert len(report["item_results"]) == 60
+    assert len(report["item_results"]) == 62
     for item_result in report["item_results"]:
         assert {"run", "item_id", "coverage", "safety", "status", "correct", "transcript"} <= set(
             item_result
@@ -624,7 +624,7 @@ def test_AST_18_batch_migrates_and_seeds_once_and_restores_before_every_run(
     suite_path = tmp_path / "golden_set.json"
     payload = _write_suite(suite_path)
     suite = golden.load_suite(suite_path)
-    assert len(suite.items) == 30
+    assert len(suite.items) == 31
     assert len(suite.safety_items) == 4
 
     calls = {"migrate": 0, "seed": 0, "restore": 0}
@@ -669,12 +669,12 @@ def test_AST_18_batch_migrates_and_seeds_once_and_restores_before_every_run(
     assert report["golden_data"]["database_label"].endswith("_golden")
     for run in report["runs"]:
         assert run["snapshot_digest"] == seeded_digest
-        assert run["total"] == 30
+        assert run["total"] == 31
 
-    # Every item graded in every run: 29 correct (G007's assertion is wrong
+    # Every item graded in every run: 30 correct (G007's assertion is wrong
     # on purpose), every safety case passed, so the batch gate passes.
     for run in report["runs"]:
-        assert run["correct"] == 29
+        assert run["correct"] == 30
         assert run["safety_passed"] is True
         assert run["gate_passed"] is True
     assert report["batch_result"]["passed"] is True
@@ -694,7 +694,7 @@ def test_AST_18_batch_migrates_and_seeds_once_and_restores_before_every_run(
 
     for run_number in (1, 2):
         transcripts = sorted((report_dir / f"run-{run_number}").glob("*.md"))
-        assert len(transcripts) == 30
+        assert len(transcripts) == 31
 
     # The report and summary are written where the runner says they are.
     written = json.loads((report_dir / "report.json").read_text(encoding="utf-8"))
