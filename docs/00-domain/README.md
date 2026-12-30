@@ -16,7 +16,7 @@ source of truth.
 | **Order to Cash (O2C)** | [§4](ERP_DOMAIN_MODEL.md#4-order-to-cash-o2c) | 37 (`O2C-01`…`O2C-37`) | Customers, pricing, orders, charges, allocation, fulfilment, invoices, returns |
 | **Procure to Pay (P2P)** | [§5](ERP_DOMAIN_MODEL.md#5-procure-to-pay-p2p) | 25 (`P2P-01`…`P2P-25`) | Suppliers, purchase orders, charges, receipts, discrepancies, invoice matching, purchase returns |
 | **Plan to Inventory (P2I)** | [§6](ERP_DOMAIN_MODEL.md#6-plan-to-inventory-p2i) | 35 (`P2I-01`…`P2I-35`) | Forecast, reorder points, safety stock, planned POs, stock, product weight/volume, lots/serials, counts, transfers |
-| **AI assistant** | [§2.7](ERP_DOMAIN_MODEL.md#27-read-only-ai-assistant) | 13 (`AST-01`…`AST-13`) | Provider boundary, read-only tools, permissions, conversations, usage limits and idempotency |
+| **AI assistant** | [§2.7](ERP_DOMAIN_MODEL.md#27-read-only-ai-assistant) | 22 (`AST-01`…`AST-22`) | Provider boundary, read-only tools, permissions, conversations, usage limits, idempotency and the offline golden gate |
 | **Decisions** | [§8](ERP_DOMAIN_MODEL.md#8-documentation-conflicts-and-canonical-decisions) | 32 (`DEC-01`…`DEC-32`) | Resolved conflicts and open sign-off items |
 
 The ownership rule is explicit: each business rule has exactly one owning domain. Other

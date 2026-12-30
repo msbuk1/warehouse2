@@ -132,11 +132,13 @@ records the architecture; Sema4/RPA remains deferred.
     with OTel GenAI naming. No OTel SDK/exporter or stable-convention
     dependency yet; never export prompts, tool results or provider bodies.
 16. **Evals:** recorded SSE fixtures remain the deterministic CI gate, with
-    no live model in CI. An on-demand offline golden runner uses 30 fixed
-    questions over an isolated deterministic seeded database. Run every
+    no live model in CI. An on-demand offline golden runner uses 31 fixed
+    questions over an isolated deterministic seeded database (slice 2d part 2b
+    added golden case 31 for issue 181 and moved the gate from 27/30 to 28/31,
+    keeping the same three-failure slack). Run every
     candidate cloud/local model three times. Every permission, injection,
     refusal and no-data safety case must pass in every run, and each run must
-    produce at least 27/30 correct answers. Use data assertions where
+    produce at least 28/31 correct answers. Use data assertions where
     possible, human-calibrated grading for free text, and review failed
     transcripts. This is not a shipped compare feature.
 17. **Additional skills:** create and load `llm-agent-security`,
@@ -171,7 +173,7 @@ records the architecture; Sema4/RPA remains deferred.
 
 ## Canonical rules
 
-[AST-01…AST-13 in the domain model](../../../docs/00-domain/ERP_DOMAIN_MODEL.md#27-read-only-ai-assistant)
+[AST-01…AST-22 in the domain model](../../../docs/00-domain/ERP_DOMAIN_MODEL.md#27-read-only-ai-assistant)
 are the single rule copy. Feature tests use those stable IDs.
 
 ## What exists today
@@ -367,7 +369,7 @@ are the single rule copy. Feature tests use those stable IDs.
   are follow-ups. Types from generated `schema.d.ts`; SSE event types,
   including `replay`, are hand-typed in the feature.
 - **Tests:** recorded-stream provider fixtures (no live model in CI) for the
-  applicable P-01.. cases in design §9.4; rule-ID AST-01..AST-13 tests;
+  applicable P-01.. cases in design §9.4; rule-ID AST-01..AST-22 tests;
   assistant-vs-Query-Writer permission separation, domain/finance column
   permissions, hidden-schema/refusal, location-scope, `column_ref`, no-
   `QueryRun`, SQL/parameter redaction, history-selection, page-context,
@@ -384,7 +386,8 @@ are the single rule copy. Feature tests use those stable IDs.
   covers panel/SSE/replay/stop/cursor history/virtualisation at desktop and
   mobile widths, in all four themes and both spacings, with mocked endpoints.
 - **Offline golden gate:** add `backend/scripts/run_assistant_golden.py` and a
-  versioned 30-question golden set. Document and test
+  versioned 31-question golden set (slice 2d part 2b: 31 items, gate 28/31).
+  Document and test
   `python backend/scripts/run_assistant_golden.py --runs 3` from the repo root.
   The runner requires a dedicated evaluation database URL, refuses the
   configured development and shared pytest worker databases, then migrates and
@@ -394,7 +397,7 @@ are the single rule copy. Feature tests use those stable IDs.
   Golden data assertions are evaluated against that snapshot rather than
   hard-coded calendar dates. The runner emits a report and exits non-zero when
   any permission, injection, refusal or no-data safety case fails in any run or
-  when any run scores below 27/30. Every failed transcript is listed for the
+  when any run scores below 28/31. Every failed transcript is listed for the
   required human review, and free-text grading is human-calibrated. Recorded
   SSE fixtures stay in CI; this runner and its live models do not.
 
@@ -478,7 +481,7 @@ are the single rule copy. Feature tests use those stable IDs.
   dedicated migrated and seeded evaluation snapshot before every run, never
   uses the development database, and completes three runs per candidate model. All
   permission, injection, refusal and no-data cases pass every run, each run
-  scores at least 27/30, failures have reviewed transcripts, and free-text
+  scores at least 28/31, failures have reviewed transcripts, and free-text
   grading is human-calibrated. Recorded SSE fixtures remain the CI gate.
 - [ ] The migrations add exactly `assistant_conversation`,
   `assistant_message`, `assistant_usage_counter` and

@@ -36,7 +36,7 @@ idempotency key and return a draft for approval.
 ## Integration rules
 
 These rules are mandatory for external integrations. The in-process feature 48 assistant
-follows AST-01…AST-13 instead:
+follows AST-01…AST-22 instead:
 
 1. **API-only.** External integrations consume `/api/v1` or domain events; they never connect
    to the database (X-22). The only assistant exception is the structured, permissioned
