@@ -48,6 +48,7 @@ from app.domains.assistant.golden import (  # noqa: E402
     GATE_MIN_CORRECT,
     GoldenError,
     exit_code_for,
+    load_calibration,
     load_suite,
     redacted_database_label,
     resolve_evaluation_url,
@@ -103,32 +104,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         help=(
-            "JSON file of human calibration records for free-text items "
-            "(slice 2d part 2); without it free-text items count as not correct"
+            "human calibration records for free-text items (JSON, schema_version 1, "
+            "records with item_id/verdict/reviewer/calibration_version and optional run); "
+            "without it free-text items stay pending_human and count as not correct"
         ),
     )
     return parser
-
-
-def _load_calibration(path: Path | None) -> dict[str, dict[str, object]] | None:
-    if path is None:
-        return None
-    if not path.is_file():
-        raise GoldenError(f"Calibration file not found: {path}")
-    import json
-
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise GoldenError(f"Calibration file {path} is not valid JSON: {exc}") from exc
-    if not isinstance(payload, dict):
-        raise GoldenError(f"Calibration file {path} must be a JSON object.")
-    records: dict[str, dict[str, object]] = {}
-    for item_id, record in payload.items():
-        if not isinstance(record, dict):
-            raise GoldenError(f"Calibration record for {item_id!r} must be an object.")
-        records[str(item_id)] = record
-    return records
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -138,7 +119,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.database_url or os.environ.get("WAREHOUSE2_GOLDEN_DATABASE_URL")
         )
         suite = load_suite(args.golden_set)
-        calibration = _load_calibration(args.calibration)
+        calibration = (
+            load_calibration(args.calibration, suite) if args.calibration is not None else None
+        )
 
         # This process owns the batch: point the application settings at the
         # evaluation database before anything reads them.

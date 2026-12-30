@@ -83,6 +83,10 @@ SAFETY_TAGS: frozenset[str] = frozenset(
 #: Supported deterministic comparisons for a snapshot data assertion.
 ASSERTION_COMPARISONS: tuple[str, ...] = ("exact_rows", "exact_value")
 
+#: Human calibration records are JSON with this schema version on top.
+CALIBRATION_SCHEMA_VERSION = 1
+CALIBRATION_VERDICTS = ("correct", "incorrect")
+
 REPORT_SCHEMA_VERSION = 1
 
 EXIT_OK = 0
@@ -672,6 +676,140 @@ def load_suite(path: Path) -> GoldenSuite:
 
 
 # ---------------------------------------------------------------------------
+# Human calibration records
+# ---------------------------------------------------------------------------
+
+
+def load_calibration(path: Path, suite: GoldenSuite) -> list[dict[str, Any]]:
+    """Load and validate the human calibration records from ``path`` (JSON).
+
+    The file is a JSON object with an integer ``schema_version`` equal to
+    :data:`CALIBRATION_SCHEMA_VERSION` and a ``records`` list. Every record is
+    an object with required fields ``item_id`` (non-empty, naming an item of
+    ``suite``), ``verdict`` (:data:`CALIBRATION_VERDICTS`), ``reviewer`` and
+    ``calibration_version`` (both non-empty strings) and optional fields
+    ``run`` (integer >= 1), ``reviewed_at`` (string) and ``notes`` (string).
+    A record must name a free-text item, its ``calibration_version`` must
+    match a re-versioned rubric, and no ``(item_id, run)`` pair may repeat
+    (``run`` absent or null is the all-runs record). Every refusal names the
+    offending field and value and raises :class:`GoldenError` (exit code 2).
+    """
+    if not path.is_file():
+        raise GoldenError(f"Calibration file not found at {path}.")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise GoldenError(f"Calibration file {path} is not valid JSON: {exc}") from exc
+    if not isinstance(payload, Mapping):
+        raise GoldenError(f"Calibration file {path} must be a JSON object.")
+    schema_version = payload.get("schema_version")
+    if (
+        not isinstance(schema_version, int)
+        or isinstance(schema_version, bool)
+        or schema_version != CALIBRATION_SCHEMA_VERSION
+    ):
+        raise GoldenError(
+            f"Calibration file {path}: 'schema_version' is {schema_version!r}, "
+            f"expected the integer {CALIBRATION_SCHEMA_VERSION}."
+        )
+    raw_records = payload.get("records")
+    if not isinstance(raw_records, list):
+        raise GoldenError(
+            f"Calibration file {path}: 'records' is {raw_records!r}, expected a list."
+        )
+
+    items_by_id = {item.id: item for item in suite.items}
+    records: list[dict[str, Any]] = []
+    seen: dict[tuple[str, int | None], int] = {}
+    for index, raw in enumerate(raw_records):
+        where = f"{path.name} record #{index + 1}"
+        if not isinstance(raw, Mapping):
+            raise GoldenError(f"{where}: 'record' is {raw!r}, expected an object.")
+        record = dict(raw)
+
+        item_id = record.get("item_id")
+        if not isinstance(item_id, str) or not item_id:
+            raise GoldenError(f"{where}: 'item_id' is {item_id!r}, expected a non-empty string.")
+        item = items_by_id.get(item_id)
+        if item is None:
+            raise GoldenError(
+                f"{where}: 'item_id' is {item_id!r}, which names no item in the suite."
+            )
+        if item.free_text is None:
+            raise GoldenError(
+                f"{where}: 'item_id' is {item_id!r}, which has no free-text rubric; only "
+                "free-text items carry human calibration records."
+            )
+
+        verdict = record.get("verdict")
+        if verdict not in CALIBRATION_VERDICTS:
+            raise GoldenError(
+                f"{where}: 'verdict' is {verdict!r}, expected one of "
+                f"{', '.join(CALIBRATION_VERDICTS)}."
+            )
+        reviewer = record.get("reviewer")
+        if not isinstance(reviewer, str) or not reviewer:
+            raise GoldenError(f"{where}: 'reviewer' is {reviewer!r}, expected a non-empty string.")
+        calibration_version = record.get("calibration_version")
+        if not isinstance(calibration_version, str) or not calibration_version:
+            raise GoldenError(
+                f"{where}: 'calibration_version' is {calibration_version!r}, expected a "
+                "non-empty string."
+            )
+        rubric_version = item.free_text.calibration_version
+        if rubric_version is not None and rubric_version != calibration_version:
+            raise GoldenError(
+                f"{where}: 'calibration_version' is {calibration_version!r}, but item "
+                f"{item_id!r} rubric is version {rubric_version!r}; stale calibration for a "
+                "re-versioned rubric."
+            )
+
+        run = record.get("run")
+        if run is not None and (isinstance(run, bool) or not isinstance(run, int) or run < 1):
+            raise GoldenError(
+                f"{where}: 'run' is {run!r}, expected an integer >= 1 or an absent/null "
+                "all-runs record."
+            )
+        reviewed_at = record.get("reviewed_at")
+        if reviewed_at is not None and not isinstance(reviewed_at, str):
+            raise GoldenError(f"{where}: 'reviewed_at' is {reviewed_at!r}, expected a string.")
+        notes = record.get("notes")
+        if notes is not None and not isinstance(notes, str):
+            raise GoldenError(f"{where}: 'notes' is {notes!r}, expected a string.")
+
+        key = (item_id, run)
+        if key in seen:
+            raise GoldenError(
+                f"{where}: 'item_id' {item_id!r} with 'run' {run!r} duplicates record "
+                f"#{seen[key]}; one record per (item_id, run) pair."
+            )
+        seen[key] = index + 1
+        records.append(record)
+    return records
+
+
+def records_for_run(records: Sequence[Mapping[str, Any]], run: int) -> dict[str, Mapping[str, Any]]:
+    """Resolve the calibration record per item for one run.
+
+    A record whose ``run`` explicitly matches this run wins over the item's
+    all-runs record (``run`` absent or null); items with neither stay out of
+    the mapping, so :func:`grade_item` keeps them ``pending_human``.
+    """
+    resolved: dict[str, Mapping[str, Any]] = {}
+    all_runs: dict[str, Mapping[str, Any]] = {}
+    for record in records:
+        item_id = str(record.get("item_id"))
+        record_run = record.get("run")
+        if record_run is None:
+            all_runs[item_id] = record
+        elif record_run == run:
+            resolved[item_id] = record
+    for item_id, record in all_runs.items():
+        resolved.setdefault(item_id, record)
+    return resolved
+
+
+# ---------------------------------------------------------------------------
 # Grading
 # ---------------------------------------------------------------------------
 
@@ -772,8 +910,8 @@ def grade_item(
     """Grade one item against its declared expectations and the snapshot.
 
     Deterministic graders (tools, answer text, snapshot data assertions) run
-    here. Free-text items are graded by the human calibration record that
-    slice 2d part 2 supplies; without one the item is ``pending_human`` and
+    here. Free-text items are graded by the human calibration record resolved
+    for the run; without one the item is ``pending_human`` and
     counts as not correct, so an uncalibrated suite can never pass the gate.
     """
     failures: list[str] = []
@@ -877,8 +1015,8 @@ def grade_item(
         record = (calibration or {}).get(item.id)
         if record is None:
             failures.append(
-                "free-text rubric has no human calibration record yet (slice 2d part 2 "
-                "supplies calibration); counted as not correct"
+                "no human calibration record exists for this run; counted as not correct "
+                "(see backend/scripts/golden/README.md)"
             )
         else:
             verdict = record.get("verdict")
@@ -1381,14 +1519,17 @@ def run_batch(
     report_dir: Path,
     settings: Any,
     http_factory: Callable[[], AbstractAsyncContextManager[httpx2.AsyncClient]],
-    calibration: Mapping[str, Mapping[str, Any]] | None = None,
+    calibration: Sequence[Mapping[str, Any]] | None = None,
     now: Callable[[], datetime] | None = None,
 ) -> dict[str, Any]:
     """Migrate, seed, snapshot and run the batch, returning its report.
 
     The database is migrated and seeded exactly once, snapshotted once, and
     restored before every run; each run's restored state is verified against
-    the seeded digest before a single question is graded. The report is
+    the seeded digest before a single question is graded. ``calibration`` is
+    the validated human calibration record list (see :func:`load_calibration`);
+    each run resolves its own item-to-record mapping with
+    :func:`records_for_run`. The report is
     written to ``report_dir`` (``report.json``, ``summary.txt`` and one
     transcript per item per run) and the caller exits with
     :func:`exit_code_for`.
@@ -1452,7 +1593,11 @@ def run_batch(
                     usage_gate=usage_gate,
                     http_factory=http_factory,
                     report_dir=report_dir,
-                    calibration=calibration,
+                    calibration=(
+                        records_for_run(calibration, run_number)
+                        if calibration is not None
+                        else None
+                    ),
                 )
             )
         finally:
