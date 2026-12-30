@@ -7373,11 +7373,17 @@ dialog.inspector-query {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+  display: flex;
+  flex-direction: column;
 }
 
 .assistant-thread-inner {
   position: relative;
   width: 100%;
+  /* Short conversations sit against the composer; once the content
+   * overflows the auto margin resolves to 0 and scrolling is unaffected. */
+  margin-top: auto;
+  margin-bottom: auto;
 }
 
 .assistant-message {
@@ -7423,4 +7429,88 @@ dialog.inspector-query {
   .assistant-panel {
     display: none !important;
   }
+}
+
+/* ── Assistant: composer and live turn (slice 2c) ───────────────────── */
+
+.assistant-panel-state,
+.assistant-thread-status {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.assistant-composer {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+  background: var(--screen-soft);
+}
+
+.assistant-composer-input {
+  width: 100%;
+  min-height: 56px;
+  max-height: 160px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.assistant-composer-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.assistant-composer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.assistant-live-model {
+  color: var(--ink-dim);
+  font-size: var(--text-sm);
+}
+
+.assistant-activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.assistant-activity-step {
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--line-strong);
+  color: var(--ink-dim);
+  font-size: var(--text-sm);
+}
+
+.assistant-turn-waiting {
+  color: var(--ink-dim);
+  font-size: var(--text-sm);
+  font-style: italic;
+}
+
+.assistant-turn-error {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.assistant-turn-stopped {
+  color: var(--ink-dim);
+  font-size: var(--text-sm);
 }

@@ -1,44 +1,17 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Bot, X } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { X } from "lucide-react";
 
 import { IconButton } from "@/components/ui/icon-button";
 import { t } from "@/lib/labels";
 
+import { Composer } from "./composer";
 import { ConversationList } from "./conversation-list";
 import { isNotConfigured } from "./errors";
 import { MessageList } from "./message-list";
-import { assistantCapabilitiesQueryOptions } from "./queries";
-
-/** The topbar control that opens the panel. Hidden until the capabilities
- * answer says the feature is configured. */
-export const AssistantPanelButton = ({
-  open,
-  onToggle,
-  buttonRef,
-}: {
-  open: boolean;
-  onToggle: () => void;
-  buttonRef: React.RefObject<HTMLButtonElement | null>;
-}) => {
-  const label = open
-    ? t("assistant.close-assistant", "Close assistant")
-    : t("assistant.open-assistant", "Open assistant");
-  return (
-    <button
-      ref={buttonRef}
-      type="button"
-      className="assistant-panel-toggle"
-      aria-label={label}
-      title={label}
-      aria-expanded={open}
-      aria-controls={open ? "assistant-panel" : undefined}
-      onClick={onToggle}
-    >
-      <Bot aria-hidden="true" />
-    </button>
-  );
-};
+import { usePageContext } from "./page-context";
+import { assistantCapabilitiesQueryOptions, assistantKeys } from "./queries";
+import { useChatTurn } from "./use-chat-turn";
 
 /**
  * The slide-out assistant panel: the shell side of feature 48 slice 2c.
@@ -53,6 +26,24 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [view, setView] = useState<"thread" | "history">("thread");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const page = usePageContext();
+
+  // A turn started in a new conversation tells us its id: select it and
+  // refresh the lists so the claim-time rows show up.
+  const onConversation = useCallback(
+    (conversationId: string) => {
+      setSelectedId(conversationId);
+      void queryClient.invalidateQueries({
+        queryKey: assistantKeys.conversations,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: assistantKeys.messages(conversationId),
+      });
+    },
+    [queryClient],
+  );
+  const chat = useChatTurn({ conversationId: selectedId, onConversation });
 
   // Re-checked every time the panel opens: a feature switched off while
   // the page was open moves to the plain not-configured state.
@@ -84,11 +75,13 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
     capabilities.data?.configured === false;
 
   const selectConversation = (conversationId: string) => {
+    chat.abandon();
     setSelectedId(conversationId);
     setView("thread");
   };
 
   const startNewConversation = () => {
+    chat.abandon();
     setSelectedId(null);
     setView("thread");
   };
@@ -180,25 +173,22 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
             onSelect={selectConversation}
             selectedId={selectedId}
           />
-        ) : selectedId !== null ? (
-          <MessageList conversationId={selectedId} />
         ) : (
-          <div className="assistant-panel-state">
-            <p>
-              {t(
-                "assistant.ask-a-question-to-start-a",
-                "Ask a question to start a new conversation.",
-              )}
-            </p>
-            <p className="assistant-panel-hint">
-              {t(
-                "assistant.the-assistant-reads-your-data",
-                "The assistant only reads data you are allowed to see. It cannot change anything.",
-              )}
-            </p>
-          </div>
+          <>
+            <MessageList conversationId={selectedId} live={chat.live} />
+            <Composer
+              live={chat.live}
+              disabled={false}
+              onSend={(text) => chat.send(text, page)}
+              onStop={chat.stop}
+              onRetry={chat.retry}
+            />
+          </>
         )}
       </div>
     </aside>
   );
 }
+
+/** Default export so the shell can lazy-load the panel bundle. */
+export default AssistantPanel;

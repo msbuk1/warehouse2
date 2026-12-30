@@ -8,6 +8,7 @@ import { t } from "@/lib/labels";
 import { assistantErrorMessage } from "./errors";
 import type { AssistantMessage } from "./api";
 import { assistantMessagesQueryOptions } from "./queries";
+import type { LiveTurn } from "./use-chat-turn";
 
 /** One recovery kind as plain words for the badge under a saved answer.
  * The kinds come from the engine's recovery ladder; the wording is ours. */
@@ -31,34 +32,48 @@ function roleLabel(role: string): string {
 }
 
 /**
- * The stored history of one conversation: a virtualised list, latest-first
- * fetches with older pages loaded on request (feature 48, decision 14).
+ * The conversation's messages: a virtualised list of the stored history
+ * (latest-first cursor fetches with older pages on request) plus, while a
+ * turn runs or rests in a terminal state, its live bubble — streamed
+ * tokens, server-labelled tool steps, recovery badge and exactly one
+ * terminal outcome (feature 48 decision 14; design §8.1 event catalogue).
  *
  * Rows are plain text — there is no Markdown renderer in this app, so an
- * answer shows exactly the characters the server stored.
+ * answer shows exactly the characters the server stored. When a completed
+ * turn's stored row lands, the live bubble is dropped; until then the
+ * stored row with the same id is hidden, so nothing ever renders twice.
  */
 export function MessageList({
   conversationId,
+  live,
 }: {
-  conversationId: string;
+  conversationId: string | null;
+  live: LiveTurn;
 }) {
-  const query = useInfiniteQuery(
-    assistantMessagesQueryOptions(conversationId),
-  );
+  const query = useInfiniteQuery({
+    ...assistantMessagesQueryOptions(conversationId ?? "__none__"),
+    enabled: conversationId !== null,
+  });
 
   // pages[0] is the newest page; chat order is oldest first.
   const messages = useMemo(() => {
     const rows = (query.data?.pages ?? []).flatMap((page) => page.data);
-    return [...rows].reverse();
-  }, [query.data]);
+    const chronological = [...rows].reverse();
+    if (live.status === "complete" && live.messageId) {
+      return chronological.filter((row) => row.id !== live.messageId);
+    }
+    return chronological;
+  }, [query.data, live]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
+  const liveActive = live.status !== "idle";
+  const virtualCount = messages.length + (liveActive ? 1 : 0);
 
   // TanStack Virtual's instance is intentionally unstable per render.
   // eslint-disable-next-line react-hooks/incompatible-library
   const virtualizer = useVirtualizer({
-    count: messages.length,
+    count: virtualCount,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => 80,
     overscan: 8,
@@ -66,12 +81,12 @@ export function MessageList({
 
   const items = virtualizer.getVirtualItems();
 
-  // Follow the newest message unless the reader has scrolled up.
+  // Follow the newest content unless the reader has scrolled up.
   useEffect(() => {
-    if (stickToBottom.current && messages.length > 0) {
-      virtualizer.scrollToIndex(messages.length - 1, { align: "end" });
+    if (stickToBottom.current && virtualCount > 0) {
+      virtualizer.scrollToIndex(virtualCount - 1, { align: "end" });
     }
-  }, [messages.length, virtualizer]);
+  }, [virtualCount, virtualizer]);
 
   const onScroll = useCallback(() => {
     const el = scrollRef.current;
@@ -93,7 +108,27 @@ export function MessageList({
     }
   }, [query]);
 
-  if (query.isPending) {
+  // Idle with nothing stored: the panel's own starting point.
+  if (!liveActive && conversationId === null) {
+    return (
+      <div className="assistant-panel-state">
+        <p>
+          {t(
+            "assistant.ask-a-question-to-start-a",
+            "Ask a question to start a new conversation.",
+          )}
+        </p>
+        <p className="assistant-panel-hint">
+          {t(
+            "assistant.the-assistant-reads-your-data",
+            "The assistant only reads data you are allowed to see. It cannot change anything.",
+          )}
+        </p>
+      </div>
+    );
+  }
+
+  if (!liveActive && query.isPending) {
     return (
       <div className="assistant-thread-status" role="status">
         {t("common.loading-2", "Loading…")}
@@ -101,7 +136,7 @@ export function MessageList({
     );
   }
 
-  if (query.isError) {
+  if (!liveActive && query.isError) {
     return (
       <div className="assistant-thread-status">
         <div className="error-state" role="alert">
@@ -120,7 +155,7 @@ export function MessageList({
     );
   }
 
-  if (messages.length === 0) {
+  if (!liveActive && messages.length === 0) {
     return (
       <div className="assistant-thread-status">
         <EmptyState
@@ -133,7 +168,8 @@ export function MessageList({
     );
   }
 
-  const older = query.hasNextPage && !query.isFetchingNextPage;
+  const older =
+    !query.isPending && query.hasNextPage && !query.isFetchingNextPage;
 
   return (
     <div className="assistant-thread">
@@ -156,6 +192,66 @@ export function MessageList({
           style={{ height: `${virtualizer.getTotalSize()}px` }}
         >
           {items.map((item) => {
+            if (liveActive && item.index === messages.length) {
+              return (
+                <div
+                  key="__live_turn__"
+                  ref={virtualizer.measureElement}
+                  data-index={item.index}
+                  className="assistant-message assistant-message-assistant assistant-message-live"
+                  style={{ transform: `translateY(${item.start}px)` }}
+                >
+                  <span className="assistant-message-role">
+                    {/* not a label: roleLabel picks its own wording */}
+                    {roleLabel("assistant")}
+                  </span>
+                  {live.status === "streaming" && live.model ? (
+                    <span className="assistant-live-model">
+                      {t("assistant.model-name", "Model: {model}", {
+                        model: live.model,
+                      })}
+                    </span>
+                  ) : null}
+                  {live.activities.length > 0 ? (
+                    <ul className="assistant-activity">
+                      {live.activities.map((activity, index) => (
+                        <li
+                          key={`${activity.kind}-${index}`}
+                          className={`assistant-activity-step assistant-activity-${activity.kind}`}
+                        >
+                          {activity.text}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {live.content ? (
+                    <div className="assistant-message-body">{live.content}</div>
+                  ) : null}
+                  {!live.content &&
+                  live.activities.length === 0 &&
+                  live.status === "streaming" ? (
+                    <span className="assistant-turn-waiting" role="status">
+                      {t("assistant.thinking", "Thinking…")}
+                    </span>
+                  ) : null}
+                  {live.recovery ? (
+                    <span className="assistant-badge">
+                      {recoveryLabel(live.recovery) ?? live.recovery}
+                    </span>
+                  ) : null}
+                  {live.status === "error" ? (
+                    <p className="assistant-turn-error" role="alert">
+                      {live.errorText}
+                    </p>
+                  ) : null}
+                  {live.status === "cancelled" ? (
+                    <p className="assistant-turn-stopped">
+                      {t("assistant.stopped", "Stopped")}
+                    </p>
+                  ) : null}
+                </div>
+              );
+            }
             const message: AssistantMessage | undefined = messages[item.index];
             if (!message) return null;
             const badge = message.recovery

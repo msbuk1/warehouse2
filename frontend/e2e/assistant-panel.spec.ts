@@ -17,6 +17,7 @@ const USER = {
     "dashboard:view",
     "accounting:settings:view",
     "assistant:use",
+    "catalog:product:view",
   ],
   explicit_permissions: [],
   location_scope: null,
@@ -137,6 +138,7 @@ interface MockOptions {
 
 interface MockState {
   deleteKeys: (string | null)[];
+  cancelKeys: (string | null)[];
   deleted: Set<string>;
   /** Mutable so a test can switch the answer mid-session (e.g. the feature
    * being switched off while the panel is already open). */
@@ -149,6 +151,7 @@ async function mockPanel(page: Page, options: MockOptions = {}) {
   const user = { ...USER, permissions: options.permissions ?? USER.permissions };
   const state: MockState = {
     deleteKeys: [],
+    cancelKeys: [],
     deleted: new Set(),
     capabilitiesMode: options.capabilities ?? "configured",
     conversationsMode: options.conversations ?? "ok",
@@ -203,6 +206,12 @@ async function mockPanel(page: Page, options: MockOptions = {}) {
       return route.fulfill({ json: body });
     },
   );
+  await page.route("**/api/v1/assistant/chat/*/cancel", (route) => {
+    state.cancelKeys.push(
+      route.request().headers()["idempotency-key"] ?? null,
+    );
+    return route.fulfill({ json: { cancelled: true } });
+  });
   await page.route("**/api/v1/assistant/conversations*", (route) => {
     if (state.conversationsMode === "error") {
       return route.fulfill(errorEnvelope(500, "internal_error", null));
@@ -463,4 +472,365 @@ test("the panel reads in all four themes and both spacings", async ({
       ).toBeVisible();
     }
   }
+});
+
+declare global {
+  interface Window {
+    /** Bodies the page-side stream mock has seen for POST /assistant/chat. */
+    __chatBodies: Record<string, unknown>[];
+    /** Idempotency-Key of each chat attempt, in order. */
+    __chatKeys: (string | null)[];
+    /** Emits the `cancelled` terminal event into an open mock stream. */
+    __emitCancelled?: () => void;
+  }
+}
+
+interface StreamStep {
+  event: string;
+  data: Record<string, unknown>;
+  delayMs?: number;
+}
+
+interface StreamPlan {
+  steps: StreamStep[];
+  /** Leave the stream open after the steps (the Stop test's slow turn). */
+  holdOpen?: boolean;
+}
+
+/**
+ * Page-side stand-in for `POST /assistant/chat`: answers with a real
+ * `ReadableStream` of SSE frames so tokens arrive over time, records the
+ * idempotency key and body of every attempt (the chat POST never reaches
+ * Playwright's network layer because this patch short-circuits it), and
+ * exposes `window.__emitCancelled` so a test can end a held-open stream
+ * the way the server does after a cancel.
+ *
+ * `attempts` is consumed per send: a retry reuses the next plan (replay).
+ */
+async function mockChatStream(page: Page, attempts: StreamPlan[]) {
+  await page.addInitScript((spec) => {
+    const state = {
+      attempt: 0,
+      controller: null as ReadableStreamDefaultController<Uint8Array> | null,
+    };
+    window.__chatBodies = [];
+    window.__chatKeys = [];
+    window.__emitCancelled = () => {
+      if (state.controller) {
+        state.controller.enqueue(
+          new TextEncoder().encode("event: cancelled\ndata: {}\n\n"),
+        );
+        state.controller.close();
+        state.controller = null;
+      }
+    };
+    const original = window.fetch;
+    window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url;
+      if (url.endsWith("/api/v1/assistant/chat")) {
+        const headers = new Headers(init?.headers);
+        window.__chatKeys.push(headers.get("Idempotency-Key"));
+        window.__chatBodies.push(
+          JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>,
+        );
+        const plan =
+          spec.attempts[Math.min(state.attempt, spec.attempts.length - 1)];
+        state.attempt += 1;
+        const encoder = new TextEncoder();
+        const stream = new ReadableStream<Uint8Array>({
+          start(controller) {
+            state.controller = controller;
+          },
+        });
+        void (async () => {
+          for (const step of plan.steps) {
+            if (step.delayMs) {
+              await new Promise((resolve) => setTimeout(resolve, step.delayMs));
+            }
+            state.controller?.enqueue(
+              encoder.encode(
+                `event: ${step.event}\ndata: ${JSON.stringify(step.data)}\n\n`,
+              ),
+            );
+          }
+          if (!plan.holdOpen) {
+            state.controller?.close();
+            state.controller = null;
+          }
+        })();
+        return new Response(stream, {
+          status: 200,
+          headers: { "content-type": "text/event-stream" },
+        });
+      }
+      return original(input, init);
+    }) as typeof fetch;
+  }, { attempts });
+}
+
+const startedStep: StreamStep = {
+  event: "turn_started",
+  data: {
+    turn_id: "turn-1",
+    conversation_id: "conv-1",
+    model: "qwen3.5:9b",
+    cloud: false,
+  },
+};
+
+const completeStep: StreamStep = {
+  event: "message_complete",
+  data: {
+    message_id: "m-live-1",
+    stats: {
+      ttft_ms: 120,
+      tokens_per_sec: 8.5,
+      llm_calls: 1,
+      prompt_tokens: 10,
+      completion_tokens: 6,
+    },
+  },
+};
+
+async function sendFromComposer(page: Page, text: string) {
+  await panel(page)
+    .getByRole("textbox", { name: "Ask the assistant" })
+    .fill(text);
+  await panel(page)
+    .getByRole("button", { name: "Send", exact: true })
+    .click();
+}
+
+test("a turn streams tokens, tool steps and exactly one terminal state", async ({
+  page,
+}) => {
+  await mockPanel(page);
+  await mockChatStream(page, [
+    {
+      steps: [
+        { ...startedStep, delayMs: 200 },
+        { event: "token", data: { text: "Low stock " }, delayMs: 300 },
+        { event: "token", data: { text: "means available " }, delayMs: 200 },
+        {
+          event: "tool_call",
+          data: { tool: "run_report_query", label: "Run report query" },
+          delayMs: 300,
+        },
+        {
+          event: "tool_result",
+          data: {
+            tool: "run_report_query",
+            retrieval_status: "ok",
+            summary: "12 rows.",
+          },
+          delayMs: 300,
+        },
+        {
+          event: "recovery",
+          data: { kind: "hinted_retry", detail: "Retried once." },
+          delayMs: 300,
+        },
+        {
+          event: "token",
+          data: { text: "below reorder point. Streamed reply text." },
+          delayMs: 300,
+        },
+        { ...completeStep, delayMs: 300 },
+      ],
+    },
+  ]);
+  await page.goto("/system/settings");
+  await openPanel(page);
+  await sendFromComposer(page, "Which products are low stock?");
+
+  const panelEl = panel(page);
+  // While the turn runs: Stop replaces Send, the turn's model shows.
+  await expect(
+    panelEl.getByRole("button", { name: "Stop", exact: true }),
+  ).toBeVisible();
+  await expect(panelEl.getByText("Model: qwen3.5:9b")).toHaveCount(2);
+  // Server-labelled tool steps and the recovery badge, never raw results.
+  await expect(panelEl.getByText("Run report query")).toBeVisible();
+  await expect(panelEl.getByText("12 rows.", { exact: true })).toBeVisible();
+  await expect(panelEl.getByText("Answered after a retry")).toBeVisible();
+  await expect(panelEl.getByText("Low stock means available below reorder point. Streamed reply text.")).toBeVisible();
+
+  // Terminal: exactly one, then Send returns (enabled again once the box
+  // has text — it is disabled while empty) and nothing shows an error.
+  await expect(
+    panelEl.getByRole("button", { name: "Stop", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    panelEl.getByRole("button", { name: "Send", exact: true }),
+  ).toHaveCount(1);
+  await expect(panelEl.getByRole("alert")).toHaveCount(0);
+  await expect(panelEl.getByText("Stopped")).toHaveCount(0);
+  // The streamed answer renders exactly once — no duplicated copy when
+  // the stored history refreshes.
+  await expect(
+    panelEl.getByText(
+      "Low stock means available below reorder point. Streamed reply text.",
+    ),
+  ).toHaveCount(1);
+  if (process.env.SCREENSHOT_DIR)
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/03-assistant-panel-streaming.png`,
+      fullPage: true,
+    });
+  expect((await page.evaluate(() => window.__chatKeys)).length).toBe(1);
+});
+
+test("Stop cancels the turn server-side and keeps the partial answer", async ({
+  page,
+}) => {
+  const state = await mockPanel(page);
+  await mockChatStream(page, [
+    {
+      steps: [
+        startedStep,
+        { event: "token", data: { text: "Working on it…" }, delayMs: 300 },
+        { event: "token", data: { text: " Half an answer." }, delayMs: 400 },
+      ],
+      holdOpen: true,
+    },
+  ]);
+  await page.goto("/system/settings");
+  await openPanel(page);
+  await sendFromComposer(page, "Tell me something slow");
+
+  const panelEl = panel(page);
+  // The token proves turn_started was processed, so the turn id exists and
+  // Stop takes the cancel-route path rather than the local-abort path.
+  await expect(panelEl.getByText("Working on it…")).toBeVisible();
+  await expect(
+    panelEl.getByText("Working on it… Half an answer."),
+  ).toBeVisible();
+  const cancelRequest = page.waitForRequest((request) =>
+    request.url().includes("/assistant/chat/turn-1/cancel"),
+  );
+  await panelEl.getByRole("button", { name: "Stop", exact: true }).click();
+  // The server would now push `cancelled` down the open stream; the mock
+  // does it on the test's signal.
+  await cancelRequest;
+  await page.evaluate(() => window.__emitCancelled?.());
+  await expect(panelEl.getByText("Stopped")).toBeVisible();
+  await expect(
+    panelEl.getByRole("button", { name: "Send", exact: true }),
+  ).toHaveCount(1);
+  await expect(panelEl.getByRole("alert")).toHaveCount(0);
+  // The partial text stays on screen (what arrived is what is shown).
+  await expect(panelEl.getByText("Working on it… Half an answer.")).toBeVisible();
+  expect(state.cancelKeys).toHaveLength(1);
+  expect(state.cancelKeys[0]).toMatch(UUID_KEY);
+});
+
+test("a dropped stream offers a retry that replays under the same key", async ({
+  page,
+}) => {
+  await mockPanel(page);
+  await mockChatStream(page, [
+    {
+      // Attempt 1: the connection drops after a partial answer — the
+      // stream closes with no terminal event.
+      steps: [
+        startedStep,
+        { event: "token", data: { text: "The reply was cut" }, delayMs: 300 },
+      ],
+    },
+    {
+      // Attempt 2: the same key replays the original outcome (AST-12).
+      steps: [
+        {
+          event: "replay",
+          data: {
+            turn_id: "turn-1",
+            conversation_id: "conv-1",
+            answer: "Replayed answer.",
+            outcome: "completed",
+            stats: {},
+          },
+          delayMs: 200,
+        },
+        {
+          ...completeStep,
+          data: { ...completeStep.data, message_id: "m-replay-1" },
+          delayMs: 200,
+        },
+      ],
+    },
+  ]);
+  await page.goto("/system/settings");
+  await openPanel(page);
+  await sendFromComposer(page, "Ask that again");
+
+  const panelEl = panel(page);
+  await expect(panelEl.getByRole("alert")).toContainText(
+    "The connection was lost before the reply finished. Retry the message.",
+  );
+  if (process.env.SCREENSHOT_DIR)
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/04-assistant-panel-retry.png`,
+      fullPage: true,
+    });
+  await expect(panelEl.getByText("The reply was cut")).toBeVisible();
+  await panelEl.getByRole("button", { name: "Retry", exact: true }).click();
+
+  await expect(panelEl.getByText("Replayed answer.")).toBeVisible();
+  await expect(panelEl.getByRole("alert")).toHaveCount(0);
+  await expect(panelEl.getByText("The reply was cut")).toHaveCount(0);
+  await expect(
+    panelEl.getByRole("button", { name: "Send", exact: true }),
+  ).toHaveCount(1);
+  // Same key, same body on the retry — never a second write.
+  const attempts = await page.evaluate(() => ({
+    keys: window.__chatKeys,
+    bodies: window.__chatBodies,
+  }));
+  expect(attempts.keys).toHaveLength(2);
+  expect(attempts.keys[0]).toMatch(UUID_KEY);
+  expect(attempts.keys[1]).toBe(attempts.keys[0]);
+  expect(attempts.bodies[1]).toEqual(attempts.bodies[0]);
+});
+
+test("the record on the page is sent as validated page context", async ({
+  page,
+}) => {
+  await mockPanel(page);
+  await mockChatStream(page, [{ steps: [startedStep, completeStep] }]);
+  await page.goto(
+    "/inventory/products/11111111-1111-1111-1111-111111111111",
+  );
+  await openPanel(page);
+  await sendFromComposer(page, "How many are left?");
+
+  await expect(panel(page).getByRole("alert")).toHaveCount(0);
+  const body = await page.evaluate(() => window.__chatBodies[0]);
+  expect(body).toEqual({
+    conversation_id: null,
+    message: "How many are left?",
+    page: {
+      entity_type: "product",
+      entity_id: "11111111-1111-1111-1111-111111111111",
+    },
+  });
+});
+
+test("a page with no record sends no page context", async ({ page }) => {
+  await mockPanel(page);
+  await mockChatStream(page, [{ steps: [startedStep, completeStep] }]);
+  await page.goto("/system/settings");
+  await openPanel(page);
+  await sendFromComposer(page, "Summarise the ledger");
+
+  await expect(panel(page).getByRole("alert")).toHaveCount(0);
+  const body = await page.evaluate(() => window.__chatBodies[0]);
+  expect(body).toEqual({
+    conversation_id: null,
+    message: "Summarise the ledger",
+  });
 });
