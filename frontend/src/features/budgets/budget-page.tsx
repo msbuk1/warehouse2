@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useBlocker, useNavigate } from "@tanstack/react-router";
+import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,7 @@ export interface BudgetPageProps {
   budgetId: string;
   canEdit: boolean;
   canActivate: boolean;
+  canCompare: boolean;
 }
 
 export function BudgetPage(props: BudgetPageProps) {
@@ -94,6 +95,7 @@ function BudgetEditor({
   loaded,
   canEdit,
   canActivate,
+  canCompare,
 }: BudgetPageProps & { loaded: ApiResult<BudgetDetail> }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -298,11 +300,27 @@ function BudgetEditor({
           title={t("budgets.amounts", "Amounts")}
           id="budget-amounts-title"
           actions={
-            editable ? (
-              <Button size="sm" disabled={busy} onClick={() => open("add")}>
-                {t("budgets.add-account", "Add account")}
-              </Button>
-            ) : undefined
+            <>
+              {canCompare && budget.rows.length > 0 ? (
+                <Link
+                  className="btn btn-sm"
+                  to="/reports/budget-vs-actual"
+                  search={{
+                    fiscal_year_id: budget.fiscal_year_id,
+                    budget_id: budget.id,
+                    period_from: "1",
+                    period_to: "12",
+                  }}
+                >
+                  {t("budgets.compare-with-actuals", "Compare with actuals")}
+                </Link>
+              ) : null}
+              {editable ? (
+                <Button size="sm" disabled={busy} onClick={() => open("add")}>
+                  {t("budgets.add-account", "Add account")}
+                </Button>
+              ) : null}
+            </>
           }
         />
         <PanelBody>

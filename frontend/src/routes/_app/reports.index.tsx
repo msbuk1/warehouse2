@@ -11,6 +11,7 @@ function ReportsIndexRoute() {
   return (
     <ReportLauncher
       canFinancial={auth.hasPermission(session, "reports:financial:view")}
+      canBudget={auth.hasPermission(session, "accounting:budget:view")}
       canOperational={auth.hasPermission(
         session,
         "reports:operational:view",

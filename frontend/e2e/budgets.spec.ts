@@ -536,6 +536,13 @@ test("permissions decide what is offered", async ({ page }) => {
   await expect(page.getByRole("button", { name: "New budget" })).toHaveCount(0);
 });
 
+test("a budget links to its comparison with the actuals", async ({ page }) => {
+  await mockApi(page, [...VIEW, "reports:view", "reports:financial:view"]);
+  await openBudget(page);
+  await page.getByRole("link", { name: "Compare with actuals" }).click();
+  await expect(page).toHaveURL(new RegExp(`/reports/budget-vs-actual.*budget_id=${BUDGET_ID}`));
+});
+
 test("budgets are closed to people without the permission", async ({ page }) => {
   await mockApi(page, ["dashboard:view"]);
   await page.goto("/finance/budgets");

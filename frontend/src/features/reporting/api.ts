@@ -3,6 +3,7 @@ import {
   apiRequest,
   ApiError,
 } from "@/lib/api/client";
+import type { components } from "@/lib/api/schema";
 import { t } from "@/lib/labels";
 
 /**
@@ -264,6 +265,37 @@ export function getProfitLoss(
     show_zeros: params.showZeros,
   });
   return apiRequest<ProfitLossOut>(`${BASE}/reports/financial/profit-loss${query}`, { signal });
+}
+
+export type BudgetVarianceOut = components["schemas"]["BudgetVarianceOut"];
+export type BudgetVarianceRowOut = components["schemas"]["BudgetVarianceRowOut"];
+export type VarianceFiguresOut = components["schemas"]["VarianceFiguresOut"];
+
+export interface BudgetVarianceParams extends GlDimensionParams {
+  fiscalYearId?: string;
+  budgetId?: string;
+  periodFrom?: string;
+  periodTo?: string;
+  showZeros?: boolean;
+  page?: number;
+  pageSize?: number;
+}
+
+export function getBudgetVariance(
+  params: BudgetVarianceParams = {},
+  signal?: AbortSignal,
+): Promise<BudgetVarianceOut> {
+  const query = queryString({
+    ...glQuery(params),
+    fiscal_year_id: params.fiscalYearId || undefined,
+    budget_id: params.budgetId || undefined,
+    period_from: params.periodFrom || undefined,
+    period_to: params.periodTo || undefined,
+    show_zeros: params.showZeros,
+  });
+  return apiRequest<BudgetVarianceOut>(`${BASE}/reports/financial/budget-vs-actual${query}`, {
+    signal,
+  });
 }
 
 export function getBalanceSheet(

@@ -205,7 +205,7 @@ export function pasteRange(
 }
 
 /** "Apr 26" for the month a period starts in. */
-export function periodMonth(period: BudgetPeriod): string {
+export function periodMonth(period: Pick<BudgetPeriod, "start_date">): string {
   return new Intl.DateTimeFormat(currentLanguage() === "en" ? "en-GB" : currentLanguage(), {
     month: "short",
     year: "2-digit",
