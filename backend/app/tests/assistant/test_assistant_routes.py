@@ -256,6 +256,8 @@ def test_openapi_exposes_only_the_assistant_paths(make_world: WorldFactory) -> N
             CAPABILITIES_PATH,
             PROVIDER_PATH,
             TEST_CONNECTION_PATH,
+            "/api/v1/assistant/chat",
+            "/api/v1/assistant/chat/{turn_id}/cancel",
             "/api/v1/assistant/conversations",
             "/api/v1/assistant/conversations/{conversation_id}",
             "/api/v1/assistant/conversations/{conversation_id}/messages",
