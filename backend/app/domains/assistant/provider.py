@@ -17,6 +17,13 @@ Failures carry only normalised metadata: API keys, provider bodies, raw
 headers and exception text never enter ``ProviderCallError`` or any log
 (AST-02/AST-03). ``AttemptResult.received_output`` holds partial output
 solely for conservative usage estimation and must never be logged.
+
+The optional ``on_text_delta`` callback is the streaming seam for the
+assistant engine (slice 2b3b): it is invoked synchronously once per
+non-empty ``delta.content`` string, before the fragment is appended to the
+attempt state. It never fires for refusal fields, reasoning deltas,
+tool-call fragments or usage-only chunks, and retries cannot duplicate a
+delta because any text fragment marks output as started.
 """
 
 from __future__ import annotations
@@ -291,6 +298,7 @@ class OpenAICompatibleClient:
         clocks: Clocks | None = None,
         max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
         max_frame_bytes: int = DEFAULT_MAX_FRAME_BYTES,
+        on_text_delta: Callable[[str], None] | None = None,
     ) -> None:
         self._http = http
         self._config = config
@@ -298,6 +306,7 @@ class OpenAICompatibleClient:
         self._clocks = clocks if clocks is not None else default_clocks()
         self._max_response_bytes = max_response_bytes
         self._max_frame_bytes = max_frame_bytes
+        self._on_text_delta = on_text_delta
 
     def build_payload(self, spec: ChatRequestSpec) -> dict[str, Any]:
         """Build the streaming request body from server configuration only.
@@ -492,6 +501,8 @@ class OpenAICompatibleClient:
             return
         content = delta.get("content")
         if isinstance(content, str) and content:
+            if self._on_text_delta is not None:
+                self._on_text_delta(content)
             state.text_parts.append(content)
             state.received_parts.append(content)
             state.output_started = True

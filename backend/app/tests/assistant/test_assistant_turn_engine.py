@@ -30,7 +30,7 @@ import asyncio
 import json
 import uuid
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
@@ -44,9 +44,15 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import AssistantConfigError, Settings
 from app.core.errors import PermissionDeniedError
 from app.domains.assistant import engine
-from app.domains.assistant.errors import ERROR_MESSAGES, AssistantErrorCode
+from app.domains.assistant.errors import ERROR_MESSAGES, AssistantErrorCode, ProviderCallError
 from app.domains.assistant.models import AssistantUsageCounter
-from app.domains.assistant.provider import NO_TOOLS_INSTRUCTION, Clocks
+from app.domains.assistant.provider import (
+    NO_TOOLS_INSTRUCTION,
+    ChatRequestSpec,
+    Clocks,
+    OpenAICompatibleClient,
+    RequestMode,
+)
 from app.domains.assistant.redaction import ALLOWED_LOG_FIELDS
 from app.domains.assistant.tools import ToolDefinition
 from app.domains.assistant.usage import AsyncUsageGate, UsageCoordinator
@@ -387,6 +393,8 @@ async def _run_turn_async(
     user_message: str = "What is low on stock?",
     assistant_context: str = "",
     request_id: str | None = "req-engine-test",
+    emit: Callable[[engine.EngineEvent], None] | None = None,
+    transcript: engine.TranscriptCollector | None = None,
 ) -> engine.TurnOutcome:
     async with httpx2.AsyncClient(transport=handler.transport) as http:
         return await engine.run_turn(
@@ -400,6 +408,8 @@ async def _run_turn_async(
             request_id=request_id,
             assistant_context=assistant_context,
             clocks=clock.as_clocks(),
+            emit=emit,
+            transcript=transcript,
         )
 
 
@@ -415,6 +425,8 @@ def _run_turn(
     user_message: str = "What is low on stock?",
     assistant_context: str = "",
     request_id: str | None = "req-engine-test",
+    emit: Callable[[engine.EngineEvent], None] | None = None,
+    transcript: engine.TranscriptCollector | None = None,
 ) -> _TurnRun:
     handler = ScriptedHandler(outcomes)
     gate = usage_gate if usage_gate is not None else _RecordingGate()
@@ -431,6 +443,8 @@ def _run_turn(
             user_message=user_message,
             assistant_context=assistant_context,
             request_id=request_id,
+            emit=emit,
+            transcript=transcript,
         )
     )
     return _TurnRun(
@@ -1497,3 +1511,733 @@ def _seed_stock(client: Any, session: Session) -> dict[str, str]:
         "loc_a2": "A-02",
         "loc_a1_id": str(location_a1["id"]),
     }
+
+
+# ---------------------------------------------------------------------------
+# 21. Slice 2b3b emit/delta and transcript seams (AST-03, AST-04, AST-07,
+# AST-08, AST-10, AST-11)
+# ---------------------------------------------------------------------------
+
+
+def _text_delta_frame(text_value: str) -> str:
+    return "data: " + json.dumps({"choices": [{"delta": {"content": text_value}}]})
+
+
+def _text_then_tool_reply(
+    text_value: str,
+    calls: Sequence[tuple[int, str, str, dict[str, Any] | str]],
+) -> httpx2.Response:
+    return sse_response(
+        _text_delta_frame(text_value),
+        *_multi_tool_call_frames(calls),
+        *usage_frames(11, 7),
+    )
+
+
+def _assert_transcript_constraints(entries: Sequence[engine.TranscriptEntry]) -> None:
+    """Mirror every ``assistant_message`` check constraint in models.py."""
+
+    for entry in entries:
+        assert entry.role in ("assistant", "tool")
+        assert entry.model is None or entry.model.strip() != ""
+        assert (entry.role == "tool") == (entry.tool_call_id is not None)
+        assert entry.role == "assistant" or entry.tool_calls is None
+        assert entry.tool_calls is None or isinstance(entry.tool_calls, list)
+        if entry.tool_calls is not None:
+            for call in entry.tool_calls:
+                assert call["type"] == "function"
+                assert isinstance(call["function"], dict)
+        assert entry.stats is None or isinstance(entry.stats, dict)
+        assert entry.recovery is None or entry.recovery.strip() != ""
+        json.dumps(
+            {
+                "content": entry.content,
+                "tool_calls": entry.tool_calls,
+                "stats": entry.stats,
+            }
+        )
+
+
+def test_provider_on_text_delta_receives_each_non_empty_raw_content_delta_once() -> None:
+    frames = [
+        _text_delta_frame("Hello"),
+        _text_delta_frame("\u200b"),
+        _text_delta_frame(""),
+        _finish_frame("stop"),
+        *usage_frames(11, 7),
+    ]
+    seen: list[str] = []
+    handler = ScriptedHandler([sse_response(*frames)])
+    gate = _RecordingGate()
+    clock = _FakeClock()
+
+    async def scenario() -> Any:
+        async with httpx2.AsyncClient(transport=handler.transport) as http:
+            client = OpenAICompatibleClient(
+                http,
+                assistant_settings().assistant_config(),
+                gate,
+                clocks=clock.as_clocks(),
+                on_text_delta=seen.append,
+            )
+            return await client.call(
+                ChatRequestSpec(
+                    messages=[{"role": "user", "content": "hi"}],
+                    mode=RequestMode.PLAIN,
+                ),
+                call_kind="chat",
+            )
+
+    result = asyncio.run(scenario())
+    assert result.text == "Hello\u200b"
+    assert seen == ["Hello", "\u200b"]
+
+
+def test_provider_on_text_delta_ignores_refusal_tool_calls_reasoning_and_usage() -> None:
+    frames = [
+        "data: " + json.dumps({"choices": [{"delta": {"refusal": "cannot"}}]}),
+        "data: " + json.dumps({"choices": [{"delta": {"reasoning_content": "thinking"}}]}),
+        "data: " + json.dumps({"choices": [{"delta": {"reasoning": "thinking"}}]}),
+        "data: "
+        + json.dumps(
+            {
+                "choices": [
+                    {
+                        "delta": {
+                            "tool_calls": [
+                                {
+                                    "index": 0,
+                                    "id": "call-1",
+                                    "type": "function",
+                                    "function": {"name": "search_all", "arguments": "{}"},
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        ),
+        _finish_frame("tool_calls"),
+        "data: "
+        + json.dumps({"choices": [], "usage": {"prompt_tokens": 5, "completion_tokens": 3}}),
+        "data: [DONE]",
+    ]
+    seen: list[str] = []
+    handler = ScriptedHandler([sse_response(*frames)])
+    gate = _RecordingGate()
+    clock = _FakeClock()
+
+    async def scenario() -> Any:
+        async with httpx2.AsyncClient(transport=handler.transport) as http:
+            client = OpenAICompatibleClient(
+                http,
+                assistant_settings().assistant_config(),
+                gate,
+                clocks=clock.as_clocks(),
+                on_text_delta=seen.append,
+            )
+            return await client.call(
+                ChatRequestSpec(
+                    messages=[{"role": "user", "content": "hi"}],
+                    mode=RequestMode.PLAIN,
+                ),
+                call_kind="chat",
+            )
+
+    result = asyncio.run(scenario())
+    assert seen == []
+    assert result.text == ""
+    assert len(result.tool_calls) == 1
+    assert result.tool_calls[0].name == "search_all"
+    assert result.usage == (5, 3)
+
+
+def test_AST_07_token_events_are_sanitised_deltas_in_order(
+    query_session: Session, fake_tools: _FakeToolbox
+) -> None:
+    frames = [
+        _text_delta_frame("Hello "),
+        _text_delta_frame("wor\u200bld"),
+        _text_delta_frame("\u200b\ufeff"),
+        _text_delta_frame("\nDone."),
+        _finish_frame("stop"),
+        *usage_frames(11, 7),
+    ]
+    events: list[engine.EngineEvent] = []
+    actor = _assistant_actor(query_session)
+    run = _run_turn(
+        actor=actor,
+        session=query_session,
+        outcomes=[sse_response(*frames)],
+        emit=events.append,
+    )
+
+    assert fake_tools.total_executions() == 0
+    assert run.outcome.outcome == "completed"
+    assert events == [
+        engine.EngineEvent(kind="token", text="Hello "),
+        engine.EngineEvent(kind="token", text="world"),
+        engine.EngineEvent(kind="token", text="\nDone."),
+    ]
+    assert run.outcome.stats.ttft_ms == 0
+    assert run.outcome.stats.tokens_per_sec is None
+
+
+def test_AST_11_ttft_and_tokens_per_sec_are_measured_from_emitted_token_timing(
+    query_session: Session, fake_tools: _FakeToolbox
+) -> None:
+    actor = _assistant_actor(query_session)
+    handler = ScriptedHandler([_text_reply("Answer.", prompt=11, completion=8)])
+    clock = _FakeClock(monotonic=100.0)
+    gate: Any = _RecordingGate()
+    events: list[engine.EngineEvent] = []
+
+    def delayed_handler(request: httpx2.Request) -> httpx2.Response:
+        clock.monotonic_value += 0.25
+        return handler(request)
+
+    def emit(event: engine.EngineEvent) -> None:
+        events.append(event)
+        if event.kind == "token":
+            clock.monotonic_value += 2.0
+
+    async def scenario() -> engine.TurnOutcome:
+        async with httpx2.AsyncClient(transport=httpx2.MockTransport(delayed_handler)) as http:
+            return await engine.run_turn(
+                actor=actor,
+                history=(),
+                user_message="What is low on stock?",
+                settings=assistant_settings(),
+                http=http,
+                usage_gate=gate,
+                session=query_session,
+                request_id="req-ttft",
+                clocks=clock.as_clocks(),
+                emit=emit,
+            )
+
+    outcome = asyncio.run(scenario())
+    assert fake_tools.total_executions() == 0
+    assert outcome.outcome == "completed"
+    assert outcome.text == "Answer."
+    assert [event.kind for event in events] == ["token"]
+    stats = outcome.stats
+    assert stats.ttft_ms == 250
+    assert stats.tokens_per_sec == 4
+    assert stats.completion_tokens == 8
+    assert stats.duration_ms == 2250
+
+
+def test_AST_11_ttft_and_tokens_per_sec_are_none_without_text(
+    query_session: Session, fake_tools: _FakeToolbox
+) -> None:
+    events: list[engine.EngineEvent] = []
+    actor = _assistant_actor(query_session)
+    run = _run_turn(
+        actor=actor,
+        session=query_session,
+        outcomes=[
+            _refusal_reply(
+                "I cannot help with that.",
+                tool_name="search_all",
+                arguments={"query": "widget"},
+                call_id="call-refused",
+            )
+        ],
+        emit=events.append,
+    )
+
+    assert fake_tools.total_executions() == 0
+    assert run.outcome.outcome == "failed"
+    assert run.outcome.error_code is AssistantErrorCode.PROVIDER_REFUSED
+    assert run.outcome.stats.ttft_ms is None
+    assert run.outcome.stats.tokens_per_sec is None
+    assert events == []
+
+
+def test_tool_call_and_tool_result_events_use_plain_labels_and_server_summaries(
+    query_session: Session, fake_tools: _FakeToolbox
+) -> None:
+    result_canary = "CANARY-RESULT-ROW-5f2c"
+    argument_canary = "SELECT CANARY-ARG-8a1d FROM secret"
+    fake_tools.payloads["run_report_query"] = [
+        {"product": result_canary},
+        {"product": "second"},
+    ]
+    fake_tools.payloads["search_all"] = {
+        "records": [{"name": result_canary}],
+        "count": 1,
+    }
+    fake_tools.payloads["get_record"] = {
+        "record_type": "product",
+        "fields": {"name": result_canary},
+    }
+    events: list[engine.EngineEvent] = []
+    actor = _assistant_actor(query_session)
+    run = _run_turn(
+        actor=actor,
+        session=query_session,
+        outcomes=[
+            _tool_reply(
+                [
+                    (0, "call-report", "run_report_query", {"view": "v"}),
+                    (1, "call-search", "search_all", {"query": argument_canary}),
+                    (2, "call-record", "get_record", {"record_type": "product", "id": "p-1"}),
+                ]
+            ),
+            _text_reply("All done."),
+        ],
+        emit=events.append,
+    )
+
+    assert run.outcome.outcome == "completed"
+    assert [event.kind for event in events] == [
+        "tool_call",
+        "tool_call",
+        "tool_call",
+        "tool_result",
+        "tool_result",
+        "tool_result",
+        "token",
+    ]
+    assert [event for event in events if event.kind == "tool_call"] == [
+        engine.EngineEvent(kind="tool_call", tool="run_report_query", label="Run report query"),
+        engine.EngineEvent(kind="tool_call", tool="search_all", label="Search records"),
+        engine.EngineEvent(kind="tool_call", tool="get_record", label="Get record"),
+    ]
+    assert [event for event in events if event.kind == "tool_result"] == [
+        engine.EngineEvent(
+            kind="tool_result",
+            tool="run_report_query",
+            retrieval_status="OK",
+            summary="Retrieved 2 rows.",
+        ),
+        engine.EngineEvent(
+            kind="tool_result",
+            tool="search_all",
+            retrieval_status="OK",
+            summary="Retrieved 1 rows.",
+        ),
+        engine.EngineEvent(
+            kind="tool_result",
+            tool="get_record",
+            retrieval_status="OK",
+            summary="Result ready",
+        ),
+    ]
+    serialised = json.dumps([asdict(event) for event in events])
+    assert result_canary not in serialised
+    assert argument_canary not in serialised
+    assert "SELECT" not in serialised.upper()
+    for event in events:
+        if event.kind == "tool_result":
+            assert event.summary is not None
+            assert result_canary not in event.summary
+            assert argument_canary not in event.summary
+
+
+def test_AST_10_failed_tool_result_summaries_are_plain_envelopes_without_raw_content(
+    query_session: Session, fake_tools: _FakeToolbox
+) -> None:
+    raw_canary = "CANARY-RAW-ARG-4e9a"
+    malformed = '{"query": "' + raw_canary + '"'
+    fake_tools.payloads["get_record"] = {
+        "error": {"code": "NOT_FOUND", "message": "That record was not found."}
+    }
+    events: list[engine.EngineEvent] = []
+    transcript = engine.TranscriptCollector()
+    actor = _assistant_actor(query_session)
+    run = _run_turn(
+        actor=actor,
+        session=query_session,
+        outcomes=[
+            _tool_reply(
+                [
+                    (0, "call-bad", "search_all", malformed),
+                    (
+                        1,
+                        "call-record",
+                        "get_record",
+                        {"record_type": "product", "id": "p-404"},
+                    ),
+                ]
+            ),
+            _text_reply("Recovered."),
+        ],
+        emit=events.append,
+        transcript=transcript,
+    )
+
+    assert run.outcome.outcome == "completed"
+    tool_results = [event for event in events if event.kind == "tool_result"]
+    assert len(tool_results) == 2
+    assert [event.tool for event in tool_results] == ["search_all", "get_record"]
+    assert [event.retrieval_status for event in tool_results] == ["FAILED", "FAILED"]
+    assert tool_results[0].summary == ERROR_MESSAGES[AssistantErrorCode.INVALID_ARGUMENTS]
+    assert tool_results[1].summary == "That record was not found."
+    for event in tool_results:
+        summary = event.summary or ""
+        assert raw_canary not in summary
+        assert "SELECT" not in summary.upper()
+    recoveries = [event for event in events if event.kind == "recovery"]
+    assert [event.label for event in recoveries] == ["hinted_retry"]
+    assert transcript.entries[-1].recovery == "hinted_retry"
+
+
+def test_recovery_event_for_blank_answer_is_hinted_retry(
+    query_session: Session, fake_tools: _FakeToolbox
+) -> None:
+    events: list[engine.EngineEvent] = []
+    transcript = engine.TranscriptCollector()
+    actor = _assistant_actor(query_session)
+    blank_reply = sse_response(_finish_frame("stop"), *usage_frames(4, 1))
+    run = _run_turn(
+        actor=actor,
+        session=query_session,
+        outcomes=[
+            blank_reply,
+            _text_reply("Here is the answer.", prompt=5, completion=2),
+        ],
+        emit=events.append,
+        transcript=transcript,
+    )
+
+    assert fake_tools.total_executions() == 0
+    assert run.outcome.outcome == "completed"
+    assert [event.kind for event in events] == ["recovery", "token"]
+    recovery = events[0]
+    assert recovery.label == "hinted_retry"
+    detail = recovery.detail
+    assert detail is not None
+    assert detail.strip() != ""
+    assert len(detail) <= 120
+    assert run.outcome.stats.recovery_events == 1
+    final = transcript.entries[-1]
+    assert final.role == "assistant"
+    assert final.content == "Here is the answer."
+    assert final.recovery == "hinted_retry"
+
+
+def test_recovery_event_for_invalid_arguments_is_hinted_retry(
+    query_session: Session, fake_tools: _FakeToolbox
+) -> None:
+    malformed = '{"query": "unterminated'
+    events: list[engine.EngineEvent] = []
+    transcript = engine.TranscriptCollector()
+    actor = _assistant_actor(query_session)
+    run = _run_turn(
+        actor=actor,
+        session=query_session,
+        outcomes=[
+            _single_tool_reply("search_all", malformed, call_id="call-bad"),
+            _text_reply("Recovered."),
+        ],
+        emit=events.append,
+        transcript=transcript,
+    )
+
+    assert fake_tools.total_executions() == 0
+    assert run.outcome.outcome == "completed"
+    assert [event.kind for event in events] == [
+        "tool_call",
+        "tool_result",
+        "recovery",
+        "token",
+    ]
+    recovery = events[2]
+    assert recovery.label == "hinted_retry"
+    detail = recovery.detail
+    assert detail is not None
+    assert detail.strip() != ""
+    assert transcript.entries[-1].recovery == "hinted_retry"
+
+
+def test_recovery_event_for_forced_summary_is_summary_turn(
+    query_session: Session, fake_tools: _FakeToolbox
+) -> None:
+    settings = assistant_settings(assistant_max_tool_iterations=1)
+    events: list[engine.EngineEvent] = []
+    transcript = engine.TranscriptCollector()
+    actor = _assistant_actor(query_session)
+    run = _run_turn(
+        actor=actor,
+        session=query_session,
+        settings=settings,
+        outcomes=[
+            _single_tool_reply("search_all", {"query": "first"}, call_id="call-1"),
+            _text_reply("Summary after the cap.", prompt=8, completion=4),
+        ],
+        emit=events.append,
+        transcript=transcript,
+    )
+
+    assert run.outcome.outcome == "completed"
+    assert run.outcome.stats.forced_summary is True
+    assert [event.kind for event in events] == [
+        "tool_call",
+        "tool_result",
+        "recovery",
+        "token",
+    ]
+    recovery = events[2]
+    assert recovery.label == "summary_turn"
+    detail = recovery.detail
+    assert detail is not None
+    assert detail.strip() != ""
+    final = transcript.entries[-1]
+    assert final.role == "assistant"
+    assert final.content == "Summary after the cap."
+    assert final.recovery == "summary_turn"
+    assert final.stats is not None
+    assert final.stats["forced_summary"] is True
+
+
+def test_AST_03_stream_drop_emits_salvage_recovery_and_keeps_partial_text(
+    query_session: Session, fake_tools: _FakeToolbox
+) -> None:
+    partial = "Partial answer before the drop."
+    drop = ProviderCallError(
+        AssistantErrorCode.PROVIDER_STREAM_DROPPED,
+        provider_status="connection_error",
+        received_output=partial,
+        usage=(5, 2),
+    )
+    events: list[engine.EngineEvent] = []
+    transcript = engine.TranscriptCollector()
+    actor = _assistant_actor(query_session)
+    run = _run_turn(
+        actor=actor,
+        session=query_session,
+        outcomes=[drop],
+        emit=events.append,
+        transcript=transcript,
+    )
+
+    assert fake_tools.total_executions() == 0
+    assert run.outcome.outcome == "failed"
+    assert run.outcome.error_code is AssistantErrorCode.PROVIDER_STREAM_DROPPED
+    assert run.outcome.text == partial
+    assert [event.kind for event in events] == ["recovery"]
+    recovery = events[0]
+    assert recovery.label == "salvage"
+    detail = recovery.detail
+    assert detail is not None
+    assert detail.strip() != ""
+    assert transcript.entries == []
+
+
+def test_summary_stream_drop_emits_salvage_after_summary_turn(
+    query_session: Session, fake_tools: _FakeToolbox
+) -> None:
+    settings = assistant_settings(assistant_max_tool_iterations=1)
+    partial = "Partial summary before the drop."
+    drop = ProviderCallError(
+        AssistantErrorCode.PROVIDER_STREAM_DROPPED,
+        provider_status="connection_error",
+        received_output=partial,
+        usage=(3, 1),
+    )
+    events: list[engine.EngineEvent] = []
+    transcript = engine.TranscriptCollector()
+    actor = _assistant_actor(query_session)
+    run = _run_turn(
+        actor=actor,
+        session=query_session,
+        settings=settings,
+        outcomes=[
+            _single_tool_reply("search_all", {"query": "first"}, call_id="call-1"),
+            drop,
+        ],
+        emit=events.append,
+        transcript=transcript,
+    )
+
+    assert run.outcome.outcome == "failed"
+    assert run.outcome.error_code is AssistantErrorCode.PROVIDER_STREAM_DROPPED
+    assert run.outcome.text == partial
+    assert [event.label for event in events if event.kind == "recovery"] == [
+        "summary_turn",
+        "salvage",
+    ]
+    assert [entry.role for entry in transcript.entries] == ["assistant", "tool"]
+
+
+def test_AST_04_duplicate_calls_get_one_event_per_original_call_and_paired_transcript_rows(
+    query_session: Session, fake_tools: _FakeToolbox
+) -> None:
+    payload = {"records": [{"name": "Widget"}]}
+    fake_tools.payloads["search_all"] = payload
+    events: list[engine.EngineEvent] = []
+    transcript = engine.TranscriptCollector()
+    arguments = {"query": "same widget"}
+    actor = _assistant_actor(query_session)
+    run = _run_turn(
+        actor=actor,
+        session=query_session,
+        outcomes=[
+            _tool_reply(
+                [
+                    (0, "call-1", "search_all", arguments),
+                    (1, "call-2", "search_all", dict(arguments)),
+                ]
+            ),
+            _text_reply("One result."),
+        ],
+        emit=events.append,
+        transcript=transcript,
+    )
+
+    assert len(fake_tools.calls["search_all"]) == 1
+    assert run.outcome.outcome == "completed"
+    tool_calls = [event for event in events if event.kind == "tool_call"]
+    assert [event.tool for event in tool_calls] == ["search_all", "search_all"]
+    assert [event.label for event in tool_calls] == ["Search records", "Search records"]
+    tool_results = [event for event in events if event.kind == "tool_result"]
+    assert [event.summary for event in tool_results] == [
+        "Retrieved 1 rows.",
+        "Retrieved 1 rows.",
+    ]
+
+    entries = transcript.entries
+    assert [entry.role for entry in entries] == ["assistant", "tool", "tool", "assistant"]
+    _assert_transcript_constraints(entries)
+    assert entries[0].content == ""
+    assert entries[0].tool_calls == [
+        {
+            "id": "call-1",
+            "type": "function",
+            "function": {"name": "search_all", "arguments": json.dumps(arguments)},
+        },
+        {
+            "id": "call-2",
+            "type": "function",
+            "function": {"name": "search_all", "arguments": json.dumps(arguments)},
+        },
+    ]
+    assert entries[0].tool_call_id is None
+    assert entries[0].model is None
+    assert entries[0].stats is None
+    assert entries[0].recovery is None
+    assert [entry.tool_call_id for entry in entries[1:3]] == ["call-1", "call-2"]
+    assert entries[1].content == entries[2].content
+    assert json.loads(entries[1].content)["data"] == payload
+    assert all(entry.tool_calls is None for entry in entries[1:3])
+    final = entries[3]
+    assert final.content == "One result."
+    assert final.model == assistant_settings().assistant_model
+    assert final.tool_calls is None
+    assert final.tool_call_id is None
+    assert final.recovery is None
+    assert final.stats == asdict(run.outcome.stats)
+
+
+def test_AST_08_transcript_records_full_turn_and_content_free_final_stats(
+    query_session: Session, fake_tools: _FakeToolbox
+) -> None:
+    prompt_canary = "CANARY-USER-PROMPT-6d2f"
+    result_canary = "CANARY-RESULT-ROW-9b4c"
+    fake_tools.payloads["search_all"] = {"records": [{"name": result_canary}]}
+    transcript = engine.TranscriptCollector()
+    actor = _assistant_actor(query_session)
+    run = _run_turn(
+        actor=actor,
+        session=query_session,
+        outcomes=[
+            _text_then_tool_reply(
+                "Checking records.",
+                [(0, "call-1", "search_all", {"query": "widget"})],
+            ),
+            _text_reply("Found it."),
+        ],
+        user_message=f"Find {prompt_canary}",
+        transcript=transcript,
+    )
+
+    entries = transcript.entries
+    assert [entry.role for entry in entries] == ["assistant", "tool", "assistant"]
+    _assert_transcript_constraints(entries)
+    assert entries[0].content == "Checking records."
+    assert entries[0].tool_calls is not None
+    assert [call["id"] for call in entries[0].tool_calls] == ["call-1"]
+    assert entries[1].tool_call_id == "call-1"
+    assert result_canary in entries[1].content
+    final = entries[2]
+    assert final.content == "Found it."
+    assert final.model == assistant_settings().assistant_model
+    assert final.recovery is None
+    assert final.stats == asdict(run.outcome.stats)
+    stats = final.stats or {}
+    assert set(stats) == {
+        "llm_calls",
+        "tool_iterations",
+        "tool_calls",
+        "tool_executions",
+        "tool_duration_ms",
+        "prompt_tokens",
+        "completion_tokens",
+        "usage_estimated",
+        "recovery_events",
+        "forced_summary",
+        "provider_status",
+        "ttft_ms",
+        "tokens_per_sec",
+        "duration_ms",
+    }
+    serialised_stats = json.dumps(stats)
+    assert prompt_canary not in serialised_stats
+    assert result_canary not in serialised_stats
+
+
+def test_AST_08_failed_turn_keeps_tool_entries_without_final_answer_entry(
+    query_session: Session, fake_tools: _FakeToolbox
+) -> None:
+    transcript = engine.TranscriptCollector()
+    actor = _assistant_actor(query_session)
+    run = _run_turn(
+        actor=actor,
+        session=query_session,
+        outcomes=[
+            _single_tool_reply("search_all", {"query": "widget"}, call_id="call-1"),
+            _refusal_reply(
+                "I cannot answer that.",
+                tool_name="search_all",
+                arguments={"query": "widget"},
+                call_id="call-refused",
+            ),
+        ],
+        transcript=transcript,
+    )
+
+    assert run.outcome.outcome == "failed"
+    assert run.outcome.error_code is AssistantErrorCode.PROVIDER_REFUSED
+    assert [entry.role for entry in transcript.entries] == ["assistant", "tool"]
+    _assert_transcript_constraints(transcript.entries)
+    assert all(entry.stats is None for entry in transcript.entries)
+    assert all(entry.model is None for entry in transcript.entries)
+
+
+def test_emit_and_transcript_defaults_preserve_slice_2b2_behaviour(
+    query_session: Session, fake_tools: _FakeToolbox
+) -> None:
+    actor = _assistant_actor(query_session)
+    implicit = _run_turn(
+        actor=actor,
+        session=query_session,
+        outcomes=[_text_reply("Plain reply.")],
+    )
+    explicit = _run_turn(
+        actor=actor,
+        session=query_session,
+        outcomes=[_text_reply("Plain reply.")],
+        emit=None,
+        transcript=None,
+    )
+
+    assert fake_tools.total_executions() == 0
+    assert implicit.outcome.outcome == "completed"
+    assert explicit.outcome.outcome == "completed"
+    assert implicit.outcome.text == "Plain reply."
+    assert explicit.outcome.text == "Plain reply."
+    assert implicit.outcome.stats == explicit.outcome.stats
+    assert implicit.outcome.stats.ttft_ms is None
+    assert implicit.outcome.stats.tokens_per_sec is None
