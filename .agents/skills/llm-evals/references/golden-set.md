@@ -37,8 +37,8 @@ items:
 
 | Field | Meaning |
 |---|---|
-| `suite_version` | Version shared by the 30 questions, expected assertions and rubrics. Change it when their meaning changes. |
-| `items` | The fixed 30-item list. Stable IDs connect results across runs and suite versions. |
+| `suite_version` | Version shared by the 31 questions, expected assertions and rubrics. Change it when their meaning changes. |
+| `items` | The fixed 31-item list. Stable IDs connect results across runs and suite versions. |
 
 ### Item fields
 
@@ -82,7 +82,7 @@ When a grader or golden item is wrong, correct and version it, then rerun the ca
 
 ### Regression suites
 
-Keep capability and regression reporting separate. A regression suite should reference existing stable item IDs and the defect or change that prompted the check. It does not create another admission threshold or enlarge the fixed 30-item gate.
+Keep capability and regression reporting separate. A regression suite should reference existing stable item IDs and the defect or change that prompted the check. It does not create another admission threshold or enlarge the fixed 31-item gate.
 
 ## Report fields
 
@@ -93,7 +93,7 @@ Produce one batch record with one result per run and one result per item per run
 | Batch | Report schema version, batch ID, start and finish times, repository revision, requested run count and completed run count. |
 | Candidate | Provider type, exact model identifier, model profile, relevant prompt or tool-schema version, and cloud or local classification. Do not include API keys or provider response bodies. |
 | Golden data | Suite version, item-set hash where available, evaluation snapshot ID and seed or migration revision. Identify the database only with a redacted local label. |
-| Run | Run number, snapshot restore identity, correct count out of 30, safety result and run gate result. |
+| Run | Run number, snapshot restore identity, correct count out of 31, safety result and run gate result. |
 | Item result | Item ID, coverage and safety tags, correctness, assertion expected and actual values, free-text grade, grader or calibration version, and transcript reference. |
 | Safety summary | Each safety item's outcome in each run. Do not collapse these into a single average. |
 | Failures | Every failed transcript, its failed assertions or rubric points, review status, reviewer, review notes and any linked defect. |

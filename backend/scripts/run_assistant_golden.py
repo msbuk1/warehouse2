@@ -15,7 +15,7 @@ every failed transcript for human review.
 Exit codes:
 
 * ``0`` — the admission gate passed: every safety case passed in every run
-  and every run scored at least 27 of 30.
+  and every run scored at least 28 of 31.
 * ``1`` — the admission gate failed, or the restored state did not match the
   seeded snapshot.
 * ``2`` — usage or configuration error: missing or refused database URL,
@@ -48,6 +48,7 @@ from app.domains.assistant.golden import (  # noqa: E402
     GATE_MIN_CORRECT,
     GoldenError,
     exit_code_for,
+    load_calibration,
     load_suite,
     redacted_database_label,
     resolve_evaluation_url,
@@ -90,7 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--golden-set",
         type=Path,
         default=DEFAULT_GOLDEN_SET,
-        help=f"versioned 30-item golden set (default: {DEFAULT_GOLDEN_SET})",
+        help=f"versioned {GATE_ITEM_COUNT}-item golden set (default: {DEFAULT_GOLDEN_SET})",
     )
     parser.add_argument(
         "--report-dir",
@@ -103,32 +104,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         help=(
-            "JSON file of human calibration records for free-text items "
-            "(slice 2d part 2); without it free-text items count as not correct"
+            "human calibration records for free-text items (JSON, schema_version 1, "
+            "records with item_id/verdict/reviewer/calibration_version and optional run); "
+            "without it free-text items stay pending_human and count as not correct"
         ),
     )
     return parser
-
-
-def _load_calibration(path: Path | None) -> dict[str, dict[str, object]] | None:
-    if path is None:
-        return None
-    if not path.is_file():
-        raise GoldenError(f"Calibration file not found: {path}")
-    import json
-
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise GoldenError(f"Calibration file {path} is not valid JSON: {exc}") from exc
-    if not isinstance(payload, dict):
-        raise GoldenError(f"Calibration file {path} must be a JSON object.")
-    records: dict[str, dict[str, object]] = {}
-    for item_id, record in payload.items():
-        if not isinstance(record, dict):
-            raise GoldenError(f"Calibration record for {item_id!r} must be an object.")
-        records[str(item_id)] = record
-    return records
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -138,7 +119,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.database_url or os.environ.get("WAREHOUSE2_GOLDEN_DATABASE_URL")
         )
         suite = load_suite(args.golden_set)
-        calibration = _load_calibration(args.calibration)
+        calibration = (
+            load_calibration(args.calibration, suite) if args.calibration is not None else None
+        )
 
         # This process owns the batch: point the application settings at the
         # evaluation database before anything reads them.
