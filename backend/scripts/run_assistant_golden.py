@@ -53,9 +53,14 @@ from app.domains.assistant.golden import (  # noqa: E402
     resolve_evaluation_url,
     run_batch,
 )
+from app.domains.assistant.golden_assertions import register_golden_assertions  # noqa: E402
 
 DEFAULT_GOLDEN_SET = REPO_ROOT / "backend" / "scripts" / "golden" / "golden_set.json"
 DEFAULT_REPORT_ROOT = REPO_ROOT / "artifacts" / "golden"
+
+# The shipped set grades with snapshot derivations, so they must be registered
+# before any batch runs (an unregistered assertion fails closed).
+register_golden_assertions()
 
 
 def build_parser() -> argparse.ArgumentParser:

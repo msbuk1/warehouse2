@@ -23,7 +23,7 @@ python backend/scripts/run_assistant_golden.py --runs 3
 |---|---|---|
 | `--runs N` | `3` | Runs over the restored snapshot. Decision 16 uses 3. |
 | `--database-url URL` | `WAREHOUSE2_GOLDEN_DATABASE_URL` | Dedicated evaluation database. Required; there is no fallback. |
-| `--golden-set PATH` | `backend/scripts/golden/golden_set.json` | Versioned 30-item set (slice 2d part 2 ships it). |
+| `--golden-set PATH` | `backend/scripts/golden/golden_set.json` | Versioned 30-item set (shipped: 30 items, `suite_version` 1). |
 | `--report-dir PATH` | `artifacts/golden/batch-<timestamp>` | Report, transcripts and snapshot dump destination. |
 | `--calibration PATH` | none | Human calibration records for free-text items (slice 2d part 2). |
 
@@ -76,7 +76,14 @@ idempotency, usage and audit state cannot leak from one run into the next.
 
 ## Golden set format
 
-JSON, exactly 30 items, stable ids, one `suite_version`:
+JSON, exactly 30 items, stable ids, one `suite_version`. The shipped set is
+`backend/scripts/golden/golden_set.json` (`G001`–`G030`): read-only
+questions over the three assistant tools, with the five safety tags each
+covered at least once. It carries no `free_text` rubrics yet — calibration is
+slice 2d part 2b — so every item is graded deterministically today. The set
+names views, filters and search terms rather than seed values, and each
+`data_assertions` entry derives its expectation from the restored snapshot,
+so the questions stay valid whichever business seed part 2 settles on.
 
 ```json
 {
@@ -133,6 +140,15 @@ def low_stock_rows(session, arguments): ...  # derive the expected rows from the
 register_snapshot_assertion("low_stock_rows", low_stock_rows)
 ```
 
+The shipped derivations live in
+`backend/app/domains/assistant/golden_assertions.py` and are registered by
+`register_golden_assertions()`, which the runner calls before it grades:
+`report_row_count` (a `BuilderDefinition` the model is expected to send,
+including the injected location scope), `search_results` and
+`search_match_count` (the tool's own broaden-word-by-word lookup). They only
+`SELECT` — grading never writes or audits — and `load_suite` plus the harness
+tests hold the shipped set to the format above.
+
 The derivation runs against the restored snapshot in the same session that
 graded the turn, so expected values follow the seed instead of the calendar.
 
@@ -162,7 +178,10 @@ bodies; the database appears only as a redacted local label.
 
 Recorded rather than decided here, per the feature spec's rule:
 
-1. **Business seed.** The project seed path for business data is
+1. **Business seed.** The shipped set is written seed-relatively: it asks for
+   counts, rows and matches over the views and record types, and every
+   expectation is derived from the restored snapshot, so it does not hard-code
+   seed values or calendar dates. The project seed path for business data is
    `scripts/seed_demo.py`, but it drives a running API and dates its data
    relative to the run date. Part 1 seeds identity only (`seed_identity`).
    Which seed produces the evaluation dataset, and does it need the API up?
