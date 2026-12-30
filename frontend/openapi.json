@@ -2468,13 +2468,66 @@
         }
       }
     },
+    "/api/v1/imports/definitions/{key}/template.csv": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Download an import definition template CSV",
+        "description": "Template generated from the definition: header plus its sample row.",
+        "operationId": "get_import_template_api_v1_imports_definitions__key__template_csv_get",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Definition not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/imports": {
       "get": {
         "tags": [
           "imports"
         ],
         "summary": "List import batches",
-        "description": "List import batches newest first with pagination metadata.",
+        "description": "List import batches newest first, filtered by entity view (DL-01).",
         "operationId": "list_import_batches_api_v1_imports_get",
         "parameters": [
           {
@@ -2803,6 +2856,939 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/{import_id}/issues.csv": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Download committed import issues as CSV",
+        "description": "Stream committed issues spreadsheet-safely from batch evidence (DL-02).",
+        "operationId": "get_import_issues_csv_api_v1_imports__import_id__issues_csv_get",
+        "parameters": [
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Import Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Batch not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/{import_id}/reverse": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Reverse an eligible update-only import batch",
+        "operationId": "reverse_import_batch_api_v1_imports__import_id__reverse_post",
+        "parameters": [
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Import Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReversalResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Batch not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Batch is not reversible, or records changed since the load.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/sessions": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "List my load sessions",
+        "operationId": "list_load_sessions_api_v1_imports_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LoadSessionResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Load Sessions Api V1 Imports Sessions Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Create an owner-scoped load session",
+        "operationId": "create_load_session_api_v1_imports_sessions_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoadSessionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/sessions/{session_id}": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Get a load session with file and job status",
+        "operationId": "get_load_session_api_v1_imports_sessions__session_id__get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoadSessionResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Load session not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/sessions/{session_id}/files": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Add a streamed CSV file to a load session",
+        "operationId": "add_load_session_file_api_v1_imports_sessions__session_id__files_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "definition",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "title": "Definition"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ImportMode",
+              "default": "CREATE"
+            }
+          },
+          {
+            "name": "file_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "default": "upload.csv",
+              "title": "File Name"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoadSessionFileResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Load session not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/csv": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/sessions/{session_id}/files/{file_id}": {
+      "delete": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Discard one uncommitted load session file",
+        "operationId": "discard_load_session_file_api_v1_imports_sessions__session_id__files__file_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoadSessionFileResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Load session file not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/sessions/{session_id}/files/{file_id}/profile": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Profile a load session file before mapping",
+        "operationId": "profile_load_session_file_api_v1_imports_sessions__session_id__files__file_id__profile_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Load session file not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/sessions/{session_id}/files/{file_id}/mapping": {
+      "put": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Pin mapping, recipes and aliases on a load session file",
+        "operationId": "pin_load_session_mapping_api_v1_imports_sessions__session_id__files__file_id__mapping_put",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoadSessionFileResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Load session file not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/sessions/{session_id}/files/{file_id}/validate": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Validate a load session file",
+        "operationId": "validate_load_session_file_api_v1_imports_sessions__session_id__files__file_id__validate_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Synchronous validation result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoadSessionFileResponse"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Large file queued for async validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Load session file not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/sessions/{session_id}/commit": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Commit a load session in dependency order",
+        "operationId": "commit_load_session_api_v1_imports_sessions__session_id__commit_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Load session not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A file failed; later files are blocked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/sessions/{session_id}/discard": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Discard uncommitted files of a load session",
+        "operationId": "discard_load_session_api_v1_imports_sessions__session_id__discard_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoadSessionResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Load session not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/mapping-profiles": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "List shared mapping profiles",
+        "operationId": "list_mapping_profiles_api_v1_imports_mapping_profiles_get",
+        "parameters": [
+          {
+            "name": "definition_key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Definition Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MappingProfileResponse"
+                  },
+                  "title": "Response List Mapping Profiles Api V1 Imports Mapping Profiles Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Create a shared mapping profile",
+        "operationId": "create_mapping_profile_api_v1_imports_mapping_profiles_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingProfileResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/mapping-profiles/{profile_id}": {
+      "put": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Edit a shared mapping profile",
+        "operationId": "update_mapping_profile_api_v1_imports_mapping_profiles__profile_id__put",
+        "parameters": [
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Profile Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingProfileUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingProfileResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Mapping profile not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/aliases": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "List code aliases (built-in starter set plus company rows)",
+        "operationId": "list_aliases_api_v1_imports_aliases_get",
+        "parameters": [
+          {
+            "name": "domain",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Domain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AliasResponse"
+                  },
+                  "title": "Response List Aliases Api V1 Imports Aliases Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Create or update a company code alias",
+        "operationId": "upsert_alias_api_v1_imports_aliases_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AliasRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AliasResponse"
                 }
               }
             }
@@ -34329,6 +35315,69 @@
         "title": "AgingOut",
         "description": "AR aging grouped by snapshotted control account."
       },
+      "AliasRequest": {
+        "properties": {
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "alias": {
+            "type": "string",
+            "title": "Alias"
+          },
+          "canonical": {
+            "type": "string",
+            "title": "Canonical"
+          }
+        },
+        "type": "object",
+        "required": [
+          "domain",
+          "alias",
+          "canonical"
+        ],
+        "title": "AliasRequest"
+      },
+      "AliasResponse": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "alias": {
+            "type": "string",
+            "title": "Alias"
+          },
+          "canonical": {
+            "type": "string",
+            "title": "Canonical"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "company"
+          }
+        },
+        "type": "object",
+        "required": [
+          "domain",
+          "alias",
+          "canonical"
+        ],
+        "title": "AliasResponse"
+      },
       "AllocationLineResultOut": {
         "properties": {
           "line_id": {
@@ -38070,6 +39119,61 @@
         "type": "object",
         "title": "ColumnBlock",
         "description": "A column stack: takes ``width_pct`` of its section row like any other\nblock, and stacks its inner blocks vertically inside it. Inner\n``width_pct`` values are relative to the column width. A column carries\nno font/align of its own."
+      },
+      "CommitResponse": {
+        "properties": {
+          "session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoadSessionResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/ImportBatchResponse"
+            },
+            "type": "array",
+            "title": "Batches",
+            "default": []
+          },
+          "failed_file_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed File Id"
+          },
+          "blocked_file_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Blocked File Ids",
+            "default": []
+          },
+          "issues": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Issues",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "CommitResponse",
+        "description": "Per-file commit outcomes for a load session."
       },
       "CompanyDefaultFulfilmentMethodUpdateRequest": {
         "properties": {
@@ -45434,7 +46538,8 @@
             "type": "string",
             "enum": [
               "CREATE",
-              "UPDATE"
+              "UPDATE",
+              "UPSERT"
             ],
             "title": "Mode"
           },
@@ -45445,6 +46550,63 @@
           "checksum": {
             "type": "string",
             "title": "Checksum"
+          },
+          "load_spec_checksum": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load Spec Checksum"
+          },
+          "definition_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Definition Version"
+          },
+          "load_spec": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load Spec"
+          },
+          "approved_plan": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Plan"
+          },
+          "approved_plan_checksum": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Plan Checksum"
           },
           "status": {
             "type": "string",
@@ -45586,6 +46748,19 @@
             },
             "type": "array",
             "title": "Dependencies"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "default": "1"
+          },
+          "natural_key_columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Natural Key Columns",
+            "default": []
           }
         },
         "type": "object",
@@ -45601,10 +46776,11 @@
         "type": "string",
         "enum": [
           "CREATE",
-          "UPDATE"
+          "UPDATE",
+          "UPSERT"
         ],
         "title": "ImportMode",
-        "description": "Create is the default; update matches on the immutable code."
+        "description": "Create is the default; update matches on the immutable code.\n\n``UPSERT`` (feature 23, DL-06) creates when the natural key is absent and\nupdates when it exists; the per-row operation is decided by the engine\nfrom the definition's ``find_existing`` hook and recorded in the plan."
       },
       "ImportOutcomeResponse": {
         "properties": {
@@ -47902,6 +49078,318 @@
         "title": "LinkedRecordOut",
         "description": "The record an ID points to; ``can_open`` says whether the user may view it."
       },
+      "LoadSessionFileResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Session Id"
+          },
+          "definition_key": {
+            "type": "string",
+            "title": "Definition Key"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "source_checksum": {
+            "type": "string",
+            "title": "Source Checksum"
+          },
+          "load_spec_checksum": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load Spec Checksum"
+          },
+          "load_spec": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load Spec"
+          },
+          "mapping_profile_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mapping Profile Id"
+          },
+          "mapping": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Mapping",
+            "default": {}
+          },
+          "recipes": {
+            "items": {},
+            "type": "array",
+            "title": "Recipes",
+            "default": []
+          },
+          "resolved_aliases": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Resolved Aliases",
+            "default": {}
+          },
+          "column_profile": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Column Profile",
+            "default": {}
+          },
+          "cleanliness": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Cleanliness",
+            "default": {}
+          },
+          "issues": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Issues",
+            "default": []
+          },
+          "execution_plan": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Plan"
+          },
+          "plan_checksum": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Checksum"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "default": 1
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "import_batch_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Batch Id"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "job_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Status"
+          },
+          "job_progress": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Progress"
+          },
+          "valid_row_count": {
+            "type": "integer",
+            "title": "Valid Row Count",
+            "default": 0
+          },
+          "error_count": {
+            "type": "integer",
+            "title": "Error Count",
+            "default": 0
+          },
+          "warning_count": {
+            "type": "integer",
+            "title": "Warning Count",
+            "default": 0
+          },
+          "skip_count": {
+            "type": "integer",
+            "title": "Skip Count",
+            "default": 0
+          },
+          "last_touched_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Touched At"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "session_id",
+          "definition_key",
+          "mode",
+          "position",
+          "file_name",
+          "source_checksum",
+          "status"
+        ],
+        "title": "LoadSessionFileResponse",
+        "description": "One file child of a load session, including its job progress."
+      },
+      "LoadSessionResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "owner": {
+            "type": "string",
+            "title": "Owner"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/LoadSessionFileResponse"
+            },
+            "type": "array",
+            "title": "Files",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "owner",
+          "status"
+        ],
+        "title": "LoadSessionResponse",
+        "description": "An owner-scoped load session with its files."
+      },
       "LocationCreateRequest": {
         "properties": {
           "warehouse_id": {
@@ -48864,6 +50352,247 @@
         ],
         "title": "LotTraceOut",
         "description": "Forward/backward trace for one lot or serial (P2I-33).\n\n``documents`` are the distinct stock documents that moved the lot\n(receipts are the IN documents -- the backward origin of the trace) and\n``movements`` are the chronological stock log rows behind them; the\nOUT/MOVE movements are the forward path, carrying the caller's\n``source_type``/``source_id`` (shipment links arrive with feature 16)."
+      },
+      "MappingProfileRequest": {
+        "properties": {
+          "definition_key": {
+            "type": "string",
+            "title": "Definition Key"
+          },
+          "source_system": {
+            "type": "string",
+            "title": "Source System"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "mapping": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Mapping",
+            "default": {}
+          },
+          "recipes": {
+            "items": {},
+            "type": "array",
+            "title": "Recipes",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "definition_key",
+          "source_system",
+          "name"
+        ],
+        "title": "MappingProfileRequest"
+      },
+      "MappingProfileResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "definition_key": {
+            "type": "string",
+            "title": "Definition Key"
+          },
+          "source_system": {
+            "type": "string",
+            "title": "Source System"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "mapping": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Mapping",
+            "default": {}
+          },
+          "recipes": {
+            "items": {},
+            "type": "array",
+            "title": "Recipes",
+            "default": []
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "definition_key",
+          "source_system",
+          "name"
+        ],
+        "title": "MappingProfileResponse"
+      },
+      "MappingProfileUpdateRequest": {
+        "properties": {
+          "source_system": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source System"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "mapping": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mapping"
+          },
+          "recipes": {
+            "anyOf": [
+              {
+                "items": {},
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipes"
+          }
+        },
+        "type": "object",
+        "title": "MappingProfileUpdateRequest"
+      },
+      "MappingRequest": {
+        "properties": {
+          "mapping": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mapping"
+          },
+          "recipes": {
+            "anyOf": [
+              {
+                "items": {},
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipes"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options"
+          },
+          "resolved_aliases": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved Aliases"
+          },
+          "profile_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Id"
+          }
+        },
+        "type": "object",
+        "title": "MappingRequest",
+        "description": "Pin mapping/recipes/options/aliases on a session file."
       },
       "MatchOut": {
         "properties": {
@@ -56263,6 +57992,27 @@
         "type": "object",
         "title": "ProductWarehouseUpdateRequest",
         "description": "Change an editable product/warehouse field; omitted fields are unchanged.\n\n``default_location_id`` may be sent as null (with the field present) to\nclear the default location."
+      },
+      "ProfileResponse": {
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "File Id"
+          },
+          "column_profile": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Column Profile"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file_id",
+          "column_profile"
+        ],
+        "title": "ProfileResponse",
+        "description": "Pre-mapping column profile for one file (no cleanliness score)."
       },
       "ProfitLossBucketTotalOut": {
         "properties": {
@@ -64892,6 +66642,53 @@
         ],
         "title": "ReturnReceiptLineRequest",
         "description": "One physical receipt against a stocked return line."
+      },
+      "ReversalResponse": {
+        "properties": {
+          "reversed": {
+            "type": "boolean",
+            "title": "Reversed"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Batch Id"
+          },
+          "reversed_rows": {
+            "type": "integer",
+            "title": "Reversed Rows",
+            "default": 0
+          },
+          "reversed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reversed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reversed",
+          "batch_id"
+        ],
+        "title": "ReversalResponse",
+        "description": "Outcome of a requested batch reversal."
       },
       "RoleCreateRequest": {
         "properties": {

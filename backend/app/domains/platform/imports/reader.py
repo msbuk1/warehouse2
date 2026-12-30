@@ -17,10 +17,16 @@ from app.domains.platform.imports.errors import ImportRowError
 
 @dataclass(frozen=True)
 class CsvRow:
-    """One data row, keyed by header name."""
+    """One data row, keyed by header name.
+
+    ``values`` are stripped (the historical engine behaviour); ``raw_values``
+    keeps the unstripped cells so profiling can count whitespace issues
+    without changing what validation sees.
+    """
 
     row_number: int
     values: dict[str, str]
+    raw_values: dict[str, str] | None = None
 
 
 @dataclass(frozen=True)
@@ -39,8 +45,18 @@ class CsvDocument:
 class CsvReader:
     """Read UTF-8 CSV with one header row."""
 
-    def __init__(self, *, max_rows: int | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        max_rows: int | None = None,
+        max_columns: int | None = None,
+        max_cells: int | None = None,
+        max_cell_chars: int | None = None,
+    ) -> None:
         self._max_rows = max_rows
+        self._max_columns = max_columns
+        self._max_cells = max_cells
+        self._max_cell_chars = max_cell_chars
 
     def read(self, content: bytes | str) -> CsvDocument:
         if isinstance(content, bytes):
@@ -73,6 +89,7 @@ class CsvReader:
         headers: tuple[str, ...] | None = None
         rows: list[CsvRow] = []
         previous_line = 0
+        cell_count = 0
 
         try:
             for record in reader:
@@ -84,9 +101,49 @@ class CsvReader:
                 if headers is None:
                     headers = tuple(cell.strip() for cell in record)
                     errors.extend(self._validate_headers(headers))
+                    if self._max_columns is not None and len(headers) > self._max_columns:
+                        errors.append(
+                            ImportRowError(
+                                row=1,
+                                column="",
+                                message=f"File exceeds the {self._max_columns} column limit.",
+                            )
+                        )
                     if errors:
                         return CsvDocument(headers=headers, rows=(), errors=tuple(errors))
                     continue
+
+                cell_count += len(record)
+                if self._max_cells is not None and cell_count > self._max_cells:
+                    errors.append(
+                        ImportRowError(
+                            row=start_line,
+                            column="",
+                            message=f"File exceeds the {self._max_cells} cell limit.",
+                        )
+                    )
+                    break
+
+                if self._max_cell_chars is not None:
+                    oversize = next(
+                        (
+                            header
+                            for header, value in zip(headers, record, strict=True)
+                            if len(value) > self._max_cell_chars
+                        ),
+                        None,
+                    )
+                    if oversize is not None:
+                        errors.append(
+                            ImportRowError(
+                                row=start_line,
+                                column=oversize,
+                                message=(
+                                    f"Cell exceeds the {self._max_cell_chars} character limit."
+                                ),
+                            )
+                        )
+                        break
 
                 if len(record) != len(headers):
                     errors.append(
@@ -115,6 +172,7 @@ class CsvReader:
                             header: value.strip()
                             for header, value in zip(headers, record, strict=True)
                         },
+                        raw_values=dict(zip(headers, record, strict=True)),
                     )
                 )
         except csv.Error as exc:

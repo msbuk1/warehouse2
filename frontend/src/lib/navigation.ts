@@ -30,6 +30,7 @@ export type NavPath =
   | "/files"
   | "/system/settings"
   | "/system/document-designer"
+  | "/system/data-load"
   | "/system/labels"
   | "/finance/accounts"
   | "/finance/bank-accounts"
@@ -75,6 +76,8 @@ export type NavPath =
 export interface NavItem {
   label: string;
   to?: NavPath;
+  /** When set, the entry is shown only to users holding this permission. */
+  permission?: string;
   /** Optional search params for routes that preset from the query string. */
   search?: Record<string, string>;
   count?: string;
@@ -223,6 +226,11 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: t("common.break-glass", "Break Glass"), to: "/admin/break-glass" },
       { label: t("common.audit", "Audit"), to: "/audit" },
       { label: t("common.settings", "Settings"), to: "/system/settings" },
+      {
+        label: t("imports.load-centre-nav", "Data load"),
+        to: "/system/data-load",
+        permission: "imports:run",
+      },
       { label: t("common.document-designer", "Document Designer"), to: "/system/document-designer" },
       { label: t("labels.custom-labels-nav", "Custom Labels"), to: "/system/labels" },
     ],

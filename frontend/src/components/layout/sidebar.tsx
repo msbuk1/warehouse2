@@ -35,6 +35,8 @@ const GROUP_ICONS: Record<string, ReactNode> = {
 export interface SidebarProps {
   onNavigate: () => void;
   closeButtonRef: React.RefObject<HTMLButtonElement | null>;
+  /** Permissions the signed-in user holds; permission-gated entries hide without theirs. */
+  permissions?: readonly string[];
 }
 
 function navItem(item: NavItem, active: boolean, onNavigate: () => void) {
@@ -67,11 +69,19 @@ function navItem(item: NavItem, active: boolean, onNavigate: () => void) {
   );
 }
 
-export function Sidebar({ onNavigate, closeButtonRef }: SidebarProps) {
+export function Sidebar({ onNavigate, closeButtonRef, permissions }: SidebarProps) {
+  const visibleGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter(
+      (item) =>
+        item.permission === undefined ||
+        (permissions ?? []).includes(item.permission),
+    ),
+  })).filter((group) => group.items.length > 0);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [openKey, setOpenKey] = useState<string | null>(null);
   const sidebarRef = useRef<HTMLElement>(null);
-  const activeGroupKey = NAV_GROUPS.find((group) =>
+  const activeGroupKey = visibleGroups.find((group) =>
     group.items.some(
       (item) =>
         item.to === pathname ||
@@ -107,7 +117,7 @@ export function Sidebar({ onNavigate, closeButtonRef }: SidebarProps) {
         </button>
       </div>
 
-      {NAV_GROUPS.map((group) => {
+      {visibleGroups.map((group) => {
         const expanded = openKey === group.key;
         const hasActive =
           group.key === activeGroupKey &&

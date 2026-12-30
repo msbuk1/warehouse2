@@ -131,7 +131,11 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
         onSignOut={onSignOut}
       />
       <div className="shell">
-        <Sidebar onNavigate={closeNav} closeButtonRef={closeButtonRef} />
+        <Sidebar
+          onNavigate={closeNav}
+          closeButtonRef={closeButtonRef}
+          permissions={user.permissions}
+        />
         <main id="main" ref={mainRef} tabIndex={-1}>
           {user.breakGlass.length > 0 ? (
             <div className="break-glass-banner" role="status">

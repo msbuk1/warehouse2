@@ -99,6 +99,7 @@ import { Route as AppSalesSalesOrdersRouteImport } from './routes/_app/sales/sal
 import { Route as AppSalesSalesReturnsRouteImport } from './routes/_app/sales/sales-returns'
 import { Route as AppSalesShipmentsRouteImport } from './routes/_app/sales/shipments'
 import { Route as AppSalesStatementsRouteImport } from './routes/_app/sales/statements'
+import { Route as AppSystemDataLoadRouteImport } from './routes/_app/system/data-load'
 import { Route as AppSystemLabelsRouteImport } from './routes/_app/system/labels'
 import { Route as AppSystemSettingsRouteImport } from './routes/_app/system/settings'
 import { Route as AppAdminUsersIndexRouteImport } from './routes/_app/admin/users.index'
@@ -709,6 +710,11 @@ const AppSalesShipmentsRoute = AppSalesShipmentsRouteImport.update({
 const AppSalesStatementsRoute = AppSalesStatementsRouteImport.update({
   id: '/sales/statements',
   path: '/sales/statements',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSystemDataLoadRoute = AppSystemDataLoadRouteImport.update({
+  id: '/system/data-load',
+  path: '/system/data-load',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSystemLabelsRoute = AppSystemLabelsRouteImport.update({
@@ -1598,6 +1604,7 @@ export interface FileRoutesByFullPath {
   '/sales/sales-returns': typeof AppSalesSalesReturnsRouteWithChildren
   '/sales/shipments': typeof AppSalesShipmentsRouteWithChildren
   '/sales/statements': typeof AppSalesStatementsRouteWithChildren
+  '/system/data-load': typeof AppSystemDataLoadRoute
   '/system/labels': typeof AppSystemLabelsRoute
   '/system/settings': typeof AppSystemSettingsRoute
   '/planning/': typeof AppPlanningIndexRoute
@@ -1777,6 +1784,7 @@ export interface FileRoutesByTo {
   '/reports/trial-balance': typeof AppReportsTrialBalanceRoute
   '/reports/vat-return': typeof AppReportsVatReturnRoute
   '/sales/ar-aging': typeof AppSalesArAgingRoute
+  '/system/data-load': typeof AppSystemDataLoadRoute
   '/system/labels': typeof AppSystemLabelsRoute
   '/system/settings': typeof AppSystemSettingsRoute
   '/planning': typeof AppPlanningIndexRoute
@@ -2008,6 +2016,7 @@ export interface FileRoutesById {
   '/_app/sales/sales-returns': typeof AppSalesSalesReturnsRouteWithChildren
   '/_app/sales/shipments': typeof AppSalesShipmentsRouteWithChildren
   '/_app/sales/statements': typeof AppSalesStatementsRouteWithChildren
+  '/_app/system/data-load': typeof AppSystemDataLoadRoute
   '/_app/system/labels': typeof AppSystemLabelsRoute
   '/_app/system/settings': typeof AppSystemSettingsRoute
   '/_app/planning/': typeof AppPlanningIndexRoute
@@ -2239,6 +2248,7 @@ export interface FileRouteTypes {
     | '/sales/sales-returns'
     | '/sales/shipments'
     | '/sales/statements'
+    | '/system/data-load'
     | '/system/labels'
     | '/system/settings'
     | '/planning/'
@@ -2418,6 +2428,7 @@ export interface FileRouteTypes {
     | '/reports/trial-balance'
     | '/reports/vat-return'
     | '/sales/ar-aging'
+    | '/system/data-load'
     | '/system/labels'
     | '/system/settings'
     | '/planning'
@@ -2648,6 +2659,7 @@ export interface FileRouteTypes {
     | '/_app/sales/sales-returns'
     | '/_app/sales/shipments'
     | '/_app/sales/statements'
+    | '/_app/system/data-load'
     | '/_app/system/labels'
     | '/_app/system/settings'
     | '/_app/planning/'
@@ -3427,6 +3439,13 @@ declare module '@tanstack/react-router' {
       path: '/sales/statements'
       fullPath: '/sales/statements'
       preLoaderRoute: typeof AppSalesStatementsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/system/data-load': {
+      id: '/_app/system/data-load'
+      path: '/system/data-load'
+      fullPath: '/system/data-load'
+      preLoaderRoute: typeof AppSystemDataLoadRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/system/labels': {
@@ -5338,6 +5357,7 @@ interface AppRouteChildren {
   AppSalesSalesReturnsRoute: typeof AppSalesSalesReturnsRouteWithChildren
   AppSalesShipmentsRoute: typeof AppSalesShipmentsRouteWithChildren
   AppSalesStatementsRoute: typeof AppSalesStatementsRouteWithChildren
+  AppSystemDataLoadRoute: typeof AppSystemDataLoadRoute
   AppSystemLabelsRoute: typeof AppSystemLabelsRoute
   AppSystemSettingsRoute: typeof AppSystemSettingsRoute
   AppInventoryDocumentsDocumentIdRoute: typeof AppInventoryDocumentsDocumentIdRoute
@@ -5422,6 +5442,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSalesSalesReturnsRoute: AppSalesSalesReturnsRouteWithChildren,
   AppSalesShipmentsRoute: AppSalesShipmentsRouteWithChildren,
   AppSalesStatementsRoute: AppSalesStatementsRouteWithChildren,
+  AppSystemDataLoadRoute: AppSystemDataLoadRoute,
   AppSystemLabelsRoute: AppSystemLabelsRoute,
   AppSystemSettingsRoute: AppSystemSettingsRoute,
   AppInventoryDocumentsDocumentIdRoute: AppInventoryDocumentsDocumentIdRoute,
