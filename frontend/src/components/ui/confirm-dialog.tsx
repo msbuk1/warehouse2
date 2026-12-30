@@ -15,6 +15,8 @@ export interface ConfirmDialogProps {
   busyLabel?: string;
   busy?: boolean;
   error?: string | null;
+  /** Danger by default; "primary" for a confirm that is not destructive. */
+  confirmVariant?: "danger" | "primary";
   onConfirm: () => void;
   onClose: () => void;
 }
@@ -27,6 +29,7 @@ export function ConfirmDialog({
   busyLabel = t("common.working", "Working…"),
   busy = false,
   error,
+  confirmVariant = "danger",
   onConfirm,
   onClose,
 }: ConfirmDialogProps) {
@@ -62,7 +65,7 @@ export function ConfirmDialog({
         <Button onClick={onClose} disabled={busy}>
           {t("common.action-cancel", "Cancel")}
         </Button>
-        <Button variant="danger" onClick={onConfirm} disabled={busy}>
+        <Button variant={confirmVariant} onClick={onConfirm} disabled={busy}>
           {busy ? busyLabel : confirmLabel}
         </Button>
       </div>

@@ -219,7 +219,7 @@ function BatchDetail({
             <dl className="kv">
               <dt>{t("imports.batch-file", "File")}</dt>
               <dd>
-                {batch.file_name}
+                <strong>{batch.file_name}</strong>
                 <span className="cell-sub">{definitionLabel}</span>
               </dd>
             </dl>
@@ -352,9 +352,20 @@ function BatchDetail({
 
 export interface BatchHistoryProps {
   definitions: ImportDefinition[];
+  /** Controlled selection, so the load flow can open a batch detail. */
+  selectedBatchId?: string | null;
+  onSelectedBatchChange?: (batchId: string | null) => void;
 }
 
-export function BatchHistory({ definitions }: BatchHistoryProps) {
+export function BatchHistory({
+  definitions,
+  selectedBatchId,
+  onSelectedBatchChange,
+}: BatchHistoryProps) {
+  const [internalBatchId, setInternalBatchId] = useState<string | null>(null);
+  const selectBatch = onSelectedBatchChange ?? setInternalBatchId;
+  const activeBatchId =
+    selectedBatchId !== undefined ? selectedBatchId : internalBatchId;
   const [draftDefinition, setDraftDefinition] = useState("");
   const [draftStatus, setDraftStatus] = useState("");
   const [applied, setApplied] = useState<{ definition: string; status: string }>({
@@ -362,7 +373,6 @@ export function BatchHistory({ definitions }: BatchHistoryProps) {
     status: "",
   });
   const [page, setPage] = useState(1);
-  const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
 
   const batchesQuery = useQuery({
     ...batchesQueryOptions({
@@ -429,7 +439,7 @@ export function BatchHistory({ definitions }: BatchHistoryProps) {
             aria-label={t("imports.view-batch", "View batch {name}", {
               name: row.file_name,
             })}
-            onClick={() => setSelectedBatchId(row.id)}
+            onClick={() => selectBatch(row.id)}
           >
             <Eye aria-hidden="true" data-icon="inline-start" />
             {t("imports.action-view", "View")}
@@ -441,7 +451,7 @@ export function BatchHistory({ definitions }: BatchHistoryProps) {
               aria-label={t("imports.reverse-batch-named", "Reverse batch {name}", {
                 name: row.file_name,
               })}
-              onClick={() => setSelectedBatchId(row.id)}
+              onClick={() => selectBatch(row.id)}
             >
               <RotateCcw aria-hidden="true" data-icon="inline-start" />
               {t("imports.reverse-batch-short", "Reverse")}
@@ -571,8 +581,8 @@ export function BatchHistory({ definitions }: BatchHistoryProps) {
           />
         ) : null}
       </Panel>
-      {selectedBatchId ? (
-        <BatchDetail batchId={selectedBatchId} definitions={definitions} />
+      {activeBatchId ? (
+        <BatchDetail batchId={activeBatchId} definitions={definitions} />
       ) : null}
     </>
   );

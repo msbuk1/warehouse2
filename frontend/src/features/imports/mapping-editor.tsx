@@ -456,7 +456,7 @@ export function MappingEditor({
           {t("imports.add-clean-up-step", "Add clean-up step")}
         </Button>
         <Button
-          variant="primary"
+          variant="default"
           disabled={saving}
           onClick={() =>
             onSave({

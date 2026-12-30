@@ -1,14 +1,13 @@
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Select } from "@/components/ui/select";
+import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { useToast } from "@/components/ui/toast";
 import { apiErrorMessage } from "@/features/ledger/errors";
-import { t } from "@/lib/labels";
+import { t, tn } from "@/lib/labels";
 
 import {
   addSessionFile,
@@ -16,53 +15,50 @@ import {
   isTransactionalDefinition,
   type ImportDefinition,
   type ImportMode,
+  type LoadSessionFile,
 } from "./api";
+import { LoadFileRows } from "./file-rows";
+import { Notice } from "./notice";
 import { importKeys } from "./queries";
-
-const MODES: ImportMode[] = ["CREATE", "UPDATE", "UPSERT"];
-
-function modeOption(mode: ImportMode): string {
-  switch (mode) {
-    case "CREATE":
-      return t("imports.mode-create", "Create");
-    case "UPDATE":
-      return t("imports.mode-update", "Update");
-    case "UPSERT":
-      return t("imports.mode-upsert", "Create or update");
-  }
-}
+import { importModeWord } from "./import-words";
 
 export interface AddFileFormProps {
   definitions: ImportDefinition[];
+  definitionKey: string;
+  mode: ImportMode;
+  allOrNothing: boolean;
   /** Existing session to add to, or null to start a new load. */
   sessionId: string | null;
+  /** Files already in the load, shown with their status. */
+  files: LoadSessionFile[];
   onSessionStarted?: (sessionId: string) => void;
+  onFilesUploaded?: (sessionId: string, fileIds: string[]) => void;
+  onDiscardFile?: (file: LoadSessionFile) => void;
+  discardBusy?: boolean;
 }
 
 export function AddFileForm({
   definitions,
+  definitionKey,
+  mode,
+  allOrNothing,
   sessionId,
+  files,
   onSessionStarted,
+  onFilesUploaded,
+  onDiscardFile,
+  discardBusy = false,
 }: AddFileFormProps) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [definitionKey, setDefinitionKey] = useState("");
-  const [mode, setMode] = useState<ImportMode>("CREATE");
-  const [allOrNothing, setAllOrNothing] = useState(false);
-  const [files, setFiles] = useState<File[]>([]);
+  const [chosenFiles, setChosenFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const effectiveDefinition =
-    definitionKey || definitions[0]?.key || "";
   const selectedDefinition = definitions.find(
-    (definition) => definition.key === effectiveDefinition,
+    (definition) => definition.key === definitionKey,
   );
   const transactional = isTransactionalDefinition(selectedDefinition);
-  const masterDefinitions = definitions.filter(
-    (definition) => !isTransactionalDefinition(definition),
-  );
-  const transactionalDefinitions = definitions.filter(isTransactionalDefinition);
 
   const uploadMutation = useMutation({
     mutationFn: async (keySeed: string) => {
@@ -71,30 +67,35 @@ export function AddFileForm({
         const session = await createSession(crypto.randomUUID());
         targetSessionId = session.id;
       }
-      for (const file of files) {
-        await addSessionFile(targetSessionId, {
-          definition: effectiveDefinition,
-          mode: transactional ? "CREATE" : mode,
-          file,
-          idempotencyKey: `${keySeed}-${file.name}-${file.size}`,
-          allOrNothing: transactional && allOrNothing,
-        });
+      const uploaded: LoadSessionFile[] = [];
+      for (const file of chosenFiles) {
+        uploaded.push(
+          await addSessionFile(targetSessionId, {
+            definition: definitionKey,
+            mode: transactional ? "CREATE" : mode,
+            file,
+            idempotencyKey: `${keySeed}-${file.name}-${file.size}`,
+            allOrNothing: transactional && allOrNothing,
+          }),
+        );
       }
-      return targetSessionId;
+      return { sessionId: targetSessionId, uploaded };
     },
-    onSuccess: async (startedId) => {
+    onSuccess: async ({ sessionId: startedId, uploaded }) => {
       setError(null);
-      setFiles([]);
+      setChosenFiles([]);
       if (fileInputRef.current) fileInputRef.current.value = "";
       onSessionStarted?.(startedId);
+      // The parent key refetches the session and its list once each.
       await queryClient.invalidateQueries({ queryKey: importKeys.sessions });
-      await queryClient.invalidateQueries({
-        queryKey: importKeys.session(startedId),
-      });
       showToast(
         sessionId
           ? t("imports.files-added", "Files added to the load.")
           : t("imports.load-started", "Load started."),
+      );
+      onFilesUploaded?.(
+        startedId,
+        uploaded.map((file) => file.id),
       );
     },
     onError: (problem) =>
@@ -107,137 +108,169 @@ export function AddFileForm({
   });
 
   const canSubmit =
-    effectiveDefinition.length > 0 &&
-    files.length > 0 &&
+    selectedDefinition !== undefined &&
+    chosenFiles.length > 0 &&
     !uploadMutation.isPending;
 
+  const chooseFiles = (chosen: File[]) => {
+    setChosenFiles(chosen);
+    setError(null);
+  };
+
+  const moveFile = (index: number, direction: -1 | 1) => {
+    setChosenFiles((current) => {
+      const target = index + direction;
+      if (target < 0 || target >= current.length) return current;
+      const next = [...current];
+      const [moved] = next.splice(index, 1);
+      next.splice(target, 0, moved);
+      return next;
+    });
+  };
+
   return (
-    <form
-      className="imports-stack"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (canSubmit) uploadMutation.mutate(crypto.randomUUID());
-      }}
-    >
-      <div className="form-grid">
-        <Field
-          label={t("imports.new-file-kind", "Kind of file")}
-          htmlFor="import-new-definition"
+    <Panel aria-labelledby="import-upload-step-title">
+      <PanelHead
+        id="import-upload-step-title"
+        title={t("imports.step-upload", "Upload")}
+        meta={selectedDefinition?.label}
+      />
+      <PanelBody>
+        <form
+          className="imports-stack"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (canSubmit) uploadMutation.mutate(crypto.randomUUID());
+          }}
         >
-          <Select
-            id="import-new-definition"
-            value={effectiveDefinition}
-            onChange={(event) => setDefinitionKey(event.target.value)}
-          >
-            {masterDefinitions.length > 0 ? (
-              <optgroup label={t("imports.definitions-heading", "Master change")}>
-                {masterDefinitions.map((definition) => (
-                  <option key={definition.key} value={definition.key}>
-                    {definition.label}
-                  </option>
-                ))}
-              </optgroup>
-            ) : null}
-            {transactionalDefinitions.length > 0 ? (
-              <optgroup
-                label={t("imports.definitions-transactional-heading", "Transactional")}
-              >
-                {transactionalDefinitions.map((definition) => (
-                  <option key={definition.key} value={definition.key}>
-                    {definition.label}
-                  </option>
-                ))}
-              </optgroup>
-            ) : null}
-          </Select>
-        </Field>
-        <Field
-          label={t("imports.new-file-csv", "CSV files")}
-          htmlFor="import-new-files"
-          hint={t(
-            "imports.new-file-hint",
-            "One file for a single load, or several files for a migration set in dependency order.",
+          {selectedDefinition ? (
+            <div className="imports-file-summary">
+              <strong>{selectedDefinition.label}</strong>
+              <span className="cell-sub">
+                {transactional
+                  ? t("imports.transactional-create-mode", "Transactional create")
+                  : importModeWord(mode)}
+                {transactional && allOrNothing
+                  ? ` · ${t("imports.all-or-nothing", "All or nothing")}`
+                  : ""}
+              </span>
+            </div>
+          ) : (
+            <Notice tone="info" title={t("imports.template-required-title", "Choose a template first")}>
+              <p>
+                {t(
+                  "imports.template-required-upload",
+                  "Go back to Template and choose a kind of file before uploading.",
+                )}
+              </p>
+            </Notice>
           )}
-        >
-          <input
-            ref={fileInputRef}
-            id="import-new-files"
-            type="file"
-            accept=".csv,text/csv"
-            multiple
-            onChange={(event) => {
-              setFiles(Array.from(event.target.files ?? []));
-              setError(null);
+
+          <div
+            className="imports-dropzone"
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={(event) => {
+              event.preventDefault();
+              chooseFiles(Array.from(event.dataTransfer.files));
             }}
-          />
-        </Field>
-      </div>
-      {files.length > 0 ? (
-        <ol className="imports-file-list" aria-label={t("imports.chosen-files", "Chosen files")}>
-          {files.map((file, index) => (
-            <li key={`${file.name}-${index}`}>
-              {t("imports.chosen-file-position", "File {position}: {name}", {
-                position: index + 1,
-                name: file.name,
-              })}
-            </li>
-          ))}
-        </ol>
-      ) : null}
-      {transactional ? (
-        <>
-          <label className="imports-check">
-            <input
-              type="checkbox"
-              checked={allOrNothing}
-              aria-describedby="import-all-or-nothing-hint"
-              onChange={(event) => setAllOrNothing(event.target.checked)}
-            />
-            <span>{t("imports.all-or-nothing", "All or nothing")}</span>
-          </label>
-          <p className="cell-sub" id="import-all-or-nothing-hint">
-            {t(
-              "imports.all-or-nothing-hint",
-              "By default valid documents are committed and invalid ones are skipped. All or nothing rejects the whole file when any document is invalid.",
-            )}
-          </p>
-        </>
-      ) : (
-        <>
-          <div className="filter-field">
-            <span className="mini-label" id="import-new-mode-label">
-              {t("imports.new-file-mode", "Mode")}
-            </span>
-            <SegmentedControl
-              label={t("imports.new-file-mode", "Mode")}
-              options={MODES.map((value) => ({ value, label: modeOption(value) }))}
-              value={mode}
-              onChange={(value) => setMode(value as ImportMode)}
-            />
+          >
+            <Field
+              label={t("imports.new-file-csv", "CSV files")}
+              htmlFor="import-new-files"
+              hint={t(
+                "imports.new-file-hint",
+                "One file for a single load, or several files for a migration set in dependency order.",
+              )}
+            >
+              <input
+                ref={fileInputRef}
+                className="imports-native-file"
+                id="import-new-files"
+                name="files"
+                type="file"
+                accept=".csv,text/csv"
+                multiple
+                onChange={(event) => {
+                  chooseFiles(Array.from(event.target.files ?? []));
+                }}
+              />
+            </Field>
+            <p className="cell-sub">
+              {t(
+                "imports.drop-files-hint",
+                "Drop CSV files here or use the file picker. For a migration set, arrange the files in load order below.",
+              )}
+            </p>
           </div>
-          <p className="cell-sub">
-            {t(
-              "imports.mode-hint",
-              "Create fails when a record already exists. Update changes matching records. Some kinds of file only allow creating, and the server will say so.",
-            )}
+
+          {chosenFiles.length > 0 ? (
+            <ol className="imports-file-list" aria-label={t("imports.chosen-files", "Chosen files")}>
+              {chosenFiles.map((file, index) => (
+                <li key={`${file.name}-${file.size}-${index}`}>
+                  <span className="imports-file-position">
+                    {t("imports.file-position", "File {position}", { position: index + 1 })}
+                  </span>
+                  <span className="imports-file-name">{file.name}</span>
+                  <span className="imports-file-reorder">
+                    <Button
+                      size="sm"
+                      disabled={index === 0 || uploadMutation.isPending}
+                      aria-label={t("imports.move-file-up", "Move {name} up", { name: file.name })}
+                      onClick={() => moveFile(index, -1)}
+                    >
+                      <ArrowUp aria-hidden="true" data-icon="inline-start" />
+                      {t("imports.action-up", "Up")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={index === chosenFiles.length - 1 || uploadMutation.isPending}
+                      aria-label={t("imports.move-file-down", "Move {name} down", { name: file.name })}
+                      onClick={() => moveFile(index, 1)}
+                    >
+                      <ArrowDown aria-hidden="true" data-icon="inline-start" />
+                      {t("imports.action-down", "Down")}
+                    </Button>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+
+          <p className="cell-sub" aria-live="polite">
+            {tn("imports.upload-selected-count", chosenFiles.length, {
+              one: "{count} file selected",
+              other: "{count} files selected",
+            })}
           </p>
-        </>
-      )}
-      {error ? (
-        <div className="error-state" role="alert">
-          {error}
-        </div>
-      ) : null}
-      <div className="imports-actions">
-        <Button type="submit" variant="primary" disabled={!canSubmit}>
-          <Upload aria-hidden="true" data-icon="inline-start" />
-          {uploadMutation.isPending
-            ? t("imports.uploading", "Uploading…")
-            : sessionId
-              ? t("imports.add-files", "Add files")
-              : t("imports.start-load", "Start load")}
-        </Button>
-      </div>
-    </form>
+          {error ? (
+            <Notice tone="danger" title={t("imports.upload-failed-title", "Upload failed")}>
+              <p>{error}</p>
+            </Notice>
+          ) : null}
+          <div className="imports-actions imports-actions-end">
+            <Button type="submit" variant="primary" disabled={!canSubmit}>
+              <Upload aria-hidden="true" data-icon="inline-start" />
+              {uploadMutation.isPending
+                ? t("imports.uploading", "Uploading…")
+                : sessionId
+                  ? t("imports.add-files", "Add files")
+                  : t("imports.start-load", "Start load")}
+            </Button>
+          </div>
+        </form>
+
+        {files.length > 0 ? (
+          <>
+            <h3>{t("imports.load-files-heading", "Files in this load")}</h3>
+            <LoadFileRows
+              files={files}
+              definitions={definitions}
+              onDiscard={onDiscardFile}
+              discardBusy={discardBusy}
+            />
+          </>
+        ) : null}
+      </PanelBody>
+    </Panel>
   );
 }
