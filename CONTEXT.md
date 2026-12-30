@@ -358,7 +358,7 @@ Features 01–22, 24–25, 27, 28, 30, 38, 40 and 41 are implemented. Feature 48
     uses labels, and administrators reword or translate them at `/system/labels`
     (`backend/app/domains/labels/`, `frontend/src/lib/labels.ts`; ADR-0054).
     XLIFF 1.2 files go out to translators from the same screen and come back checked.
-  - Alembic head is `20261229_0077` (latest: 0077 budgets, 0076 company settings, 0075 assistant provider plumbing, 0074 custom labels; 0068–0073 supplier
+  - Alembic head is `20261230_0078` (latest: 0078 budgets, 0077 company settings, 0076 low-stock reporting view, 0075 assistant provider plumbing, 0074 custom labels; 0068–0073 supplier
     items, invoice order links, delivery terms/goods-in, purchase price source and
     printed supplier details; earlier examples: 0064 inspector setting, 0058 replaces
     COBALT and PETROL with `standard` and `colour-blind`, 0053 adds `app_user.density`,

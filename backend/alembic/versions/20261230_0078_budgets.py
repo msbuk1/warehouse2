@@ -1,8 +1,8 @@
 """Add budgets and budget lines.
 
-Revision ID: 20261229_0077
-Revises: 20261229_0076
-Create Date: 2026-12-29
+Revision ID: 20261230_0078
+Revises: 20261230_0077
+Create Date: 2026-12-30
 
 ``budget`` holds the versions of a fiscal year's budget; the partial unique
 index allows one ``ACTIVE`` version for each year. ``budget_line`` holds one
@@ -19,8 +19,8 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = "20261229_0077"
-down_revision: str | None = "20261229_0076"
+revision: str = "20261230_0078"
+down_revision: str | None = "20261230_0077"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
