@@ -573,6 +573,25 @@ a {
   margin-left: auto;
 }
 
+.help-link {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--ink-dim);
+}
+
+.help-link:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.help-link svg {
+  width: 22px;
+  height: 22px;
+}
+
 .user-menu {
   position: relative;
 }
@@ -697,6 +716,11 @@ a {
 
   .user-menu-button {
     width: 40px;
+  }
+
+  .help-link {
+    width: 40px;
+    height: 40px;
   }
 }
 

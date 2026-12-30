@@ -273,11 +273,15 @@ def test_low_stock_view_migration_keeps_a_balance_without_a_planning_row(
     _round_trip(config, test_database_url, body)
 
 
-def test_low_stock_view_migration_is_the_new_head() -> None:
+def test_low_stock_view_migration_is_in_a_linear_chain() -> None:
     """The revision chain is linear and sits on the slice-1 revision."""
 
     script = ScriptDirectory.from_config(_alembic_config())
     revision = script.get_revision(REVISION)
     assert revision is not None
     assert revision.down_revision == PREVIOUS_REVISION
-    assert script.get_current_head() == REVISION
+    # get_current_head() raises when the chain has more than one head. Later
+    # migrations may follow this one, so check it is on the way to the head.
+    head = script.get_current_head()
+    assert head is not None
+    assert REVISION in {item.revision for item in script.iterate_revisions(head, "base")}

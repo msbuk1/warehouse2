@@ -128,7 +128,7 @@ Touch screens use 44px controls and sidebar rows (40px for small controls) in bo
 ### App frame
 
 - **Sidebar:** 236px, full height, dark blue in every theme. It scrolls on its own.
-- **Top bar:** 58px, sticky, `screen-soft`. The user menu is on the right.
+- **Top bar:** 58px, sticky, `screen-soft`. The help icon and the user menu are on the right.
 - **Main:** breadcrumb, page header, then panels. It uses the full width.
 - **Status bar:** one quiet line at the end of the page with connection, currency, time, user and version.
 - **Record inspector:** only for reporting users who switch it on (feature 40). A 30px tab (40px on a touch screen) sits on the right-hand edge at every width, and the page keeps that much room free so the tab never covers a control. It opens a side panel over the page.
@@ -136,6 +136,10 @@ Touch screens use 44px controls and sidebar rows (40px for small controls) in bo
 ### User menu
 
 A round profile icon at every width. It opens a menu with the user's name and role, **User profile**, **Layout** (Comfy or Compact, with a tick on the current one) and **Sign out**. The arrow keys move through it, `Escape` or a click outside closes it, and focus returns to the icon. Put new personal settings on the User profile page, not in the top bar.
+
+### Help icon
+
+A question mark just to the left of the user menu. It opens the company's help site in a new tab, as does `F1`. An administrator sets the address under **System > Settings**; while it is blank there is no icon and `F1` is left to the browser (UI-08).
 
 ### Sidebar
 

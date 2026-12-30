@@ -923,6 +923,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/company-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get company settings
+         * @description Every signed-in user reads this, because the help icon is on every screen.
+         */
+        get: operations["get_company_settings_api_v1_company_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update company settings */
+        patch: operations["update_company_settings_api_v1_company_settings_patch"];
+        trace?: never;
+    };
     "/api/v1/documents/company-profile": {
         parameters: {
             query?: never;
@@ -8699,6 +8720,21 @@ export interface components {
             payment_note?: string | null;
             /** Invoice Bank Account Id */
             invoice_bank_account_id?: string | null;
+        };
+        /** CompanySettingsOut */
+        CompanySettingsOut: {
+            /** Help Url */
+            help_url: string | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * CompanySettingsUpdateRequest
+         * @description Null or blank text removes the help address.
+         */
+        CompanySettingsUpdateRequest: {
+            /** Help Url */
+            help_url: string | null;
         };
         /**
          * CreditNoteCreateRequest
@@ -24826,6 +24862,64 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+        };
+    };
+    get_company_settings_api_v1_company_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanySettingsOut"];
+                };
+            };
+        };
+    };
+    update_company_settings_api_v1_company_settings_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanySettingsUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanySettingsOut"];
+                };
+            };
+            /** @description The settings have changed since they were loaded. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The help address is not a full https address. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
