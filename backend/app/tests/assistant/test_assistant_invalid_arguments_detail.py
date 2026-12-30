@@ -16,7 +16,12 @@ from pydantic import BaseModel
 from app.domains.assistant.engine import build_tool_envelope
 from app.domains.assistant.errors import ERROR_MESSAGES, AssistantErrorCode
 from app.domains.assistant.query import _QUERY_TOOL_DESCRIPTION
-from app.domains.assistant.tools import ToolCallInput, ToolDefinition, ToolDispatcher
+from app.domains.assistant.tools import (
+    ToolCallInput,
+    ToolCallResult,
+    ToolDefinition,
+    ToolDispatcher,
+)
 from app.domains.reporting.querywriter import BuilderDefinition
 
 _CANARY = "CANARY-SUPPLIED-VALUE-181"
@@ -45,7 +50,7 @@ def _dispatcher(received: list[BaseModel]) -> ToolDispatcher:
     )
 
 
-def _dispatch(arguments: str, received: list[BaseModel] | None = None):
+def _dispatch(arguments: str, received: list[BaseModel] | None = None) -> ToolCallResult:
     received = received if received is not None else []
     return asyncio.run(
         _dispatcher(received).dispatch(
