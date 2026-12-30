@@ -44,6 +44,11 @@ from app.domains.assistant.engine import (
     TurnOutcome,
 )
 from app.domains.assistant.models import AssistantConversation, AssistantMessage
+from app.domains.assistant.page_context import (
+    PageContext,
+    ResolvedPageContext,
+    resolve_page_context,
+)
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import AppUser
 from app.domains.platform.audit import AuditService
@@ -131,6 +136,7 @@ class TurnClaim:
     assistant_context: str
     idempotency_service: IdempotencyService
     idempotency_record: IdempotencyKey
+    page_context: ResolvedPageContext | None = None
     finalized: bool = False
     finalized_result: FinalizedTurn | None = None
 
@@ -167,6 +173,7 @@ def claim(
     idempotency_record: IdempotencyKey,
     conversation_id: uuid.UUID | None,
     message: str,
+    page: PageContext | None = None,
 ) -> TurnClaim:
     """Claim one turn, persist its user row and commit before provider work.
 
@@ -175,9 +182,12 @@ def claim(
     existence is not leaked. The reserved idempotency row gets only turn
     metadata in ``response_body`` with ``status_code`` left null, so a
     concurrent identical request learns the ``turn_id`` for
-    ``409 TURN_IN_PROGRESS``. The caller commits inside this use case because
-    the pending state must be visible across requests and processes before the
-    stream begins.
+    ``409 TURN_IN_PROGRESS``. The optional ``page`` reference is validated and
+    resolved server-side here (slice 2c, AST-09): the claim carries the
+    server-derived :class:`ResolvedPageContext`, or ``None`` when the page is
+    unsupported, missing, malformed or invisible to the actor. The caller
+    commits inside this use case because the pending state must be visible
+    across requests and processes before the stream begins.
     """
 
     resolved_conversation_id: uuid.UUID
@@ -199,6 +209,7 @@ def claim(
         ).scalar_one_or_none()
         or ""
     )
+    page_context = resolve_page_context(session, actor=actor, page=page)
     turn_id = uuid.uuid4()
     session.add(
         AssistantMessage(
@@ -220,6 +231,7 @@ def claim(
         conversation_id=resolved_conversation_id,
         history=history,
         assistant_context=assistant_context,
+        page_context=page_context,
         idempotency_service=idempotency_service,
         idempotency_record=idempotency_record,
     )

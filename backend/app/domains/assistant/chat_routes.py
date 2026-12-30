@@ -3,13 +3,18 @@
 Two routes behind ``assistant:use``:
 
 - ``POST /assistant/chat`` takes ``Idempotency-Key`` and
-  ``{conversation_id?, message}`` and answers ``text/event-stream`` with the
-  feature-48 event catalogue. Before any provider call it validates the body,
-  resolves the assistant configuration (``NOT_CONFIGURED`` when disabled or
-  invalid), requires a non-blank idempotency key and reserves it via the
-  house X-10 mechanism. A replay returns only ``replay`` plus the original
-  terminal event; an in-progress duplicate answers ``409 TURN_IN_PROGRESS``
-  with the stored ``turn_id``; a different payload on the same key is ``409``.
+  ``{conversation_id?, message, page?}`` and answers ``text/event-stream``
+  with the feature-48 event catalogue. Before any provider call it validates
+  the body, resolves the assistant configuration (``NOT_CONFIGURED`` when
+  disabled or invalid), requires a non-blank idempotency key and reserves it
+  via the house X-10 mechanism. The optional ``page`` reference is validated
+  server-side (slice 2c, AST-09) and resolved to server-derived record
+  details, or omitted silently when unsupported or invisible; it is part of
+  the raw body, so it joins the request fingerprint (same key with a
+  different page is ``409``). A replay returns only ``replay`` plus the
+  original terminal event; an in-progress duplicate answers
+  ``409 TURN_IN_PROGRESS`` with the stored ``turn_id``; a different payload
+  on the same key is ``409``.
 - ``POST /assistant/chat/{turn_id}/cancel`` cancels the producer task in the
   application's :class:`TurnRegistry` and answers ``{"cancelled": true}``.
   Owner scoping runs first, so another actor's turn is ``404`` and the
@@ -79,6 +84,7 @@ from app.domains.assistant.engine import (
     run_turn,
 )
 from app.domains.assistant.errors import ERROR_MESSAGES, AssistantErrorCode
+from app.domains.assistant.page_context import PageContext
 from app.domains.assistant.service import AssistantService, Capabilities
 from app.domains.identity.policy import ASSISTANT_USE_PERMISSION
 from app.domains.platform.idempotency import (
@@ -108,13 +114,19 @@ _INTERNAL_ERROR_CODE = "internal_error"
 class ChatRequest(BaseModel):
     """Body of ``POST /assistant/chat``.
 
-    The redesign spec mentions an optional ``page`` field, but feature 48's
-    engine has no page-context seam and slice 2c owns validated page context;
-    no page field is accepted here (recorded open question).
+    ``page`` is the optional page context (slice 2c, AST-09): the final wire
+    shape is ``{"entity_type": "<record type>", "entity_id": "<uuid>"}`` —
+    see :class:`~app.domains.assistant.page_context.PageContext` for the
+    supported entity types. The server validates it against the actor's
+    permissions and location scope and derives every prompt detail from the
+    loaded record; an unsupported, missing, malformed or invisible entity is
+    omitted silently and the turn proceeds normally. ``page`` is part of the
+    request body, so it joins the X-10 idempotency fingerprint.
     """
 
     conversation_id: uuid.UUID | None = None
     message: str
+    page: PageContext | None = None
 
     @field_validator("message")
     @classmethod
@@ -332,6 +344,7 @@ async def _stream_turn(
                 session=session,
                 request_id=req_id,
                 assistant_context=claim_result.assistant_context,
+                page_context=claim_result.page_context,
                 emit=_emit,
                 transcript=collector,
             )
@@ -538,6 +551,7 @@ async def post_chat(
         idempotency_record=idempotency.record,
         conversation_id=chat.conversation_id,
         message=chat.message,
+        page=chat.page,
     )
     return StreamingResponse(
         _stream_turn(

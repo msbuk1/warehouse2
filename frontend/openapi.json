@@ -38261,6 +38261,16 @@
           "message": {
             "type": "string",
             "title": "Message"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -38268,7 +38278,7 @@
           "message"
         ],
         "title": "ChatRequest",
-        "description": "Body of ``POST /assistant/chat``.\n\nThe redesign spec mentions an optional ``page`` field, but feature 48's\nengine has no page-context seam and slice 2c owns validated page context;\nno page field is accepted here (recorded open question)."
+        "description": "Body of ``POST /assistant/chat``.\n\n``page`` is the optional page context (slice 2c, AST-09): the final wire\nshape is ``{\"entity_type\": \"<record type>\", \"entity_id\": \"<uuid>\"}`` \u2014\nsee :class:`~app.domains.assistant.page_context.PageContext` for the\nsupported entity types. The server validates it against the actor's\npermissions and location scope and derives every prompt detail from the\nloaded record; an unsupported, missing, malformed or invisible entity is\nomitted silently and the turn proceeds normally. ``page`` is part of the\nrequest body, so it joins the X-10 idempotency fingerprint."
       },
       "CleanupStatusOut": {
         "properties": {
@@ -49762,6 +49772,32 @@
         "additionalProperties": false,
         "type": "object",
         "title": "PageBreakBlock"
+      },
+      "PageContext": {
+        "properties": {
+          "entity_type": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Entity Type",
+            "description": "Record type: customer, supplier, product, sales_order, purchase_order or sales_invoice."
+          },
+          "entity_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Entity Id",
+            "description": "UUID of the record on the current page."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "entity_type",
+          "entity_id"
+        ],
+        "title": "PageContext",
+        "description": "Page reference sent with a chat message (feature 48 slice 2c).\n\nFinal wire shape: ``{\"entity_type\": \"<type>\", \"entity_id\": \"<uuid>\"}``.\nSupported ``entity_type`` values are the assistant record types:\n``customer``, ``supplier``, ``product``, ``sales_order``,\n``purchase_order`` and ``sales_invoice``. Any other type, an unknown or\nmalformed id, a missing record or a record outside the actor's\npermissions or location scope is omitted silently by the server: the turn\nstill runs, without a page-context block.\n\nThe client supplies only the type and id. Name, code and status in the\nmodel prompt are derived from the loaded record; unknown keys (including\na client-supplied ``name`` or ``status``) are rejected."
       },
       "PageMeta": {
         "properties": {

@@ -8667,15 +8667,21 @@ export interface components {
          * ChatRequest
          * @description Body of ``POST /assistant/chat``.
          *
-         *     The redesign spec mentions an optional ``page`` field, but feature 48's
-         *     engine has no page-context seam and slice 2c owns validated page context;
-         *     no page field is accepted here (recorded open question).
+         *     ``page`` is the optional page context (slice 2c, AST-09): the final wire
+         *     shape is ``{"entity_type": "<record type>", "entity_id": "<uuid>"}`` —
+         *     see :class:`~app.domains.assistant.page_context.PageContext` for the
+         *     supported entity types. The server validates it against the actor's
+         *     permissions and location scope and derives every prompt detail from the
+         *     loaded record; an unsupported, missing, malformed or invisible entity is
+         *     omitted silently and the turn proceeds normally. ``page`` is part of the
+         *     request body, so it joins the X-10 idempotency fingerprint.
          */
         ChatRequest: {
             /** Conversation Id */
             conversation_id?: string | null;
             /** Message */
             message: string;
+            page?: components["schemas"]["PageContext"] | null;
         };
         /**
          * CleanupStatusOut
@@ -12648,6 +12654,34 @@ export interface components {
              * @enum {string}
              */
             type: "page_break";
+        };
+        /**
+         * PageContext
+         * @description Page reference sent with a chat message (feature 48 slice 2c).
+         *
+         *     Final wire shape: ``{"entity_type": "<type>", "entity_id": "<uuid>"}``.
+         *     Supported ``entity_type`` values are the assistant record types:
+         *     ``customer``, ``supplier``, ``product``, ``sales_order``,
+         *     ``purchase_order`` and ``sales_invoice``. Any other type, an unknown or
+         *     malformed id, a missing record or a record outside the actor's
+         *     permissions or location scope is omitted silently by the server: the turn
+         *     still runs, without a page-context block.
+         *
+         *     The client supplies only the type and id. Name, code and status in the
+         *     model prompt are derived from the loaded record; unknown keys (including
+         *     a client-supplied ``name`` or ``status``) are rejected.
+         */
+        PageContext: {
+            /**
+             * Entity Type
+             * @description Record type: customer, supplier, product, sales_order, purchase_order or sales_invoice.
+             */
+            entity_type: string;
+            /**
+             * Entity Id
+             * @description UUID of the record on the current page.
+             */
+            entity_id: string;
         };
         /**
          * PageMeta
