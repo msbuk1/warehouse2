@@ -181,6 +181,43 @@ async function mockApi(
       ),
     ),
   );
+  /** Reads the real file: one line for each account, always for period 1. */
+  const importFile = (route: Route, path: string, content: string) => {
+    const lines = content.trim().split("\n").slice(1);
+    const bad = lines.filter((line) => line.startsWith("9999"));
+    if (path.endsWith("/check")) {
+      return json(route, {
+        line_count: lines.length,
+        added: 0,
+        changed: lines.length - bad.length,
+        cleared: 0,
+        unchanged: 0,
+        error_count: bad.length,
+        errors: bad.slice(0, 2).map((_, index) => ({
+          row: index + 2,
+          column: "account_code",
+          message: "Account 9999 does not exist.",
+          value: "9999",
+        })),
+      });
+    }
+    sent.push({ method: "POST", path, body: null, ifMatch: route.request().headers()["if-match"] });
+    if (failOn === "import") {
+      const message = "Someone else changed this budget.";
+      return json(route, { error: { code: "CONFLICT", message, details: {} } }, 409);
+    }
+    version += 1;
+    const amounts = new Map(lines.map((line) => [line.split(",")[0], line.split(",")[3]!]));
+    stored = {
+      ...stored,
+      rows: stored.rows.map((item) => {
+        const amount = amounts.get(item.account_code);
+        const source = ACCOUNTS.find(({ id }) => id === item.account_id)!;
+        return amount ? row(source, [amount, ...item.amounts.slice(1)]) : item;
+      }),
+    };
+    return json(route, stored, 200, { ETag: `"${version}"` });
+  };
   await page.route("**/api/v1/budgets**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -192,6 +229,9 @@ async function mockApi(
         return json(route, paged([stored]));
       }
       return json(route, stored, 200, { ETag: `"${version}"` });
+    }
+    if (path.includes("/import")) {
+      return importFile(route, path, request.postData() ?? "");
     }
     const body = request.postDataJSON() as Record<string, unknown> | null;
     sent.push({ method, path, body, ifMatch: request.headers()["if-match"] });
@@ -473,6 +513,81 @@ test("an amount can be repeated in chosen periods", async ({ page }) => {
   expect(sent[0]?.body).toMatchObject({ method: "REPEAT", amount: "50.00", period_numbers: [3, 9] });
 });
 
+const csv = (...lines: string[]) => ({
+  name: "plan.csv",
+  mimeType: "text/csv",
+  buffer: Buffer.from(["account_code,period,dimension,amount", ...lines].join("\n")),
+});
+
+test("a file is checked, then imported and saved in one step", async ({ page }) => {
+  const { sent } = await mockApi(page, EDIT);
+  await openBudget(page);
+  await cell(page, "0-0").fill("5");
+  await expect(page.getByRole("button", { name: "Import" })).toBeDisabled();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Import" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Import amounts" });
+  const submit = dialog.getByRole("button", { name: "Import and save" });
+  await expect(dialog).toContainText("Period 1 is Apr 26 and period 12 is Mar 27.");
+  await expect(submit).toBeDisabled();
+  await dialog.getByLabel("CSV file").setInputFiles(csv("9999,1,,1", "9999,1,,2", "9999,1,,3"));
+  await expect(dialog.getByRole("status")).toContainText("3 errors.");
+  await expect(dialog.getByRole("listitem")).toHaveCount(2);
+  await expect(dialog.getByRole("listitem").first()).toHaveText(
+    "Row 2, account_code: Account 9999 does not exist. (9999)",
+  );
+  await expect(dialog.getByText("Showing the first 2 of 3.")).toBeVisible();
+  await expect(submit).toBeDisabled();
+
+  await dialog.getByLabel("CSV file").setInputFiles(csv("4010,1,,2500.00"));
+  await expect(dialog.getByRole("status")).toContainText("Changed: 1.");
+  await expect(cell(page, "0-0")).toHaveValue("5.00");
+  await submit.click();
+  await expect(page.getByText("Amounts imported and budget saved.")).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await expect(cell(page, "0-0")).toHaveValue("2,500.00");
+  await expect(page.getByText("Unsaved")).toBeHidden();
+  expect(sent.map((item) => [item.path, item.ifMatch])).toEqual([
+    [`/${BUDGET_ID}`, '"1"'],
+    [`/${BUDGET_ID}/import`, '"2"'],
+  ]);
+});
+
+test("a file with nothing new, or a failed import, saves nothing", async ({ page }) => {
+  await mockApi(page, EDIT, budget(), { failOn: "import" });
+  await openBudget(page);
+  await page.getByRole("button", { name: "Import" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("CSV file").setInputFiles(csv());
+  await expect(dialog).toContainText("The budget already holds everything in this file.");
+  await expect(dialog.getByRole("button", { name: "Import and save" })).toBeDisabled();
+  await dialog.getByLabel("CSV file").setInputFiles(csv("4010,1,,2500.00"));
+  await dialog.getByRole("button", { name: "Import and save" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("Someone else changed this budget.");
+  await expect(cell(page, "0-0")).toHaveValue("1,000.00");
+});
+
+test("the buttons above the grid stay inside their panel", async ({ page }) => {
+  await mockApi(page, [...EDIT, "reports:view", "reports:financial:view"]);
+  await openBudget(page);
+  await expect(page.getByRole("link", { name: "Compare with actuals" })).toBeVisible();
+  const head = page.locator(".panel-head", { hasText: "Amounts" });
+  expect(await head.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+});
+
+test("the budget downloads as a file to edit", async ({ page }) => {
+  await mockApi(page, EDIT);
+  await page.route("**/amounts.csv", (route) =>
+    route.fulfill({ contentType: "text/csv", body: "account_code\n" }),
+  );
+  await openBudget(page);
+  await page.getByRole("button", { name: "Import" }).click();
+  const started = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download this budget to edit" }).click();
+  expect((await started).suggestedFilename()).toBe("Original plan, version 1.csv");
+});
+
 test("a failed save keeps the amounts and shows why", async ({ page }) => {
   await mockApi(page, EDIT, budget(), { failOn: `/${BUDGET_ID}` });
   await openBudget(page);
@@ -528,7 +643,7 @@ test("permissions decide what is offered", async ({ page }) => {
   await mockApi(page, VIEW);
   await openBudget(page);
   await expect(page.getByText("You can view this budget but not change it.")).toBeVisible();
-  for (const name of ["Copy", "Archive", "Activate", "Save", "Add account"]) {
+  for (const name of ["Copy", "Archive", "Activate", "Save", "Import", "Add account"]) {
     await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
   }
   await page.goto("/finance/budgets");

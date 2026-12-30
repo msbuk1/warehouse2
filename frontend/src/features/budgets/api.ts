@@ -2,6 +2,7 @@ import {
   apiMutationWithMeta,
   apiRequest,
   apiRequestWithMeta,
+  parseError,
   type ApiResult,
 } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
@@ -19,6 +20,7 @@ export type BudgetPage = Schemas["Page_BudgetOut_"];
 export type BudgetCreateInput = Schemas["BudgetCreateRequest"];
 export type BudgetUpdateInput = Schemas["BudgetUpdateRequest"];
 export type BudgetSpreadInput = Schemas["BudgetSpreadRequest"];
+export type BudgetImportCheck = Schemas["BudgetImportCheckOut"];
 export type BudgetCopyInput = Schemas["BudgetCopyRequest"];
 
 const BASE = "/api/v1/budgets";
@@ -84,6 +86,42 @@ export function changeBudgetStatus(
   return apiMutationWithMeta<BudgetDetail>(`${BASE}/${budgetId}/${action}`, {
     headers: ifMatch(etag),
   });
+}
+
+const CSV_HEADERS = { "Content-Type": "text/csv" };
+
+/** Say what importing the file would change. Nothing is saved. */
+export function checkBudgetFile(budgetId: string, file: File): Promise<BudgetImportCheck> {
+  return apiRequest<BudgetImportCheck>(`${BASE}/${budgetId}/import/check`, {
+    method: "POST",
+    headers: CSV_HEADERS,
+    body: file,
+  });
+}
+
+export function importBudgetFile(
+  budgetId: string,
+  file: File,
+  etag: string | null,
+): Promise<ApiResult<BudgetDetail>> {
+  return apiMutationWithMeta<BudgetDetail>(`${BASE}/${budgetId}/import`, {
+    headers: { ...CSV_HEADERS, ...ifMatch(etag) },
+    body: file,
+  });
+}
+
+/** The budget as a file that can be edited in a spreadsheet and imported. */
+export async function downloadBudgetFile(budget: BudgetOut): Promise<void> {
+  const response = await fetch(`${BASE}/${budget.id}/amounts.csv`, { credentials: "include" });
+  if (!response.ok) throw await parseError(response);
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${budget.name}, version ${budget.version_number}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }
 
 /** Every value of a dimension, read a page at a time so none is left out. */

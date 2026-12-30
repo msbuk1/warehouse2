@@ -19,7 +19,8 @@ scopes, and don't put the ledger/stock core at risk.
    sales orders and purchase orders. Depends on 01, 04, 05, 06C, 07, 09, 14, 15,
    41 (all done). Journals, opening balances and stock counts stay with their
    owning features.
-2. **Feature 26 — Budgets and budget-vs-actual** (claimed in issue 156; all but CSV import built)
+2. **Feature 26 — Budgets and budget-vs-actual** (issue 156)
+   Done.
    Versioned budgets by account/period/dimension; spread, copy, import,
    variance. Depends on 06, 06D, 21 — all done. Self-contained reporting
    feature, low blast radius.

@@ -3858,6 +3858,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/budgets/{budget_id}/amounts.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a budget as a CSV file that can be imported
+         * @description An empty budget gives a blank line for every period of every usable account.
+         */
+        get: operations["export_budget_api_v1_budgets__budget_id__amounts_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/{budget_id}/import/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a budget CSV file without saving it */
+        post: operations["check_budget_import_api_v1_budgets__budget_id__import_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/{budget_id}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import a CSV file into a draft budget
+         * @description Every line is saved, or none.
+         */
+        post: operations["import_budget_api_v1_budgets__budget_id__import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stock/balances": {
         parameters: {
             query?: never;
@@ -8874,6 +8931,43 @@ export interface components {
              * Format: uuid
              */
             value_id: string;
+        };
+        /**
+         * BudgetImportCheckOut
+         * @description What a file would do to a draft. A file with errors cannot be imported.
+         */
+        BudgetImportCheckOut: {
+            /** Line Count */
+            line_count: number;
+            /** Added */
+            added: number;
+            /** Changed */
+            changed: number;
+            /** Cleared */
+            cleared: number;
+            /** Unchanged */
+            unchanged: number;
+            /** Error Count */
+            error_count: number;
+            /**
+             * Errors
+             * @description The first 200 errors.
+             */
+            errors: components["schemas"]["BudgetImportErrorOut"][];
+        };
+        /**
+         * BudgetImportErrorOut
+         * @description One problem in an import file; ``row`` is the line in the file.
+         */
+        BudgetImportErrorOut: {
+            /** Row */
+            row: number;
+            /** Column */
+            column: string;
+            /** Message */
+            message: string;
+            /** Value */
+            value?: string | null;
         };
         /**
          * BudgetOut
@@ -35178,6 +35272,128 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    export_budget_api_v1_budgets__budget_id__amounts_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_budget_import_api_v1_budgets__budget_id__import_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description A UTF-8 CSV file: account_code, period, amount and optional dimension. */
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetImportCheckOut"];
+                };
+            };
+            /** @description Budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_budget_api_v1_budgets__budget_id__import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description A UTF-8 CSV file: account_code, period, amount and optional dimension. */
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file has errors; nothing was saved. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

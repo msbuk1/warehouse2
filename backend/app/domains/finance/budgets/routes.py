@@ -11,6 +11,7 @@ from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -29,12 +30,15 @@ from app.api.deps import (
     require_permission,
 )
 from app.core.db import get_db
+from app.domains.finance.budgets.importing import MAX_LISTED_ERRORS, BudgetImportService
 from app.domains.finance.budgets.models import Budget
 from app.domains.finance.budgets.schemas import (
     BudgetCopyRequest,
     BudgetCreateRequest,
     BudgetDetailOut,
     BudgetDimensionInput,
+    BudgetImportCheckOut,
+    BudgetImportErrorOut,
     BudgetOut,
     BudgetPeriodOut,
     BudgetRowOut,
@@ -53,6 +57,15 @@ from app.domains.finance.ledger.service import UNSET
 budgets_router = APIRouter(prefix="/budgets", tags=["finance"])
 
 _NOT_FOUND: dict[int | str, dict[str, object]] = {404: {"description": "Budget not found."}}
+
+
+_CSV_BODY = {
+    "requestBody": {
+        "required": True,
+        "description": "A UTF-8 CSV file: account_code, period, amount and optional dimension.",
+        "content": {"text/csv": {"schema": {"type": "string", "format": "binary"}}},
+    }
+}
 
 
 def _header(budget: Budget) -> dict[str, object]:
@@ -303,3 +316,91 @@ def archive_budget(
         request_id=request_id(request),
     )
     return _finish(session, service, budget, idempotency, response)
+
+
+@budgets_router.get(
+    "/{budget_id}/amounts.csv",
+    summary="Download a budget as a CSV file that can be imported",
+    response_class=Response,
+    responses={200: {"content": {"text/csv": {}}}, **_NOT_FOUND},
+)
+def export_budget(
+    budget_id: uuid.UUID,
+    session: Annotated[Session, Depends(get_db)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("accounting:budget:view"))],
+) -> Response:
+    """An empty budget gives a blank line for every period of every usable account."""
+
+    service = BudgetImportService(session)
+    budget = service.get(budget_id)
+    return Response(
+        content=service.export_csv(budget),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="budget-v{budget.version_number}.csv"'
+        },
+    )
+
+
+@budgets_router.post(
+    "/{budget_id}/import/check",
+    response_model=BudgetImportCheckOut,
+    summary="Check a budget CSV file without saving it",
+    openapi_extra=_CSV_BODY,
+    responses=_NOT_FOUND,
+)
+async def check_budget_import(
+    budget_id: uuid.UUID,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("accounting:budget:edit"))],
+) -> BudgetImportCheckOut:
+    content = await request.body()
+    plan = await run_in_threadpool(
+        BudgetImportService(session).check, budget_id=budget_id, content=content
+    )
+    return BudgetImportCheckOut(
+        line_count=plan.line_count,
+        added=plan.added,
+        changed=plan.changed,
+        cleared=plan.cleared,
+        unchanged=plan.unchanged,
+        error_count=len(plan.errors),
+        errors=[
+            BudgetImportErrorOut.model_validate(error) for error in plan.errors[:MAX_LISTED_ERRORS]
+        ],
+    )
+
+
+@budgets_router.post(
+    "/{budget_id}/import",
+    response_model=BudgetDetailOut,
+    summary="Import a CSV file into a draft budget",
+    openapi_extra=_CSV_BODY,
+    responses={**_NOT_FOUND, 422: {"description": "The file has errors; nothing was saved."}},
+)
+async def import_budget(
+    budget_id: uuid.UUID,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("accounting:budget:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> BudgetDetailOut:
+    """Every line is saved, or none."""
+
+    content = await request.body()
+
+    def save() -> BudgetDetailOut:
+        service = BudgetImportService(session)
+        budget = service.import_csv(
+            actor=actor.login,
+            budget_id=budget_id,
+            check_version=_version_check(request),
+            content=content,
+            request_id=request_id(request),
+        )
+        return _finish(session, service, budget, idempotency, response)
+
+    return await run_in_threadpool(save)

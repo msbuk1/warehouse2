@@ -7,7 +7,7 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–22, 24–25, 27, 28, 30, 38, 40 and 41 are implemented. Feature 48 is in progress (slice 1 provider plumbing built; slice 2 read-only assistant in progress). Feature 23 is in progress (design agreed 2026-12-30; not built). Feature 26 is in progress (slice 1 server built; screens, report and import not started); 00 go-live is not started and built last. Status per feature is tracked in
+Features 01–22, 24–28, 30, 38, 40 and 41 are implemented. Feature 48 is in progress (slice 1 provider plumbing built; slice 2 read-only assistant in progress). Feature 23 is in progress (design agreed 2026-12-30; not built); 00 go-live is not started and built last. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -368,8 +368,7 @@ Features 01–22, 24–25, 27, 28, 30, 38, 40 and 41 are implemented. Feature 48
     `docs/reporting-role.sql` plus SELECT on the four 0047 views; DSN in
     `WAREHOUSE2_REPORTING_DATABASE_URL`).
 - **Next:** remaining before go-live: 23 (data load tool; design agreed
-  2026-12-30, not built), 26 (budgets; slices 1 to 3, server, screens and
-  budget-vs-actual report, are built) and 48 slice 2 (read-only AI assistant;
+  2026-12-30, not built) and 48 slice 2 (read-only AI assistant;
   slice 1 provider plumbing is built); 00 go-live remains last. Feature 48 design was grilled and decided on
   2026-12-29 (`plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md`;
   research in `docs/03-integrations/chatbot/llm-agent-best-practices.md`). All decision

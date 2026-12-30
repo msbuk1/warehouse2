@@ -5,14 +5,14 @@
 
 **Rules:** R2R-76…R2R-80
 **Gates:** none. ADR-0020 records the policy.
-**Status:** IN PROGRESS. Claimed and amended in issue 156 (approved 2026-12-29).
+**Status:** COMPLETE (2026-12-30). Claimed and amended in issue 156 (approved 2026-12-29).
 
 | Slice | Content | Status |
 | --- | --- | --- |
 | 1 | Server: tables, versions, rows, spreading, copying, activation, permissions | Built |
 | 2 | Screens: budget list, entry grid, spread and copy dialogs | Built |
 | 3 | Budget-vs-actual report | Built |
-| 4 | CSV import | Not started |
+| 4 | CSV import | Built |
 
 ## Requirements
 
@@ -22,7 +22,7 @@
 - **Spreading.** An annual amount can be spread evenly across the 12 periods of the fiscal year. The rounding residual goes to the final period so the total is exact. It can also be spread by a percentage for each period, for seasonal trade: the 12 percentages total 100 and the residual goes to the final period that has a percentage, so a 0% period stays at zero. A single amount can also be repeated across selected periods.
 - **Copy and uplift.** Copy a budget from the prior year or another version, keeping the account, period and dimension structure, with an optional percentage uplift applied and re-rounded per line.
 - **Entry grid.** Accounts down the page, 12 periods across, with totals per account and per period. Show the account code and name together. Support spread, repeat, clear, copy and paste of a value range.
-- **Import.** CSV through the shared import engine: account code, period, dimension columns, amount. Whole-file validation, per-row errors, dry run and atomic commit. A budget import is not master data and does not use the X-30 dependency order.
+- **Import.** CSV into a chosen draft, read by the shared import engine's CSV reader: `account_code`, `period` (1 to 12), `dimension` (`DEPT=OPS;PROJ=X1`, as in a journal import) and `amount`. A line sets one amount, a blank amount clears it, and amounts not in the file stay. Whole-file validation, per-row errors, dry run and atomic commit. A budget downloads in the same format; an empty one lists every usable account. A budget import is not master data and does not use the X-30 dependency order.
 - **Actuals.** Posted journals for the period, excluding closing entries. Voided and reversed documents follow the ledger, not the source document.
 - **Budget version.** The report uses the fiscal year's active budget unless the reader chooses another version.
 - **Whole periods.** The report runs from one accounting period to another; it does not split a period by date.
@@ -40,8 +40,8 @@
 3. Add one Alembic revision; keep it reversible.
 4. Implement `BudgetService`: create draft, update lines, spread, repeat, copy with uplift, activate (archive the previous active), and archive. Reject edits to an active budget.
 5. Implement `BudgetVarianceService.variance(budget, period_from, period_to, dimensions)`: read the P&L actuals from feature 21's read model, join the chosen version's lines (the active budget by default), compute period and YTD budget, actual, variance and variance %, and classify favourable/adverse by account normal balance.
-6. Register the budget import definition with feature 01's engine: template, account lookup, period validation, dimension validation, dry run and atomic commit.
-7. Add endpoints: `GET/POST /api/v1/budgets`, `GET/PATCH /api/v1/budgets/{id}`, `POST /api/v1/budgets/{id}/spread`, `POST /api/v1/budgets/{id}/copy`, `POST /api/v1/budgets/{id}/activate`, `POST /api/v1/budgets/{id}/archive`, `GET /api/v1/reports/financial/budget-vs-actual`. Use `ETag` and `Idempotency-Key`.
+6. Add the budget import on feature 01's CSV reader and row errors, as the journal and statement imports do: template, account lookup, period validation, dimension validation, dry run and atomic commit. It is not a registered definition, because those have no target budget and replay a file by its checksum.
+7. Add endpoints: `GET/POST /api/v1/budgets`, `GET/PATCH /api/v1/budgets/{id}`, `POST /api/v1/budgets/{id}/spread`, `POST /api/v1/budgets/{id}/copy`, `POST /api/v1/budgets/{id}/activate`, `POST /api/v1/budgets/{id}/archive`, `GET /api/v1/budgets/{id}/amounts.csv`, `POST /api/v1/budgets/{id}/import/check`, `POST /api/v1/budgets/{id}/import`, `GET /api/v1/reports/financial/budget-vs-actual`. Use `ETag` and `Idempotency-Key`.
 8. Add the frontend screens and wire the generated client; keep the grid keyboard-first and show the resolved dimension values.
 9. Add tests:
    - `test_R2R_76_one_active_budget_per_fiscal_year`
@@ -62,12 +62,12 @@
 
 ## Acceptance Criteria
 
-- [ ] A fiscal year has exactly one active budget; activating a new version archives the old one.
-- [ ] Active budgets are read-only; changes create a new draft version.
-- [ ] Budget lines are unique per account, period and dimension; control and header accounts are rejected.
-- [ ] Spreading an annual amount totals exactly, with the residual in the final period, evenly or by percentages.
-- [ ] Copy with uplift keeps the structure and re-rounds each line.
-- [ ] Variance is actual minus budget, labelled favourable or adverse by account type, with a blank percentage when budget is zero.
-- [ ] Variance reconciles to the P&L for the same period and dimension filter.
-- [ ] Budgets never post to the ledger or change an account balance.
-- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration round trip.
+- [x] A fiscal year has exactly one active budget; activating a new version archives the old one.
+- [x] Active budgets are read-only; changes create a new draft version.
+- [x] Budget lines are unique per account, period and dimension; control and header accounts are rejected.
+- [x] Spreading an annual amount totals exactly, with the residual in the final period, evenly or by percentages.
+- [x] Copy with uplift keeps the structure and re-rounds each line.
+- [x] Variance is actual minus budget, labelled favourable or adverse by account type, with a blank percentage when budget is zero.
+- [x] Variance reconciles to the P&L for the same period and dimension filter.
+- [x] Budgets never post to the ledger or change an account balance.
+- [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration round trip.

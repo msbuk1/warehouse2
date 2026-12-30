@@ -1301,7 +1301,7 @@ class FiscalCalendarService:
                 "start_month must be between 1 and 12.", details={"field": "start_month"}
             )
         latest = self._session.execute(
-            select(FiscalYear).order_by(FiscalYear.end_date.desc())
+            select(FiscalYear).order_by(FiscalYear.end_date.desc()).limit(1)
         ).scalar_one_or_none()
         if latest is not None:
             start = latest.end_date + timedelta(days=1)
