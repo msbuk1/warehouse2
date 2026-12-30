@@ -84,7 +84,12 @@ _QUERY_TOOL_DESCRIPTION = (
     "and aggregates over listing rows and adding them up yourself. For low "
     "stock, filter reorder_point is_not_null and available lt reorder_point. "
     "Your location scope is applied for you. Results are capped: when "
-    "truncated is true, narrow the query or aggregate instead of paging."
+    "truncated is true, narrow the query or aggregate instead of paging. "
+    'Sort entries use "key" (a column name), not "field". '
+    "Worked example — count products per product type: "
+    '{"view":"reporting_products","fields":[],"group_by":["type_code","type_name"],'
+    '"aggregates":[{"field":"*","function":"count"}],'
+    '"sort":[{"key":"type_code","direction":"asc"}],"limit":50}.'
 )
 
 

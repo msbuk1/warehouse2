@@ -390,9 +390,17 @@ def build_schema_block(actor: ActorContext, session: Session) -> str:
     ]
     payload = {"views": schema, "record_types": record_types}
     rendered = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+    example = (
+        '{"view":"reporting_products","fields":[],"group_by":["type_code","type_name"],'
+        '"aggregates":[{"field":"*","function":"count"}],'
+        '"sort":[{"key":"type_code","direction":"asc"}],"limit":50}'
+    )
     return (
         "The only data you may query (views with their columns, and record types "
-        "you may look up; hidden items are absent):\n" + rendered
+        "you may look up; hidden items are absent):\n"
+        + rendered
+        + "\nWorked run_report_query example — count products per product type "
+        '(sort entries use "key", not "field"): ' + example
     )
 
 
@@ -433,7 +441,14 @@ def build_page_context_block(page: ResolvedPageContext) -> str:
     return _PAGE_CONTEXT_LABEL + rendered[:_PAGE_CONTEXT_MAX_CHARS]
 
 
-def build_tool_envelope(tool_name: str, payload: Any, error_code: AssistantErrorCode | None) -> str:
+def build_tool_envelope(
+    tool_name: str,
+    payload: Any,
+    error_code: AssistantErrorCode | None,
+    *,
+    validation_field: str | None = None,
+    validation_expected: str | None = None,
+) -> str:
     """Wrap one tool result in the fixed JSON retrieval envelope (AST-07).
 
     Dispatcher-level failures (``error_code`` set, ``payload`` ``None``) and
@@ -453,15 +468,23 @@ def build_tool_envelope(tool_name: str, payload: Any, error_code: AssistantError
 
     envelope: dict[str, Any]
     if error_code is not None:
+        error: dict[str, Any] = {
+            "code": error_code.value,
+            "message": ERROR_MESSAGES[error_code],
+            "retryable": error_code in _RETRYABLE_DISPATCH_CODES,
+            "next_step": _NEXT_STEPS.get(error_code.value, _DEFAULT_NEXT_STEP),
+        }
+        if (
+            error_code is AssistantErrorCode.INVALID_ARGUMENTS
+            and validation_field
+            and validation_expected
+        ):
+            error["field"] = validation_field
+            error["expected"] = validation_expected
         envelope = {
             "retrieval_status": "FAILED",
             "tool": tool_name,
-            "error": {
-                "code": error_code.value,
-                "message": ERROR_MESSAGES[error_code],
-                "retryable": error_code in _RETRYABLE_DISPATCH_CODES,
-                "next_step": _NEXT_STEPS.get(error_code.value, _DEFAULT_NEXT_STEP),
-            },
+            "error": error,
         }
     elif payload_error is not None:
         code = str(payload_error.get("code", ""))
@@ -1022,7 +1045,13 @@ async def run_turn(
         state.tool_duration_ms += int((time.perf_counter() - batch_started) * 1000)
 
         for row in dispatched:
-            envelope = build_tool_envelope(row.tool_name or "", row.result, row.error_code)
+            envelope = build_tool_envelope(
+                row.tool_name or "",
+                row.result,
+                row.error_code,
+                validation_field=row.validation_field,
+                validation_expected=row.validation_expected,
+            )
             messages.append({"role": "tool", "tool_call_id": row.call_id, "content": envelope})
             if transcript is not None:
                 transcript.entries.append(

@@ -57,6 +57,7 @@ MAPPING: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("app/api/v1/routes/health.py", (TOPLEVEL,)),
     ("app/domains/finance/creditcontrol/", ("creditcontrol",)),
     ("app/domains/finance/", ("finance", "creditcontrol")),
+    ("app/domains/assistant/", ("assistant",)),
     ("app/domains/catalog/", ("catalog",)),
     ("app/domains/charges/", ("charges",)),
     ("app/domains/documents/", ("documents",)),

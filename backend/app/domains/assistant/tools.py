@@ -37,7 +37,7 @@ from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from app.domains.assistant.errors import AssistantErrorCode
 
@@ -75,6 +75,8 @@ class ToolCallResult:
     error_code: AssistantErrorCode | None
     result: Any
     order: int
+    validation_field: str | None = None
+    validation_expected: str | None = None
 
 
 @dataclass(frozen=True)
@@ -125,6 +127,61 @@ def canonical_fingerprint(tool_name: str, validated: BaseModel) -> str:
         validated.model_dump(mode="json"), sort_keys=True, separators=(",", ":")
     )
     return f"{tool_name}\x1f{arguments_json}"
+
+
+_TYPE_EXPECTED: dict[str, str] = {
+    "missing": "is required",
+    "string_type": "a string",
+    "int_type": "an integer",
+    "int_parsing": "an integer",
+    "float_type": "a number",
+    "decimal_type": "a number",
+    "bool_type": "a boolean",
+    "list_type": "a list",
+    "dict_type": "an object",
+    "model_type": "an object",
+    "extra_forbidden": "not a recognised field; remove it",
+    "json_invalid": "valid JSON matching the tool schema",
+    "json_type": "valid JSON matching the tool schema",
+}
+
+
+def validation_detail(exc: ValidationError) -> tuple[str, str]:
+    """Derive safe field detail from a validation failure (AST-03, AST-22).
+
+    Only the field path (``loc`` joined with ``.``) and an expected shape
+    drawn from schema vocabulary are returned. Supplied values are never
+    used: Pydantic's ``input`` is excluded via ``include_input=False`` and
+    its ``msg``/``ctx`` are ignored except the literal ``expected`` list,
+    which names schema constants (for example ``'asc' or 'desc'``).
+    """
+
+    try:
+        errors = exc.errors(include_input=False)
+    except TypeError:  # pragma: no cover - older pydantic fallback
+        errors = exc.errors()
+    if not errors:
+        return "arguments", "valid JSON matching the tool schema"
+    first = errors[0]
+    loc = tuple(first.get("loc") or ())
+    field = ".".join(str(part) for part in loc) if loc else "arguments"
+    error_type = str(first.get("type") or "")
+    if error_type == "literal_error":
+        ctx = first.get("ctx") or {}
+        expected_raw = ctx.get("expected")
+        if isinstance(expected_raw, str) and expected_raw:
+            return field, f"one of {expected_raw}"
+        return field, "one of the allowed values for this field"
+    # Sort entries use ``key``, not ``field`` (BuilderSort): name the shape
+    # so a ``field``/missing-``key`` failure is repairable in one retry.
+    if "sort" in loc and (field.endswith(".key") or field.endswith(".field")):
+        return field, (
+            "sort entries use 'key' (a column name string) with "
+            "'direction' as 'asc' or 'desc', for example "
+            '{"key": "type_code", "direction": "asc"}'
+        )
+    expected = _TYPE_EXPECTED.get(error_type, "a value matching the schema for this field")
+    return field, expected
 
 
 @dataclass(frozen=True)
@@ -212,6 +269,21 @@ class ToolDispatcher:
                 # Pydantic wraps malformed JSON and schema failures alike
                 # in ValidationError, a ValueError subclass.
                 validated = validate_arguments(definition.arguments_model, call.arguments)
+            except ValidationError as exc:
+                detail_field, detail_expected = validation_detail(exc)
+                slots[position] = ToolCallResult(
+                    call_id=call_id,
+                    tool_name=tool_name,
+                    fingerprint=None,
+                    executed=False,
+                    outcome="invalid_arguments",
+                    error_code=AssistantErrorCode.INVALID_ARGUMENTS,
+                    result=None,
+                    order=position,
+                    validation_field=detail_field,
+                    validation_expected=detail_expected,
+                )
+                continue
             except ValueError:
                 slots[position] = ToolCallResult(
                     call_id=call_id,
@@ -354,4 +426,5 @@ __all__ = [
     "canonical_fingerprint",
     "probe_tool_definition",
     "validate_arguments",
+    "validation_detail",
 ]
