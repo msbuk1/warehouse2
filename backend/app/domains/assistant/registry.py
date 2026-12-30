@@ -1,4 +1,4 @@
-"""Assistant view registry (feature 48 slice 2; AST-06, maintainer decision 5).
+"""Assistant view and record registry (feature 48 slice 2; AST-06, decisions 5 and 22).
 
 The registry is the server-side map that decision 5 and ADR-0055 §3 require:
 every approved reporting view carries the **existing** domain view permission
@@ -10,6 +10,13 @@ through. Nothing here invents a permission: the eleven hand-written
 scopes, and the generated record views reuse the record type's own
 ``view_permission`` (feature 40 / INS-05).
 
+The same map covers the record types ``search_all`` and ``get_record`` look
+up (decision 22, slice 2b1): :data:`ASSISTANT_RECORDS` is built from feature
+40's ``RECORD_TYPES``, so each record type keeps its own ``view_permission``,
+and its financial fields are the finance columns of the view that already
+marks them — the record's generated view, or for a document (which has none,
+ADR-0052) its hand-written line view.
+
 Two independent controls implement AST-06:
 
 * :func:`per_actor_schema` renders the schema summary the model is offered;
@@ -18,11 +25,19 @@ Two independent controls implement AST-06:
 * :func:`visible_columns` / :func:`require_view` are consulted again by the
   executor before anything is compiled or run, so a hidden view or column
   requested directly (hallucinated or injected) is refused in code.
+* :func:`require_record_type` and :func:`visible_record_fields` do the same
+  for the entity lookup tools: a record type the actor may not view is
+  refused, and a financial field is dropped unless the actor also holds
+  ``assistant:finance:view``.
 
 Company-wide views (``location_column is None``) expose no location
 dimension at all, so there is no predicate to inject; they stay governed by
 their domain view scope, which is the broader scope the redesign spec asks
-for. The mapping below is the reviewable record of that decision.
+for. No record type holds location data either (feature 40, question 2:
+``location_scope`` is used only in identity and stock counts), so
+:data:`ASSISTANT_RECORDS` records ``location_column = None`` for every one of
+them and both lookup tools apply a scope predicate only if that changes. The
+mapping below is the reviewable record of those decisions.
 """
 
 from __future__ import annotations
@@ -32,17 +47,26 @@ from typing import Any
 
 from app.domains.identity.context import ActorContext
 from app.domains.identity.policy import ASSISTANT_USE_PERMISSION
+from app.domains.reporting.field_catalogue import FieldSpec, RecordTypeSpec
+from app.domains.reporting.inspector import FieldAccess, field_access
 from app.domains.reporting.querywriter import ViewColumn
+from app.domains.reporting.record_types import RECORD_TYPES
 
 __all__ = [
+    "ASSISTANT_RECORDS",
     "ASSISTANT_VIEWS",
     "FINANCE_PERMISSION",
     "AssistantQueryRefused",
+    "AssistantRecord",
     "AssistantView",
     "location_scope_values",
     "per_actor_schema",
+    "record_in_location_scope",
+    "require_record_type",
     "require_view",
     "visible_columns",
+    "visible_record_fields",
+    "visible_record_types",
     "visible_views",
 ]
 
@@ -241,3 +265,157 @@ def location_scope_values(actor: ActorContext, entry: AssistantView) -> list[str
     if entry.company_wide or actor.location_scope is None:
         return None
     return sorted(actor.location_scope)
+
+
+# ---------------------------------------------------------------------------
+# Record types: what search_all and get_record may look up (decision 22)
+# ---------------------------------------------------------------------------
+
+#: How each record type identifies and names itself in a search result:
+#: ``(code field, name field)``. These are identity fields only — a
+#: financial column is never projected into a search result.
+_RECORD_IDENTITY: dict[str, tuple[str, str]] = {
+    "customer": ("code", "name"),
+    "supplier": ("code", "name"),
+    "product": ("sku", "description"),
+    "sales_order": ("document_number", "customer_name"),
+    "purchase_order": ("document_number", "supplier_name"),
+    "sales_invoice": ("document_number", "customer_name"),
+}
+
+#: A document has no generated view (ADR-0052), so its financial fields are
+#: the ones its hand-written line view marks under decision 5.
+_DOCUMENT_LINE_VIEWS: dict[str, str] = {
+    "sales_order": "reporting_sales_order_lines",
+    "purchase_order": "reporting_purchase_order_lines",
+    "sales_invoice": "reporting_sales_invoice_lines",
+}
+
+
+@dataclass(frozen=True)
+class AssistantRecord:
+    """One record type as the assistant may look it up (INS-03, decision 22).
+
+    ``permission`` is the record type's own ``view_permission`` from feature
+    40 — nothing here invents a scope. ``location_column`` names the column
+    the actor's location scope is checked against, or ``None`` when the
+    record type holds no location data.
+    """
+
+    key: str
+    label: str
+    permission: str
+    #: Column that identifies the record in search results and by code.
+    code_field: str
+    #: Column that names the record for the model.
+    name_field: str
+    #: Fields that are cost, price or margin and therefore also require
+    #: ``assistant:finance:view`` (decision 5).
+    finance_fields: frozenset[str] = field(default_factory=frozenset)
+    #: Column the server checks the actor's ``location_scope`` against, or
+    #: ``None`` when the record type has no location dimension.
+    location_column: str | None = None
+
+    @property
+    def company_wide(self) -> bool:
+        return self.location_column is None
+
+
+def _finance_fields_for(record: RecordTypeSpec) -> frozenset[str]:
+    """The finance columns 2a already marks for this record type (decision 5)."""
+
+    view = record.view_name or _DOCUMENT_LINE_VIEWS.get(record.key)
+    if view is None:  # pragma: no cover - every declared record type maps
+        return frozenset()
+    entry = ASSISTANT_VIEWS.get(view)
+    if entry is None:  # pragma: no cover - the registry covers every view
+        return frozenset()
+    return entry.finance_columns
+
+
+ASSISTANT_RECORDS: dict[str, AssistantRecord] = {
+    key: AssistantRecord(
+        key=record.key,
+        label=record.label,
+        permission=record.view_permission,
+        code_field=_RECORD_IDENTITY[key][0],
+        name_field=_RECORD_IDENTITY[key][1],
+        finance_fields=_finance_fields_for(record),
+    )
+    for key, record in RECORD_TYPES.items()
+    if key in _RECORD_IDENTITY
+}
+
+
+def require_record_type(actor: ActorContext, key: str) -> AssistantRecord:
+    """Return the record type ``key`` for this actor, or refuse (AST-06).
+
+    Every assistant tool call runs for an actor that holds
+    ``assistant:use``, so that is checked first. An unknown record type and
+    a record type the actor's view scope does not cover are refused with the
+    same ``PERMISSION_DENIED`` code and message shape as
+    :func:`require_view`, so the model learns nothing about which record
+    types exist behind the permission wall.
+    """
+
+    if not actor.has_permission(ASSISTANT_USE_PERMISSION):
+        raise AssistantQueryRefused(
+            "PERMISSION_DENIED",
+            "You do not have access to the assistant.",
+        )
+    record = ASSISTANT_RECORDS.get(key.strip().lower())
+    if record is None or not actor.has_permission(record.permission):
+        raise AssistantQueryRefused(
+            "PERMISSION_DENIED",
+            f"You may not look up '{key}'. Use only the record types you were given.",
+        )
+    return record
+
+
+def visible_record_types(actor: ActorContext) -> list[AssistantRecord]:
+    """The record types this actor may look up, in declaration order (AST-06)."""
+
+    return [
+        record for record in ASSISTANT_RECORDS.values() if actor.has_permission(record.permission)
+    ]
+
+
+def visible_record_fields(
+    actor: ActorContext,
+    record: AssistantRecord,
+    specs: list[FieldSpec],
+) -> list[FieldSpec]:
+    """The declared fields of ``record`` this actor may see (INS-05, decision 5).
+
+    A field is dropped when the catalogue hides it, when it is Restricted
+    behind a permission the actor lacks, or when it is one of the record's
+    financial fields and the actor does not hold ``assistant:finance:view``.
+    """
+
+    finance_ok = actor.has_permission(FINANCE_PERMISSION)
+    return [
+        spec
+        for spec in specs
+        if field_access(actor, spec) is FieldAccess.VISIBLE
+        and (finance_ok or spec.key not in record.finance_fields)
+    ]
+
+
+def record_in_location_scope(
+    actor: ActorContext,
+    record: AssistantRecord,
+    location_value: Any,
+) -> bool:
+    """Whether one record's location value is inside the actor's scope (AST-06).
+
+    A record type with no location dimension (``location_column is None``) is
+    company-wide: there is no value to check and the record stays governed by
+    its view permission, exactly like a company-wide view. A location-scoped
+    record whose location value is missing fails closed.
+    """
+
+    if record.company_wide or actor.location_scope is None:
+        return True
+    if location_value is None:
+        return False
+    return actor.allows_location(str(location_value))
