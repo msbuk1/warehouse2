@@ -1177,7 +1177,7 @@ def candidate_descriptor(settings: Any) -> dict[str, Any]:
     }
 
 
-def _load_actor(session: Session, settings: Any, login: str) -> ActorContext:
+def load_seeded_actor(session: Session, settings: Any, login: str) -> ActorContext:
     """Build the server-derived actor for a seeded actor fixture."""
     user = session.execute(select(AppUser).where(AppUser.login == login)).scalar_one_or_none()
     if user is None:
@@ -1287,7 +1287,7 @@ async def _run_items(
     for item in suite.items:
         session = factory()
         try:
-            actor = _load_actor(session, settings, item.actor)
+            actor = load_seeded_actor(session, settings, item.actor)
             page = PageContext(**dict(item.page)) if item.page is not None else None
             resolved = (
                 resolve_page_context(session, actor=actor, page=page) if page is not None else None
