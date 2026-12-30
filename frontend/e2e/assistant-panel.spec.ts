@@ -163,6 +163,25 @@ async function mockPanel(page: Page, options: MockOptions = {}) {
   await page.route("**/api/v1/labels/text/*", (route) =>
     route.fulfill({ json: { language: "en", texts: {} } }),
   );
+  // The settings screen behind the panel loads these; mocking them keeps
+  // the screenshot background free of unrelated error states.
+  await page.route("**/api/v1/accounting-settings**", (route) =>
+    route.fulfill({
+      json: {
+        fiscal_year_start_month: 4,
+        ap_cutoff_days: 5,
+        grni_account_id: null,
+        vat_clearing_account_id: null,
+        year_end_clearing_account_id: null,
+        payment_run_sun: null,
+        originating_sort_code: null,
+        originating_account_number: null,
+      },
+    }),
+  );
+  await page.route("**/api/v1/company-settings", (route) =>
+    route.fulfill({ json: { help_url: null, version: 1 } }),
+  );
   await page.route("**/api/v1/assistant/capabilities", (route) => {
     if (state.capabilitiesMode === "not-configured") {
       return route.fulfill(
