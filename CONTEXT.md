@@ -368,7 +368,7 @@ Features 01–22, 24–25, 27, 28, 30, 38, 40 and 41 are implemented. Feature 48
     `docs/reporting-role.sql` plus SELECT on the four 0047 views; DSN in
     `WAREHOUSE2_REPORTING_DATABASE_URL`).
 - **Next:** remaining before go-live: 23 (data load tool; design agreed
-  2026-12-30, not built), 26 (budgets; slice 1 server is built) and 48 slice 2 (read-only AI assistant;
+  2026-12-30, not built), 26 (budgets; slices 1 and 2, server and screens, are built) and 48 slice 2 (read-only AI assistant;
   slice 1 provider plumbing is built); 00 go-live remains last. Feature 48 design was grilled and decided on
   2026-12-29 (`plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md`;
   research in `docs/03-integrations/chatbot/llm-agent-best-practices.md`). All decision

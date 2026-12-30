@@ -42,6 +42,7 @@ export type NavPath =
   | "/finance/dimensions"
   | "/finance/templates"
   | "/finance/recurring"
+  | "/finance/budgets"
   | "/finance/workbench"
   | "/sales/price-lists"
   | "/sales/customer-prices"
@@ -196,6 +197,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: t("common.journals", "Journals"), to: "/finance/journals" },
       { label: t("common.workbench", "Workbench"), to: "/finance/workbench" },
       { label: t("common.recurring", "Recurring"), to: "/finance/recurring" },
+      { label: t("common.budgets", "Budgets"), to: "/finance/budgets" },
       { label: t("common.reports", "Reports"), to: "/reports" },
       { label: t("common.query-writer", "Query Writer"), to: "/query-writer" },
     ],

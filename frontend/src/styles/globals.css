@@ -1783,7 +1783,8 @@ main > .panel + .panel {
   outline-offset: -1px;
 }
 
-.input[readonly] {
+.input[readonly],
+.textarea[readonly] {
   background: var(--screen-deep);
   color: var(--ink);
 }
@@ -2821,6 +2822,113 @@ html[data-document-rail="hidden"] .document-layout > .rail {
 .doc-edit-table .field-hint,
 .doc-edit-table .field-error {
   white-space: normal;
+}
+
+/* Budget grid (feature 26): the account stays in view while the 12 periods
+   scroll sideways inside the panel. */
+.budget-grid .budget-account {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: calc(220px * var(--col-scale));
+  min-width: calc(220px * var(--col-scale));
+  padding-right: var(--space-2);
+  padding-left: var(--space-4);
+  border-right: 1px solid var(--line);
+  background: var(--screen-soft);
+  text-align: left;
+  white-space: normal;
+}
+
+.budget-grid tbody .budget-account {
+  border-bottom: 1px solid var(--line);
+  font-weight: 500;
+}
+
+.budget-grid td .input {
+  width: calc(92px * var(--col-scale));
+  /* A cell that takes the focus never stops behind the account column. */
+  scroll-margin-left: calc(256px * var(--col-scale));
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-grid td.num {
+  padding-right: 4px;
+  padding-left: 4px;
+}
+
+.budget-grid td.is-in-range .input {
+  background: var(--reverse-bg);
+  border-color: var(--ring);
+}
+
+.budget-grid tfoot th,
+.budget-grid tfoot td {
+  padding: var(--space-2) 4px;
+  border-top: 1px solid var(--line);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.budget-grid tfoot .is-total th,
+.budget-grid tfoot .is-total td {
+  font-weight: 700;
+}
+
+/* Text cells line up with the text inside the boxes above them. */
+.budget-grid thead .num,
+.budget-grid tbody td.num:not(:has(.input)),
+.budget-grid tfoot .num {
+  padding-right: 10px;
+}
+
+.budget-grid tr > .num:last-child:not(:has(.input)) {
+  padding-right: var(--space-4);
+}
+
+.budget-grid tbody td {
+  vertical-align: middle;
+}
+
+@media (max-width: 620px) {
+  .budget-grid .budget-account {
+    width: 132px;
+    min-width: 132px;
+  }
+
+  .budget-grid td .input {
+    scroll-margin-left: 160px;
+  }
+}
+
+.budget-periods {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  /* The same inset as a .field, so the dialog keeps one left edge. */
+  padding: 0 var(--space-4);
+  border: 0;
+}
+
+.budget-method {
+  padding: 0 var(--space-4);
+}
+
+.budget-periods legend {
+  margin-bottom: var(--space-2);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.budget-periods label > span {
+  font-size: var(--text-sm);
+}
+
+.budget-periods .field-hint {
+  grid-column: 1 / -1;
 }
 
 /* Issue 111: entry tables whose columns depend on the document. Columns fit
