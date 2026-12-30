@@ -2826,6 +2826,64 @@
         }
       }
     },
+    "/api/v1/imports/{import_id}/documents": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Get persisted per-document results of a transactional batch",
+        "description": "Return document results with their row results (DL-07).\n\nFull list (no pagination): document counts per batch are load-sized,\nand the load centre renders them in one per-document table.",
+        "operationId": "get_import_documents_api_v1_imports__import_id__documents_get",
+        "parameters": [
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Import Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImportDocumentResultResponse"
+                  },
+                  "title": "Response Get Import Documents Api V1 Imports  Import Id  Documents Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Batch not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/imports/{import_id}/errors.csv": {
       "get": {
         "tags": [
@@ -3133,6 +3191,16 @@
               "maxLength": 255,
               "default": "upload.csv",
               "title": "File Name"
+            }
+          },
+          {
+            "name": "all_or_nothing",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "All Or Nothing"
             }
           }
         ],
@@ -40488,7 +40556,7 @@
           "message"
         ],
         "title": "ChatRequest",
-        "description": "Body of ``POST /assistant/chat``.\n\n``page`` is the optional page context (slice 2c, AST-09): the final wire\nshape is ``{\"entity_type\": \"<record type>\", \"entity_id\": \"<uuid>\"}`` —\nsee :class:`~app.domains.assistant.page_context.PageContext` for the\nsupported entity types. The server validates it against the actor's\npermissions and location scope and derives every prompt detail from the\nloaded record; an unsupported, missing, malformed or invisible entity is\nomitted silently and the turn proceeds normally. ``page`` is part of the\nrequest body, so it joins the X-10 idempotency fingerprint."
+        "description": "Body of ``POST /assistant/chat``.\n\n``page`` is the optional page context (slice 2c, AST-09): the final wire\nshape is ``{\"entity_type\": \"<record type>\", \"entity_id\": \"<uuid>\"}`` \u2014\nsee :class:`~app.domains.assistant.page_context.PageContext` for the\nsupported entity types. The server validates it against the actor's\npermissions and location scope and derives every prompt detail from the\nloaded record; an unsupported, missing, malformed or invisible entity is\nomitted silently and the turn proceeds normally. ``page`` is part of the\nrequest body, so it joins the X-10 idempotency fingerprint."
       },
       "CleanupStatusOut": {
         "properties": {
@@ -45883,7 +45951,7 @@
           "entered_at"
         ],
         "title": "ExchangeRateOut",
-        "description": "An exchange rate: units of foreign currency per £1 (FX-02)."
+        "description": "An exchange rate: units of foreign currency per \u00a31 (FX-02)."
       },
       "ExcludeRequest": {
         "properties": {
@@ -48324,6 +48392,22 @@
             "type": "array",
             "title": "Natural Key Columns",
             "default": []
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": "MASTER"
+          },
+          "document_group_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Group Column"
           }
         },
         "type": "object",
@@ -48334,6 +48418,105 @@
           "dependencies"
         ],
         "title": "ImportDefinitionResponse"
+      },
+      "ImportDocumentResultResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Batch Id"
+          },
+          "definition_key": {
+            "type": "string",
+            "title": "Definition Key"
+          },
+          "document_group_key": {
+            "type": "string",
+            "title": "Document Group Key"
+          },
+          "document_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Type"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "document_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Number"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          },
+          "issues": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Issues",
+            "default": []
+          },
+          "reversal_outcome": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reversal Outcome"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ImportRowResultResponse"
+            },
+            "type": "array",
+            "title": "Rows",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "batch_id",
+          "definition_key",
+          "document_group_key",
+          "outcome"
+        ],
+        "title": "ImportDocumentResultResponse",
+        "description": "One persisted per-document outcome with its row results (DL-07)."
       },
       "ImportMode": {
         "type": "string",
@@ -48431,6 +48614,69 @@
         ],
         "title": "ImportRowErrorResponse",
         "description": "One row/field error in a batch report."
+      },
+      "ImportRowResultResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Batch Id"
+          },
+          "document_result_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Result Id"
+          },
+          "document_group_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Group Key"
+          },
+          "source_row": {
+            "type": "integer",
+            "title": "Source Row"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          },
+          "issues": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Issues",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "batch_id",
+          "source_row",
+          "outcome"
+        ],
+        "title": "ImportRowResultResponse",
+        "description": "One persisted per-row outcome of a transactional batch (DL-07)."
       },
       "IncotermOut": {
         "properties": {
@@ -67945,7 +68191,7 @@
           "dry_run"
         ],
         "title": "RepriceOut",
-        "description": "What a reprice did — or would do, when ``dry_run`` is set."
+        "description": "What a reprice did \u2014 or would do, when ``dry_run`` is set."
       },
       "RepriceRequest": {
         "properties": {
@@ -67996,7 +68242,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "RepriceRequest",
-        "description": "Reprice one list from the base-currency list of the same scope (32B §8).\n\n``rate`` omitted resolves from the feed against ``rate_date`` (default\ntoday) and 422s with ``missing_exchange_rate`` when no rate exists in\nthe seven-day look-back. ``dry_run`` reports the same numbers and\nwrites nothing. ``price_point_rounding`` is the optional retail ladder\nfrom feature 32 answer 1 — a major-unit tail such as ``0.99`` snapped to\nthe nearest price point — and is accepted only on a tax-inclusive (RRP)\nprice list; trade lists round to the currency's minor units."
+        "description": "Reprice one list from the base-currency list of the same scope (32B \u00a78).\n\n``rate`` omitted resolves from the feed against ``rate_date`` (default\ntoday) and 422s with ``missing_exchange_rate`` when no rate exists in\nthe seven-day look-back. ``dry_run`` reports the same numbers and\nwrites nothing. ``price_point_rounding`` is the optional retail ladder\nfrom feature 32 answer 1 \u2014 a major-unit tail such as ``0.99`` snapped to\nthe nearest price point \u2014 and is accepted only on a tax-inclusive (RRP)\nprice list; trade lists round to the currency's minor units."
       },
       "RepriceSkippedOut": {
         "properties": {
@@ -68318,6 +68564,25 @@
               }
             ],
             "title": "Reversed At"
+          },
+          "documents": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Documents",
+            "default": []
+          },
+          "reversed_documents": {
+            "type": "integer",
+            "title": "Reversed Documents",
+            "default": 0
+          },
+          "refused_documents": {
+            "type": "integer",
+            "title": "Refused Documents",
+            "default": 0
           }
         },
         "type": "object",
@@ -68326,7 +68591,7 @@
           "batch_id"
         ],
         "title": "ReversalResponse",
-        "description": "Outcome of a requested batch reversal."
+        "description": "Outcome of a requested batch reversal.\n\nMaster reversals report ``reversed_rows``; transactional reversals\n(DL-07) additionally report per-document ``documents`` entries\n(``group_key``, ``outcome``, document identity and reversal detail)\nplus ``reversed_documents`` / ``refused_documents`` counts."
       },
       "RoleCreateRequest": {
         "properties": {

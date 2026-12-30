@@ -54,6 +54,9 @@ EXPECTED_KEYS = [
     "customers",
     "price-lists",
     "charge-definitions",
+    "stock-adjustments",
+    "sales-orders",
+    "purchase-orders",
 ]
 
 ALL_PERMISSIONS = frozenset(item.code for item in PERMISSION_CATALOGUE)
@@ -191,8 +194,17 @@ def test_registry_contains_all_definitions_in_dependency_order() -> None:
         assert definition.view_permission in catalogue
         assert definition.create_permission in catalogue
         assert definition.edit_permission in catalogue
-        assert definition.find_existing is not None
-        assert definition.natural_key_columns
+        if definition.kind == "MASTER":
+            assert definition.find_existing is not None
+            assert definition.natural_key_columns
+        else:
+            assert definition.kind == "TRANSACTIONAL"
+            assert definition.handler is None
+            assert definition.group_key_of is not None
+            assert definition.validate_document is not None
+            assert definition.plan_document is not None
+            assert definition.execute_document is not None
+            assert definition.reverse_document is not None
 
     by_key = {d.key: d for d in registry.all()}
     assert by_key["products"].dependencies == (
@@ -316,7 +328,9 @@ def test_migration_set_creates_every_master_entity(
     db.commit()
 
     assert result.failed_file_id is None, result.issues
-    assert [batch.definition_key for batch in result.batches] == EXPECTED_KEYS
+    # The migration set holds only the master files (the first 16 keys);
+    # transactional definitions register after them but are not loaded here.
+    assert [batch.definition_key for batch in result.batches] == EXPECTED_KEYS[:16]
 
     # Real rows landed through the owning services.
     assert UomService(db).get_by_code("EA") is not None

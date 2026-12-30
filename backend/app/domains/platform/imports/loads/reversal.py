@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import inspect, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError
@@ -27,13 +27,16 @@ from app.domains.platform.audit import AuditService, json_safe
 from app.domains.platform.imports.batch_service import ensure_import_definitions_registered
 from app.domains.platform.imports.definition import (
     DEFAULT_IMPORT_REGISTRY,
+    DocumentReversalRefused,
     ImportContext,
+    ImportDefinition,
     ImportDefinitionError,
     ImportDefinitionRegistry,
     ImportMode,
     ImportRow,
 )
-from app.domains.platform.imports.load_models import ImportBatchChange
+from app.domains.platform.imports.load_models import ImportBatchChange, ImportDocumentResult
+from app.domains.platform.imports.loads.issues import LoadIssue, LoadIssueKind
 from app.domains.platform.imports.loads.plans import canonical_json
 from app.domains.platform.models import ImportBatch
 from app.domains.platform.outbox import OutboxService
@@ -87,6 +90,211 @@ def _change_values(session: Session, batch: ImportBatch) -> dict[tuple[str, str]
     return grouped
 
 
+def _document_results(session: Session, batch: ImportBatch) -> list[Any]:
+    """Persisted document results for a batch, in stable order (DL-07)."""
+
+    bind = session.get_bind()
+    if bind is not None and not inspect(bind).has_table("import_document_result"):
+        return []  # schema track not migrated yet; master batches unaffected
+    return list(
+        session.execute(
+            select(ImportDocumentResult)
+            .where(ImportDocumentResult.batch_id == batch.id)
+            .order_by(
+                ImportDocumentResult.document_group_key,
+                ImportDocumentResult.id,
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+
+def _reverse_transactional_documents(
+    session: Session,
+    batch: ImportBatch,
+    definition: ImportDefinition,
+    document_results: list[Any],
+    *,
+    actor: str = "api",
+    actor_context: ActorContext | None = None,
+    request_id: str | None = None,
+) -> dict[str, Any]:
+    """Reverse a transactional batch per persisted document (DL-07).
+
+    Each COMMITTED document is reversed through the definition's
+    ``reverse_document`` compensating command in its own savepoint.
+    Documents already REVERSED (or already REVERSAL_REFUSED) are never
+    re-run, so retries are safe; a refused document does not stop the
+    others. Every outcome is persisted on the document result, audited,
+    and appended to the batch summary reversal record.
+    """
+
+    def _checker(scope: str) -> bool:
+        return actor_context.has_permission(scope) if actor_context is not None else False
+
+    try:
+        effective_mode = ImportMode(batch.mode)
+    except ValueError:  # pragma: no cover - mode is CHECK-constrained
+        effective_mode = ImportMode.CREATE
+
+    entries: list[dict[str, Any]] = []
+    reversed_documents = 0
+    refused_documents = 0
+    for doc_result in document_results:
+        entry: dict[str, Any] = {
+            "group_key": doc_result.document_group_key,
+            "document_result_id": str(doc_result.id),
+            "document_type": doc_result.document_type,
+            "document_id": (
+                str(doc_result.document_id) if doc_result.document_id is not None else None
+            ),
+            "document_number": doc_result.document_number,
+            "outcome": doc_result.outcome,
+            "detail": doc_result.reversal_outcome,
+        }
+        if doc_result.outcome in {"REVERSED", "REVERSAL_REFUSED"}:
+            # Retry safety: a completed (or refused) compensation is final.
+            entries.append(entry)
+            if doc_result.outcome == "REVERSED":
+                reversed_documents += 1
+            else:
+                refused_documents += 1
+            continue
+        if doc_result.outcome != "COMMITTED":
+            entries.append(entry)
+            continue
+
+        context = ImportContext(
+            session=session,
+            actor=actor,
+            mode=effective_mode,
+            definition=definition,
+            permission_checker=_checker,
+            batch_id=batch.id,
+            request_id=request_id,
+        )
+        before_outcome = doc_result.outcome
+        savepoint = session.begin_nested()
+        try:
+            detail = definition.reverse_document_for(session, doc_result, context)
+        except DocumentReversalRefused as exc:
+            savepoint.rollback()
+            refusal = LoadIssue(
+                kind=LoadIssueKind.REVERSAL_REFUSED,
+                source_row=None,
+                field="",
+                message=exc.message,
+                target_entity=definition.key,
+                stage="reversal",
+            )
+            existing_issues = (
+                [dict(issue) for issue in (doc_result.issues or []) if isinstance(issue, dict)]
+                if isinstance(doc_result.issues, list)
+                else []
+            )
+            doc_result.outcome = "REVERSAL_REFUSED"
+            doc_result.issues = [*existing_issues, refusal.as_dict()]
+            session.flush()
+            refused_documents += 1
+            entry["outcome"] = "REVERSAL_REFUSED"
+            entry["detail"] = None
+            entries.append(entry)
+            AuditService(session).record(
+                actor=actor,
+                action="import.document.reversal_refused",
+                entity_type="IMPORT_DOCUMENT_RESULT",
+                entity_id=str(doc_result.id),
+                source_document_type="IMPORT_BATCH",
+                source_document_id=str(batch.id),
+                before={"status": before_outcome},
+                after={
+                    "status": "REVERSAL_REFUSED",
+                    "document_group_key": doc_result.document_group_key,
+                    "message": exc.message,
+                },
+                request_id=request_id,
+            )
+        except Exception as exc:
+            savepoint.rollback()
+            doc_result.reversal_outcome = {"error": str(exc)}
+            session.flush()
+            entry["outcome"] = doc_result.outcome
+            entry["detail"] = doc_result.reversal_outcome
+            entries.append(entry)
+            AuditService(session).record(
+                actor=actor,
+                action="import.document.reversal_failed",
+                entity_type="IMPORT_DOCUMENT_RESULT",
+                entity_id=str(doc_result.id),
+                source_document_type="IMPORT_BATCH",
+                source_document_id=str(batch.id),
+                before={"status": before_outcome},
+                after={
+                    "status": doc_result.outcome,
+                    "document_group_key": doc_result.document_group_key,
+                    "error": str(exc),
+                },
+                request_id=request_id,
+            )
+        else:
+            savepoint.commit()
+            doc_result.outcome = "REVERSED"
+            doc_result.reversal_outcome = json_safe(detail)
+            session.flush()
+            reversed_documents += 1
+            entry["outcome"] = "REVERSED"
+            entry["detail"] = doc_result.reversal_outcome
+            entries.append(entry)
+            AuditService(session).record(
+                actor=actor,
+                action="import.document.reversed",
+                entity_type="IMPORT_DOCUMENT_RESULT",
+                entity_id=str(doc_result.id),
+                source_document_type="IMPORT_BATCH",
+                source_document_id=str(batch.id),
+                before={"status": before_outcome},
+                after={
+                    "status": "REVERSED",
+                    "document_group_key": doc_result.document_group_key,
+                    "document_type": doc_result.document_type,
+                    "document_number": doc_result.document_number,
+                },
+                request_id=request_id,
+            )
+
+    reversed_at = datetime.now(UTC)
+    summary = dict(batch.summary or {})
+    summary["reversal"] = {
+        "reversed_at": reversed_at.isoformat(),
+        "actor": actor,
+        "documents": entries,
+        "reversed_documents": reversed_documents,
+        "refused_documents": refused_documents,
+    }
+    batch.summary = summary
+    session.flush()
+    OutboxService(session).add(
+        event_type="import.batch.reversed",
+        aggregate_type="IMPORT_BATCH",
+        aggregate_id=str(batch.id),
+        payload={
+            "batch_id": str(batch.id),
+            "definition_key": batch.definition_key,
+            "reversed_documents": reversed_documents,
+            "refused_documents": refused_documents,
+        },
+    )
+    return {
+        "reversed": reversed_documents > 0,
+        "batch_id": str(batch.id),
+        "documents": entries,
+        "reversed_documents": reversed_documents,
+        "refused_documents": refused_documents,
+        "reversed_at": reversed_at.isoformat(),
+    }
+
+
 def reverse_batch(
     session: Session,
     batch: ImportBatch,
@@ -115,16 +323,33 @@ def reverse_batch(
             "You do not have permission to perform this action.",
             details={"required_scope": definition.view_permission},
         )
+    # Transactional batches reverse per persisted document (DL-07); the
+    # action permission is the definition's create/posting permission.
+    action_permission = definition.edit_permission
+    if definition.is_transactional:
+        action_permission = definition.create_permission or definition.edit_permission
     if (
         actor_context is not None
-        and definition.edit_permission
-        and not actor_context.has_permission(definition.edit_permission)
+        and action_permission
+        and not actor_context.has_permission(action_permission)
     ):
         from app.core.errors import PermissionDeniedError
 
         raise PermissionDeniedError(
             "You do not have permission to perform this action.",
-            details={"required_scope": definition.edit_permission},
+            details={"required_scope": action_permission},
+        )
+
+    document_results = _document_results(session, batch)
+    if document_results:
+        return _reverse_transactional_documents(
+            session,
+            batch,
+            definition,
+            document_results,
+            actor=actor,
+            actor_context=actor_context,
+            request_id=request_id,
         )
 
     plan = _approved_plan(batch)
@@ -266,7 +491,12 @@ def reverse_batch(
             )
             row_savepoint = session.begin_nested()
             try:
-                definition.handler(row, context)
+                handler = definition.handler
+                if handler is None:  # transactional batches branch away earlier
+                    raise ImportDefinitionError(
+                        f"Import definition {definition.key!r} has no row handler."
+                    )
+                handler(row, context)
             except Exception as exc:
                 row_savepoint.rollback()
                 failures.append(f"Row {target['source_row']}: {exc}")

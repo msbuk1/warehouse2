@@ -10,6 +10,8 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 
 const SESSION_ID = "11111111-1111-1111-1111-111111111111";
 const FILE_ID = "22222222-2222-2222-2222-222222222222";
+const BATCH_ID = "55555555-5555-5555-5555-555555555555";
+const DOCUMENT_ID = "66666666-6666-6666-6666-666666666666";
 
 const USER = {
   id: "33333333-3333-3333-3333-333333333333",
@@ -39,10 +41,122 @@ const DEFINITIONS = [
     dependencies: [],
     version: "1",
     natural_key_columns: ["code"],
+    kind: "MASTER",
+    document_group_column: null,
+  },
+];
+
+const TRANSACTIONAL_DEFINITION = {
+  key: "stock-adjustments",
+  label: "Stock adjustments",
+  columns: [
+    { name: "warehouse_code", required: true, description: "The warehouse code" },
+    { name: "reason", required: true, description: "The adjustment reason" },
+  ],
+  dependencies: [],
+  version: "1",
+  natural_key_columns: [],
+  kind: "TRANSACTIONAL",
+  document_group_column: "warehouse_code",
+};
+
+const TRANSACTIONAL_BATCH: Record<string, unknown> = {
+  id: BATCH_ID,
+  definition_key: "stock-adjustments",
+  mode: "CREATE",
+  file_name: "adjustments.csv",
+  checksum: "abc123",
+  load_spec_checksum: "def456",
+  definition_version: "1",
+  load_spec: null,
+  approved_plan: null,
+  approved_plan_checksum: null,
+  status: "COMMITTED",
+  dry_run: false,
+  row_count: 3,
+  valid_row_count: 2,
+  error_count: 1,
+  errors: [],
+  summary: {
+    documents: [
+      {
+        group_key: "WH1 breakdown",
+        outcome: "COMMITTED",
+        document_type: "ADJUST",
+        document_id: null,
+        document_number: "ADJ-2026-001",
+        source_rows: [2, 3],
+        issues: [],
+        reversal_outcome: null,
+      },
+    ],
+    documents_committed: 1,
+    documents_skipped: 1,
+    documents_failed: 0,
+    all_or_nothing: false,
+  },
+  actor: "loader",
+  started_at: "2026-12-30T10:00:00Z",
+  finished_at: "2026-12-30T10:01:00Z",
+  created_at: "2026-12-30T10:00:00Z",
+  updated_at: "2026-12-30T10:01:00Z",
+};
+
+const BATCH_DOCUMENTS = [
+  {
+    id: DOCUMENT_ID,
+    batch_id: BATCH_ID,
+    definition_key: "stock-adjustments",
+    document_group_key: "WH1 breakdown",
+    document_type: "ADJUST",
+    document_id: null,
+    document_number: "ADJ-2026-001",
+    outcome: "COMMITTED",
+    issues: [
+      {
+        kind: "INVALID_VALUE",
+        severity: "error",
+        stage: "validation",
+        source_row: 3,
+        field: "product_sku",
+        message: "Unknown product SKU",
+      },
+    ],
+    reversal_outcome: null,
+    rows: [
+      {
+        id: "77777777-7777-7777-7777-777777777777",
+        batch_id: BATCH_ID,
+        document_result_id: DOCUMENT_ID,
+        document_group_key: "WH1 breakdown",
+        source_row: 2,
+        outcome: "COMMITTED",
+        issues: [],
+      },
+      {
+        id: "88888888-8888-8888-8888-888888888888",
+        batch_id: BATCH_ID,
+        document_result_id: DOCUMENT_ID,
+        document_group_key: "WH1 breakdown",
+        source_row: 3,
+        outcome: "SKIPPED",
+        issues: [
+          {
+            kind: "INVALID_VALUE",
+            severity: "error",
+            stage: "validation",
+            source_row: 3,
+            field: "product_sku",
+            message: "Unknown product SKU",
+          },
+        ],
+      },
+    ],
   },
 ];
 
 let uploadedFile: Record<string, unknown> | null = null;
+let lastUploadUrl: string | null = null;
 
 function validatedFile(): Record<string, unknown> {
   return {
@@ -79,8 +193,21 @@ function validatedFile(): Record<string, unknown> {
   };
 }
 
-async function mockLoadCentre(page: Page, permissions: string[] = USER.permissions) {
+interface MockOptions {
+  definitions?: Record<string, unknown>[];
+  batches?: Record<string, unknown>[];
+  documents?: Record<string, unknown>[];
+}
+
+async function mockLoadCentre(
+  page: Page,
+  permissions: string[] = USER.permissions,
+  options: MockOptions = {},
+) {
   uploadedFile = null;
+  lastUploadUrl = null;
+  const definitions = options.definitions ?? DEFINITIONS;
+  const batches = options.batches ?? [];
   const user = { ...USER, permissions };
 
   await page.route("**/api/v1/**", (route) =>
@@ -98,7 +225,16 @@ async function mockLoadCentre(page: Page, permissions: string[] = USER.permissio
     const request = route.request();
     const pathname = new URL(request.url()).pathname;
     if (pathname.endsWith("/imports/definitions")) {
-      return route.fulfill({ json: DEFINITIONS });
+      return route.fulfill({ json: definitions });
+    }
+    if (pathname.endsWith(`/imports/${BATCH_ID}/documents`)) {
+      return route.fulfill({ json: options.documents ?? [] });
+    }
+    if (pathname.endsWith(`/imports/${BATCH_ID}`)) {
+      const batch = batches.find((item) => item.id === BATCH_ID);
+      return batch
+        ? route.fulfill({ json: batch })
+        : route.fulfill({ status: 404, json: {} });
     }
     if (pathname.endsWith("/imports/mapping-profiles")) {
       return route.fulfill({ json: [] });
@@ -108,13 +244,15 @@ async function mockLoadCentre(page: Page, permissions: string[] = USER.permissio
       return route.fulfill({ json: uploadedFile });
     }
     if (pathname.endsWith("/files")) {
+      lastUploadUrl = request.url();
+      const uploadParams = new URL(request.url()).searchParams;
       uploadedFile = {
         id: FILE_ID,
         session_id: SESSION_ID,
-        definition_key: "uoms",
-        mode: "CREATE",
+        definition_key: uploadParams.get("definition") ?? "uoms",
+        mode: uploadParams.get("mode") ?? "CREATE",
         position: 0,
-        file_name: "uoms.csv",
+        file_name: uploadParams.get("file_name") ?? "uoms.csv",
         source_checksum: "abc123",
         load_spec_checksum: "def456",
         load_spec: null,
@@ -166,8 +304,8 @@ async function mockLoadCentre(page: Page, permissions: string[] = USER.permissio
     if (pathname.endsWith("/imports")) {
       return route.fulfill({
         json: {
-          data: [],
-          pagination: { page: 1, page_size: 20, total: 0, pages: 0 },
+          data: batches,
+          pagination: { page: 1, page_size: 20, total: batches.length, pages: 0 },
         },
       });
     }
@@ -226,6 +364,86 @@ test("DL-01 upload a tiny CSV and validate it", async ({ page }) => {
 
   await expect(fileRegion.getByText("Validated", { exact: true })).toBeVisible();
   await expect(page.getByTestId("import-cleanliness-score")).toHaveText("90.0%");
+});
+
+test("DL-07 transactional definitions are grouped under their own heading", async ({
+  page,
+}) => {
+  await mockLoadCentre(page, undefined, {
+    definitions: [...DEFINITIONS, TRANSACTIONAL_DEFINITION],
+  });
+  await page.goto("/system/data-load");
+
+  await expect(
+    page.getByRole("heading", { name: "Master change", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Transactional", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: /Stock adjustments/ }),
+  ).toBeVisible();
+});
+
+test("DL-07 all or nothing appears only for transactional kinds and is sent on upload", async ({
+  page,
+}) => {
+  await mockLoadCentre(page, undefined, {
+    definitions: [...DEFINITIONS, TRANSACTIONAL_DEFINITION],
+  });
+  await page.goto("/system/data-load");
+
+  const kindSelect = page.locator("#import-new-definition");
+  await expect(kindSelect).toHaveValue("uoms");
+  await expect(page.getByLabel("All or nothing")).toHaveCount(0);
+  await expect(page.locator("#import-new-mode-label")).toBeVisible();
+
+  await kindSelect.selectOption("stock-adjustments");
+  const toggle = page.getByLabel("All or nothing");
+  await expect(toggle).toBeVisible();
+  await expect(toggle).not.toBeChecked();
+  await expect(page.locator("#import-new-mode-label")).toHaveCount(0);
+  await expect(
+    page.getByText(/valid documents are committed/),
+  ).toBeVisible();
+
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "adjustments.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("warehouse_code,reason\nWH1,breakdown\n"),
+  });
+  await toggle.check();
+  await page.getByRole("button", { name: "Start load" }).click();
+
+  await expect(
+    page.getByRole("region", { name: "adjustments.csv" }),
+  ).toBeVisible();
+  await expect.poll(() => lastUploadUrl).toContain("definition=stock-adjustments");
+  await expect.poll(() => lastUploadUrl).toContain("mode=CREATE");
+  await expect.poll(() => lastUploadUrl).toContain("all_or_nothing=true");
+});
+
+test("DL-07 batch detail renders persisted document results", async ({ page }) => {
+  await mockLoadCentre(page, undefined, {
+    definitions: [...DEFINITIONS, TRANSACTIONAL_DEFINITION],
+    batches: [TRANSACTIONAL_BATCH],
+    documents: BATCH_DOCUMENTS,
+  });
+  await page.goto("/system/data-load");
+
+  await page
+    .getByRole("button", { name: "View batch adjustments.csv" })
+    .click();
+
+  await expect(
+    page.getByRole("heading", { name: "Documents", exact: true }),
+  ).toBeVisible();
+  const documents = page.getByTestId("import-batch-documents");
+  await expect(documents.getByText("WH1 breakdown")).toBeVisible();
+  await expect(documents.getByText("Document ADJ-2026-001")).toBeVisible();
+  await expect(documents.getByText("Committed", { exact: true })).toBeVisible();
+  await expect(documents.getByText("1 issue")).toBeVisible();
+  await expect(documents.getByText(/Unknown product SKU/)).toBeVisible();
 });
 
 test("X-14 the load centre is denied without imports:run", async ({ page }) => {

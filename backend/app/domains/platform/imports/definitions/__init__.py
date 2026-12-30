@@ -29,6 +29,11 @@ from app.domains.platform.imports.definitions.sales_finance import (
     charge_definitions_definition,
     fulfilment_methods_definition,
 )
+from app.domains.platform.imports.definitions.transactional import (
+    purchase_orders_definition,
+    sales_orders_definition,
+    stock_adjustments_definition,
+)
 from app.domains.platform.imports.definitions.warehouse import (
     locations_definition,
     warehouses_definition,
@@ -55,6 +60,9 @@ def register_import_definitions(registry: ImportDefinitionRegistry) -> None:
         customers_definition(),
         price_lists_definition(),
         charge_definitions_definition(),
+        stock_adjustments_definition(),
+        sales_orders_definition(),
+        purchase_orders_definition(),
     ):
         registry.register(definition)
 

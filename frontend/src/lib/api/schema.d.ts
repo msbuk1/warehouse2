@@ -802,6 +802,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/{import_id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get persisted per-document results of a transactional batch
+         * @description Return document results with their row results (DL-07).
+         *
+         *     Full list (no pagination): document counts per batch are load-sized,
+         *     and the load centre renders them in one per-document table.
+         */
+        get: operations["get_import_documents_api_v1_imports__import_id__documents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/{import_id}/errors.csv": {
         parameters: {
             query?: never;
@@ -12122,6 +12145,57 @@ export interface components {
              * @default []
              */
             natural_key_columns: string[];
+            /**
+             * Kind
+             * @default MASTER
+             */
+            kind: string;
+            /** Document Group Column */
+            document_group_column?: string | null;
+        };
+        /**
+         * ImportDocumentResultResponse
+         * @description One persisted per-document outcome with its row results (DL-07).
+         */
+        ImportDocumentResultResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /** Definition Key */
+            definition_key: string;
+            /** Document Group Key */
+            document_group_key: string;
+            /** Document Type */
+            document_type?: string | null;
+            /** Document Id */
+            document_id?: string | null;
+            /** Document Number */
+            document_number?: string | null;
+            /** Outcome */
+            outcome: string;
+            /**
+             * Issues
+             * @default []
+             */
+            issues: {
+                [key: string]: unknown;
+            }[];
+            /** Reversal Outcome */
+            reversal_outcome?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Rows
+             * @default []
+             */
+            rows: components["schemas"]["ImportRowResultResponse"][];
         };
         /**
          * ImportMode
@@ -12171,6 +12245,37 @@ export interface components {
             message: string;
             /** Value */
             value?: string | null;
+        };
+        /**
+         * ImportRowResultResponse
+         * @description One persisted per-row outcome of a transactional batch (DL-07).
+         */
+        ImportRowResultResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /** Document Result Id */
+            document_result_id?: string | null;
+            /** Document Group Key */
+            document_group_key?: string | null;
+            /** Source Row */
+            source_row: number;
+            /** Outcome */
+            outcome: string;
+            /**
+             * Issues
+             * @default []
+             */
+            issues: {
+                [key: string]: unknown;
+            }[];
         };
         /**
          * IncotermOut
@@ -19179,6 +19284,11 @@ export interface components {
         /**
          * ReversalResponse
          * @description Outcome of a requested batch reversal.
+         *
+         *     Master reversals report ``reversed_rows``; transactional reversals
+         *     (DL-07) additionally report per-document ``documents`` entries
+         *     (``group_key``, ``outcome``, document identity and reversal detail)
+         *     plus ``reversed_documents`` / ``refused_documents`` counts.
          */
         ReversalResponse: {
             /** Reversed */
@@ -19197,6 +19307,23 @@ export interface components {
             reversed_rows: number;
             /** Reversed At */
             reversed_at?: string | null;
+            /**
+             * Documents
+             * @default []
+             */
+            documents: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Reversed Documents
+             * @default 0
+             */
+            reversed_documents: number;
+            /**
+             * Refused Documents
+             * @default 0
+             */
+            refused_documents: number;
         };
         /** RoleCreateRequest */
         RoleCreateRequest: {
@@ -25802,6 +25929,46 @@ export interface operations {
             };
         };
     };
+    get_import_documents_api_v1_imports__import_id__documents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDocumentResultResponse"][];
+                };
+            };
+            /** @description Batch not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_import_errors_csv_api_v1_imports__import_id__errors_csv_get: {
         parameters: {
             query?: never;
@@ -26015,6 +26182,7 @@ export interface operations {
                 definition: string;
                 mode?: components["schemas"]["ImportMode"];
                 file_name?: string;
+                all_or_nothing?: boolean;
             };
             header?: never;
             path: {

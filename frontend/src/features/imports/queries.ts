@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import {
   getBatch,
   getSession,
+  listBatchDocuments,
   listBatches,
   listDefinitions,
   listMappingProfiles,
@@ -20,6 +21,8 @@ export const importKeys = {
     ["imports", "mapping-profiles", definitionKey ?? ""] as const,
   batches: (params: BatchListParams) => ["imports", "batches", params] as const,
   batch: (batchId: string) => ["imports", "batches", batchId] as const,
+  batchDocuments: (batchId: string) =>
+    ["imports", "batches", batchId, "documents"] as const,
 };
 
 export function definitionsQueryOptions() {
@@ -84,6 +87,15 @@ export function batchQueryOptions(batchId: string | null) {
     queryKey: importKeys.batch(batchId ?? ""),
     queryFn: ({ signal }) => getBatch(batchId as string, signal),
     enabled: batchId !== null && batchId !== "",
+    retry: false,
+  });
+}
+
+export function batchDocumentsQueryOptions(batchId: string | null, enabled: boolean) {
+  return queryOptions({
+    queryKey: importKeys.batchDocuments(batchId ?? ""),
+    queryFn: ({ signal }) => listBatchDocuments(batchId as string, signal),
+    enabled: enabled && batchId !== null && batchId !== "",
     retry: false,
   });
 }

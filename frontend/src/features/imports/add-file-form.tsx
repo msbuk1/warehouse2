@@ -13,6 +13,7 @@ import { t } from "@/lib/labels";
 import {
   addSessionFile,
   createSession,
+  isTransactionalDefinition,
   type ImportDefinition,
   type ImportMode,
 } from "./api";
@@ -48,11 +49,20 @@ export function AddFileForm({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [definitionKey, setDefinitionKey] = useState("");
   const [mode, setMode] = useState<ImportMode>("CREATE");
+  const [allOrNothing, setAllOrNothing] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const effectiveDefinition =
     definitionKey || definitions[0]?.key || "";
+  const selectedDefinition = definitions.find(
+    (definition) => definition.key === effectiveDefinition,
+  );
+  const transactional = isTransactionalDefinition(selectedDefinition);
+  const masterDefinitions = definitions.filter(
+    (definition) => !isTransactionalDefinition(definition),
+  );
+  const transactionalDefinitions = definitions.filter(isTransactionalDefinition);
 
   const uploadMutation = useMutation({
     mutationFn: async (keySeed: string) => {
@@ -64,9 +74,10 @@ export function AddFileForm({
       for (const file of files) {
         await addSessionFile(targetSessionId, {
           definition: effectiveDefinition,
-          mode,
+          mode: transactional ? "CREATE" : mode,
           file,
           idempotencyKey: `${keySeed}-${file.name}-${file.size}`,
+          allOrNothing: transactional && allOrNothing,
         });
       }
       return targetSessionId;
@@ -118,11 +129,26 @@ export function AddFileForm({
             value={effectiveDefinition}
             onChange={(event) => setDefinitionKey(event.target.value)}
           >
-            {definitions.map((definition) => (
-              <option key={definition.key} value={definition.key}>
-                {definition.label}
-              </option>
-            ))}
+            {masterDefinitions.length > 0 ? (
+              <optgroup label={t("imports.definitions-heading", "Master change")}>
+                {masterDefinitions.map((definition) => (
+                  <option key={definition.key} value={definition.key}>
+                    {definition.label}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
+            {transactionalDefinitions.length > 0 ? (
+              <optgroup
+                label={t("imports.definitions-transactional-heading", "Transactional")}
+              >
+                {transactionalDefinitions.map((definition) => (
+                  <option key={definition.key} value={definition.key}>
+                    {definition.label}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
           </Select>
         </Field>
         <Field
@@ -158,23 +184,45 @@ export function AddFileForm({
           ))}
         </ol>
       ) : null}
-      <div className="filter-field">
-        <span className="mini-label" id="import-new-mode-label">
-          {t("imports.new-file-mode", "Mode")}
-        </span>
-        <SegmentedControl
-          label={t("imports.new-file-mode", "Mode")}
-          options={MODES.map((value) => ({ value, label: modeOption(value) }))}
-          value={mode}
-          onChange={(value) => setMode(value as ImportMode)}
-        />
-      </div>
-      <p className="cell-sub">
-        {t(
-          "imports.mode-hint",
-          "Create fails when a record already exists. Update changes matching records. Some kinds of file only allow creating, and the server will say so.",
-        )}
-      </p>
+      {transactional ? (
+        <>
+          <label className="imports-check">
+            <input
+              type="checkbox"
+              checked={allOrNothing}
+              aria-describedby="import-all-or-nothing-hint"
+              onChange={(event) => setAllOrNothing(event.target.checked)}
+            />
+            <span>{t("imports.all-or-nothing", "All or nothing")}</span>
+          </label>
+          <p className="cell-sub" id="import-all-or-nothing-hint">
+            {t(
+              "imports.all-or-nothing-hint",
+              "By default valid documents are committed and invalid ones are skipped. All or nothing rejects the whole file when any document is invalid.",
+            )}
+          </p>
+        </>
+      ) : (
+        <>
+          <div className="filter-field">
+            <span className="mini-label" id="import-new-mode-label">
+              {t("imports.new-file-mode", "Mode")}
+            </span>
+            <SegmentedControl
+              label={t("imports.new-file-mode", "Mode")}
+              options={MODES.map((value) => ({ value, label: modeOption(value) }))}
+              value={mode}
+              onChange={(value) => setMode(value as ImportMode)}
+            />
+          </div>
+          <p className="cell-sub">
+            {t(
+              "imports.mode-hint",
+              "Create fails when a record already exists. Update changes matching records. Some kinds of file only allow creating, and the server will say so.",
+            )}
+          </p>
+        </>
+      )}
       {error ? (
         <div className="error-state" role="alert">
           {error}

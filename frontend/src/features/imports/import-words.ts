@@ -80,6 +80,38 @@ export function operationTone(operation: string | undefined): StatusPillTone {
   }
 }
 
+export function documentOutcomeWord(outcome: string | undefined): string {
+  switch (outcome) {
+    case "COMMITTED":
+      return t("imports.document-outcome-committed", "Committed");
+    case "SKIPPED":
+      return t("imports.document-outcome-skipped", "Skipped");
+    case "FAILED":
+      return t("imports.status-failed", "Failed");
+    case "REVERSED":
+      return t("imports.document-outcome-reversed", "Reversed");
+    case "REVERSAL_REFUSED":
+      return t("imports.document-outcome-reversal-refused", "Reversal refused");
+    default:
+      return sentenceCase(outcome ?? "");
+  }
+}
+
+export function documentOutcomeTone(outcome: string | undefined): StatusPillTone {
+  switch (outcome) {
+    case "COMMITTED":
+    case "REVERSED":
+      return "success";
+    case "FAILED":
+    case "REVERSAL_REFUSED":
+      return "danger";
+    case "SKIPPED":
+      return "muted";
+    default:
+      return "default";
+  }
+}
+
 /** Commit needs every live file validated at its current revision. */
 export function sessionCanCommit(files: { status: string }[]): boolean {
   const active = files.filter((file) => file.status !== "DISCARDED");

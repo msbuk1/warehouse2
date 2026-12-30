@@ -9,16 +9,20 @@ batch record; it never writes domain tables itself.
 from __future__ import annotations
 
 import re
+import uuid
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any, Protocol
 
 from sqlalchemy.orm import Session
 
 from app.domains.platform.imports.errors import ImportCommandError, ImportRowError
+
+if TYPE_CHECKING:  # pragma: no cover - typing only
+    from app.domains.platform.imports.loads.issues import LoadIssue
 
 RowHandler = Callable[["ImportRow", "ImportContext"], None]
 ColumnParser = Callable[[str], object]
@@ -40,6 +44,71 @@ ParentReferencesOf = Callable[[dict[str, Any]], "tuple[tuple[str, tuple[Any, ...
 # validation and commit rebuilds stay deterministic.
 ValidateFile = Callable[[Session, Sequence["ImportRow"], str], Sequence["ImportFileIssue"]]
 OrderOperations = Callable[[list[dict[str, Any]], Mapping[int, "ImportRow"]], list[dict[str, Any]]]
+# Feature 23 stage 2 (DL-07) transactional hooks. A TRANSACTIONAL definition
+# groups rows into documents instead of creating one master record per row.
+# See :class:`ImportDefinition` for the full contract. ``context`` passed to
+# ``execute_document``/``reverse_document`` is an :class:`ImportContext` whose
+# ``mode`` is the file mode and whose ``session`` is the engine transaction.
+GroupKeyOf = Callable[[Session, "ImportRow"], "str | None"]
+ValidateDocument = Callable[
+    [Session, Sequence["ImportRow"]], Sequence["LoadIssue | ImportFileIssue"]
+]
+PlanDocument = Callable[[Session, Sequence["ImportRow"]], Sequence[Mapping[str, Any]]]
+ExecuteDocument = Callable[
+    [Session, Sequence["ImportRow"], "ImportContext"],
+    "tuple[str, uuid.UUID | None, str | None]",
+]
+ReverseDocument = Callable[[Session, "DocumentResultLike", "ImportContext"], Mapping[str, Any]]
+OrderSourceFields = Callable[
+    [str, "uuid.UUID | None"], "tuple[uuid.UUID | None, uuid.UUID | None] | None"
+]
+
+
+class DocumentResultLike(Protocol):
+    """The persisted document-result attributes hooks may rely on (DL-07).
+
+    The engine reverses from ``import_document_result`` rows; definitions
+    receive one such row and must only read these attributes:
+
+    - ``id``: document-result UUID.
+    - ``batch_id``: owning import batch UUID.
+    - ``definition_key``: the transactional definition key.
+    - ``document_group_key``: normalised group key (order source reference,
+      or warehouse + normalised reason for stock adjustments).
+    - ``document_type`` / ``document_id`` / ``document_number``: identity
+      returned by ``execute_document`` at commit.
+    - ``outcome``: last persisted outcome (``COMMITTED`` when first reversed).
+    - ``issues``: JSON-safe issue dicts recorded for the document.
+    - ``reversal_outcome``: JSON-safe detail of a completed reversal, else
+      ``None``.
+    """
+
+    id: uuid.UUID
+    batch_id: uuid.UUID
+    definition_key: str
+    document_group_key: str
+    document_type: str | None
+    document_id: uuid.UUID | None
+    document_number: str | None
+    outcome: str
+    issues: Any
+    reversal_outcome: Any
+
+
+class DocumentReversalRefused(Exception):
+    """A persisted document has progressed; its reversal is refused (DL-07).
+
+    Raise from ``reverse_document`` when the document's normal compensating
+    command no longer applies (for example a Planned order that was received,
+    allocated or invoiced, or a posted stock adjustment that has since moved
+    stock). The engine records ``REVERSAL_REFUSED`` for that document, keeps
+    the other documents' reversals, and never forces the compensation.
+    """
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message
+
 
 _DECIMAL_PATTERN = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$")
 _DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -155,6 +224,11 @@ class ImportContext:
       finer permission than the engine checks (for example the supplier-item
       agreed-price permission) must pass its result to the owning command,
       never a hard-coded ``True``.
+    - ``batch_id`` / ``request_id`` (DL-07): the import batch being committed
+      or reversed and the correlation id, when known. Transactional document
+      handlers may use them as source references (for example a stock
+      posting ``source_id``); ``request_id`` is correlation only, never an
+      idempotency key.
     """
 
     session: Session
@@ -164,6 +238,8 @@ class ImportContext:
     present_fields: frozenset[str] | None = None
     apply_values: dict[str, Any] | None = None
     permission_checker: Callable[[str], bool] | None = None
+    batch_id: uuid.UUID | None = None
+    request_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -215,12 +291,71 @@ class ImportDefinition:
       engine consults both during validation and at commit plan-rebuild;
       the legacy batch service does not, so such handlers must still behave
       row-by-row in file order.
+
+    Transactional contract (DL-07, stage 2). Set ``kind="TRANSACTIONAL"``
+    and ``document_group_column`` to the source column the engine reports in
+    API/errors (the grouping itself is computed by ``group_key_of``). A
+    transactional definition must supply ``group_key_of``,
+    ``validate_document``, ``plan_document`` and ``execute_document``
+    (``__post_init__`` rejects a transactional definition missing any of
+    them); ``handler`` may then be ``None`` and is never called. The legacy
+    ``POST /imports`` path rejects transactional definitions ("must use
+    load sessions").
+
+    - ``group_key_of(session, row) -> str | None``: normalised document
+      group key for one typed row (``row.parsed`` holds typed values; for a
+      row that failed typed validation the parsed dict holds the fields that
+      did parse). ``None`` means the row cannot be grouped (for example a
+      blank order source reference); the engine reports a row-scoped
+      ``MISSING_REQUIRED`` issue and persists a row result with no document.
+      Order group keys are the trimmed, case-sensitive source reference
+      unless recipes normalise it; stock group keys are warehouse ID +
+      normalised reason. Groups commit in order of their first source row.
+    - ``validate_document(session, rows) -> sequence``: document-scoped
+      validation for one group's typed-valid rows in source-row order.
+      Return ``LoadIssue`` items (preferred) or ``ImportFileIssue`` items
+      (the engine converts kind->severity in one place); every issue must
+      carry its ``source_row``. Error-severity issues skip only this
+      document at commit (partial mode) and never block file validation
+      completing; file-scoped errors (for example ``HEADER_MISMATCH`` on a
+      repeated header column is document-scoped per group, while mapping
+      and template errors are file-scoped) still fail the file.
+    - ``plan_document(session, rows) -> list[dict]``: JSON-safe planned
+      operations for the execution plan preview (resolved references,
+      target keys, before/after preview values per row where meaningful).
+      The engine stores them under the plan's ``documents`` entry per group
+      and rebuilds/compares them at commit; a changed document is skipped
+      (partial mode) or rejects the file (all-or-nothing). Exclude
+      generated document numbers and timestamps.
+    - ``execute_document(session, rows, context) -> (type, id, number)``:
+      perform the whole document write through the owning services (never
+      direct table writes) and return ``(document_type, document_id,
+      document_number)``. Called inside the engine's per-document
+      savepoint (partial mode) or one outer transaction (all-or-nothing);
+      raising rolls that document back. ``context.mode`` is the file mode.
+    - ``reverse_document(session, document_result, context) -> dict``:
+      run the document's normal compensating command for one persisted
+      COMMITTED document result and return JSON-safe outcome detail stored
+      as ``reversal_outcome``. Raise :class:`DocumentReversalRefused` when
+      the document has progressed; the engine records ``REVERSAL_REFUSED``
+      and continues with the other documents. Never called twice for a
+      document whose reversal already completed.
+    - ``order_source_fields(document_type, document_id) -> (sales_id,
+      purchase_id) | None``: order definitions only. The engine inserts
+      one ``ImportOrderSource`` row (definition key, normalised group key,
+      the returned sales/purchase id, batch id) in the same transaction as
+      ``execute_document``. Return ``None`` (the default) for non-order
+      definitions such as stock adjustments.
+    - Permissions: declare the posting/create permission in
+      ``create_permission`` (order create permission; stock posting
+      permission) and the entity permission in ``view_permission``. The
+      engine rechecks ``create_permission`` at transactional commit.
     """
 
     key: str
     label: str
     columns: tuple[ImportColumn, ...]
-    handler: RowHandler
+    handler: RowHandler | None = None
     dependencies: tuple[str, ...] = field(default_factory=tuple)
     version: str = "1"
     natural_key_columns: tuple[str, ...] = ()
@@ -235,6 +370,14 @@ class ImportDefinition:
     parent_references_of: ParentReferencesOf | None = None
     validate_file: ValidateFile | None = None
     order_operations: OrderOperations | None = None
+    kind: str = "MASTER"
+    document_group_column: str | None = None
+    group_key_of: GroupKeyOf | None = None
+    validate_document: ValidateDocument | None = None
+    plan_document: PlanDocument | None = None
+    execute_document: ExecuteDocument | None = None
+    reverse_document: ReverseDocument | None = None
+    order_source_fields: OrderSourceFields | None = None
 
     def __post_init__(self) -> None:
         if not _DEFINITION_KEY_PATTERN.fullmatch(self.key):
@@ -260,6 +403,36 @@ class ImportDefinition:
                 raise ImportDefinitionError(
                     f"Mutable field {mutable!r} is not a column of {self.key!r}."
                 )
+        if self.kind not in ("MASTER", "TRANSACTIONAL"):
+            raise ImportDefinitionError(
+                f"Import definition kind {self.kind!r} must be MASTER or TRANSACTIONAL."
+            )
+        if self.document_group_column is not None and self.document_group_column not in names:
+            raise ImportDefinitionError(
+                f"Document group column {self.document_group_column!r} is not a "
+                f"column of {self.key!r}."
+            )
+        if self.kind == "MASTER":
+            if self.handler is None:
+                raise ImportDefinitionError(
+                    f"Master import definition {self.key!r} needs a row handler."
+                )
+        else:
+            missing_hooks = [
+                name
+                for name, hook in (
+                    ("group_key_of", self.group_key_of),
+                    ("validate_document", self.validate_document),
+                    ("plan_document", self.plan_document),
+                    ("execute_document", self.execute_document),
+                )
+                if hook is None
+            ]
+            if missing_hooks:
+                raise ImportDefinitionError(
+                    f"Transactional import definition {self.key!r} must define "
+                    f"document hooks: {', '.join(missing_hooks)}."
+                )
 
     @property
     def column_names(self) -> tuple[str, ...]:
@@ -280,6 +453,68 @@ class ImportDefinition:
         """Whether the definition supports plans, diffs and reversal checks."""
 
         return self.find_existing is not None
+
+    @property
+    def is_transactional(self) -> bool:
+        """Whether this definition loads documents instead of master rows."""
+
+        return self.kind == "TRANSACTIONAL"
+
+    def group_key_for(self, session: Session, row: ImportRow) -> str | None:
+        """Normalised document group key for one row (DL-07), or ``None``."""
+
+        if self.group_key_of is None:
+            return None
+        return self.group_key_of(session, row)
+
+    def validate_document_rows(
+        self, session: Session, rows: Sequence[ImportRow]
+    ) -> Sequence[LoadIssue | ImportFileIssue]:
+        """Document-scoped issues for one group (DL-07); empty if unhooked."""
+
+        if self.validate_document is None:
+            return ()
+        return self.validate_document(session, list(rows))
+
+    def plan_document_rows(
+        self, session: Session, rows: Sequence[ImportRow]
+    ) -> list[dict[str, Any]]:
+        """JSON-safe planned operations for one group (DL-07)."""
+
+        if self.plan_document is None:
+            return []
+        return [dict(operation) for operation in self.plan_document(session, list(rows))]
+
+    def execute_document_rows(
+        self, session: Session, rows: Sequence[ImportRow], context: ImportContext
+    ) -> tuple[str, uuid.UUID | None, str | None]:
+        """Execute one whole document through the owning services (DL-07)."""
+
+        if self.execute_document is None:
+            raise ImportDefinitionError(
+                f"Transactional import definition {self.key!r} has no execute_document hook."
+            )
+        return self.execute_document(session, list(rows), context)
+
+    def reverse_document_for(
+        self, session: Session, document_result: DocumentResultLike, context: ImportContext
+    ) -> dict[str, Any]:
+        """Run one document's compensating command (DL-07)."""
+
+        if self.reverse_document is None:
+            raise DocumentReversalRefused(
+                f"Import definition {self.key!r} provides no reverse_document hook."
+            )
+        return dict(self.reverse_document(session, document_result, context))
+
+    def order_source_ids(
+        self, document_type: str, document_id: uuid.UUID | None
+    ) -> tuple[uuid.UUID | None, uuid.UUID | None] | None:
+        """Sales/purchase ids for the order-source row (DL-07), if any."""
+
+        if self.order_source_fields is None:
+            return None
+        return self.order_source_fields(document_type, document_id)
 
     @property
     def mutable_field_names(self) -> tuple[str, ...]:

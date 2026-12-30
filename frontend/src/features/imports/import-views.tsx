@@ -4,18 +4,26 @@ import { TriangleAlert } from "lucide-react";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Pagination } from "@/components/ui/pagination";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
-import { t } from "@/lib/labels";
+import { t, tn } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 
 import {
+  asRecord,
   formatCellValue,
   formatNaturalKey,
   planCounts,
   type ExecutionPlan,
+  type ImportDocumentResult,
   type LoadIssueView,
+  type PlanDocument,
   type PlanOperation,
 } from "./api";
-import { operationTone, operationWord } from "./import-words";
+import {
+  documentOutcomeTone,
+  documentOutcomeWord,
+  operationTone,
+  operationWord,
+} from "./import-words";
 
 const PREVIEW_PAGE_SIZE = 20;
 
@@ -270,6 +278,296 @@ export function PlanSummary({
             />
           ) : null}
         </>
+      ) : null}
+    </div>
+  );
+}
+
+function issueLine(issue: Record<string, unknown>): string {
+  const message =
+    typeof issue.message === "string" && issue.message.length > 0
+      ? issue.message
+      : sentenceCase(typeof issue.kind === "string" ? issue.kind : "");
+  const row = issue.source_row ?? issue.row;
+  if (typeof row === "number" && message.length > 0) {
+    return t("imports.issue-row-message", "Row {row}: {message}", {
+      row,
+      message,
+    });
+  }
+  return message;
+}
+
+function detailText(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value !== "object") return formatCellValue(value);
+  const record = asRecord(value);
+  for (const field of ["message", "error", "reason", "status"]) {
+    const text = record[field];
+    if (typeof text === "string" && text.length > 0) return text;
+  }
+  return formatCellValue(value);
+}
+
+interface PlanDocumentRow {
+  key: string;
+  document: PlanDocument;
+  rowCount: number;
+  issueCount: number;
+}
+
+/** Per-document preview from a validated transactional plan (DL-07). */
+export function PlanDocumentsTable({
+  documents,
+  issues,
+}: {
+  documents: PlanDocument[];
+  issues: LoadIssueView[];
+}) {
+  const [page, setPage] = useState(1);
+  const rows: PlanDocumentRow[] = documents.map((document, index) => {
+    const sourceRows = new Set(document.source_rows ?? []);
+    return {
+      key: `${index}-${document.group_key ?? ""}`,
+      document,
+      rowCount: sourceRows.size,
+      issueCount: issues.filter(
+        (issue) => issue.source_row !== null && issue.source_row !== undefined && sourceRows.has(issue.source_row),
+      ).length,
+    };
+  });
+  const pageRows = rows.slice((page - 1) * PREVIEW_PAGE_SIZE, page * PREVIEW_PAGE_SIZE);
+
+  const columns: DataTableColumn<PlanDocumentRow>[] = [
+    {
+      key: "document",
+      header: t("imports.column-document", "Document"),
+      render: (row) => row.document.group_key ?? "",
+    },
+    {
+      key: "rows",
+      header: t("imports.column-rows", "Rows"),
+      numeric: true,
+      render: (row) => row.rowCount,
+    },
+    {
+      key: "issues",
+      header: t("imports.column-issues", "Issues"),
+      numeric: true,
+      render: (row) => row.issueCount,
+    },
+  ];
+
+  return (
+    <div data-testid="import-plan-documents">
+      <DataTable
+        columns={columns}
+        rows={pageRows}
+        getRowKey={(row) => row.key}
+        caption={t(
+          "imports.plan-documents-caption",
+          "Documents in this file, with their row and issue counts.",
+        )}
+        emptyTitle={t("imports.no-plan-documents", "No documents")}
+        emptyMessage={t(
+          "imports.no-plan-documents-message",
+          "The plan contains no documents.",
+        )}
+      />
+      {rows.length > PREVIEW_PAGE_SIZE ? (
+        <Pagination
+          page={page}
+          pageSize={PREVIEW_PAGE_SIZE}
+          total={rows.length}
+          onPageChange={setPage}
+          unit={t("imports.plan-documents-unit", "documents")}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** Persisted per-document outcomes of a transactional batch (DL-07). */
+export function DocumentResultsTable({
+  documents,
+}: {
+  documents: ImportDocumentResult[];
+}) {
+  const [page, setPage] = useState(1);
+  const pageRows = documents.slice(
+    (page - 1) * PREVIEW_PAGE_SIZE,
+    page * PREVIEW_PAGE_SIZE,
+  );
+
+  const columns: DataTableColumn<ImportDocumentResult>[] = [
+    {
+      key: "document",
+      header: t("imports.column-document", "Document"),
+      render: (row) => (
+        <>
+          {row.document_group_key}
+          {row.document_number ? (
+            <span className="cell-sub">
+              {t("imports.document-number", "Document {number}", {
+                number: row.document_number,
+              })}
+            </span>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      key: "outcome",
+      header: t("imports.column-outcome", "Outcome"),
+      render: (row) => (
+        <StatusPill tone={documentOutcomeTone(row.outcome)}>
+          {documentOutcomeWord(row.outcome)}
+        </StatusPill>
+      ),
+    },
+    {
+      key: "rows",
+      header: t("imports.column-rows", "Rows"),
+      numeric: true,
+      render: (row) => row.rows.length,
+    },
+    {
+      key: "issues",
+      header: t("imports.column-issues", "Issues"),
+      render: (row) => {
+        const lines = row.issues.map((issue) => issueLine(asRecord(issue)));
+        return (
+          <>
+            {tn("imports.document-issue-count", lines.length, {
+              one: "{count} issue",
+              other: "{count} issues",
+            })}
+            {lines.map((line, index) => (
+              <span className="cell-sub" key={`${index}-${line}`}>
+                {line}
+              </span>
+            ))}
+          </>
+        );
+      },
+    },
+    {
+      key: "reversal",
+      header: t("imports.column-reversal", "Reversal"),
+      render: (row) => detailText(row.reversal_outcome),
+    },
+  ];
+
+  return (
+    <div data-testid="import-batch-documents">
+      <DataTable
+        columns={columns}
+        rows={pageRows}
+        getRowKey={(row) => row.id}
+        caption={t(
+          "imports.batch-documents-caption",
+          "Per-document outcomes for this batch.",
+        )}
+        emptyTitle={t("imports.no-batch-documents", "No documents")}
+        emptyMessage={t(
+          "imports.no-batch-documents-message",
+          "This batch has no document results.",
+        )}
+      />
+      {documents.length > PREVIEW_PAGE_SIZE ? (
+        <Pagination
+          page={page}
+          pageSize={PREVIEW_PAGE_SIZE}
+          total={documents.length}
+          onPageChange={setPage}
+          unit={t("imports.plan-documents-unit", "documents")}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+interface ReversalDocumentRow {
+  key: string;
+  entry: Record<string, unknown>;
+}
+
+/** Per-document outcomes from a transactional reversal response (DL-07). */
+export function ReversalDocumentsTable({
+  documents,
+}: {
+  documents: Record<string, unknown>[];
+}) {
+  const [page, setPage] = useState(1);
+  const rows: ReversalDocumentRow[] = documents.map((entry, index) => ({
+    key: `${index}-${typeof entry.group_key === "string" ? entry.group_key : ""}`,
+    entry,
+  }));
+  const pageRows = rows.slice((page - 1) * PREVIEW_PAGE_SIZE, page * PREVIEW_PAGE_SIZE);
+
+  const columns: DataTableColumn<ReversalDocumentRow>[] = [
+    {
+      key: "document",
+      header: t("imports.column-document", "Document"),
+      render: (row) => (
+        <>
+          {typeof row.entry.group_key === "string" ? row.entry.group_key : ""}
+          {typeof row.entry.document_number === "string" && row.entry.document_number ? (
+            <span className="cell-sub">
+              {t("imports.document-number", "Document {number}", {
+                number: row.entry.document_number,
+              })}
+            </span>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      key: "outcome",
+      header: t("imports.column-outcome", "Outcome"),
+      render: (row) => (
+        <StatusPill
+          tone={documentOutcomeTone(
+            typeof row.entry.outcome === "string" ? row.entry.outcome : undefined,
+          )}
+        >
+          {documentOutcomeWord(
+            typeof row.entry.outcome === "string" ? row.entry.outcome : undefined,
+          )}
+        </StatusPill>
+      ),
+    },
+    {
+      key: "detail",
+      header: t("imports.column-detail", "Detail"),
+      render: (row) => detailText(row.entry.detail ?? row.entry.reversal_outcome),
+    },
+  ];
+
+  return (
+    <div data-testid="import-reversal-documents">
+      <DataTable
+        columns={columns}
+        rows={pageRows}
+        getRowKey={(row) => row.key}
+        caption={t(
+          "imports.reversal-documents-caption",
+          "Per-document reversal outcomes.",
+        )}
+        emptyTitle={t("imports.no-reversal-documents", "No documents")}
+        emptyMessage={t(
+          "imports.no-reversal-documents-message",
+          "The reversal reported no documents.",
+        )}
+      />
+      {rows.length > PREVIEW_PAGE_SIZE ? (
+        <Pagination
+          page={page}
+          pageSize={PREVIEW_PAGE_SIZE}
+          total={rows.length}
+          onPageChange={setPage}
+          unit={t("imports.plan-documents-unit", "documents")}
+        />
       ) : null}
     </div>
   );

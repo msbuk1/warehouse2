@@ -414,6 +414,7 @@ class SalesOrderService:
         delivery_address_id: uuid.UUID | _Unset | None = UNSET,
         delivery_address: dict[str, Any] | None = None,
         initial_status: int = 20,
+        validation: str | None = None,
         lines: builtins.list[LineInput] | None = None,
         charges: builtins.list[ChargeInput] | None = None,
         currency_code: str | None = None,
@@ -423,7 +424,19 @@ class SalesOrderService:
         request_id: str | None = None,
         today: date | None = None,
     ) -> SalesOrder:
-        """Create a Planned (10, incomplete OK) or Entered (20, strict) order."""
+        """Create a Planned (10, incomplete OK) or Entered (20, strict) order.
+
+        ``validation`` separates strictness from ``initial_status``:
+        ``None`` (default) preserves the historical coupling (strict iff
+        ``initial_status == 20``), ``"STRICT"`` forces the full strict
+        validation at any initial status and ``"LAX"`` forces the lax
+        incomplete-order validation. ``create`` never runs the
+        enter/acknowledge side effects in any mode: no allocation, no
+        credit-exposure check and no outbox confirmation event (those
+        belong to ``enter``/``acknowledge``), so an imported order can be
+        persisted fully validated at Planned via
+        ``initial_status=10, validation="STRICT"``.
+        """
 
         login, user_id, permissions = _actor_parts(self._session, actor)
         if initial_status not in (10, 20):
@@ -431,7 +444,17 @@ class SalesOrderService:
                 "initial_status must be 10 (Planned) or 20 (Entered).",
                 details={"field": "initial_status"},
             )
-        strict = initial_status == 20
+        if validation is None:
+            strict = initial_status == 20
+        elif validation == "STRICT":
+            strict = True
+        elif validation == "LAX":
+            strict = False
+        else:
+            raise UnprocessableError(
+                'validation must be "STRICT" or "LAX".',
+                details={"field": "validation"},
+            )
         reference_date = today or date.today()
         effective_date = order_date or reference_date
         customer = self._load_customer(customer_id, strict=strict, hint=False)

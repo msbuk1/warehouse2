@@ -699,6 +699,76 @@ class StockPostingService:
         )
         return document
 
+    def _assert_serials_not_on_hand_elsewhere(
+        self, prepared: builtins.list[_PreparedAdjustment]
+    ) -> None:
+        """Reject counting a serial as 1 while it is on hand elsewhere (DL-07).
+
+        Runs before any adjustment write, after the generic balances are
+        locked. A serial line counted as 1 whose lot has a positive lot
+        balance at a different location rejects the whole adjustment;
+        counting 1 where the serial already is (zero variance) and
+        counting 0 anywhere stay allowed, and a 0+1 pair in one
+        adjustment cannot simulate a MOVE (use ``post_move``). The same
+        serial counted as 1 at two locations within this adjustment is
+        rejected even when no location holds it yet. Positive lot
+        balances for the candidate lots are locked in
+        ``(lot_id, location_id)`` order, matching ``_lock_lot_balances``.
+        """
+
+        candidates = [
+            (index, item)
+            for index, item in enumerate(prepared, start=1)
+            if item.product.serial_tracked and item.lot is not None and item.counted == Decimal("1")
+        ]
+        if not candidates:
+            return
+
+        def reject(index: int, item: _PreparedAdjustment) -> UnprocessableError:
+            assert item.lot is not None
+            label = item.lot.serial_number or item.lot.lot_number or str(item.lot.id)
+            return UnprocessableError(
+                f"Line {index}: serial {label} is on hand at another location "
+                "and cannot be counted as 1 here; use MOVE to relocate it.",
+                details={
+                    "field": "counted_quantity",
+                    "line": index,
+                    "reason": "serial_on_hand_elsewhere",
+                },
+            )
+
+        seen_at: dict[uuid.UUID, uuid.UUID] = {}
+        for index, item in candidates:
+            assert item.lot is not None
+            first_location = seen_at.get(item.lot.id)
+            if first_location is not None and first_location != item.location.id:
+                raise reject(index, item)
+            seen_at[item.lot.id] = item.location.id
+
+        lot_ids = {item.lot.id for _index, item in candidates if item.lot is not None}
+        rows = (
+            self._session.execute(
+                select(InventoryLotBalance)
+                .where(
+                    InventoryLotBalance.lot_id.in_(lot_ids),
+                    InventoryLotBalance.qty > ZERO,
+                )
+                .order_by(InventoryLotBalance.lot_id, InventoryLotBalance.location_id)
+                .with_for_update()
+            )
+            .scalars()
+            .all()
+        )
+        on_hand_at: dict[uuid.UUID, builtins.list[uuid.UUID]] = {}
+        for row in rows:
+            on_hand_at.setdefault(row.lot_id, []).append(row.location_id)
+        for index, item in candidates:
+            assert item.lot is not None
+            if any(
+                location_id != item.location.id for location_id in on_hand_at.get(item.lot.id, [])
+            ):
+                raise reject(index, item)
+
     # -- ADJUST (absolute count; variance to GL at WAC, P2I-21/R2R-46) ------
 
     def post_adjust(
@@ -722,7 +792,9 @@ class StockPostingService:
         journal's id; every journal id is recorded in the posting audit.
         Zero-variance lines write no log and no GL amounts; a group whose
         net amount is zero posts no journal. Unresolved determination
-        (GLD-12) rejects the whole adjustment.
+        (GLD-12) rejects the whole adjustment. A serial counted as 1
+        while on hand at a different location rejects the whole
+        adjustment (DL-07; see ``_assert_serials_not_on_hand_elsewhere``).
         """
 
         login, _user_id = _actor_parts(self._session, actor)
@@ -786,6 +858,7 @@ class StockPostingService:
         balances = self._lock_balances(
             [(item.product.id, item.location.id) for item in prepared], actor_login=login
         )
+        self._assert_serials_not_on_hand_elsewhere(prepared)
         document = self._new_document(
             actor_login=login,
             document_type="ADJUST",
