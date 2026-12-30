@@ -33,6 +33,7 @@ from app.core.config import Settings, get_settings
 from app.core.db import get_session_factory
 from app.core.field_crypto import FieldCipher
 from app.core.logging import configure_logging
+from app.domains.assistant.conversations import purge_for_retention
 from app.domains.emailing import smtp as emailing_smtp
 from app.domains.emailing.models import CompanyEmailSetting, EmailOutbox
 from app.domains.emailing.services import (
@@ -1329,6 +1330,29 @@ def _sweep_expired_report_exports(
         return swept
 
 
+def _sweep_assistant_conversations(
+    factory: sessionmaker[Session],
+    *,
+    settings: Settings,
+) -> int:
+    """Purge conversations past retention (AST-08), bounded per pass.
+
+    Runs on the idle pass next to the expired-export sweep: retention keeps
+    the last 50 conversations per user and applies the configured age limit
+    (``0`` disables it), and both limits are enforced together by
+    :func:`~app.domains.assistant.conversations.purge_for_retention`. Each
+    purge hard-deletes transcript rows and leaves a metadata-only audit row.
+    """
+    with factory() as session:
+        purged = purge_for_retention(
+            session,
+            retention_days=settings.assistant_conversation_retention_days,
+            now=datetime.now(UTC),
+        )
+        session.commit()
+        return purged
+
+
 def process_once(
     *,
     session_factory: sessionmaker[Session] | None = None,
@@ -1400,8 +1424,10 @@ def process_once(
                     lease_minutes=resolved.worker_lease_minutes,
                 )
                 if rate_claim is None:
-                    # Idle pass: sweep expired export blobs (bounded batch).
+                    # Idle pass: sweep expired export blobs (bounded batch)
+                    # and conversations past assistant retention (AST-08).
                     _sweep_expired_report_exports(factory, settings=resolved)
+                    _sweep_assistant_conversations(factory, settings=resolved)
                     return WorkerRun(jobs_processed=0, outbox_dispatched=outbox_dispatched)
                 _process_exchange_rate_fetch_job(factory, rate_claim)
                 return WorkerRun(jobs_processed=1, outbox_dispatched=outbox_dispatched)

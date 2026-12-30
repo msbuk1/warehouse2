@@ -114,6 +114,10 @@ def assistant_session(platform_engine: Engine) -> Iterator[Session]:
         session.rollback()
     with platform_engine.begin() as connection:
         connection.execute(text("DELETE FROM assistant_usage_counter"))
+        # Conversation and message rows are not master data, so this fixture
+        # clears them itself (feature 48 slice 2b3); the cascade removes the
+        # messages.
+        connection.execute(text("DELETE FROM assistant_conversation"))
     truncate_master_data(platform_engine)
 
 
