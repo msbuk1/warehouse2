@@ -18,6 +18,9 @@ htmlcov/
 backend/data/
 *.egg-info/
 
+# Golden runner artifacts (batch reports, transcripts, snapshot dumps)
+artifacts/
+
 # Node
 node_modules/
 dist/

@@ -35,6 +35,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import httpx2
+
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = BACKEND_DIR.parent
 if str(BACKEND_DIR) not in sys.path:
@@ -181,8 +183,6 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 def _provider_client(settings: Any) -> httpx2.AsyncClient:
     """Build the OpenAI-compatible HTTP client the batch streams through."""
-    import httpx2
-
     timeout = float(settings.assistant_request_timeout_seconds)
     return httpx2.AsyncClient(
         follow_redirects=False,

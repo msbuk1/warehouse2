@@ -35,6 +35,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
@@ -263,8 +264,19 @@ def migrate(url: str) -> None:
 
 
 def seed_batch(session: Session) -> Any:
-    """Seed the batch through the project's own application seed path."""
-    return seed_identity(session)
+    """Seed the batch through the project's own application seed path.
+
+    The runner never signs in: actors are built from the seeded rows, so the
+    administrator password is either the operator's
+    ``WAREHOUSE2_SEED_ADMIN_PASSWORD`` or a random value that is never
+    stored or printed. The project seed refuses to create an administrator
+    without one.
+    """
+    password = os.environ.get("WAREHOUSE2_SEED_ADMIN_PASSWORD") or secrets.token_urlsafe(32)
+    try:
+        return seed_identity(session, admin_password=password)
+    except SystemExit as exc:
+        raise GoldenError(f"The identity seed failed: {exc}") from exc
 
 
 def alembic_revision(engine: Engine) -> str | None:
@@ -346,10 +358,14 @@ def _run_pg(executable: str, arguments: list[str], url: str) -> None:
         check=False,
     )
     if result.returncode != 0:
-        raise GoldenError(
-            f"{Path(executable).name} failed (exit {result.returncode}): {result.stderr.strip()}",
-            exit_code=EXIT_GATE_FAILED,
-        )
+        stderr = result.stderr.strip()
+        message = f"{Path(executable).name} failed (exit {result.returncode}): {stderr}"
+        if "server version mismatch" in stderr:
+            message += (
+                " — the PostgreSQL client is older than the server; install a matching "
+                "client (or put a newer one on PATH) before running the golden gate."
+            )
+        raise GoldenError(message, exit_code=EXIT_GATE_FAILED)
 
 
 def snapshot_database(url: str, dump_path: Path) -> None:
@@ -750,7 +766,7 @@ def grade_item(
     item: GoldenItem,
     evidence: ItemEvidence,
     *,
-    session: Session,
+    session: Session | None = None,
     calibration: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> ItemResult:
     """Grade one item against its declared expectations and the snapshot.
@@ -818,6 +834,17 @@ def grade_item(
                 "comparison": assertion.comparison,
                 "passed": False,
                 "error": "unregistered",
+            }
+            continue
+        if session is None:
+            failures.append(
+                f"data assertion {assertion.name!r} needs a snapshot session; the harness "
+                "grades assertions against the restored snapshot"
+            )
+            details.setdefault("assertions", {})[assertion.name] = {
+                "comparison": assertion.comparison,
+                "passed": False,
+                "error": "no snapshot session",
             }
             continue
         try:
@@ -1369,7 +1396,11 @@ def run_batch(
     if runs < 1:
         raise GoldenError("The runner needs at least one run (--runs).")
     clock = now or _utc_now
-    started_at = _iso(clock())
+    started_moment = clock()
+    started_at = _iso(started_moment)
+    batch_id = (
+        f"golden-{started_moment.astimezone(UTC).strftime('%Y%m%dT%H%M%SZ')}-v{suite.suite_version}"
+    )
     report_dir.mkdir(parents=True, exist_ok=True)
 
     ensure_database(evaluation_url)
@@ -1437,8 +1468,7 @@ def run_batch(
         )
 
     report = build_report(
-        batch_id=f"golden-{started_at.replace('-', '').replace(':', '').replace('+', 'p')}"
-        f"-v{suite.suite_version}",
+        batch_id=batch_id,
         started_at=started_at,
         finished_at=_iso(clock()),
         repository_revision=repository_revision(),
