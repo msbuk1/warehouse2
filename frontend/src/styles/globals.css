@@ -111,6 +111,8 @@
   --radius-card: 12px;
   --topbar-h: 58px;
   --sidebar-w: 236px;
+  --sidebar-rail-w: 68px;
+  --assistant-w: 480px;
   --rail-w: 300px;
 }
 
@@ -825,6 +827,44 @@ a {
   font-weight: 700;
 }
 
+/* Home icon for the rail head; the brand text shows only when expanded. */
+.sidebar-brand-icon {
+  display: none;
+}
+
+.sidebar-brand-icon svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  stroke-width: 1.75;
+}
+
+/* Desktop collapse toggle for the icon rail: the shared IconButton
+   (.icon-btn-sm) recoloured for the dark sidebar. Hidden in the mobile
+   drawer (980px block below) so the drawer keeps its close button alone. */
+.sidebar-head .sidebar-collapse-toggle {
+  border-color: var(--nav-ink);
+  background: transparent;
+  color: var(--nav-strong);
+}
+
+.sidebar-head .sidebar-collapse-toggle:hover {
+  background: var(--nav-hover);
+  color: var(--nav-strong);
+}
+
+.sidebar-head .sidebar-collapse-toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -3px;
+}
+
+.sidebar-head .sidebar-collapse-toggle svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  stroke-width: 1.75;
+}
+
 .nav-section {
   padding: 1px 0;
 }
@@ -918,6 +958,84 @@ a.nav-link:focus-visible {
 
 .nav-count {
   font-size: var(--text-xs);
+}
+
+/* Leaf item icon: shown only in the rail (see below); expanded rows are
+   label-only, as before. */
+.nav-link-icon {
+  display: none;
+}
+
+.nav-link-icon svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  stroke-width: 1.75;
+}
+
+/* Collapsed sidebar (desktop only): an icon rail. Group headings hide,
+   their icons stay, and the current page's dot stays on the group icon;
+   the brand becomes a home icon link. Opening a group shows each item's
+   icon in place of its label (labels move to aria-label/title in
+   sidebar.tsx). The 980px block below keeps the mobile drawer full
+   width with labels. */
+@media (min-width: 981px) {
+  .app-frame.nav-collapsed {
+    --sidebar-w: var(--sidebar-rail-w);
+  }
+
+  .app-frame.nav-collapsed .sidebar {
+    padding: 0 8px 16px;
+  }
+
+  .app-frame.nav-collapsed .sidebar-head {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .app-frame.nav-collapsed .sidebar-brand {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .app-frame.nav-collapsed .sidebar-brand-icon {
+    display: inline-flex;
+  }
+
+  .app-frame.nav-collapsed .sidebar-brand-label {
+    display: none;
+  }
+
+  .app-frame.nav-collapsed .nav-parent {
+    position: relative;
+    justify-content: center;
+    padding: 4px 0;
+  }
+
+  .app-frame.nav-collapsed .nav-parent-label,
+  .app-frame.nav-collapsed .nav-marker {
+    display: none;
+  }
+
+  .app-frame.nav-collapsed .nav-dot {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+  }
+
+  .app-frame.nav-collapsed .nav-link {
+    justify-content: center;
+    padding: 4px 0;
+  }
+
+  .app-frame.nav-collapsed .nav-link-label,
+  .app-frame.nav-collapsed .nav-count {
+    display: none;
+  }
+
+  .app-frame.nav-collapsed .nav-link-icon {
+    display: inline-flex;
+  }
 }
 
 
@@ -5169,6 +5287,10 @@ main > * > .workflow {
     display: flex;
   }
 
+  .sidebar-head .sidebar-collapse-toggle {
+    display: none;
+  }
+
   .drawer-backdrop {
     position: fixed;
     inset: 0;
@@ -7383,11 +7505,12 @@ dialog.inspector-query {
   margin-top: 2px;
 }
 
-/* ── Assistant panel (feature 48, slice 2c) ───────────────────────────
-   The slide-out chat panel: a side panel by DESIGN.md's rules — at most
-   480px, left border, no shadow, over the page without blocking it,
-   head fixed, body scrolls, does not print. One layer above the record
-   inspector so both can be open at once. */
+/* ── Assistant panel (feature 48, slice 2c; docked) ───────────────────
+   Desktop (>980px): a third column of the app-frame grid, so opening the
+   panel shrinks main instead of covering it. Side panel by DESIGN.md's
+   rules — at most 480px (--assistant-w), left border, no shadow, head
+   fixed, body scrolls, does not print. At 980px and below it keeps the
+   slide-over behaviour below: fixed, one layer above the inspector. */
 
 .assistant-panel-toggle {
   display: inline-grid;
@@ -7416,15 +7539,57 @@ dialog.inspector-query {
   height: 22px;
 }
 
+.app-frame.assistant-open {
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--assistant-w);
+}
+
+/* The record inspector is fixed to the right edge; with the assistant
+   docked beside main it would cover the panel, so on desktop the whole
+   inspector shifts left by the assistant column: the closed tab sits
+   against the panel's left edge, and the open panel (and its expanded
+   tab) sit between main and the assistant, stacking over main's right
+   edge as the inspector always has. Mobile keeps the tab and panel at
+   the edge under the overlay assistant panel, as before. */
+@media (min-width: 981px) {
+  .app-frame.assistant-open .inspector-tab:not([aria-expanded="true"]) {
+    right: var(--assistant-w);
+  }
+
+  .app-frame.assistant-open .inspector-panel {
+    right: var(--assistant-w);
+  }
+
+  .app-frame.assistant-open .inspector-tab[aria-expanded="true"] {
+    right: calc(var(--assistant-w) + var(--inspector-w));
+  }
+}
+
 .assistant-panel {
-  position: fixed;
-  inset: 0 0 0 auto;
-  z-index: 36;
+  grid-column: 3;
+  grid-row: 1 / -1;
+  position: sticky;
+  top: 0;
   display: flex;
   flex-direction: column;
-  width: min(480px, 100vw);
+  height: 100vh;
+  min-height: 0;
+  min-width: 0;
   border-left: 1px solid var(--line);
   background: var(--screen-soft);
+}
+
+@media (max-width: 980px) {
+  .app-frame.assistant-open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .assistant-panel {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 36;
+    width: min(var(--assistant-w), 100vw);
+    height: auto;
+  }
 }
 
 .assistant-panel-head {
