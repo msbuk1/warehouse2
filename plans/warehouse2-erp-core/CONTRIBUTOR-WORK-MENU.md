@@ -12,11 +12,13 @@ V1 scope — i.e. the candidate pool for contributors.
 These have a feature file or a bounded follow-up note, touch disjoint write
 scopes, and don't put the ledger/stock core at risk.
 
-1. **Feature 23 — Bulk master data import** (not started)
-   Templates, dry run, per-row errors, create/update, import centre; master
-   data only. Depends on 01, 04, 05, 06C, 14 — all done. Biggest single
-   unblocker for adoption/migration; also the natural home for bank-statement
-   format parsers (camt.053/OFX/MT940) later.
+1. **Feature 23 — Data Load Tool** (claimed in issue #162, 2026-12-30; spec
+   revised; not built)
+   Shared load sessions, templates, mapping profiles, recipes/aliases,
+   cleanliness score, mass change and the load centre, then stock adjustments,
+   sales orders and purchase orders. Depends on 01, 04, 05, 06C, 07, 09, 14, 15,
+   41 (all done). Journals, opening balances and stock counts stay with their
+   owning features.
 2. **Feature 26 — Budgets and budget-vs-actual** (claimed in issue 156; server slice built)
    Versioned budgets by account/period/dimension; spread, copy, import,
    variance. Depends on 06, 06D, 21 — all done. Self-contained reporting
