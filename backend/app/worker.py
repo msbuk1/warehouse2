@@ -72,12 +72,17 @@ from app.domains.platform.audit import AuditService
 from app.domains.platform.imports.batch_service import (
     ImportBatchInProgress,
     ImportBatchService,
+    ensure_import_definitions_registered,
 )
 from app.domains.platform.imports.definition import (
     DEFAULT_IMPORT_REGISTRY,
     ImportDefinitionRegistry,
 )
 from app.domains.platform.imports.errors import ImportValidationError
+from app.domains.platform.imports.loads.session_service import (
+    process_import_validate_job,
+    purge_expired_load_sessions,
+)
 from app.domains.platform.jobs import JobService
 from app.domains.platform.models import ImportBatch, Job, OutboxMessage
 from app.domains.platform.outbox import OutboxDispatcher, OutboxService, Publisher
@@ -96,6 +101,8 @@ from app.domains.reporting.querywriter import (
 logger = logging.getLogger(__name__)
 
 IMPORT_JOB_TYPE = "import.batch"
+IMPORT_VALIDATE_JOB_TYPE = "import.validate"
+IMPORT_EXPIRE_JOB_TYPE = "import.expire_sessions"
 
 
 @dataclass(frozen=True)
@@ -306,6 +313,90 @@ def _process_import_job(
             session.rollback()
             logger.exception("import_job_failed id=%s", claim.job_id)
             _record_job_failure(factory, claim, exc)
+
+
+def _record_load_job_failure(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+    exc: Exception,
+) -> None:
+    """Record a crashed load-session job while this claim is still current."""
+
+    with factory() as session, session.begin():
+        job = _lock_claimed_job(session, claim)
+        if job is None:
+            return
+        JobService(session).fail(job, str(exc))
+
+
+def _process_import_validate_job(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+    *,
+    registry: ImportDefinitionRegistry,
+    settings: Settings,
+) -> None:
+    """Run one claimed async load validation (DL-01).
+
+    A dry run writes only job and session workflow state: validation never
+    creates an ImportBatch, business audit, outbox event or domain row. A
+    stale revision discards the result (rolled back here) and the job still
+    succeeds with a discarded result.
+    """
+
+    try:
+        with factory() as session:
+            job = _lock_claimed_job(session, claim)
+            if job is None:
+                session.rollback()
+                logger.info("import_validate_claim_lost id=%s", claim.job_id)
+                return
+            result = process_import_validate_job(session, job, registry=registry, settings=settings)
+            if result.get("discarded"):
+                session.rollback()
+                with factory() as discard_session, discard_session.begin():
+                    discarded_job = _lock_claimed_job(discard_session, claim)
+                    if discarded_job is not None:
+                        JobService(discard_session).succeed(discarded_job, result=result)
+                return
+            claimed_job = _lock_claimed_job(session, claim)
+            if claimed_job is None:
+                session.rollback()
+                logger.info("import_validate_claim_lost id=%s", claim.job_id)
+                return
+            JobService(session).succeed(claimed_job, result=result)
+            session.commit()
+    except Exception as exc:
+        logger.exception("import_validate_job_failed id=%s", claim.job_id)
+        _record_load_job_failure(factory, claim, exc)
+
+
+def _process_import_expire_job(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+    *,
+    registry: ImportDefinitionRegistry,
+) -> None:
+    """Purge expired uncommitted load files for one claimed job (DL-01)."""
+
+    try:
+        with factory() as session:
+            job = _lock_claimed_job(session, claim)
+            if job is None:
+                session.rollback()
+                logger.info("import_expire_claim_lost id=%s", claim.job_id)
+                return
+            purged = purge_expired_load_sessions(session, registry=registry)
+            claimed_job = _lock_claimed_job(session, claim)
+            if claimed_job is None:
+                session.rollback()
+                logger.info("import_expire_claim_lost id=%s", claim.job_id)
+                return
+            JobService(session).succeed(claimed_job, result={"purged_files": purged})
+            session.commit()
+    except Exception as exc:
+        logger.exception("import_expire_job_failed id=%s", claim.job_id)
+        _record_load_job_failure(factory, claim, exc)
 
 
 def _job_failure_errors(exc: Exception) -> list[dict[str, Any]]:
@@ -1363,6 +1454,7 @@ def process_once(
     """Process one queued import job and dispatch one outbox batch."""
 
     resolved = settings or get_settings()
+    ensure_import_definitions_registered()
     factory = session_factory or get_session_factory(resolved)
     outbox_dispatched = OutboxDispatcher(
         factory,
@@ -1375,6 +1467,33 @@ def process_once(
         lease_minutes=resolved.worker_lease_minutes,
     )
     if claim is None:
+        # Async load validation runs after legacy imports, before exports.
+        validate_claim = _claim_job(
+            factory,
+            job_type=IMPORT_VALIDATE_JOB_TYPE,
+            lease_minutes=resolved.worker_lease_minutes,
+        )
+        if validate_claim is not None:
+            _process_import_validate_job(
+                factory,
+                validate_claim,
+                registry=registry or DEFAULT_IMPORT_REGISTRY,
+                settings=resolved,
+            )
+            return WorkerRun(jobs_processed=1, outbox_dispatched=outbox_dispatched)
+        # Load-session expiry purges run next, before report exports.
+        expire_claim = _claim_job(
+            factory,
+            job_type=IMPORT_EXPIRE_JOB_TYPE,
+            lease_minutes=resolved.worker_lease_minutes,
+        )
+        if expire_claim is not None:
+            _process_import_expire_job(
+                factory,
+                expire_claim,
+                registry=registry or DEFAULT_IMPORT_REGISTRY,
+            )
+            return WorkerRun(jobs_processed=1, outbox_dispatched=outbox_dispatched)
         # Report exports run after imports and before attachment cleanup.
         export_claim = _claim_job(
             factory,

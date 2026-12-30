@@ -160,7 +160,8 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Create and update warehouse locations.",
     ),
     PermissionDefinition("jobs:view", "system", "View jobs", "Read long-running job status."),
-    PermissionDefinition("imports:view", "system", "View imports", "Read CSV import batches."),
+    # Feature 23 (DL-01): imports:view is retired; imports:run is the only
+    # load-centre scope. Old imports:view grants are not converted (X-14).
     PermissionDefinition(
         "imports:run", "system", "Run imports", "Validate and commit CSV imports."
     ),
@@ -1678,7 +1679,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-29.22"
+PERMISSION_CATALOGUE_VERSION = "2026-12-30.23"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

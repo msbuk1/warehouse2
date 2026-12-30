@@ -34,6 +34,7 @@ from app.domains.planning import models as planning_models
 from app.domains.platform import models as platform_models
 from app.domains.platform.attachments import models as attachment_models
 from app.domains.platform.company_settings import models as company_setting_models
+from app.domains.platform.imports import load_models as import_load_models
 from app.domains.purchasing.invoices import models as purchase_invoice_models
 from app.domains.purchasing.orders import models as purchase_orders_models
 from app.domains.purchasing.receiving import models as receiving_models
@@ -51,6 +52,7 @@ from app.models import Base
 # metadata. The imports are intentionally for that side effect.
 _ = assistant_models
 _ = platform_models
+_ = import_load_models
 _ = identity_models
 _ = label_models
 _ = catalog_models

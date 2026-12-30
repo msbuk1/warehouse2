@@ -257,6 +257,16 @@ class ImportBatch(Base):
     mode: Mapped[str] = mapped_column(String(10), nullable=False)
     file_name: Mapped[str] = mapped_column(String(255), nullable=False)
     checksum: Mapped[str] = mapped_column(String(64), nullable=False)
+    # Replay identity is (definition_key, mode, checksum, load_spec_checksum,
+    # dry_run) (X-29). Legacy journal/cutover callers keep the fixed empty
+    # load-spec value, so their replay behaviour is unchanged.
+    load_spec_checksum: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="", server_default=text("''")
+    )
+    definition_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    load_spec: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    approved_plan: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    approved_plan_checksum: Mapped[str | None] = mapped_column(String(64), nullable=True)
     dry_run: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
@@ -304,10 +314,11 @@ class ImportBatch(Base):
             "definition_key",
             "mode",
             "checksum",
+            "load_spec_checksum",
             "dry_run",
-            name="uq_import_batch_definition_key_mode_checksum_dry_run",
+            name="uq_import_batch_definition_key_mode_checksum_load_spec_dry_run",
         ),
-        CheckConstraint("mode IN ('CREATE', 'UPDATE')", name="mode_allowed"),
+        CheckConstraint("mode IN ('CREATE', 'UPDATE', 'UPSERT')", name="mode_allowed"),
         CheckConstraint(
             "status IN ('QUEUED', 'VALIDATING', 'VALIDATED', 'COMMITTED', 'FAILED')",
             name="status_allowed",

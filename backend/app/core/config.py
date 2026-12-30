@@ -154,6 +154,18 @@ class Settings(BaseSettings):
     request_id_header: str = "X-Request-ID"
     outbox_batch_size: int = Field(default=100, ge=1, le=1000)
     import_sync_row_limit: int = Field(default=20_000, ge=1)
+    # Data-load tool (feature 23, DL-01/DL-02): operational limits with the
+    # spec defaults. ``import_sync_row_limit`` above stays the single source
+    # of truth for the synchronous/asynchronous validation threshold.
+    import_max_upload_bytes: int = Field(default=20 * 1024 * 1024, ge=1)
+    import_max_rows_per_file: int = Field(default=100_000, ge=1)
+    import_max_columns_per_file: int = Field(default=200, ge=1)
+    import_max_cells_per_file: int = Field(default=2_000_000, ge=1)
+    import_max_cell_chars: int = Field(default=65_536, ge=1)
+    import_max_issues_per_file: int = Field(default=100_000, ge=1)
+    import_max_files_per_session: int = Field(default=32, ge=1)
+    import_max_live_bytes_per_user: int = Field(default=100 * 1024 * 1024, ge=1)
+    import_max_live_bytes_per_company: int = Field(default=1024 * 1024 * 1024, ge=1)
     # Attachment store (feature 27, X-31): content-addressed files on disk,
     # metadata in PostgreSQL. ``attachment_root`` may be a local folder or a
     # mounted share; a relative path is relative to the backend working dir.
