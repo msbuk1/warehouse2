@@ -10,6 +10,7 @@ check the header of each document before acting on findings.
 | 2026-12-05 | [Whole-system review](2026-12-05-whole-system-review.md) | Database/ERD, business logic, UI/UX, user tools, security, missing functionality, rebuild guidance | Active evidence base |
 | 2026-12-05 | [Technology decision — keep Python](2026-12-05-technology-decision.md) | Stack assessment and the “is Python right for a web ERP?” decision | **Adopted** |
 | 2026-12-05 | [API-first approach](2026-12-05-api-first-approach.md) | Target API contract, layering, conventions and migration path | **Adopted** |
+| 2026-12-30 | [Open-source ERP research — functional fit](2026-12-30-open-source-erp-research.md) | ERPNext, Odoo, Tryton, Dolibarr, Axelor, metasfresh, OFBiz and iDempiere scored against the canonical model's P2I/P2P/O2C/R2R rules | Reference |
 
 ## Reading order
 
