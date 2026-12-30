@@ -245,10 +245,21 @@ def test_AST_02_provider_settings_show_source_masked_key_and_endpoint_label(
     assert private.handler.requests == []
 
 
-def test_openapi_exposes_only_the_three_assistant_paths(make_world: WorldFactory) -> None:
+def test_openapi_exposes_only_the_assistant_paths(make_world: WorldFactory) -> None:
     world: AssistantWorld = make_world()
 
     paths = world.app.openapi()["paths"]
 
     assistant_paths = sorted(path for path in paths if path.startswith("/api/v1/assistant"))
-    assert assistant_paths == sorted([CAPABILITIES_PATH, PROVIDER_PATH, TEST_CONNECTION_PATH])
+    assert assistant_paths == sorted(
+        [
+            CAPABILITIES_PATH,
+            PROVIDER_PATH,
+            TEST_CONNECTION_PATH,
+            "/api/v1/assistant/chat",
+            "/api/v1/assistant/chat/{turn_id}/cancel",
+            "/api/v1/assistant/conversations",
+            "/api/v1/assistant/conversations/{conversation_id}",
+            "/api/v1/assistant/conversations/{conversation_id}/messages",
+        ]
+    )

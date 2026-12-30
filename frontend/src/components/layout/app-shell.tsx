@@ -9,6 +9,8 @@ import {
 } from "react";
 
 import type { AuthUser } from "@/features/auth/auth-adapter";
+import { AssistantPanelButton } from "@/features/assistant/assistant-toggle";
+import { useAssistantAvailability } from "@/features/assistant/queries";
 import { t } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { Sidebar } from "./sidebar";
@@ -17,6 +19,11 @@ import { Topbar } from "./topbar";
 
 // Loaded only for users who have turned the inspector on (INS-02).
 const Inspector = lazy(() => import("@/features/inspector/inspector"));
+// Loaded the first time the assistant panel opens, so the shell never
+// pulls the panel bundle (and its page-context map) in eagerly.
+const AssistantPanel = lazy(
+  () => import("@/features/assistant/assistant-panel"),
+);
 
 const MOBILE_QUERY = "(max-width: 980px)";
 
@@ -32,6 +39,17 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
+
+  // The assistant panel (feature 48, slice 2c): shown only for actors with
+  // assistant:use while the server reports the feature configured.
+  const canAssistant = user.permissions.includes("assistant:use");
+  const assistantAvailability = useAssistantAvailability(canAssistant);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const assistantButtonRef = useRef<HTMLButtonElement>(null);
+  const closeAssistant = useCallback(() => {
+    setAssistantOpen(false);
+    assistantButtonRef.current?.focus();
+  }, []);
 
   const closeNav = useCallback(() => setNavOpen(false), []);
   const openNav = useCallback(() => setNavOpen(true), []);
@@ -129,6 +147,15 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
         navOpen={navOpen}
         menuButtonRef={menuButtonRef}
         onSignOut={onSignOut}
+        actions={
+          canAssistant && (assistantAvailability.show || assistantOpen) ? (
+            <AssistantPanelButton
+              open={assistantOpen}
+              onToggle={() => setAssistantOpen((open) => !open)}
+              buttonRef={assistantButtonRef}
+            />
+          ) : null
+        }
       />
       <div className="shell">
         <Sidebar
@@ -158,6 +185,11 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
       {user.inspectorEnabled ? (
         <Suspense fallback={null}>
           <Inspector permissions={user.permissions} />
+        </Suspense>
+      ) : null}
+      {canAssistant && assistantOpen ? (
+        <Suspense fallback={null}>
+          <AssistantPanel onClose={closeAssistant} />
         </Suspense>
       ) : null}
       <div

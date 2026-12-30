@@ -7,7 +7,7 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–22, 24–25, 27, 28, 30, 38, 40 and 41 are implemented. Feature 48 is in progress (slice 1 provider plumbing built; slice 2 read-only assistant in progress). Feature 23 is in progress (design agreed 2026-12-30; not built). Feature 26 is not started; 00 go-live is not started and built last. Status per feature is tracked in
+Features 01–22, 24–25, 27, 28, 30, 38, 40 and 41 are implemented. Feature 48 is in progress (slice 1 provider plumbing built; slice 2 read-only assistant in progress). Feature 23 is in progress (design agreed 2026-12-30; not built). Feature 26 is in progress (slice 1 server built; screens, report and import not started); 00 go-live is not started and built last. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -358,17 +358,17 @@ Features 01–22, 24–25, 27, 28, 30, 38, 40 and 41 are implemented. Feature 48
     uses labels, and administrators reword or translate them at `/system/labels`
     (`backend/app/domains/labels/`, `frontend/src/lib/labels.ts`; ADR-0054).
     XLIFF 1.2 files go out to translators from the same screen and come back checked.
-  - Alembic head is `20261229_0075` (latest: 0075 assistant provider plumbing, 0074 custom labels; 0068–0073 supplier
+  - Alembic head is `20261230_0079` (latest: 0079 data-load sessions, 0078 budgets, 0077 company settings, 0076 low-stock reporting view, 0075 assistant provider plumbing, 0074 custom labels; 0068–0073 supplier
     items, invoice order links, delivery terms/goods-in, purchase price source and
     printed supplier details; earlier examples: 0064 inspector setting, 0058 replaces
     COBALT and PETROL with `standard` and `colour-blind`, 0053 adds `app_user.density`,
     0048 unified the price-list hierarchy for feature 31, 0047 added the reporting
-    document cubes), permission catalogue `2026-12-29.21`; the read-only reporting login
+    document cubes), permission catalogue `2026-12-30.23`; the read-only reporting login
     `warehouse2_reporting` exists on the dev database (grants applied per
     `docs/reporting-role.sql` plus SELECT on the four 0047 views; DSN in
     `WAREHOUSE2_REPORTING_DATABASE_URL`).
 - **Next:** remaining before go-live: 23 (data load tool; design agreed
-  2026-12-30, not built), 26 (budgets) and 48 slice 2 (read-only AI assistant;
+  2026-12-30, not built), 26 (budgets; slice 1 server is built) and 48 slice 2 (read-only AI assistant;
   slice 1 provider plumbing is built); 00 go-live remains last. Feature 48 design was grilled and decided on
   2026-12-29 (`plans/warehouse2-erp-core/features/48 - BYO LLM plumbing and read-only assistant.md`;
   research in `docs/03-integrations/chatbot/llm-agent-best-practices.md`). All decision

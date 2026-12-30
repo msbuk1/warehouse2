@@ -134,6 +134,11 @@ function codeMessage(code: string): string | null {
         "assistant.that-took-too-long-and-was",
         "That took too long and was stopped.",
       );
+    case "TURN_IN_PROGRESS":
+      return t(
+        "assistant.that-question-is-already-being",
+        "That question is already being answered. Give it a moment.",
+      );
     case "rate_limited":
       return codeMessage("RATE_LIMITED");
     case "budget_exhausted":
@@ -160,6 +165,13 @@ export function assistantErrorMessage(error: unknown, fallback: string): string 
     );
   }
   return fallback;
+}
+
+/** An SSE `error` event as plain words: our label for the code when we
+ * have one, otherwise the server's own plain-language message (which the
+ * taxonomy guarantees is plain wording, never a provider body). */
+export function streamErrorMessage(code: string, serverMessage: string): string {
+  return codeMessage(code) ?? serverMessage;
 }
 
 /** One failed Test connection check as plain words.

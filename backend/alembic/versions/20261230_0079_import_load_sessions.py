@@ -1,7 +1,7 @@
 """Add data-load sessions and the extended import-batch identity (feature 23).
 
-Revision ID: 20261230_0078
-Revises: 20261230_0077
+Revision ID: 20261230_0079
+Revises: 20261230_0078
 Create Date: 2026-12-30
 
 Stage 1 of the data load tool (DL-01, X-29/X-30, implementation notes 3-4):
@@ -42,8 +42,8 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = "20261230_0078"
-down_revision: str | None = "20261230_0077"
+revision: str = "20261230_0079"
+down_revision: str | None = "20261230_0078"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

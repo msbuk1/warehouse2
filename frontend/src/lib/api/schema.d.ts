@@ -3754,6 +3754,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List budgets */
+        get: operations["list_budgets_api_v1_budgets_get"];
+        put?: never;
+        /** Create a draft budget */
+        post: operations["create_budget_api_v1_budgets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/{budget_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one budget with its rows */
+        get: operations["get_budget_api_v1_budgets__budget_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a draft budget */
+        patch: operations["update_budget_api_v1_budgets__budget_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/budgets/{budget_id}/spread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Spread or repeat an amount across a budget row */
+        post: operations["spread_budget_row_api_v1_budgets__budget_id__spread_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/{budget_id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy a budget to a new draft version */
+        post: operations["copy_budget_api_v1_budgets__budget_id__copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/{budget_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate a draft budget */
+        post: operations["activate_budget_api_v1_budgets__budget_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/{budget_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive a draft budget */
+        post: operations["archive_budget_api_v1_budgets__budget_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stock/balances": {
         parameters: {
             query?: never;
@@ -7028,6 +7132,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List my conversations */
+        get: operations["list_conversations_api_v1_assistant_conversations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/conversations/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Conversation metadata */
+        get: operations["get_conversation_api_v1_assistant_conversations__conversation_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete my conversation */
+        delete: operations["delete_conversation_api_v1_assistant_conversations__conversation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/conversations/{conversation_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One page of messages */
+        get: operations["list_messages_api_v1_assistant_conversations__conversation_id__messages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send an assistant message (SSE)
+         * @description Validate, claim and stream one assistant turn (AST-01, AST-12).
+         */
+        post: operations["post_chat_api_v1_assistant_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/chat/{turn_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a running assistant turn
+         * @description Stop a running turn in this process, owner-scoped (AST-08, AST-10).
+         */
+        post: operations["cancel_turn_api_v1_assistant_chat__turn_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8556,6 +8752,291 @@ export interface components {
             total: string;
         };
         /**
+         * BudgetCopyRequest
+         * @description Copy a version to a new draft, in the same or another fiscal year.
+         */
+        BudgetCopyRequest: {
+            /**
+             * Fiscal Year Id
+             * @description Fiscal year of the new draft; the same year when omitted.
+             */
+            fiscal_year_id?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Uplift Percentage
+             * @default 0
+             */
+            uplift_percentage: number | string;
+        };
+        /**
+         * BudgetCreateRequest
+         * @description Start an empty draft version for a fiscal year.
+         */
+        BudgetCreateRequest: {
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes?: string | null;
+        };
+        /**
+         * BudgetDetailOut
+         * @description A budget version with its periods and rows.
+         */
+        BudgetDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /** Fiscal Year Name */
+            fiscal_year_name: string | null;
+            /** Version Number */
+            version_number: number;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+            /** Notes */
+            notes: string | null;
+            /** Copied From Id */
+            copied_from_id: string | null;
+            /** Activated By */
+            activated_by: string | null;
+            /** Activated At */
+            activated_at: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Periods */
+            periods: components["schemas"]["BudgetPeriodOut"][];
+            /** Rows */
+            rows: components["schemas"]["BudgetRowOut"][];
+        };
+        /**
+         * BudgetDimensionInput
+         * @description One dimension value on a budget row.
+         */
+        BudgetDimensionInput: {
+            /**
+             * Dimension Id
+             * Format: uuid
+             */
+            dimension_id: string;
+            /**
+             * Value Id
+             * Format: uuid
+             */
+            value_id: string;
+        };
+        /**
+         * BudgetOut
+         * @description A budget version without its rows.
+         */
+        BudgetOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /** Fiscal Year Name */
+            fiscal_year_name: string | null;
+            /** Version Number */
+            version_number: number;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+            /** Notes */
+            notes: string | null;
+            /** Copied From Id */
+            copied_from_id: string | null;
+            /** Activated By */
+            activated_by: string | null;
+            /** Activated At */
+            activated_at: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * BudgetPeriodOut
+         * @description One period with its budgeted income, costs and profit.
+         */
+        BudgetPeriodOut: {
+            /**
+             * Period Id
+             * Format: uuid
+             */
+            period_id: string;
+            /** Period Number */
+            period_number: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Income */
+            income: string;
+            /** Expenses */
+            expenses: string;
+            /** Profit */
+            profit: string;
+        };
+        /**
+         * BudgetRowDimensionOut
+         * @description One resolved dimension value on a budget row.
+         */
+        BudgetRowDimensionOut: {
+            /**
+             * Dimension Id
+             * Format: uuid
+             */
+            dimension_id: string;
+            /** Dimension Code */
+            dimension_code: string;
+            /**
+             * Value Id
+             * Format: uuid
+             */
+            value_id: string;
+            /** Value Code */
+            value_code: string;
+            /** Value Name */
+            value_name: string;
+        };
+        /**
+         * BudgetRowInput
+         * @description One account and dimension combination with its 12 period amounts.
+         *
+         *     A null amount means the period is not budgeted; zero is a budget of
+         *     nothing. A row of 12 nulls removes the row from the budget.
+         */
+        BudgetRowInput: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Dimensions */
+            dimensions?: components["schemas"]["BudgetDimensionInput"][];
+            /** Amounts */
+            amounts: (number | string | null)[];
+        };
+        /**
+         * BudgetRowOut
+         * @description One account and dimension combination across the 12 periods.
+         */
+        BudgetRowOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Code */
+            account_code: string;
+            /** Account Name */
+            account_name: string;
+            /** Account Type */
+            account_type: string;
+            /** Dimensions */
+            dimensions: components["schemas"]["BudgetRowDimensionOut"][];
+            /** Amounts */
+            amounts: (string | null)[];
+            /** Total */
+            total: string;
+        };
+        /**
+         * BudgetSpreadRequest
+         * @description Fill one row from a single amount (R2R-78).
+         *
+         *     ``EVEN`` splits the amount over all 12 periods. ``PATTERN`` splits it by
+         *     ``percentages``, one for each period, totalling 100. ``REPEAT`` puts the
+         *     whole amount in each of ``period_numbers`` and leaves the others alone.
+         */
+        BudgetSpreadRequest: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Dimensions */
+            dimensions?: components["schemas"]["BudgetDimensionInput"][];
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "EVEN" | "PATTERN" | "REPEAT";
+            /** Amount */
+            amount: number | string;
+            /** Percentages */
+            percentages?: (number | string)[] | null;
+            /** Period Numbers */
+            period_numbers?: number[] | null;
+        };
+        /**
+         * BudgetUpdateRequest
+         * @description Change a draft. Each supplied row replaces that row; other rows stay.
+         */
+        BudgetUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Rows */
+            rows?: components["schemas"]["BudgetRowInput"][];
+        };
+        /**
          * BulkActionResponse
          * @description Per-document results in input order plus matching outcome counts.
          */
@@ -8590,6 +9071,14 @@ export interface components {
             message?: string | null;
             /** Created Document Numbers */
             created_document_numbers?: string[];
+        };
+        /**
+         * CancelTurnResponse
+         * @description Result of stopping a running assistant turn.
+         */
+        CancelTurnResponse: {
+            /** Cancelled */
+            cancelled: boolean;
         };
         /**
          * CandidateOut
@@ -8853,6 +9342,26 @@ export interface components {
             is_active?: boolean | null;
         };
         /**
+         * ChatRequest
+         * @description Body of ``POST /assistant/chat``.
+         *
+         *     ``page`` is the optional page context (slice 2c, AST-09): the final wire
+         *     shape is ``{"entity_type": "<record type>", "entity_id": "<uuid>"}`` —
+         *     see :class:`~app.domains.assistant.page_context.PageContext` for the
+         *     supported entity types. The server validates it against the actor's
+         *     permissions and location scope and derives every prompt detail from the
+         *     loaded record; an unsupported, missing, malformed or invisible entity is
+         *     omitted silently and the turn proceeds normally. ``page`` is part of the
+         *     request body, so it joins the X-10 idempotency fingerprint.
+         */
+        ChatRequest: {
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /** Message */
+            message: string;
+            page?: components["schemas"]["PageContext"] | null;
+        };
+        /**
          * CleanupStatusOut
          * @description Most recent completed cleanup run; nulls when it has never run.
          */
@@ -9050,6 +9559,39 @@ export interface components {
         CompanySettingsUpdateRequest: {
             /** Help Url */
             help_url: string | null;
+        };
+        /**
+         * ConversationCursorPage
+         * @description One page of conversations, latest first.
+         */
+        ConversationCursorPage: {
+            /** Data */
+            data: components["schemas"]["ConversationSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * ConversationSummary
+         * @description Conversation metadata for the panel list and detail views (AST-08).
+         */
+        ConversationSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * CreditNoteCreateRequest
@@ -12938,6 +13480,16 @@ export interface components {
             journal_line_id: string;
         };
         /**
+         * MessageCursorPage
+         * @description One page of messages, latest first.
+         */
+        MessageCursorPage: {
+            /** Data */
+            data: components["schemas"]["StoredMessage"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
          * MessageTemplateCreateRequest
          * @description Create a message template; merge tokens are validated on save.
          */
@@ -13071,6 +13623,34 @@ export interface components {
             type: "page_break";
         };
         /**
+         * PageContext
+         * @description Page reference sent with a chat message (feature 48 slice 2c).
+         *
+         *     Final wire shape: ``{"entity_type": "<type>", "entity_id": "<uuid>"}``.
+         *     Supported ``entity_type`` values are the assistant record types:
+         *     ``customer``, ``supplier``, ``product``, ``sales_order``,
+         *     ``purchase_order`` and ``sales_invoice``. Any other type, an unknown or
+         *     malformed id, a missing record or a record outside the actor's
+         *     permissions or location scope is omitted silently by the server: the turn
+         *     still runs, without a page-context block.
+         *
+         *     The client supplies only the type and id. Name, code and status in the
+         *     model prompt are derived from the loaded record; unknown keys (including
+         *     a client-supplied ``name`` or ``status``) are rejected.
+         */
+        PageContext: {
+            /**
+             * Entity Type
+             * @description Record type: customer, supplier, product, sales_order, purchase_order or sales_invoice.
+             */
+            entity_type: string;
+            /**
+             * Entity Id
+             * @description UUID of the record on the current page.
+             */
+            entity_id: string;
+        };
+        /**
          * PageMeta
          * @description Pagination metadata returned with a collection.
          */
@@ -13130,6 +13710,12 @@ export interface components {
         Page_BankTransactionLineOut_: {
             /** Data */
             data: components["schemas"]["BankTransactionLineOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[BudgetOut] */
+        Page_BudgetOut_: {
+            /** Data */
+            data: components["schemas"]["BudgetOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[CandidateOut] */
@@ -21700,6 +22286,48 @@ export interface components {
              * @default false
              */
             capacity_override: boolean;
+        };
+        /**
+         * StoredMessage
+         * @description One stored transcript row as the owner may read it back (AST-08).
+         *
+         *     ``content`` is the owner's own transcript, which the panel is allowed to
+         *     render; it never reaches audit or application logs. ``stats`` and
+         *     ``recovery`` are the content-free per-turn fields (decision 15).
+         */
+        StoredMessage: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /**
+             * Turn Id
+             * Format: uuid
+             */
+            turn_id: string;
+            /** Role */
+            role: string;
+            /** Content */
+            content: string;
+            /** Model */
+            model: string | null;
+            /** Stats */
+            stats: {
+                [key: string]: unknown;
+            } | null;
+            /** Recovery */
+            recovery: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * SuggestionConvertOut
@@ -34112,6 +34740,315 @@ export interface operations {
             };
         };
     };
+    list_budgets_api_v1_budgets_get: {
+        parameters: {
+            query?: {
+                fiscal_year_id?: string | null;
+                status?: ("DRAFT" | "ACTIVE" | "ARCHIVED") | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_BudgetOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_budget_api_v1_budgets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_budget_api_v1_budgets__budget_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_budget_api_v1_budgets__budget_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    spread_budget_row_api_v1_budgets__budget_id__spread_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetSpreadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_budget_api_v1_budgets__budget_id__copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetCopyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_budget_api_v1_budgets__budget_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_budget_api_v1_budgets__budget_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDetailOut"];
+                };
+            };
+            /** @description Budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_balances_api_v1_stock_balances_get: {
         parameters: {
             query?: {
@@ -42459,6 +43396,202 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestConnectionResult"];
+                };
+            };
+        };
+    };
+    list_conversations_api_v1_assistant_conversations_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationCursorPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_conversation_api_v1_assistant_conversations__conversation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_conversation_api_v1_assistant_conversations__conversation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conversation not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_messages_api_v1_assistant_conversations__conversation_id__messages_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageCursorPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_chat_api_v1_assistant_chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_turn_api_v1_assistant_chat__turn_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancelTurnResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

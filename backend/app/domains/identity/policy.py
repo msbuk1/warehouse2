@@ -765,6 +765,24 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Override dimension values",
         "Override a resolved dimension value on a document line, with a reason.",
     ),
+    PermissionDefinition(
+        "accounting:budget:view",
+        "accounting",
+        "View budgets",
+        "Read budget versions and their amounts.",
+    ),
+    PermissionDefinition(
+        "accounting:budget:edit",
+        "accounting",
+        "Manage budgets",
+        "Create, edit, spread, copy and archive draft budgets.",
+    ),
+    PermissionDefinition(
+        "accounting:budget:activate",
+        "accounting",
+        "Activate budgets",
+        "Make a draft the fiscal year's active budget.",
+    ),
     PermissionDefinition("reports:view", "reports", "View reports", "Run read-only reports."),
     # Reporting scopes (feature 21, catalogue .12). There is deliberately no
     # ``reports:audit:view``: report-run audit reads reuse ``audit:view``.
@@ -1288,6 +1306,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "accounting:dimension:edit",
             "accounting:dimension:value:view",
             "accounting:dimension:value:edit",
+            "accounting:budget:view",
+            "accounting:budget:edit",
+            "accounting:budget:activate",
             "charges:definition:view",
             "charges:definition:edit",
             "sales:pricing:view",
@@ -1527,6 +1548,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "accounting:recurring:view",
             "accounting:dimension:view",
             "accounting:dimension:value:view",
+            "accounting:budget:view",
             "charges:definition:view",
             "planning:forecast:view",
             "planning:policy:view",
@@ -1657,7 +1679,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-30.22"
+PERMISSION_CATALOGUE_VERSION = "2026-12-30.23"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

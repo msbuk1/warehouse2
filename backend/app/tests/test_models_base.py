@@ -40,6 +40,8 @@ def test_metadata_contains_the_platform_tables() -> None:
         "audit_event",
         "bank_account",
         "bank_transaction",
+        "budget",
+        "budget_line",
         "charge_definition",
         "company_accounting_setting",
         "company_currency_setting",

@@ -1222,7 +1222,7 @@ class LoadSessionService:
         """Link a replayed batch to this file (X-29).
 
         ``load_session_file.import_batch_id`` is a plain, non-unique foreign
-        key (migration ``20261230_0078``), so every replaying file links to
+        key (migration ``20261230_0079``), so every replaying file links to
         the original batch and several session files may hold the same link;
         the batch identity itself is the replay record.
         """
