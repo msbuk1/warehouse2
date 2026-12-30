@@ -9,6 +9,8 @@ import {
   Landmark,
   LayoutDashboard,
   BookOpen,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings2,
   Shield,
   ShoppingCart,
@@ -37,9 +39,18 @@ export interface SidebarProps {
   closeButtonRef: React.RefObject<HTMLButtonElement | null>;
   /** Permissions the signed-in user holds; permission-gated entries hide without theirs. */
   permissions?: readonly string[];
+  /** Desktop icon-rail state. On mobile the drawer always shows labels. */
+  collapsed?: boolean;
+  /** Toggles the rail; the button renders only when this is passed. */
+  onToggleCollapsed?: () => void;
 }
 
-function navItem(item: NavItem, active: boolean, onNavigate: () => void) {
+function navItem(
+  item: NavItem,
+  active: boolean,
+  onNavigate: () => void,
+  collapsed: boolean,
+) {
   if (item.stub || !item.to) {
     return (
       <span
@@ -61,6 +72,10 @@ function navItem(item: NavItem, active: boolean, onNavigate: () => void) {
       search={item.search}
       className={cn("nav-link", active && "is-active")}
       aria-current={active ? "page" : undefined}
+      // In the rail the label is hidden, so the link keeps its name here
+      // and on hover (title) instead.
+      aria-label={collapsed ? item.label : undefined}
+      title={collapsed ? item.label : undefined}
       onClick={onNavigate}
     >
       <span>{item.label}</span>
@@ -69,7 +84,13 @@ function navItem(item: NavItem, active: boolean, onNavigate: () => void) {
   );
 }
 
-export function Sidebar({ onNavigate, closeButtonRef, permissions }: SidebarProps) {
+export function Sidebar({
+  onNavigate,
+  closeButtonRef,
+  permissions,
+  collapsed = false,
+  onToggleCollapsed,
+}: SidebarProps) {
   const visibleGroups = NAV_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter(
@@ -95,6 +116,10 @@ export function Sidebar({ onNavigate, closeButtonRef, permissions }: SidebarProp
     setOpenKey((current) => (current === key ? null : key));
   };
 
+  const collapseLabel = collapsed
+    ? t("layout.expand-navigation", "Expand navigation")
+    : t("layout.collapse-navigation", "Collapse navigation");
+
   return (
     <nav
       ref={sidebarRef}
@@ -115,6 +140,22 @@ export function Sidebar({ onNavigate, closeButtonRef, permissions }: SidebarProp
         >
           <X aria-hidden="true" />
         </button>
+        {onToggleCollapsed ? (
+          <button
+            type="button"
+            className="sidebar-collapse-toggle"
+            aria-expanded={!collapsed}
+            aria-label={collapseLabel}
+            title={collapseLabel}
+            onClick={onToggleCollapsed}
+          >
+            {collapsed ? (
+              <PanelLeftOpen data-icon="inline-start" aria-hidden="true" />
+            ) : (
+              <PanelLeftClose data-icon="inline-start" aria-hidden="true" />
+            )}
+          </button>
+        ) : null}
       </div>
 
       {visibleGroups.map((group) => {
@@ -142,6 +183,10 @@ export function Sidebar({ onNavigate, closeButtonRef, permissions }: SidebarProp
               id={`nav-parent-${group.key}`}
               aria-expanded={expanded}
               aria-controls={panelId}
+              // In the rail the group label is hidden; the icon button
+              // keeps the group's name (and shows it on hover).
+              aria-label={collapsed ? group.label : undefined}
+              title={collapsed ? group.label : undefined}
               onClick={() => toggle(group.key)}
             >
               {GROUP_ICONS[group.key]}
@@ -162,6 +207,7 @@ export function Sidebar({ onNavigate, closeButtonRef, permissions }: SidebarProp
                       item.to !== "/" &&
                       pathname.startsWith(`${item.to}/`)),
                   onNavigate,
+                  collapsed,
                 ),
               )}
             </div>

@@ -134,6 +134,8 @@ interface MockOptions {
   capabilities?: "configured" | "not-configured";
   conversations?: "ok" | "error";
   messages?: "normal" | "many";
+  /** Sends inspector_enabled on the session user, which mounts the tab. */
+  inspector?: boolean;
 }
 
 interface MockState {
@@ -148,7 +150,11 @@ interface MockState {
 
 /** Stands in for the assistant endpoints plus the shell's own calls. */
 async function mockPanel(page: Page, options: MockOptions = {}) {
-  const user = { ...USER, permissions: options.permissions ?? USER.permissions };
+  const user = {
+    ...USER,
+    permissions: options.permissions ?? USER.permissions,
+    inspector_enabled: options.inspector ?? false,
+  };
   const state: MockState = {
     deleteKeys: [],
     cancelKeys: [],
@@ -833,4 +839,96 @@ test("a page with no record sends no page context", async ({ page }) => {
     conversation_id: null,
     message: "Summarise the ledger",
   });
+});
+
+test("the panel docks beside main on desktop and overlays on mobile", async ({
+  page,
+}) => {
+  await mockPanel(page, { inspector: true });
+  await page.goto("/system/settings");
+  await openPanel(page);
+  // The inspector chunk loads lazily; wait for its tab before measuring.
+  const inspectorTab = page.locator(".inspector-tab");
+  await expect(inspectorTab).toBeVisible();
+
+  const panelBox = await panel(page).boundingBox();
+  const tabBox = await inspectorTab.boundingBox();
+  const mainBox = await page.locator("#main").boundingBox();
+  const sidebarBox = await page.locator("#sidebar").boundingBox();
+  expect(panelBox).not.toBeNull();
+  expect(mainBox).not.toBeNull();
+  expect(sidebarBox).not.toBeNull();
+  const viewportWidth = page.viewportSize()?.width ?? 0;
+  const panelRight = (panelBox?.x ?? 0) + (panelBox?.width ?? 0);
+  const mainRight = (mainBox?.x ?? 0) + (mainBox?.width ?? 0);
+
+  if (viewportWidth > 980) {
+    await expect(page.locator(".app-frame")).toHaveClass(/assistant-open/);
+    await expect(panel(page)).toHaveCSS("position", /^(sticky|static)$/);
+    // The inspector tab shifts to the panel's left edge instead of
+    // covering the docked column.
+    expect(tabBox).not.toBeNull();
+    expect((tabBox?.x ?? 0) + (tabBox?.width ?? 0)).toBeLessThanOrEqual(
+      (panelBox?.x ?? viewportWidth) + 2,
+    );
+    // Docked: main ends where the panel begins (2px tolerance), the
+    // sidebar keeps its full 236px beside both, and nothing is covered.
+    expect(panelBox?.x ?? -1).toBeGreaterThanOrEqual(mainRight - 2);
+    expect(panelRight).toBeLessThanOrEqual(viewportWidth + 2);
+    expect(Math.round(sidebarBox?.width ?? 0)).toBe(236);
+    expect((sidebarBox?.x ?? 0) + (sidebarBox?.width ?? 0)).toBeLessThanOrEqual(
+      (mainBox?.x ?? 0) + 2,
+    );
+  } else {
+    // Mobile keeps the slide-over: fixed to the right edge, over main.
+    await expect(panel(page)).toHaveCSS("position", "fixed");
+    expect(panelRight).toBeGreaterThanOrEqual(viewportWidth - 2);
+    expect(panelBox?.x ?? viewportWidth).toBeLessThan(mainRight);
+  }
+});
+
+test("the sidebar collapses to an icon rail on desktop and expands again", async ({
+  page,
+}) => {
+  await mockPanel(page);
+  await page.goto("/");
+  const viewportWidth = page.viewportSize()?.width ?? 0;
+  const sidebar = page.locator("#sidebar");
+
+  if (viewportWidth <= 980) {
+    // The rail toggle is desktop-only; the mobile drawer is unchanged.
+    await expect(
+      page.getByRole("button", { name: "Collapse navigation" }),
+    ).toBeHidden();
+    return;
+  }
+
+  const collapse = page.getByRole("button", { name: "Collapse navigation" });
+  await expect(collapse).toBeVisible();
+  await expect(collapse).toHaveAttribute("aria-expanded", "true");
+  expect(Math.round((await sidebar.boundingBox())?.width ?? 0)).toBe(236);
+
+  await collapse.click();
+  await expect(page.locator(".app-frame")).toHaveClass(/nav-collapsed/);
+  const expand = page.getByRole("button", { name: "Expand navigation" });
+  await expect(expand).toBeVisible();
+  await expect(expand).toHaveAttribute("aria-expanded", "false");
+  expect(Math.round((await sidebar.boundingBox())?.width ?? 0)).toBe(68);
+
+  // The choice survives a reload (localStorage), and rail items still
+  // navigate: open the System group from its icon, follow Settings.
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Expand navigation" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "System", exact: true }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await expect(page).toHaveURL(/\/system\/settings$/);
+
+  await page.getByRole("button", { name: "Expand navigation" }).click();
+  await expect(page.locator(".app-frame")).not.toHaveClass(/nav-collapsed/);
+  await expect(
+    page.getByRole("button", { name: "Collapse navigation" }),
+  ).toHaveAttribute("aria-expanded", "true");
+  expect(Math.round((await sidebar.boundingBox())?.width ?? 0)).toBe(236);
 });

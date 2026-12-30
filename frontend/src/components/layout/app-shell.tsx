@@ -27,6 +27,35 @@ const AssistantPanel = lazy(
 
 const MOBILE_QUERY = "(max-width: 980px)";
 
+// Persisted sidebar rail choice, following the document-rail pattern
+// (components/layout/document-rail.tsx): a versioned key, "collapsed" or
+// "expanded", read lazily so the first paint already has the right width.
+const NAV_COLLAPSED_STORAGE_KEY = "w2.sidebar-collapsed";
+
+type NavCollapsedPreference = "collapsed" | "expanded";
+
+function readNavCollapsedPreference(): boolean {
+  if (typeof window === "undefined") {
+    return false;
+  }
+  try {
+    return (
+      window.localStorage.getItem(NAV_COLLAPSED_STORAGE_KEY) === "collapsed"
+    );
+  } catch {
+    return false;
+  }
+}
+
+function writeNavCollapsedPreference(preference: NavCollapsedPreference): void {
+  try {
+    window.localStorage.setItem(NAV_COLLAPSED_STORAGE_KEY, preference);
+  } catch {
+    // Storage can be unavailable or full (private mode, quota, policy);
+    // keep the in-memory state for the current screen.
+  }
+}
+
 export interface AppShellProps {
   user: AuthUser;
   onSignOut: () => void;
@@ -53,6 +82,19 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
 
   const closeNav = useCallback(() => setNavOpen(false), []);
   const openNav = useCallback(() => setNavOpen(true), []);
+
+  // Desktop icon rail. The preference only changes the desktop layout;
+  // the mobile drawer ignores it (globals.css keeps the drawer full width).
+  const [navCollapsed, setNavCollapsed] = useState<boolean>(() =>
+    readNavCollapsedPreference(),
+  );
+  const toggleNavCollapsed = useCallback(() => {
+    setNavCollapsed((previous) => {
+      const next = !previous;
+      writeNavCollapsedPreference(next ? "collapsed" : "expanded");
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     if (mainRef.current) {
@@ -135,6 +177,8 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
       className={cn(
         "app-frame",
         navOpen && "nav-open",
+        navCollapsed && "nav-collapsed",
+        canAssistant && assistantOpen && "assistant-open",
         user.inspectorEnabled && "has-inspector",
       )}
     >
@@ -162,6 +206,8 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
           onNavigate={closeNav}
           closeButtonRef={closeButtonRef}
           permissions={user.permissions}
+          collapsed={navCollapsed}
+          onToggleCollapsed={toggleNavCollapsed}
         />
         <main id="main" ref={mainRef} tabIndex={-1}>
           {user.breakGlass.length > 0 ? (
@@ -180,16 +226,19 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
           ) : null}
           {children}
         </main>
+        {/* Docked third column on desktop (globals.css .assistant-open);
+            a slide-over at 980px and below. Inside .shell, which is
+            display:contents, so the panel takes part in the frame grid. */}
+        {canAssistant && assistantOpen ? (
+          <Suspense fallback={null}>
+            <AssistantPanel onClose={closeAssistant} />
+          </Suspense>
+        ) : null}
       </div>
       <Statusbar user={user} />
       {user.inspectorEnabled ? (
         <Suspense fallback={null}>
           <Inspector permissions={user.permissions} />
-        </Suspense>
-      ) : null}
-      {canAssistant && assistantOpen ? (
-        <Suspense fallback={null}>
-          <AssistantPanel onClose={closeAssistant} />
         </Suspense>
       ) : null}
       <div

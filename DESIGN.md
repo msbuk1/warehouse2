@@ -127,11 +127,12 @@ Touch screens use 44px controls and sidebar rows (40px for small controls) in bo
 
 ### App frame
 
-- **Sidebar:** 236px, full height, dark blue in every theme. It scrolls on its own.
+- **Sidebar:** 236px, full height, dark blue in every theme. It scrolls on its own. On desktop it can collapse to a 68px icon rail; the choice is remembered on the device.
 - **Top bar:** 58px, sticky, `screen-soft`. The help icon and the user menu are on the right.
 - **Main:** breadcrumb, page header, then panels. It uses the full width.
 - **Status bar:** one quiet line at the end of the page with connection, currency, time, user and version.
-- **Record inspector:** only for reporting users who switch it on (feature 40). A 30px tab (40px on a touch screen) sits on the right-hand edge at every width, and the page keeps that much room free so the tab never covers a control. It opens a side panel over the page.
+- **Record inspector:** only for reporting users who switch it on (feature 40). A 30px tab (40px on a touch screen) sits on the right-hand edge at every width (against the assistant panel's left edge while that panel is docked open on desktop), and the page keeps that much room free so the tab never covers a control. It opens a side panel over the page.
+- **Assistant panel:** a 480px column docked beside main on desktop (above 980px), so opening it shrinks the page instead of covering it. At 980px and below it slides over the page. It does not print.
 
 ### User menu
 
@@ -265,7 +266,7 @@ A4 portrait with 12mm margins, black on white. The sidebar, top bar, actions, fi
 - **Query popup:** the one larger dialog, at most `min(1240px, 100vw - 28px)` wide: views on the left, the SQL editor and results on the right. It closes with Close or `Escape`, and keeps what was written. At 760px and below the views sit above the editor.
 - **Record picker:** search has focus when it opens and filters as the user types. Up and Down move, `Enter` selects, `Escape` closes, and focus returns to the field.
 - **Switch:** a native `<button role="switch">` for a personal setting that is saved at once. The knob's position shows the state, not only the colour. If saving fails, it does not move and a message says so.
-- **Side panel:** at most 480px wide with a left border and no shadow, over the page without blocking it, so the page keeps its edits and scroll position. The head and foot stay and the body scrolls. Focus moves to its heading; `Escape`, Close or the tab closes it, and focus returns to the tab. A switch under its heading changes between views of the same record, such as **Fields** and **Related records**. It does not print.
+- **Side panel:** at most 480px wide with a left border and no shadow, over the page without blocking it, so the page keeps its edits and scroll position. The assistant panel is the exception on desktop: it docks beside main as a layout column instead (see App frame). The head and foot stay and the body scrolls. Focus moves to its heading; `Escape`, Close or the tab closes it, and focus returns to the tab. A switch under its heading changes between views of the same record, such as **Fields** and **Related records**. It does not print.
 - **Message (toast):** bottom centre, one at a time. It appears in 140ms.
 - **Empty state:** says what is missing and what to do next. No illustrations.
 - **Focus:** a 2px `ring` outline that is always visible. Never `outline: none` without a replacement.
