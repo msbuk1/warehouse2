@@ -6816,6 +6816,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send an assistant message (SSE)
+         * @description Validate, claim and stream one assistant turn (AST-01, AST-12).
+         */
+        post: operations["post_chat_api_v1_assistant_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/chat/{turn_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a running assistant turn
+         * @description Stop a running turn in this process, owner-scoped (AST-08, AST-10).
+         */
+        post: operations["cancel_turn_api_v1_assistant_chat__turn_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8355,6 +8395,14 @@ export interface components {
             created_document_numbers?: string[];
         };
         /**
+         * CancelTurnResponse
+         * @description Result of stopping a running assistant turn.
+         */
+        CancelTurnResponse: {
+            /** Cancelled */
+            cancelled: boolean;
+        };
+        /**
          * CandidateOut
          * @description One unmatched journal line eligible to match a bank line (R2R-36).
          */
@@ -8614,6 +8662,20 @@ export interface components {
             valid_to?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /**
+         * ChatRequest
+         * @description Body of ``POST /assistant/chat``.
+         *
+         *     The redesign spec mentions an optional ``page`` field, but feature 48's
+         *     engine has no page-context seam and slice 2c owns validated page context;
+         *     no page field is accepted here (recorded open question).
+         */
+        ChatRequest: {
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /** Message */
+            message: string;
         };
         /**
          * CleanupStatusOut
@@ -41418,6 +41480,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MessageCursorPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_chat_api_v1_assistant_chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_turn_api_v1_assistant_chat__turn_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancelTurnResponse"];
                 };
             };
             /** @description Validation Error */

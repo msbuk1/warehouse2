@@ -1,4 +1,4 @@
-"""Read-only chat engine for one assistant turn (feature 48 slice 2b2).
+"""Read-only chat engine for one assistant turn (feature 48 slices 2b2/2b3b).
 
 The engine owns exactly one turn of the read-only assistant: it assembles the
 fixed instruction hierarchy plus the per-actor schema summary (AST-06,
@@ -41,15 +41,24 @@ Design decisions implemented here:
   prompts, answers, arguments, results or provider bodies (AST-08, AST-10).
   No ``QueryRun`` row or turn-level audit row is written in this slice (the
   tools audit their own attempts; persistence and turn audit arrive in 2b3).
+- Slice 2b3b adds the streaming and transcript seams. The provider client's
+  ``on_text_delta`` callback feeds :class:`EngineEvent` values (sanitised
+  ``token`` deltas, plain-labelled ``tool_call`` events, server-summary
+  ``tool_result`` events and ``recovery`` events) through the optional
+  ``emit`` callback the HTTP layer forwards as SSE. An optional
+  :class:`TranscriptCollector` records the assistant tool-call row, every tool
+  row and one final completed-answer row for the HTTP layer to persist. Both
+  default to ``None``, leaving the slice-2b2 behaviour unchanged.
 
-Recorded questions left unimplemented in 2b2: the recovery budget is the
+Recorded questions left unimplemented in 2b2/2b3b: the recovery budget is the
 constant 2 (no environment setting in feature 48's env list); the novelty /
 no-progress monitor and verification step (design §5.2.1, §5.3) are not in
-this slice; ``ttft_ms`` and ``tokens_per_sec`` need a delta-streaming seam and
-stay ``None``; per-tool latency needs timing inside the slice-1 dispatcher, so
-only batch-level ``tool_duration_ms`` is recorded; link sanitising is the
-renderer's job in 2c; and the glossary adaptation is not included in the
-system prompt.
+this slice; ``ttft_ms`` and ``tokens_per_sec`` now come from the delta seam
+(first emitted token to finish, using the injected clocks) and stay ``None``
+when no ``emit`` callback is supplied or no visible text arrives; per-tool
+latency needs timing inside the slice-1 dispatcher, so only batch-level
+``tool_duration_ms`` is recorded; link sanitising is the renderer's job in 2c;
+and the glossary adaptation is not included in the system prompt.
 """
 
 from __future__ import annotations
@@ -59,7 +68,7 @@ import logging
 import time
 import unicodedata
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -89,7 +98,12 @@ from app.domains.assistant.provider import (
 from app.domains.assistant.query import run_report_query_tool
 from app.domains.assistant.redaction import allowlisted
 from app.domains.assistant.registry import per_actor_schema, visible_record_types
-from app.domains.assistant.tools import ToolCallInput, ToolDefinition, ToolDispatcher
+from app.domains.assistant.tools import (
+    ToolCallInput,
+    ToolCallResult,
+    ToolDefinition,
+    ToolDispatcher,
+)
 from app.domains.assistant.usage import AsyncUsageGate
 from app.domains.identity.context import ActorContext
 from app.domains.identity.policy import ASSISTANT_USE_PERMISSION
@@ -100,9 +114,13 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "ASSISTANT_SYSTEM_POLICY",
     "MAX_RECOVERY_ACTIONS",
+    "TOOL_LABELS",
     "ConversationMessage",
+    "EngineEvent",
     "EngineStep",
     "ProviderToolCall",
+    "TranscriptCollector",
+    "TranscriptEntry",
     "TurnOutcome",
     "TurnStats",
     "build_schema_block",
@@ -166,6 +184,29 @@ _RETRYABLE_DISPATCH_CODES: frozenset[AssistantErrorCode] = frozenset(
 #: The only tool definitions the engine may register (AST-05).
 _READ_TOOL_NAMES: frozenset[str] = frozenset({"run_report_query", "search_all", "get_record"})
 
+#: Plain-English activity labels for the ``tool_call`` SSE event (feature 38).
+TOOL_LABELS: dict[str, str] = {
+    "run_report_query": "Run report query",
+    "search_all": "Search records",
+    "get_record": "Get record",
+}
+_UNKNOWN_TOOL_LABEL = "Run tool"
+
+#: Normalised recovery kinds and plain sentences for the ``recovery`` event.
+_RECOVERY_HINTED_RETRY = "hinted_retry"
+_RECOVERY_SUMMARY_TURN = "summary_turn"
+_RECOVERY_SALVAGE = "salvage"
+_RECOVERY_DETAIL_BLANK_ANSWER = (
+    "The model returned an empty reply, so it was asked to answer again."
+)
+_RECOVERY_DETAIL_INVALID_ARGUMENTS = (
+    "The model sent tool arguments that could not be read, so it was asked to correct them."
+)
+_RECOVERY_DETAIL_SUMMARY_TURN = (
+    "The assistant reached a limit, so it was asked to summarise what it found."
+)
+_RECOVERY_DETAIL_SALVAGE = "The connection dropped, so the partial reply was kept."
+
 _INVISIBLE_CATEGORIES: frozenset[str] = frozenset({"Cc", "Cf", "Cs", "Cn"})
 _KEEP_CONTROL_CHARS: frozenset[str] = frozenset({"\n", "\r", "\t"})
 
@@ -205,6 +246,70 @@ class EngineStep:
 
 
 @dataclass(frozen=True)
+class EngineEvent:
+    """One sanitised engine event for the SSE layer to forward (design §8.1).
+
+    ``kind`` is exactly one of ``token``, ``tool_call``, ``tool_result`` or
+    ``recovery``. Payload fields follow the feature-48 SSE event catalogue:
+
+    - ``token``: ``text`` is the sanitised text delta (invisible Unicode
+      stripped). Empty-after-sanitise deltas emit nothing.
+    - ``tool_call``: ``tool`` is the tool name and ``label`` the
+      server-rendered plain-English activity label from :data:`TOOL_LABELS`.
+      No arguments are included.
+    - ``tool_result``: ``tool``, ``retrieval_status`` (``OK`` or ``FAILED``)
+      and a server-rendered ``summary`` that never carries result rows, SQL,
+      arguments or provider text.
+    - ``recovery``: ``label`` is the normalised recovery kind (``salvage``,
+      ``hinted_retry`` or ``summary_turn``) and ``detail`` is a short plain
+      sentence. ``label`` carries the kind because ``kind`` names the event
+      itself; the HTTP layer maps the two fields to the SSE
+      ``{kind, detail}`` payload.
+    """
+
+    kind: str  # "token" | "tool_call" | "tool_result" | "recovery"
+    text: str | None = None
+    tool: str | None = None
+    label: str | None = None
+    retrieval_status: str | None = None
+    summary: str | None = None
+    detail: str | None = None
+
+
+@dataclass(frozen=True)
+class TranscriptEntry:
+    """One ``assistant_message``-shaped transcript row (AST-04, AST-08).
+
+    Entries satisfy every assistant_message check constraint: ``role`` is
+    ``assistant`` or ``tool``; ``tool`` rows carry ``tool_call_id`` and no
+    ``tool_calls``; ``assistant`` rows carry ``tool_calls`` as a list (or
+    ``None``) and no ``tool_call_id``; ``stats`` is a JSON object or ``None``;
+    ``recovery`` is a non-empty normalised kind or ``None``.
+    """
+
+    role: str  # "assistant" | "tool"
+    content: str
+    tool_calls: list[dict[str, Any]] | None = None
+    tool_call_id: str | None = None
+    model: str | None = None
+    stats: dict[str, Any] | None = None
+    recovery: str | None = None
+
+
+class TranscriptCollector:
+    """Mutable transcript entries the engine fills for the HTTP layer to store.
+
+    The engine appends one assistant entry per provider response that returns
+    tool calls, one tool entry per dispatched row, and exactly one final
+    assistant entry when the turn completes. Failed turns get no final
+    assistant entry; the HTTP layer decides what a failure persists.
+    """
+
+    def __init__(self) -> None:
+        self.entries: list[TranscriptEntry] = []
+
+
+@dataclass(frozen=True)
 class TurnStats:
     """Content-free measurements for one turn (AST-11, observability skill)."""
 
@@ -219,8 +324,8 @@ class TurnStats:
     recovery_events: int
     forced_summary: bool
     provider_status: str  # "ok" on success, else provider vocabulary
-    ttft_ms: int | None = None  # always None in slice 2b2 (assembled client)
-    tokens_per_sec: int | None = None  # always None (no measurable interval)
+    ttft_ms: int | None = None  # ms to first emitted token; None without emit/text
+    tokens_per_sec: int | None = None  # completion tokens over the stream interval
     duration_ms: int = 0
 
 
@@ -327,6 +432,79 @@ def build_tool_envelope(tool_name: str, payload: Any, error_code: AssistantError
     return strip_invisible_unicode(serialised)
 
 
+def _stats_dict(stats: TurnStats) -> dict[str, Any]:
+    """Render the JSON-safe per-turn stats snapshot stored in transcripts."""
+
+    return {
+        "llm_calls": stats.llm_calls,
+        "tool_iterations": stats.tool_iterations,
+        "tool_calls": stats.tool_calls,
+        "tool_executions": stats.tool_executions,
+        "tool_duration_ms": stats.tool_duration_ms,
+        "prompt_tokens": stats.prompt_tokens,
+        "completion_tokens": stats.completion_tokens,
+        "usage_estimated": stats.usage_estimated,
+        "recovery_events": stats.recovery_events,
+        "forced_summary": stats.forced_summary,
+        "provider_status": stats.provider_status,
+        "ttft_ms": stats.ttft_ms,
+        "tokens_per_sec": stats.tokens_per_sec,
+        "duration_ms": stats.duration_ms,
+    }
+
+
+def _tool_label(tool_name: str) -> str:
+    """Plain-English activity label for a tool call event (feature 38)."""
+
+    return TOOL_LABELS.get(tool_name, _UNKNOWN_TOOL_LABEL)
+
+
+def _ok_result_summary(payload: Any) -> str:
+    """Server-render a row count or generic sentence for an OK tool result.
+
+    Only the payload's shape is inspected; row content is never rendered into
+    the summary.
+    """
+
+    if isinstance(payload, list):
+        return f"Retrieved {len(payload)} rows."
+    if isinstance(payload, dict):
+        for key in ("rows", "records", "data"):
+            value = payload.get(key)
+            if isinstance(value, list):
+                return f"Retrieved {len(value)} rows."
+    return "Result ready"
+
+
+def _tool_result_event(row: ToolCallResult, envelope: str) -> EngineEvent:
+    """Build the server-rendered ``tool_result`` event for one dispatched row.
+
+    ``retrieval_status`` and the FAILED summary come from the envelope the
+    model receives; the OK summary is derived only from the raw payload's
+    shape. Result rows, SQL, arguments and provider text never enter the
+    event.
+    """
+
+    parsed = json.loads(envelope)
+    retrieval_status = str(parsed.get("retrieval_status", "FAILED"))
+    if retrieval_status == "FAILED":
+        error = parsed.get("error")
+        message = error.get("message") if isinstance(error, dict) else None
+        summary = (
+            strip_invisible_unicode(str(message)) if message is not None and str(message) else ""
+        )
+        if not summary:
+            summary = "The tool call failed."
+    else:
+        summary = _ok_result_summary(row.result)
+    return EngineEvent(
+        kind="tool_result",
+        tool=row.tool_name,
+        retrieval_status=retrieval_status,
+        summary=summary,
+    )
+
+
 class _EngineGate:
     """Gate adapter that keeps user identifiers off the provider wire (AST-02).
 
@@ -370,6 +548,7 @@ class _TurnState:
         self.usage_estimated = False
         self.recovery_events = 0
         self.forced_summary = False
+        self.last_recovery: str | None = None
 
 
 def _record_usage(
@@ -449,6 +628,8 @@ async def run_turn(
     request_id: str | None = None,
     assistant_context: str = "",
     clocks: Clocks | None = None,
+    emit: Callable[[EngineEvent], None] | None = None,
+    transcript: TranscriptCollector | None = None,
 ) -> TurnOutcome:
     """Run one read-only assistant turn and return its terminal outcome.
 
@@ -458,6 +639,14 @@ async def run_turn(
     ``RateLimitedError``, ``BudgetExhaustedError`` and
     ``asyncio.CancelledError`` propagate untouched. No provider call or
     database write happens before these checks.
+
+    ``emit`` receives each :class:`EngineEvent` synchronously in stream order
+    (sanitised ``token`` deltas, ``tool_call`` events before dispatch,
+    ``tool_result`` events per dispatched row and ``recovery`` events). With
+    ``emit=None`` no events are produced and ``ttft_ms``/``tokens_per_sec``
+    stay ``None``. ``transcript`` collects the tool-call assistant row, each
+    tool row and one final completed-answer row; with ``transcript=None``
+    nothing is recorded.
     """
 
     if not actor.has_permission(ASSISTANT_USE_PERMISSION):
@@ -469,6 +658,20 @@ async def run_turn(
 
     resolved_clocks = clocks if clocks is not None else default_clocks()
     turn_started = resolved_clocks.monotonic()
+    first_token_at: float | None = None
+
+    def emit_event(event: EngineEvent) -> None:
+        if emit is not None:
+            emit(event)
+
+    def handle_text_delta(raw: str) -> None:
+        nonlocal first_token_at
+        cleaned = strip_invisible_unicode(raw)
+        if not cleaned:
+            return
+        if first_token_at is None:
+            first_token_at = resolved_clocks.monotonic()
+        emit_event(EngineEvent(kind="token", text=cleaned))
 
     schema_block = await run_in_threadpool(build_schema_block, actor, session)
     system_parts = [ASSISTANT_SYSTEM_POLICY, schema_block]
@@ -485,7 +688,13 @@ async def run_turn(
 
     deadline = TurnDeadline(config.request_timeout_seconds, clocks=resolved_clocks)
     gate = _EngineGate(usage_gate, actor.user_id)
-    client = OpenAICompatibleClient(http, config, gate, clocks=resolved_clocks)
+    client = OpenAICompatibleClient(
+        http,
+        config,
+        gate,
+        clocks=resolved_clocks,
+        on_text_delta=handle_text_delta if emit is not None else None,
+    )
 
     definitions: tuple[ToolDefinition, ...] = (
         run_report_query_tool(
@@ -507,6 +716,10 @@ async def run_turn(
 
     state = _TurnState()
 
+    def emit_recovery(kind: str, detail: str) -> None:
+        state.last_recovery = kind
+        emit_event(EngineEvent(kind="recovery", label=kind, detail=detail))
+
     def finish(
         *,
         completed: bool,
@@ -515,7 +728,15 @@ async def run_turn(
         message: str | None,
         provider_status: str,
     ) -> TurnOutcome:
-        duration_ms = int((resolved_clocks.monotonic() - turn_started) * 1000)
+        finished_at = resolved_clocks.monotonic()
+        duration_ms = int((finished_at - turn_started) * 1000)
+        ttft_ms: int | None = None
+        tokens_per_sec: int | None = None
+        if first_token_at is not None:
+            ttft_ms = int((first_token_at - turn_started) * 1000)
+            stream_seconds = finished_at - first_token_at
+            if stream_seconds > 0:
+                tokens_per_sec = round(state.completion_tokens / stream_seconds)
         outcome_label = "completed" if completed else "failed"
         stats = TurnStats(
             llm_calls=gate.attempts,
@@ -529,10 +750,20 @@ async def run_turn(
             recovery_events=state.recovery_events,
             forced_summary=state.forced_summary,
             provider_status=provider_status,
-            ttft_ms=None,
-            tokens_per_sec=None,
+            ttft_ms=ttft_ms,
+            tokens_per_sec=tokens_per_sec,
             duration_ms=duration_ms,
         )
+        if completed and transcript is not None:
+            transcript.entries.append(
+                TranscriptEntry(
+                    role="assistant",
+                    content=text,
+                    model=config.model,
+                    stats=_stats_dict(stats),
+                    recovery=state.last_recovery,
+                )
+            )
         logger.info(
             "assistant.turn",
             extra=allowlisted(
@@ -603,6 +834,8 @@ async def run_turn(
                     duration_ms=elapsed_ms,
                 )
             )
+            if exc.error_code is AssistantErrorCode.PROVIDER_STREAM_DROPPED:
+                emit_recovery(_RECOVERY_SALVAGE, _RECOVERY_DETAIL_SALVAGE)
             return finish(
                 completed=False,
                 text=(
@@ -659,6 +892,7 @@ async def run_turn(
             if recovery_left > 0:
                 recovery_left -= 1
                 state.recovery_events += 1
+                emit_recovery(_RECOVERY_HINTED_RETRY, _RECOVERY_DETAIL_BLANK_ANSWER)
                 messages.append({"role": "user", "content": _BLANK_ANSWER_HINT})
                 state.steps.append(
                     EngineStep(
@@ -687,20 +921,38 @@ async def run_turn(
             )
             for call in result.tool_calls
         ]
+        assistant_tool_calls = [
+            {
+                "id": call.id or f"call-{call.index}",
+                "type": "function",
+                "function": {"name": call.name or "", "arguments": call.arguments},
+            }
+            for call in result.tool_calls
+        ]
         messages.append(
             {
                 "role": "assistant",
                 "content": result.text or None,
-                "tool_calls": [
-                    {
-                        "id": call.id or f"call-{call.index}",
-                        "type": "function",
-                        "function": {"name": call.name or "", "arguments": call.arguments},
-                    }
-                    for call in result.tool_calls
-                ],
+                "tool_calls": assistant_tool_calls,
             }
         )
+        if transcript is not None:
+            transcript.entries.append(
+                TranscriptEntry(
+                    role="assistant",
+                    content=result.text or "",
+                    tool_calls=assistant_tool_calls,
+                )
+            )
+        for call in calls:
+            tool_name = call.name or ""
+            emit_event(
+                EngineEvent(
+                    kind="tool_call",
+                    tool=tool_name,
+                    label=_tool_label(tool_name),
+                )
+            )
 
         batch_started = time.perf_counter()
         dispatched = await dispatcher.dispatch(calls)
@@ -709,6 +961,11 @@ async def run_turn(
         for row in dispatched:
             envelope = build_tool_envelope(row.tool_name or "", row.result, row.error_code)
             messages.append({"role": "tool", "tool_call_id": row.call_id, "content": envelope})
+            if transcript is not None:
+                transcript.entries.append(
+                    TranscriptEntry(role="tool", content=envelope, tool_call_id=row.call_id)
+                )
+            emit_event(_tool_result_event(row, envelope))
             state.steps.append(
                 EngineStep(
                     kind="tool",
@@ -729,6 +986,7 @@ async def run_turn(
             if recovery_left > 0:
                 recovery_left -= 1
                 state.recovery_events += 1
+                emit_recovery(_RECOVERY_HINTED_RETRY, _RECOVERY_DETAIL_INVALID_ARGUMENTS)
                 state.steps.append(
                     EngineStep(
                         kind="recovery",
@@ -760,6 +1018,7 @@ async def run_turn(
             provider_status="timeout",
         )
     state.forced_summary = True
+    emit_recovery(_RECOVERY_SUMMARY_TURN, _RECOVERY_DETAIL_SUMMARY_TURN)
     iteration += 1
     messages.append({"role": "user", "content": _FORCED_SUMMARY_PROMPT})
     summary_spec = ChatRequestSpec(messages=messages, mode=RequestMode.PLAIN)
@@ -784,6 +1043,8 @@ async def run_turn(
                 duration_ms=elapsed_ms,
             )
         )
+        if exc.error_code is AssistantErrorCode.PROVIDER_STREAM_DROPPED:
+            emit_recovery(_RECOVERY_SALVAGE, _RECOVERY_DETAIL_SALVAGE)
         return finish(
             completed=False,
             text=(

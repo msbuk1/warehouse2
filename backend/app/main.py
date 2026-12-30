@@ -16,6 +16,7 @@ from app.core.config import Settings, get_settings
 from app.core.db import dispose_engine, get_session_factory
 from app.core.logging import configure_logging
 from app.core.middleware import RequestIdMiddleware, SecurityHeadersMiddleware
+from app.domains.assistant.chat_turns import TurnRegistry
 from app.domains.assistant.usage import AsyncUsageGate, UsageCoordinator
 
 logger = logging.getLogger(__name__)
@@ -56,6 +57,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ),
         )
         app.state.assistant_http = assistant_http
+        app.state.assistant_turn_registry = TurnRegistry()
         assistant_usage = UsageCoordinator(
             get_session_factory(),
             rate_limit_per_minute=resolved.assistant_rate_limit_per_minute,
