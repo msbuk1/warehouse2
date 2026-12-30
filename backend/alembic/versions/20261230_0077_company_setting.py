@@ -1,8 +1,8 @@
 """Add company settings with the help address.
 
-Revision ID: 20261229_0076
-Revises: 20261229_0075
-Create Date: 2026-12-29
+Revision ID: 20261230_0077
+Revises: 20261229_0076
+Create Date: 2026-12-30
 
 ``company_setting`` holds one row of company-wide settings. Its first setting is
 ``help_url`` (UI-08): NULL means no help site, so the help icon stays hidden.
@@ -16,8 +16,8 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "20261229_0076"
-down_revision: str | None = "20261229_0075"
+revision: str = "20261230_0077"
+down_revision: str | None = "20261229_0076"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
