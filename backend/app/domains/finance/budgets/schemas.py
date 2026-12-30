@@ -164,3 +164,26 @@ class BudgetDetailOut(BudgetOut):
 
     periods: list[BudgetPeriodOut]
     rows: list[BudgetRowOut]
+
+
+class BudgetImportErrorOut(BaseModel):
+    """One problem in an import file; ``row`` is the line in the file."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    row: int
+    column: str
+    message: str
+    value: str | None = None
+
+
+class BudgetImportCheckOut(BaseModel):
+    """What a file would do to a draft. A file with errors cannot be imported."""
+
+    line_count: int
+    added: int
+    changed: int
+    cleared: int
+    unchanged: int
+    error_count: int
+    errors: list[BudgetImportErrorOut] = Field(description="The first 200 errors.")

@@ -18619,6 +18619,159 @@
         }
       }
     },
+    "/api/v1/budgets/{budget_id}/amounts.csv": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Download a budget as a CSV file that can be imported",
+        "description": "An empty budget gives a blank line for every period of every usable account.",
+        "operationId": "export_budget_api_v1_budgets__budget_id__amounts_csv_get",
+        "parameters": [
+          {
+            "name": "budget_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Budget Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/csv": {}
+            }
+          },
+          "404": {
+            "description": "Budget not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/budgets/{budget_id}/import/check": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Check a budget CSV file without saving it",
+        "operationId": "check_budget_import_api_v1_budgets__budget_id__import_check_post",
+        "parameters": [
+          {
+            "name": "budget_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Budget Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetImportCheckOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Budget not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "A UTF-8 CSV file: account_code, period, amount and optional dimension.",
+          "content": {
+            "text/csv": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/budgets/{budget_id}/import": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Import a CSV file into a draft budget",
+        "description": "Every line is saved, or none.",
+        "operationId": "import_budget_api_v1_budgets__budget_id__import_post",
+        "parameters": [
+          {
+            "name": "budget_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Budget Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetDetailOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Budget not found."
+          },
+          "422": {
+            "description": "The file has errors; nothing was saved."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "A UTF-8 CSV file: account_code, period, amount and optional dimension.",
+          "content": {
+            "text/csv": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/stock/balances": {
       "get": {
         "tags": [
@@ -39346,6 +39499,89 @@
         ],
         "title": "BudgetDimensionInput",
         "description": "One dimension value on a budget row."
+      },
+      "BudgetImportCheckOut": {
+        "properties": {
+          "line_count": {
+            "type": "integer",
+            "title": "Line Count"
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          },
+          "cleared": {
+            "type": "integer",
+            "title": "Cleared"
+          },
+          "unchanged": {
+            "type": "integer",
+            "title": "Unchanged"
+          },
+          "error_count": {
+            "type": "integer",
+            "title": "Error Count"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/BudgetImportErrorOut"
+            },
+            "type": "array",
+            "title": "Errors",
+            "description": "The first 200 errors."
+          }
+        },
+        "type": "object",
+        "required": [
+          "line_count",
+          "added",
+          "changed",
+          "cleared",
+          "unchanged",
+          "error_count",
+          "errors"
+        ],
+        "title": "BudgetImportCheckOut",
+        "description": "What a file would do to a draft. A file with errors cannot be imported."
+      },
+      "BudgetImportErrorOut": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "column": {
+            "type": "string",
+            "title": "Column"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "column",
+          "message"
+        ],
+        "title": "BudgetImportErrorOut",
+        "description": "One problem in an import file; ``row`` is the line in the file."
       },
       "BudgetOut": {
         "properties": {

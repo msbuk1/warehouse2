@@ -34,6 +34,7 @@ import {
   sortRows,
   type DraftRow,
 } from "./grid";
+import { ImportBudgetDialog } from "./import-dialog";
 import { budgetKeys, budgetQueryOptions } from "./queries";
 import { BudgetStatusPill } from "./status";
 
@@ -89,7 +90,7 @@ function breadcrumbs(name: string | null) {
   ];
 }
 
-type OpenDialog = "add" | "copy" | "activate" | "archive" | null;
+type OpenDialog = "add" | "import" | "copy" | "activate" | "archive" | null;
 
 function BudgetEditor({
   loaded,
@@ -316,9 +317,19 @@ function BudgetEditor({
                 </Link>
               ) : null}
               {editable ? (
-                <Button size="sm" disabled={busy} onClick={() => open("add")}>
-                  {t("budgets.add-account", "Add account")}
-                </Button>
+                <>
+                  <Button
+                    size="sm"
+                    disabled={busy || unsaved}
+                    title={saveFirst}
+                    onClick={() => open("import")}
+                  >
+                    {t("budgets.import", "Import")}
+                  </Button>
+                  <Button size="sm" disabled={busy} onClick={() => open("add")}>
+                    {t("budgets.add-account", "Add account")}
+                  </Button>
+                </>
               ) : null}
             </>
           }
@@ -366,6 +377,18 @@ function BudgetEditor({
             setRows(next);
             setPage(pageOfRow(next.indexOf(row)));
             setDialog(null);
+          }}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog === "import" ? (
+        <ImportBudgetDialog
+          budget={budget}
+          etag={saved.etag}
+          onImported={(result) => {
+            showSaved(result);
+            setDialog(null);
+            showToast(t("budgets.imported", "Amounts imported and budget saved."));
           }}
           onClose={() => setDialog(null)}
         />

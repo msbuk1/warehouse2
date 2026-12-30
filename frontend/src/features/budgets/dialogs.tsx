@@ -42,7 +42,7 @@ interface FormDialogProps {
 }
 
 /** Drawn only while it is open, so every opening starts with a clean form. */
-function FormDialog({
+export function FormDialog({
   title,
   subtitle,
   submitLabel,
