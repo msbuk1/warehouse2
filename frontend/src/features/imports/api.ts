@@ -19,6 +19,9 @@ export type MappingProfile = components["schemas"]["MappingProfileResponse"];
 export type MappingProfileRequest = components["schemas"]["MappingProfileRequest"];
 export type CommitResponse = components["schemas"]["CommitResponse"];
 export type ReversalResponse = components["schemas"]["ReversalResponse"];
+export type ImportDocumentResult =
+  components["schemas"]["ImportDocumentResultResponse"];
+export type ImportRowResult = components["schemas"]["ImportRowResultResponse"];
 export type ProfileResponse = components["schemas"]["ProfileResponse"];
 export type ImportMode = components["schemas"]["ImportMode"];
 export type JobResponse = components["schemas"]["JobResponse"];
@@ -73,10 +76,18 @@ export interface PlanOperation {
   references?: Record<string, unknown>;
 }
 
+/** One transactional document group in a validated execution plan (DL-07). */
+export interface PlanDocument {
+  group_key?: string;
+  source_rows?: number[];
+  operations?: Record<string, unknown>[];
+}
+
 export interface ExecutionPlan {
   definition_key?: string;
   mode?: string;
   operations?: PlanOperation[];
+  documents?: PlanDocument[];
 }
 
 export interface MappingPayload {
@@ -128,13 +139,20 @@ export function getSession(
 
 export function addSessionFile(
   sessionId: string,
-  args: { definition: string; mode: ImportMode; file: File; idempotencyKey: string },
+  args: {
+    definition: string;
+    mode: ImportMode;
+    file: File;
+    idempotencyKey: string;
+    allOrNothing?: boolean;
+  },
 ): Promise<LoadSessionFile> {
   const query = new URLSearchParams({
     definition: args.definition,
     mode: args.mode,
     file_name: args.file.name || "upload.csv",
   });
+  if (args.allOrNothing) query.set("all_or_nothing", "true");
   // The raw CSV body is sent as-is; typing the blob keeps the bytes intact.
   const body = new Blob([args.file], { type: "text/csv;charset=utf-8" });
   return apiMutation<LoadSessionFile>(
@@ -246,6 +264,13 @@ export function getBatch(batchId: string, signal?: AbortSignal): Promise<ImportB
   return apiRequest<ImportBatch>(`${BASE}/${batchId}`, { signal });
 }
 
+export function listBatchDocuments(
+  batchId: string,
+  signal?: AbortSignal,
+): Promise<ImportDocumentResult[]> {
+  return apiRequest<ImportDocumentResult[]>(`${BASE}/${batchId}/documents`, { signal });
+}
+
 export function reverseBatch(
   batchId: string,
   idempotencyKey: string,
@@ -307,11 +332,31 @@ export function planCounts(plan: ExecutionPlan | null): {
   return counts;
 }
 
+export function isTransactionalDefinition(
+  definition: ImportDefinition | undefined | null,
+): boolean {
+  return definition?.kind === "TRANSACTIONAL";
+}
+
+/** Per-document entries in a transactional batch summary (DL-07). */
+export function summaryDocuments(batch: ImportBatch): Record<string, unknown>[] {
+  return asList(asRecord(batch.summary).documents);
+}
+
 /** Eligibility comes from the approved plan (DL-06): updates only, with at
- * least one update, and no creates. Legacy batches without a plan are not
- * offered reversal here; the server still answers 409 if asked. */
+ * least one update, and no creates. Transactional batches (DL-07) reverse
+ * per persisted document, so they are offered when a committed document
+ * remains. Legacy batches without a plan are not offered reversal here;
+ * the server still answers 409 if asked. */
 export function batchIsReversible(batch: ImportBatch): boolean {
   const plan = planOf(batch.approved_plan ?? asRecord(batch.summary).approved_plan);
+  const documents = summaryDocuments(batch);
+  if (documents.length > 0) {
+    return documents.some((document) => document.outcome === "COMMITTED");
+  }
+  if ((plan?.documents ?? []).length > 0) {
+    return batch.status === "COMMITTED";
+  }
   if (!plan) return false;
   const counts = planCounts(plan);
   return counts.create === 0 && counts.update > 0;

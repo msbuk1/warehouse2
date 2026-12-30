@@ -25,7 +25,7 @@ import {
   type LoadSessionFile,
   type MappingPayload,
 } from "./api";
-import { IssuesTable, PlanSummary } from "./import-views";
+import { IssuesTable, PlanDocumentsTable, PlanSummary } from "./import-views";
 import { fileStatusTone, fileStatusWord } from "./import-words";
 import { MappingEditor } from "./mapping-editor";
 import { importKeys, mappingProfilesQueryOptions } from "./queries";
@@ -365,7 +365,19 @@ export function FilePanel({ file, definition }: FilePanelProps) {
           {plan ? (
             <>
               <h3>{t("imports.plan-heading", "Execution plan")}</h3>
-              <PlanSummary plan={plan} mode={file.mode} />
+              {(plan.documents ?? []).length > 0 ? (
+                <>
+                  <h3>{t("imports.documents-heading", "Documents")}</h3>
+                  <PlanDocumentsTable
+                    documents={plan.documents ?? []}
+                    issues={issuesOf(file)}
+                  />
+                </>
+              ) : null}
+              {(plan.documents ?? []).length === 0 ||
+              (plan.operations ?? []).length > 0 ? (
+                <PlanSummary plan={plan} mode={file.mode} />
+              ) : null}
             </>
           ) : null}
 

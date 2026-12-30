@@ -12,7 +12,11 @@ import { Select } from "@/components/ui/select";
 import { apiErrorMessage } from "@/features/ledger/errors";
 import { t } from "@/lib/labels";
 
-import { templateUrl, type ImportDefinition } from "./api";
+import {
+  isTransactionalDefinition,
+  templateUrl,
+  type ImportDefinition,
+} from "./api";
 import { BatchHistory } from "./batch-history";
 import { SessionPanel } from "./session-panel";
 import { definitionsQueryOptions, sessionsQueryOptions } from "./queries";
@@ -27,6 +31,10 @@ export function LoadCentrePage() {
   const [pickedSessionId, setPickedSessionId] = useState<string | null>(null);
 
   const definitions = definitionsQuery.data ?? [];
+  const masterDefinitions = definitions.filter(
+    (definition) => !isTransactionalDefinition(definition),
+  );
+  const transactionalDefinitions = definitions.filter(isTransactionalDefinition);
   const sessions = sessionsQuery.data ?? [];
   const labelByKey = new Map(definitions.map((item) => [item.key, item.label]));
   const effectiveSessionId =
@@ -57,11 +65,19 @@ export function LoadCentrePage() {
               count: row.definition.columns.filter((column) => column.required).length,
             })}
           </span>
-          <span className="cell-sub">
-            {t("imports.definitions-natural-key", "Key: {columns}", {
-              columns: row.definition.natural_key_columns.join(", "),
-            })}
-          </span>
+          {row.definition.document_group_column ? (
+            <span className="cell-sub">
+              {t("imports.definitions-document-group", "Grouped by {column}", {
+                column: row.definition.document_group_column,
+              })}
+            </span>
+          ) : (
+            <span className="cell-sub">
+              {t("imports.definitions-natural-key", "Key: {columns}", {
+                columns: row.definition.natural_key_columns.join(", "),
+              })}
+            </span>
+          )}
         </>
       ),
     },
@@ -150,7 +166,7 @@ export function LoadCentrePage() {
           ) : (
             <DataTable
               columns={columns}
-              rows={definitions.map((definition) => ({ definition }))}
+              rows={masterDefinitions.map((definition) => ({ definition }))}
               getRowKey={(row) => row.definition.key}
               caption={t(
                 "imports.definitions-caption",
@@ -160,6 +176,26 @@ export function LoadCentrePage() {
           )}
         </PanelBody>
       </Panel>
+
+      {transactionalDefinitions.length > 0 ? (
+        <Panel aria-labelledby="import-transactional-definitions-title">
+          <PanelHead
+            id="import-transactional-definitions-title"
+            title={t("imports.definitions-transactional-heading", "Transactional")}
+          />
+          <PanelBody>
+            <DataTable
+              columns={columns}
+              rows={transactionalDefinitions.map((definition) => ({ definition }))}
+              getRowKey={(row) => row.definition.key}
+              caption={t(
+                "imports.definitions-transactional-caption",
+                "Transactional kinds of file, with their templates.",
+              )}
+            />
+          </PanelBody>
+        </Panel>
+      ) : null}
 
       <Panel aria-labelledby="import-loads-title">
         <PanelHead

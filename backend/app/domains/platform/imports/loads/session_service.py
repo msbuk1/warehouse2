@@ -40,6 +40,7 @@ from app.domains.platform.imports.definition import (
     ImportDefinition,
     ImportDefinitionError,
     ImportDefinitionRegistry,
+    ImportFileIssue,
     ImportMode,
     ImportRow,
 )
@@ -47,7 +48,10 @@ from app.domains.platform.imports.errors import ImportCommandError
 from app.domains.platform.imports.load_models import (
     ImportBatchChange,
     ImportCodeAlias,
+    ImportDocumentResult,
     ImportMappingProfile,
+    ImportOrderSource,
+    ImportRowResult,
     LoadSession,
     LoadSessionFile,
 )
@@ -133,6 +137,13 @@ class _ValidationRun:
     present_fields: frozenset[str]
     valid_row_count: int
     document_row_count: int
+    # Transactional (DL-07) extras; empty for master runs.
+    is_transactional: bool = False
+    file_scoped_error_count: int = 0
+    document_issues: dict[str, list[LoadIssue]] = field(default_factory=dict)
+    document_rows: dict[str, list[ImportRow]] = field(default_factory=dict)
+    document_source_rows: dict[str, list[int]] = field(default_factory=dict)
+    ungrouped_source_rows: list[int] = field(default_factory=list)
 
 
 @dataclass
@@ -274,6 +285,7 @@ class LoadSessionService:
         mode: ImportMode,
         file_name: str,
         chunks: Iterable[bytes],
+        all_or_nothing: bool = False,
     ) -> Any:
         definition = self._registry.get(definition_key)
         if definition is None:
@@ -305,7 +317,13 @@ class LoadSessionService:
         ):
             raise LoadLimitExceeded("Live upload quota per company would be exceeded.")
 
-        options = {"mode": mode.value, "all_or_nothing": True}
+        # DL-07: transactional files default to partial commits; the
+        # all_or_nothing option is part of the pinned load spec. MASTER
+        # files ignore the flag and keep the stage 1 default (True).
+        options = {
+            "mode": mode.value,
+            "all_or_nothing": all_or_nothing if definition.is_transactional else True,
+        }
         spec = build_load_spec(
             definition=definition,
             mapping={},
@@ -373,7 +391,9 @@ class LoadSessionService:
         spec = load_file.load_spec or {}
         options = dict(spec.get("options") or {})
         options.setdefault("mode", load_file.mode)
-        options.setdefault("all_or_nothing", True)
+        if "all_or_nothing" not in options:
+            registered = self._registry.get(str(load_file.definition_key))
+            options["all_or_nothing"] = not (registered is not None and registered.is_transactional)
         return options
 
     def _repin_load_spec(self, load_file: Any, definition: ImportDefinition) -> None:
@@ -599,6 +619,215 @@ class LoadSessionService:
         )
         return False
 
+    def _transactional_validation(
+        self,
+        *,
+        load_file: Any,
+        definition: ImportDefinition,
+        mode: ImportMode,
+        issues: list[LoadIssue],
+        cleanliness: dict[str, Any],
+        column_profile: dict[str, Any],
+        effective_mapping: dict[str, str],
+        resolver: AliasResolver,
+        used_aliases: dict[tuple[str, str], str],
+        present_fields: frozenset[str],
+        candidate_by_source_row: dict[int, ImportRow],
+        parsed_by_source_row: dict[int, ImportRow],
+        document_row_count: int,
+    ) -> _ValidationRun:
+        """Group rows into documents and plan each one (DL-07).
+
+        Document-scoped errors (typed row errors, ``group_key_of`` blanks
+        and ``validate_document``/``validate_file`` findings tied to a
+        grouped row) never block validation completing: the file status is
+        ``VALIDATED`` unless a file-scoped error exists, and the execution
+        plan is still built so commit can skip only the bad documents.
+        """
+
+        group_rows: dict[str, list[int]] = {}
+        group_of_row: dict[int, str] = {}
+        ungrouped: list[int] = []
+        group_field = definition.document_group_column or ""
+        for source_row in sorted(candidate_by_source_row):
+            candidate = candidate_by_source_row[source_row]
+            try:
+                group_key = definition.group_key_for(self._session, candidate)
+            except Exception as exc:
+                issues.append(
+                    LoadIssue(
+                        kind=LoadIssueKind.INVALID_VALUE,
+                        source_row=source_row,
+                        field=group_field,
+                        message=str(exc),
+                        target_entity=definition.key,
+                        stage="validation",
+                    )
+                )
+                ungrouped.append(source_row)
+                continue
+            if group_key is None or not str(group_key).strip():
+                issues.append(
+                    LoadIssue(
+                        kind=LoadIssueKind.MISSING_REQUIRED,
+                        source_row=source_row,
+                        field=group_field,
+                        message="Document group reference is blank; row cannot be grouped.",
+                        target_entity=definition.key,
+                        stage="validation",
+                    )
+                )
+                ungrouped.append(source_row)
+                continue
+            key = str(group_key)
+            group_rows.setdefault(key, []).append(source_row)
+            group_of_row[source_row] = key
+
+        ordered_groups = sorted(group_rows, key=lambda g: min(group_rows[g]))
+
+        def _normalise(raw_issue: Any, *, fallback_row: int | None) -> LoadIssue:
+            if isinstance(raw_issue, LoadIssue):
+                return raw_issue
+            if isinstance(raw_issue, ImportFileIssue):
+                return LoadIssue(
+                    kind=LoadIssueKind(str(raw_issue.kind)),
+                    source_row=raw_issue.source_row
+                    if raw_issue.source_row is not None
+                    else fallback_row,
+                    field=raw_issue.field,
+                    message=raw_issue.message,
+                    before=raw_issue.before,
+                    target_entity=definition.key,
+                    stage="validation",
+                )
+            if isinstance(raw_issue, Mapping):
+                return LoadIssue(
+                    kind=LoadIssueKind(str(raw_issue.get("kind", "INVALID_VALUE"))),
+                    source_row=raw_issue.get("source_row", fallback_row),
+                    field=str(raw_issue.get("field", "")),
+                    message=str(raw_issue.get("message", "")),
+                    before=raw_issue.get("before"),
+                    target_entity=definition.key,
+                    stage=str(raw_issue.get("stage", "validation")),
+                )
+            return LoadIssue(
+                kind=LoadIssueKind.INVALID_VALUE,
+                source_row=fallback_row,
+                field="",
+                message=str(raw_issue),
+                target_entity=definition.key,
+                stage="validation",
+            )
+
+        document_rows: dict[str, list[ImportRow]] = {}
+        documents_plan: list[dict[str, Any]] = []
+        for group_key in ordered_groups:
+            rows = [
+                parsed_by_source_row[source_row]
+                for source_row in sorted(group_rows[group_key])
+                if source_row in parsed_by_source_row
+            ]
+            document_rows[group_key] = rows
+            first_row = min(group_rows[group_key])
+            try:
+                for raw_issue in definition.validate_document_rows(self._session, rows):
+                    issues.append(_normalise(raw_issue, fallback_row=first_row))
+            except Exception as exc:
+                issues.append(
+                    LoadIssue(
+                        kind=LoadIssueKind.INVALID_VALUE,
+                        source_row=first_row,
+                        field="",
+                        message=str(exc),
+                        target_entity=definition.key,
+                        stage="validation",
+                    )
+                )
+            operations: list[dict[str, Any]] = []
+            if rows:
+                try:
+                    operations = [
+                        json_safe(dict(operation))
+                        for operation in definition.plan_document_rows(self._session, rows)
+                    ]
+                except Exception as exc:
+                    issues.append(
+                        LoadIssue(
+                            kind=LoadIssueKind.INVALID_VALUE,
+                            source_row=first_row,
+                            field="",
+                            message=str(exc),
+                            target_entity=definition.key,
+                            stage="validation",
+                        )
+                    )
+            documents_plan.append(
+                {
+                    "group_key": group_key,
+                    "source_rows": sorted(group_rows[group_key]),
+                    "operations": operations,
+                }
+            )
+
+        if definition.validate_file is not None:
+            try:
+                file_rows = [parsed_by_source_row[k] for k in sorted(parsed_by_source_row)]
+                for raw_issue in definition.validate_file(self._session, file_rows, mode.value):
+                    issues.append(_normalise(raw_issue, fallback_row=None))
+            except Exception as exc:
+                issues.append(
+                    LoadIssue(
+                        kind=LoadIssueKind.INVALID_VALUE,
+                        source_row=None,
+                        field="",
+                        message=str(exc),
+                        target_entity=definition.key,
+                        stage="validation",
+                    )
+                )
+
+        document_issues: dict[str, list[LoadIssue]] = {g: [] for g in ordered_groups}
+        for issue in issues:
+            if issue.source_row is not None and issue.source_row in group_of_row:
+                document_issues[group_of_row[issue.source_row]].append(issue)
+
+        grouped_or_ungrouped = set(group_of_row) | set(ungrouped)
+        file_scoped_errors = [
+            issue
+            for issue in issues
+            if issue.severity == "error" and issue.source_row not in grouped_or_ungrouped
+        ]
+        plan: dict[str, Any] | None = None
+        checksum: str | None = None
+        if not file_scoped_errors:
+            plan = build_execution_plan(
+                definition_key=definition.key,
+                mode=mode.value,
+                operations=[],
+                documents=documents_plan,
+            )
+            checksum = compute_plan_checksum(plan)
+        return _ValidationRun(
+            issues=issues,
+            cleanliness=cleanliness,
+            column_profile=column_profile,
+            effective_mapping=effective_mapping,
+            resolved_aliases=resolver.snapshot(used_aliases),
+            plan=plan,
+            plan_checksum=checksum,
+            parsed_by_source_row=parsed_by_source_row,
+            existing_by_source_row={},
+            present_fields=present_fields,
+            valid_row_count=len(parsed_by_source_row),
+            document_row_count=document_row_count,
+            is_transactional=True,
+            file_scoped_error_count=len(file_scoped_errors),
+            document_issues=document_issues,
+            document_rows=document_rows,
+            document_source_rows={g: sorted(group_rows[g]) for g in ordered_groups},
+            ungrouped_source_rows=sorted(ungrouped),
+        )
+
     def _run_validation(
         self,
         load_file: Any,
@@ -756,6 +985,9 @@ class LoadSessionService:
 
         # Typed validation per definition (subset aware, DL-06).
         parsed_by_source_row: dict[int, ImportRow] = {}
+        # Best-effort parsed rows including typed-invalid ones (DL-07):
+        # document grouping needs a row even when a field failed to parse.
+        candidate_by_source_row: dict[int, ImportRow] = {}
         invalid_source_rows: set[int] = set()
         for row in rows:
             string_values = {
@@ -766,6 +998,7 @@ class LoadSessionService:
                 ImportRow(row_number=row.source_row, values=string_values, parsed={}),
                 present_fields=present_fields,
             )
+            candidate_by_source_row[row.source_row] = parsed_row
             if row_errors:
                 invalid_source_rows.add(row.source_row)
                 issues.extend(
@@ -774,6 +1007,25 @@ class LoadSessionService:
                 )
             else:
                 parsed_by_source_row[row.source_row] = parsed_row
+
+        # Transactional loads (DL-07) group rows into documents instead of
+        # master natural-key operations; see _transactional_validation.
+        if definition.is_transactional:
+            return self._transactional_validation(
+                load_file=load_file,
+                definition=definition,
+                mode=mode,
+                issues=issues,
+                cleanliness=cleanliness,
+                column_profile=column_profile,
+                effective_mapping=effective_mapping,
+                resolver=resolver,
+                used_aliases=used_aliases,
+                present_fields=present_fields,
+                candidate_by_source_row=candidate_by_source_row,
+                parsed_by_source_row=parsed_by_source_row,
+                document_row_count=len(document.rows),
+            )
 
         # Duplicate natural keys after cleansing (DL-06): every row sharing
         # a surviving key is reported.
@@ -1142,7 +1394,12 @@ class LoadSessionService:
             for run_op in (run.plan or {}).get("operations") or []
             if run_op.get("operation") == "skip"
         )
-        load_file.status = "FAILED" if load_file.error_count else "VALIDATED"
+        if run.is_transactional:
+            # DL-07: document-scoped errors skip only their document at
+            # commit; only file-scoped errors fail validation.
+            load_file.status = "FAILED" if run.file_scoped_error_count else "VALIDATED"
+        else:
+            load_file.status = "FAILED" if load_file.error_count else "VALIDATED"
         self._touch(load_file)
         self._session.flush()
 
@@ -1277,6 +1534,572 @@ class LoadSessionService:
         self._touch(load_file)
         self._session.flush()
 
+    # -- transactional commit (DL-07) ---------------------------------------
+
+    def _persist_tx_document(
+        self,
+        batch: ImportBatch,
+        definition: ImportDefinition,
+        *,
+        group_key: str,
+        source_rows: list[int],
+        outcome: str,
+        issues: list[LoadIssue],
+        document_type: str | None = None,
+        document_id: uuid.UUID | None = None,
+        document_number: str | None = None,
+    ) -> Any:
+        doc_result = ImportDocumentResult(
+            batch_id=batch.id,
+            definition_key=definition.key,
+            document_group_key=group_key,
+            document_type=document_type,
+            document_id=document_id,
+            document_number=document_number,
+            outcome=outcome,
+            issues=[issue.as_dict() for issue in issues],
+        )
+        self._session.add(doc_result)
+        self._session.flush()
+        for source_row in source_rows:
+            self._session.add(
+                ImportRowResult(
+                    batch_id=batch.id,
+                    document_result_id=doc_result.id,
+                    document_group_key=group_key,
+                    source_row=source_row,
+                    outcome=outcome,
+                    issues=[issue.as_dict() for issue in issues if issue.source_row == source_row],
+                )
+            )
+        self._session.flush()
+        return doc_result
+
+    def _execute_tx_document(
+        self,
+        batch: ImportBatch,
+        definition: ImportDefinition,
+        *,
+        group_key: str,
+        valid_rows: list[ImportRow],
+        source_rows: list[int],
+        doc_issues: list[LoadIssue],
+        context: ImportContext,
+    ) -> Any:
+        """Execute one document and persist its results (DL-07).
+
+        Runs inside the caller's savepoint: the domain write, document and
+        row results and any order-source row commit or roll back together.
+        """
+
+        document_type, document_id, document_number = definition.execute_document_rows(
+            self._session, valid_rows, context
+        )
+        non_error_issues = [issue for issue in doc_issues if issue.severity != "error"]
+        doc_result = self._persist_tx_document(
+            batch,
+            definition,
+            group_key=group_key,
+            source_rows=source_rows,
+            outcome="COMMITTED",
+            issues=non_error_issues,
+            document_type=document_type,
+            document_id=document_id,
+            document_number=document_number,
+        )
+        order_ids = definition.order_source_ids(document_type, document_id)
+        if order_ids is not None:
+            sales_order_id, purchase_order_id = order_ids
+            self._session.add(
+                ImportOrderSource(
+                    order_definition_key=definition.key,
+                    normalised_source_reference=group_key,
+                    sales_order_id=sales_order_id,
+                    purchase_order_id=purchase_order_id,
+                    import_batch_id=batch.id,
+                )
+            )
+            self._session.flush()
+        return doc_result
+
+    def _tx_context(
+        self,
+        load_file: Any,
+        definition: ImportDefinition,
+        run: _ValidationRun,
+        batch: ImportBatch,
+    ) -> ImportContext:
+        try:
+            effective_mode = ImportMode(load_file.mode)
+        except ValueError:  # pragma: no cover - mode is CHECK-constrained
+            effective_mode = ImportMode.CREATE
+        return ImportContext(
+            session=self._session,
+            actor=self._actor,
+            mode=effective_mode,
+            definition=definition,
+            present_fields=run.present_fields,
+            permission_checker=self._permission_checker(),
+            batch_id=batch.id,
+            request_id=self._request_id,
+        )
+
+    def _finish_tx_batch(
+        self,
+        load_file: Any,
+        definition: ImportDefinition,
+        batch: ImportBatch,
+        *,
+        run: _ValidationRun,
+        all_or_nothing: bool,
+    ) -> None:
+        """Mark a transactional batch COMMITTED from persisted results."""
+
+        self._session.flush()
+        doc_results = list(
+            self._session.execute(
+                select(ImportDocumentResult)
+                .where(ImportDocumentResult.batch_id == batch.id)
+                .order_by(ImportDocumentResult.document_group_key, ImportDocumentResult.id)
+            )
+            .scalars()
+            .all()
+        )
+        row_results = list(
+            self._session.execute(
+                select(ImportRowResult)
+                .where(ImportRowResult.batch_id == batch.id)
+                .order_by(ImportRowResult.source_row)
+            )
+            .scalars()
+            .all()
+        )
+        rows_by_document: dict[Any, list[Any]] = {}
+        for row_result in row_results:
+            rows_by_document.setdefault(row_result.document_result_id, []).append(row_result)
+        documents_summary: list[dict[str, Any]] = []
+        for doc_result in doc_results:
+            documents_summary.append(
+                {
+                    "group_key": doc_result.document_group_key,
+                    "outcome": doc_result.outcome,
+                    "document_type": doc_result.document_type,
+                    "document_id": (
+                        str(doc_result.document_id) if doc_result.document_id is not None else None
+                    ),
+                    "document_number": doc_result.document_number,
+                    "source_rows": sorted(
+                        row.source_row for row in rows_by_document.get(doc_result.id, [])
+                    ),
+                    "issues": list(doc_result.issues or []),
+                    "reversal_outcome": doc_result.reversal_outcome,
+                }
+            )
+        documents_summary.sort(key=lambda entry: min(entry["source_rows"], default=0))
+        committed_documents = sum(1 for doc in doc_results if doc.outcome == "COMMITTED")
+        skipped_documents = sum(1 for doc in doc_results if doc.outcome == "SKIPPED")
+        failed_documents = sum(1 for doc in doc_results if doc.outcome == "FAILED")
+        committed_rows = sum(1 for row in row_results if row.outcome == "COMMITTED")
+        skipped_rows = sum(1 for row in row_results if row.outcome == "SKIPPED")
+        failed_rows = sum(1 for row in row_results if row.outcome == "FAILED")
+        all_issues: list[dict[str, Any]] = []
+        for doc in doc_results:
+            all_issues.extend(dict(issue) for issue in (doc.issues or []))
+        error_count = sum(1 for issue in all_issues if issue.get("severity") == "error")
+        batch.status = "COMMITTED"
+        batch.row_count = len(row_results)
+        batch.valid_row_count = committed_rows
+        batch.error_count = error_count
+        batch.errors = []
+        batch.summary = {
+            "documents": documents_summary,
+            "documents_committed": committed_documents,
+            "documents_skipped": skipped_documents,
+            "documents_failed": failed_documents,
+            "rows_committed": committed_rows,
+            "rows_skipped": skipped_rows,
+            "rows_failed": failed_rows,
+            "imported_rows": committed_rows,
+            "all_or_nothing": all_or_nothing,
+            "warning_count": load_file.warning_count,
+            "issues": all_issues,
+            "cleanliness": load_file.cleanliness,
+        }
+        batch.finished_at = datetime.now(UTC)
+        AuditService(self._session).record(
+            actor=self._actor,
+            action="import.batch.committed",
+            entity_type="IMPORT_BATCH",
+            entity_id=str(batch.id),
+            source_document_type="IMPORT_BATCH",
+            source_document_id=str(batch.id),
+            before={"status": "VALIDATING"},
+            after={
+                "status": "COMMITTED",
+                "documents_committed": committed_documents,
+                "documents_skipped": skipped_documents,
+                "documents_failed": failed_documents,
+                "imported_rows": committed_rows,
+            },
+            request_id=self._request_id,
+        )
+        OutboxService(self._session).add(
+            event_type="import.batch.committed",
+            aggregate_type="IMPORT_BATCH",
+            aggregate_id=str(batch.id),
+            payload={
+                "batch_id": str(batch.id),
+                "definition_key": batch.definition_key,
+                "checksum": batch.checksum,
+                "load_spec_checksum": load_file.load_spec_checksum,
+                "row_count": committed_rows,
+            },
+        )
+        load_file.import_batch_id = batch.id
+        load_file.status = "COMMITTED"
+        load_file.raw_content = None
+        self._touch(load_file)
+        self._session.flush()
+
+    def _commit_transactional_file(
+        self,
+        load_file: Any,
+        definition: ImportDefinition,
+        *,
+        run: _ValidationRun,
+        stored_plan: dict[str, Any] | None,
+        stored_checksum: str | None,
+    ) -> tuple[str, ImportBatch | None]:
+        """Commit one transactional file document by document (DL-07).
+
+        Returns ``("committed", batch)`` or ``("failed", None)``. Partial
+        mode (the default) skips invalid or plan-changed documents and
+        commits the rest under one COMMITTED batch whose summary is rebuilt
+        from the persisted document/row results. All-or-nothing mode
+        rejects the whole file before any write when any document is
+        invalid or changed, and otherwise runs every document in one outer
+        transaction.
+        """
+
+        all_or_nothing = bool(self._options_of(load_file).get("all_or_nothing", False))
+
+        # Permission recheck: transactional definitions declare their
+        # create/posting permission in create_permission (DL-07).
+        required_permission = definition.create_permission
+        if required_permission is None and load_file.mode != "CREATE":
+            required_permission = definition.edit_permission
+        if required_permission and not self._has_permission(required_permission):
+            self._fail_file(
+                load_file,
+                [
+                    LoadIssue(
+                        kind=LoadIssueKind.INVALID_VALUE,
+                        source_row=None,
+                        field="",
+                        message=f"Missing permission for commit: {required_permission}.",
+                        target_entity=definition.key,
+                        stage="commit",
+                    )
+                ],
+                run=run,
+            )
+            return "failed", None
+
+        current_source = hashlib.sha256(load_file.raw_content or b"").hexdigest()
+        if current_source != load_file.source_checksum:
+            self._fail_file(
+                load_file,
+                [
+                    LoadIssue(
+                        kind=LoadIssueKind.PLAN_MISMATCH,
+                        source_row=None,
+                        field="",
+                        message="Source checksum changed since validation.",
+                        target_entity=definition.key,
+                        stage="commit",
+                    )
+                ],
+                run=run,
+            )
+            return "failed", None
+
+        approved_plan: dict[str, Any] = (
+            stored_plan
+            if stored_plan is not None and stored_checksum is not None
+            else (run.plan or {})
+        )
+        approved_documents: dict[str, dict[str, Any]] = {
+            str(doc.get("group_key")): dict(doc)
+            for doc in (approved_plan.get("documents") or [])
+            if isinstance(doc, Mapping)
+        }
+        current_documents: dict[str, dict[str, Any]] = {
+            str(doc.get("group_key")): dict(doc)
+            for doc in ((run.plan or {}).get("documents") or [])
+            if isinstance(doc, Mapping)
+        }
+        mismatched_groups: set[str] = set()
+        for group_key, approved_doc in approved_documents.items():
+            current_doc = current_documents.get(group_key)
+            if current_doc is None or canonical_json(
+                list(approved_doc.get("operations") or [])
+            ) != canonical_json(list(current_doc.get("operations") or [])):
+                mismatched_groups.add(group_key)
+
+        ungrouped_issues = [
+            issue
+            for issue in run.issues
+            if issue.source_row in run.ungrouped_source_rows and issue.severity == "error"
+        ]
+
+        if all_or_nothing:
+            rejection_issues: list[LoadIssue] = []
+            for group_key in run.document_source_rows:
+                rejection_issues.extend(
+                    issue
+                    for issue in run.document_issues.get(group_key, [])
+                    if issue.severity == "error"
+                )
+                if group_key in mismatched_groups:
+                    group_rows = run.document_source_rows[group_key]
+                    rejection_issues.append(
+                        LoadIssue(
+                            kind=LoadIssueKind.PLAN_MISMATCH,
+                            source_row=group_rows[0] if group_rows else None,
+                            field=definition.document_group_column or "",
+                            message=(
+                                "Execution plan changed since validation; "
+                                "all-or-nothing commit rejected."
+                            ),
+                            target_entity=definition.key,
+                            stage="commit",
+                        )
+                    )
+            rejection_issues.extend(ungrouped_issues)
+            if rejection_issues:
+                self._fail_file(load_file, rejection_issues, run=run)
+                return "failed", None
+
+        batch = ImportBatch(
+            definition_key=definition.key,
+            mode=load_file.mode,
+            file_name=load_file.file_name,
+            checksum=load_file.source_checksum,
+            dry_run=False,
+            status="VALIDATING",
+            actor=self._actor,
+        )
+        _set_batch_field(batch, "load_spec_checksum", load_file.load_spec_checksum)
+        _set_batch_field(batch, "definition_version", definition.version)
+        _set_batch_field(batch, "load_spec", load_file.load_spec)
+        _set_batch_field(batch, "approved_plan", approved_plan)
+        _set_batch_field(
+            batch,
+            "approved_plan_checksum",
+            stored_checksum if stored_checksum is not None else run.plan_checksum,
+        )
+        try:
+            with self._session.begin_nested():
+                self._session.add(batch)
+                self._session.flush()
+        except IntegrityError:
+            existing_after_race = self._find_existing_batch(load_file)
+            if existing_after_race is not None and existing_after_race.status == "COMMITTED":
+                self._link_replayed_batch(load_file, existing_after_race)
+                load_file.status = "COMMITTED"
+                load_file.raw_content = None
+                self._touch(load_file)
+                self._session.flush()
+                return "committed", existing_after_race
+            raise ImportBatchInProgress(
+                "The same import file is already being processed."
+            ) from None
+
+        context = self._tx_context(load_file, definition, run, batch)
+
+        if all_or_nothing:
+            outer = self._session.begin_nested()
+            failure: LoadIssue | None = None
+            try:
+                for group_key, source_rows in run.document_source_rows.items():
+                    self._execute_tx_document(
+                        batch,
+                        definition,
+                        group_key=group_key,
+                        valid_rows=run.document_rows.get(group_key, []),
+                        source_rows=source_rows,
+                        doc_issues=run.document_issues.get(group_key, []),
+                        context=context,
+                    )
+            except IntegrityError:
+                outer.rollback()
+                failure = LoadIssue(
+                    kind=LoadIssueKind.ORDER_SOURCE_EXISTS,
+                    source_row=None,
+                    field=definition.document_group_column or "",
+                    message="An order source reference already exists.",
+                    target_entity=definition.key,
+                    stage="commit",
+                )
+            except Exception as exc:
+                outer.rollback()
+                failure = LoadIssue(
+                    kind=LoadIssueKind.INVALID_VALUE,
+                    source_row=None,
+                    field="",
+                    message=f"Import command failed: {exc}",
+                    target_entity=definition.key,
+                    stage="commit",
+                )
+            else:
+                outer.commit()
+            if failure is not None:
+                batch.status = "FAILED"
+                batch.row_count = run.document_row_count
+                batch.valid_row_count = 0
+                batch.error_count = 1
+                batch.errors = [failure.as_row_error().as_dict()]
+                batch.summary = {"issues": [failure.as_dict()]}
+                batch.finished_at = datetime.now(UTC)
+                AuditService(self._session).record(
+                    actor=self._actor,
+                    action="import.batch.failed",
+                    entity_type="IMPORT_BATCH",
+                    entity_id=str(batch.id),
+                    source_document_type="IMPORT_BATCH",
+                    source_document_id=str(batch.id),
+                    before={"status": "VALIDATING"},
+                    after={"status": "FAILED", "error_count": 1},
+                    request_id=self._request_id,
+                )
+                OutboxService(self._session).add(
+                    event_type="import.batch.failed",
+                    aggregate_type="IMPORT_BATCH",
+                    aggregate_id=str(batch.id),
+                    payload={
+                        "batch_id": str(batch.id),
+                        "definition_key": batch.definition_key,
+                        "checksum": batch.checksum,
+                        "load_spec_checksum": load_file.load_spec_checksum,
+                        "error_count": 1,
+                    },
+                )
+                self._session.flush()
+                self._fail_file(load_file, [failure], run=run)
+                return "failed", None
+            self._finish_tx_batch(load_file, definition, batch, run=run, all_or_nothing=True)
+            return "committed", batch
+
+        # Partial mode: each document commits or skips independently.
+        for group_key, source_rows in run.document_source_rows.items():
+            doc_issues = list(run.document_issues.get(group_key, []))
+            error_issues = [issue for issue in doc_issues if issue.severity == "error"]
+            if error_issues:
+                self._persist_tx_document(
+                    batch,
+                    definition,
+                    group_key=group_key,
+                    source_rows=source_rows,
+                    outcome="SKIPPED",
+                    issues=doc_issues,
+                )
+                continue
+            if group_key in mismatched_groups:
+                mismatch_issue = LoadIssue(
+                    kind=LoadIssueKind.PLAN_MISMATCH,
+                    source_row=source_rows[0] if source_rows else None,
+                    field=definition.document_group_column or "",
+                    message=("Execution plan changed since validation; document skipped."),
+                    target_entity=definition.key,
+                    stage="commit",
+                )
+                self._persist_tx_document(
+                    batch,
+                    definition,
+                    group_key=group_key,
+                    source_rows=source_rows,
+                    outcome="SKIPPED",
+                    issues=[*doc_issues, mismatch_issue],
+                )
+                continue
+            existing_result = self._session.execute(
+                select(ImportDocumentResult).where(
+                    ImportDocumentResult.batch_id == batch.id,
+                    ImportDocumentResult.document_group_key == group_key,
+                )
+            ).scalar_one_or_none()
+            if existing_result is not None and existing_result.outcome == "COMMITTED":
+                continue  # retry safety: a persisted commit is never re-run
+            savepoint = self._session.begin_nested()
+            try:
+                self._execute_tx_document(
+                    batch,
+                    definition,
+                    group_key=group_key,
+                    valid_rows=run.document_rows.get(group_key, []),
+                    source_rows=source_rows,
+                    doc_issues=doc_issues,
+                    context=context,
+                )
+            except IntegrityError:
+                savepoint.rollback()
+                conflict_issue = LoadIssue(
+                    kind=LoadIssueKind.ORDER_SOURCE_EXISTS,
+                    source_row=source_rows[0] if source_rows else None,
+                    field=definition.document_group_column or "",
+                    message="An order source reference already exists.",
+                    target_entity=definition.key,
+                    stage="commit",
+                )
+                self._persist_tx_document(
+                    batch,
+                    definition,
+                    group_key=group_key,
+                    source_rows=source_rows,
+                    outcome="SKIPPED",
+                    issues=[*doc_issues, conflict_issue],
+                )
+            except Exception as exc:
+                savepoint.rollback()
+                failure_issue = LoadIssue(
+                    kind=LoadIssueKind.INVALID_VALUE,
+                    source_row=source_rows[0] if source_rows else None,
+                    field=exc.column if isinstance(exc, ImportCommandError) else "",
+                    message=exc.message
+                    if isinstance(exc, ImportCommandError)
+                    else f"Import command failed: {exc}",
+                    target_entity=definition.key,
+                    stage="commit",
+                )
+                self._persist_tx_document(
+                    batch,
+                    definition,
+                    group_key=group_key,
+                    source_rows=source_rows,
+                    outcome="SKIPPED",
+                    issues=[*doc_issues, failure_issue],
+                )
+            else:
+                savepoint.commit()
+
+        for source_row in run.ungrouped_source_rows:
+            self._session.add(
+                ImportRowResult(
+                    batch_id=batch.id,
+                    document_result_id=None,
+                    document_group_key=None,
+                    source_row=source_row,
+                    outcome="SKIPPED",
+                    issues=[
+                        issue.as_dict() for issue in run.issues if issue.source_row == source_row
+                    ],
+                )
+            )
+            self._session.flush()
+
+        self._finish_tx_batch(load_file, definition, batch, run=run, all_or_nothing=False)
+        return "committed", batch
+
     def commit_session(self, session_id: uuid.UUID) -> CommitResult:
         load_session = self.get_session(session_id, lock=True)
         files = self._ordered_files(session_id)
@@ -1358,6 +2181,28 @@ class LoadSessionService:
                             )
                     continue
             if load_file.status != "VALIDATED" or run.plan is None:
+                result.failed_file_id = load_file.id
+                result.issues = list(load_file.issues or [])
+                result.blocked_file_ids = [
+                    f.id for f in files[index + 1 :] if f.status != "DISCARDED"
+                ]
+                failed_index = index
+                break
+
+            # Transactional files (DL-07) commit per document; see
+            # _commit_transactional_file. Replay above already linked any
+            # identical committed batch, so its documents never re-execute.
+            if definition.is_transactional:
+                outcome, batch = self._commit_transactional_file(
+                    load_file,
+                    definition,
+                    run=run,
+                    stored_plan=stored_plan,
+                    stored_checksum=stored_checksum,
+                )
+                if outcome == "committed" and batch is not None:
+                    result.batches.append(batch)
+                    continue
                 result.failed_file_id = load_file.id
                 result.issues = list(load_file.issues or [])
                 result.blocked_file_ids = [
@@ -1567,7 +2412,12 @@ class LoadSessionService:
                     )
                     row_savepoint = self._session.begin_nested()
                     try:
-                        definition.handler(handler_row, context)
+                        handler = definition.handler
+                        if handler is None:  # transactional files branch away earlier
+                            raise ImportDefinitionError(
+                                f"Import definition {definition.key!r} has no row handler."
+                            )
+                        handler(handler_row, context)
                     except ImportCommandError as exc:
                         row_savepoint.rollback()
                         handler_issues.append(

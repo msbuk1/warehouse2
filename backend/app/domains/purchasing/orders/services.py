@@ -466,6 +466,7 @@ class PurchaseOrderService:
         incoterm: IncotermChoice | _Unset = UNSET,
         reference: str | None = None,
         initial_status: int = 20,
+        validation: str | None = None,
         lines: builtins.list[LineInput] | None = None,
         charges: builtins.list[ChargeInput] | None = None,
         currency_code: str | None = None,
@@ -475,7 +476,20 @@ class PurchaseOrderService:
         request_id: str | None = None,
         today: date | None = None,
     ) -> PurchaseOrder:
-        """Create a Planned (10, incomplete OK) or Entered (20, strict) order."""
+        """Create a Planned (10, incomplete OK) or Entered (20, strict) order.
+
+        ``validation`` separates strictness from ``initial_status``:
+        ``None`` (default) preserves the historical coupling (strict iff
+        ``initial_status == 20``), ``"STRICT"`` forces the full strict
+        validation at any initial status and ``"LAX"`` forces the lax
+        incomplete-order validation. ``create`` never runs the
+        enter/confirm side effects in any mode: it adds no on-order
+        quantities and crosses no approval gate (there is no approval
+        assessment in this service; on-order moves belong to
+        ``confirm``), so an imported order can be persisted fully
+        validated at Planned via ``initial_status=10,
+        validation="STRICT"``.
+        """
 
         login, user_id, permissions = _actor_parts(self._session, actor)
         if initial_status not in (10, 20):
@@ -483,7 +497,17 @@ class PurchaseOrderService:
                 "initial_status must be 10 (Planned) or 20 (Entered).",
                 details={"field": "initial_status"},
             )
-        strict = initial_status == 20
+        if validation is None:
+            strict = initial_status == 20
+        elif validation == "STRICT":
+            strict = True
+        elif validation == "LAX":
+            strict = False
+        else:
+            raise UnprocessableError(
+                'validation must be "STRICT" or "LAX".',
+                details={"field": "validation"},
+            )
         effective_date = order_date or today or date.today()
         supplier = self._load_supplier(supplier_id, strict=strict, hint=False)
         warehouse = self._load_warehouse(warehouse_id, strict=strict, hint=False)

@@ -21,18 +21,31 @@ import {
   formatCellValue,
   formatNaturalKey,
   isBatchNotReversible,
+  isTransactionalDefinition,
   issuesCsvUrl,
   planOf,
   reversalConflicts,
   reverseBatch,
   summaryCounts,
+  summaryDocuments,
   type ImportBatch,
   type ImportDefinition,
   type ReversalConflict,
+  type ReversalResponse,
 } from "./api";
-import { IssuesTable, PlanSummary } from "./import-views";
+import {
+  DocumentResultsTable,
+  IssuesTable,
+  PlanSummary,
+  ReversalDocumentsTable,
+} from "./import-views";
 import { batchStatusTone } from "./import-words";
-import { batchesQueryOptions, batchQueryOptions, importKeys } from "./queries";
+import {
+  batchDocumentsQueryOptions,
+  batchesQueryOptions,
+  batchQueryOptions,
+  importKeys,
+} from "./queries";
 
 const PAGE_SIZE = 20;
 const BATCH_STATUSES = ["QUEUED", "VALIDATING", "VALIDATED", "COMMITTED", "FAILED"];
@@ -115,16 +128,21 @@ function BatchDetail({
   const [reverseOpen, setReverseOpen] = useState(false);
   const [reverseError, setReverseError] = useState<string | null>(null);
   const [conflicts, setConflicts] = useState<ReversalConflict[]>([]);
+  const [reversalResult, setReversalResult] = useState<ReversalResponse | null>(null);
 
   const batchQuery = useQuery(batchQueryOptions(batchId));
   const batch = batchQuery.data ?? null;
   const reversible = batch ? batchIsReversible(batch) : false;
   const plan = batch ? planOf(batch.approved_plan) : null;
   const summary = batch ? summaryCounts(batch) : { created: null, updated: null, skipped: null };
-  const definitionLabel =
-    definitions.find((item) => item.key === batch?.definition_key)?.label ??
-    batch?.definition_key ??
-    "";
+  const definition = definitions.find((item) => item.key === batch?.definition_key);
+  const definitionLabel = definition?.label ?? batch?.definition_key ?? "";
+  const wantsDocuments =
+    batch !== null &&
+    (summaryDocuments(batch).length > 0 ||
+      isTransactionalDefinition(definition) ||
+      (plan?.documents ?? []).length > 0);
+  const documentsQuery = useQuery(batchDocumentsQueryOptions(batchId, wantsDocuments));
 
   const reverseMutation = useMutation({
     mutationFn: (key: string) => reverseBatch(batchId, key),
@@ -132,16 +150,27 @@ function BatchDetail({
       setReverseOpen(false);
       setReverseError(null);
       setConflicts([]);
+      setReversalResult((result.documents ?? []).length > 0 ? result : null);
       showToast(
-        result.reversed_rows > 0
-          ? t("imports.reversal-done-rows", "Reversed {count} rows.", {
-              count: result.reversed_rows,
-            })
-          : t("imports.reversal-done", "Batch reversed."),
+        (result.documents ?? []).length > 0
+          ? t(
+              "imports.reversal-documents-done",
+              "Reversed {reversed} documents. Refused {refused} documents.",
+              {
+                reversed: result.reversed_documents ?? 0,
+                refused: result.refused_documents ?? 0,
+              },
+            )
+          : result.reversed_rows > 0
+            ? t("imports.reversal-done-rows", "Reversed {count} rows.", {
+                count: result.reversed_rows,
+              })
+            : t("imports.reversal-done", "Batch reversed."),
       );
       await queryClient.invalidateQueries({ queryKey: importKeys.all });
     },
     onError: (error) => {
+      setReversalResult(null);
       setConflicts(reversalConflicts(error));
       setReverseError(
         isBatchNotReversible(error)
@@ -221,9 +250,27 @@ function BatchDetail({
                     </dl>
                   </>
                 ) : null}
-                {plan ? <PlanSummary plan={plan} mode={batch.mode} /> : null}
+                {plan &&
+                ((plan.documents ?? []).length === 0 ||
+                  (plan.operations ?? []).length > 0) ? (
+                  <PlanSummary plan={plan} mode={batch.mode} />
+                ) : null}
               </>
             )}
+            {wantsDocuments && documentsQuery.isError ? (
+              <div className="error-state" role="alert">
+                {apiErrorMessage(
+                  documentsQuery.error,
+                  t("imports.documents-load-failed", "The documents could not be loaded."),
+                )}
+              </div>
+            ) : null}
+            {documentsQuery.data && documentsQuery.data.length > 0 ? (
+              <>
+                <h3>{t("imports.documents-heading", "Documents")}</h3>
+                <DocumentResultsTable documents={documentsQuery.data} />
+              </>
+            ) : null}
             {batch.errors.length > 0 ? (
               <>
                 <h3>{t("imports.batch-errors-heading", "Errors")}</h3>
@@ -253,6 +300,14 @@ function BatchDetail({
               </div>
             ) : null}
             <ConflictReport conflicts={conflicts} />
+            {reversalResult && (reversalResult.documents ?? []).length > 0 ? (
+              <>
+                <h3>
+                  {t("imports.reversal-documents-heading", "Reversal by document")}
+                </h3>
+                <ReversalDocumentsTable documents={reversalResult.documents} />
+              </>
+            ) : null}
             <div className="imports-actions">
               <a
                 className="btn"

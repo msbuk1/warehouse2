@@ -151,6 +151,10 @@ class ImportBatchService:
         definition = self._registry.get(definition_key)
         if definition is None:
             raise ImportDefinitionError(f"Unknown import definition {definition_key!r}.")
+        if definition.is_transactional:
+            raise ImportDefinitionError(
+                f"Transactional import definition {definition_key!r} must use load sessions."
+            )
 
         effective_spec_checksum = (
             self._load_spec_checksum if load_spec_checksum is None else load_spec_checksum
@@ -206,6 +210,10 @@ class ImportBatchService:
         definition = self._registry.get(definition_key)
         if definition is None:
             raise ImportDefinitionError(f"Unknown import definition {definition_key!r}.")
+        if definition.is_transactional:
+            raise ImportDefinitionError(
+                f"Transactional import definition {definition_key!r} must use load sessions."
+            )
         existing = self._find_batch(
             definition_key,
             mode,
@@ -243,6 +251,10 @@ class ImportBatchService:
         definition = self._registry.get(definition_key)
         if definition is None:
             raise ImportDefinitionError(f"Unknown import definition {definition_key!r}.")
+        if definition.is_transactional:
+            raise ImportDefinitionError(
+                f"Transactional import definition {definition_key!r} must use load sessions."
+            )
         checksum = hashlib.sha256(content).hexdigest()
         batch = ImportBatch(
             definition_key=definition_key,
@@ -279,6 +291,10 @@ class ImportBatchService:
         definition = self._registry.get(batch.definition_key)
         if definition is None:
             raise ImportDefinitionError(f"Unknown import definition {batch.definition_key!r}.")
+        if definition.is_transactional:
+            raise ImportDefinitionError(
+                f"Transactional import definition {batch.definition_key!r} must use load sessions."
+            )
 
         mode = ImportMode(batch.mode)
         document = CsvReader(max_rows=None).read(batch.content or b"")
@@ -562,11 +578,14 @@ class ImportBatchService:
             definition=definition,
         )
         errors: list[ImportRowError] = []
+        handler = definition.handler
+        if handler is None:
+            raise ImportDefinitionError(f"Import definition {definition.key!r} has no row handler.")
         outer = self._session.begin_nested()
         for row in rows:
             row_savepoint = self._session.begin_nested()
             try:
-                definition.handler(row, context)
+                handler(row, context)
             except ImportCommandError as exc:
                 row_savepoint.rollback()
                 errors.append(

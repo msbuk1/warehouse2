@@ -102,14 +102,25 @@ def build_execution_plan(
     definition_key: str,
     mode: str,
     operations: Sequence[Mapping[str, Any]],
+    documents: Sequence[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Build the canonical execution plan for one validated file."""
+    """Build the canonical execution plan for one validated file.
 
-    return {
+    Transactional plans (DL-07) keep the stage 1 envelope and add a
+    ``documents`` list: one ``{"group_key", "source_rows", "operations"}``
+    entry per document group in first-source-row order, where
+    ``operations`` are the definition's ``plan_document`` dicts. Master
+    plans are unchanged (no ``documents`` key).
+    """
+
+    plan: dict[str, Any] = {
         "definition_key": definition_key,
         "mode": mode,
         "operations": [dict(operation) for operation in operations],
     }
+    if documents is not None:
+        plan["documents"] = [dict(document) for document in documents]
+    return plan
 
 
 def plan_checksum(plan: Mapping[str, Any]) -> str:

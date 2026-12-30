@@ -7,6 +7,13 @@ company-wide cleansing configuration, and ``ImportBatchChange`` is the
 per-field committed evidence behind a batch diff/reversal. Temporary raw
 uploads live on the session file and clear on commit or discard; the
 committed evidence lives permanently on ``ImportBatch``.
+
+Stage 2 (DL-07) adds the persisted transactional results:
+``ImportDocumentResult`` (one row per document group in a batch) and
+``ImportRowResult`` (one row per source row) are the retry-safety and
+reversal evidence for sales orders, purchase orders and stock adjustments,
+and ``ImportOrderSource`` records each imported order's normalised source
+reference so a different file cannot reuse it.
 """
 
 from __future__ import annotations
@@ -269,10 +276,153 @@ class ImportBatchChange(Base):
     __table_args__ = (Index("ix_import_batch_change_batch_id", "batch_id"),)
 
 
+class ImportDocumentResult(Base):
+    """Persisted outcome of one document group in a transactional batch (DL-07)."""
+
+    __tablename__ = "import_document_result"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    batch_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("import_batch.id"),
+        nullable=False,
+    )
+    definition_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    document_group_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    document_type: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    document_id: Mapped[uuid.UUID | None] = mapped_column(PgUUID(as_uuid=True), nullable=True)
+    document_number: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    outcome: Mapped[str] = mapped_column(String(20), nullable=False)
+    issues: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    reversal_outcome: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "batch_id",
+            "document_group_key",
+            name="uq_import_document_result_batch_group",
+        ),
+        CheckConstraint(
+            "outcome IN ('COMMITTED', 'SKIPPED', 'FAILED', 'REVERSED', 'REVERSAL_REFUSED')",
+            name="outcome_allowed",
+        ),
+        Index("ix_import_document_result_batch_id", "batch_id"),
+        Index("ix_import_document_result_document_id", "document_id"),
+    )
+
+
+class ImportRowResult(Base):
+    """Persisted outcome of one source row in a transactional batch (DL-07)."""
+
+    __tablename__ = "import_row_result"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    batch_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("import_batch.id"),
+        nullable=False,
+    )
+    document_result_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("import_document_result.id"),
+        nullable=True,
+    )
+    document_group_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    source_row: Mapped[int] = mapped_column(Integer, nullable=False)
+    outcome: Mapped[str] = mapped_column(String(20), nullable=False)
+    issues: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "batch_id",
+            "source_row",
+            name="uq_import_row_result_batch_row",
+        ),
+        CheckConstraint(
+            "outcome IN ('COMMITTED', 'SKIPPED', 'FAILED', 'REVERSED', 'REVERSAL_REFUSED')",
+            name="outcome_allowed",
+        ),
+        Index("ix_import_row_result_batch_id", "batch_id"),
+        Index("ix_import_row_result_document_result_id", "document_result_id"),
+    )
+
+
+class ImportOrderSource(Base):
+    """Normalised import source reference claimed by one imported order (DL-07)."""
+
+    __tablename__ = "import_order_source"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    order_definition_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    normalised_source_reference: Mapped[str] = mapped_column(String(255), nullable=False)
+    sales_order_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("sales_order.id"),
+        nullable=True,
+    )
+    purchase_order_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("purchase_order.id"),
+        nullable=True,
+    )
+    import_batch_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("import_batch.id"),
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "order_definition_key",
+            "normalised_source_reference",
+            name="uq_import_order_source_definition_reference",
+        ),
+        CheckConstraint(
+            "(sales_order_id IS NOT NULL) <> (purchase_order_id IS NOT NULL)",
+            name="one_order",
+        ),
+        Index("ix_import_order_source_import_batch_id", "import_batch_id"),
+    )
+
+
 __all__ = [
     "ImportBatchChange",
     "ImportCodeAlias",
+    "ImportDocumentResult",
     "ImportMappingProfile",
+    "ImportOrderSource",
+    "ImportRowResult",
     "LoadSession",
     "LoadSessionFile",
 ]

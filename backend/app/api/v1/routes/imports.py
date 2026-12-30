@@ -12,7 +12,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, Path, Query, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, inspect, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -51,6 +51,7 @@ from app.domains.platform.imports.definition import (
     ImportMode,
 )
 from app.domains.platform.imports.errors import ImportRowError
+from app.domains.platform.imports.load_models import ImportDocumentResult, ImportRowResult
 from app.domains.platform.imports.loads.issues import iter_issue_csv, spreadsheet_safe
 from app.domains.platform.imports.loads.reversal import (
     BatchNotReversibleError,
@@ -142,6 +143,36 @@ class ImportDefinitionResponse(BaseModel):
     dependencies: list[str]
     version: str = "1"
     natural_key_columns: list[str] = []
+    kind: str = "MASTER"
+    document_group_column: str | None = None
+
+
+class ImportRowResultResponse(BaseModel):
+    """One persisted per-row outcome of a transactional batch (DL-07)."""
+
+    id: uuid.UUID
+    batch_id: uuid.UUID
+    document_result_id: uuid.UUID | None = None
+    document_group_key: str | None = None
+    source_row: int
+    outcome: str
+    issues: list[dict[str, Any]] = []
+
+
+class ImportDocumentResultResponse(BaseModel):
+    """One persisted per-document outcome with its row results (DL-07)."""
+
+    id: uuid.UUID
+    batch_id: uuid.UUID
+    definition_key: str
+    document_group_key: str
+    document_type: str | None = None
+    document_id: uuid.UUID | None = None
+    document_number: str | None = None
+    outcome: str
+    issues: list[dict[str, Any]] = []
+    reversal_outcome: dict[str, Any] | None = None
+    rows: list[ImportRowResultResponse] = []
 
 
 class LoadSessionFileResponse(BaseModel):
@@ -261,13 +292,22 @@ class CommitResponse(BaseModel):
 
 
 class ReversalResponse(BaseModel):
-    """Outcome of a requested batch reversal."""
+    """Outcome of a requested batch reversal.
+
+    Master reversals report ``reversed_rows``; transactional reversals
+    (DL-07) additionally report per-document ``documents`` entries
+    (``group_key``, ``outcome``, document identity and reversal detail)
+    plus ``reversed_documents`` / ``refused_documents`` counts.
+    """
 
     reversed: bool
     reason: str | None = None
     batch_id: uuid.UUID
     reversed_rows: int = 0
     reversed_at: str | None = None
+    documents: list[dict[str, Any]] = []
+    reversed_documents: int = 0
+    refused_documents: int = 0
 
 
 def _definition_visible(definition: ImportDefinition, actor_ctx: ActorContext) -> bool:
@@ -578,6 +618,8 @@ def list_import_definitions(
             dependencies=list(definition.dependencies),
             version=definition.version,
             natural_key_columns=list(definition.effective_key_columns),
+            kind=definition.kind,
+            document_group_column=definition.document_group_column,
         )
         for definition in registry.order()
         if _definition_visible(definition, actor_ctx)
@@ -879,6 +921,84 @@ def get_import_batch(
 
 
 @router.get(
+    "/imports/{import_id}/documents",
+    response_model=list[ImportDocumentResultResponse],
+    summary="Get persisted per-document results of a transactional batch",
+    responses={404: {"model": ErrorResponse, "description": "Batch not found."}},
+)
+def get_import_documents(
+    import_id: uuid.UUID,
+    session: Annotated[Session, Depends(get_db)],
+    registry: Annotated[ImportDefinitionRegistry, Depends(get_import_registry)],
+    actor_ctx: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("imports:run"))],
+) -> list[ImportDocumentResultResponse]:
+    """Return document results with their row results (DL-07).
+
+    Full list (no pagination): document counts per batch are load-sized,
+    and the load centre renders them in one per-document table.
+    """
+
+    batch = session.get(ImportBatch, import_id)
+    if batch is None:
+        raise NotFoundError("Import batch not found.")
+    _require_batch_view(batch, registry, actor_ctx)
+    bind = session.get_bind()
+    if bind is None or not inspect(bind).has_table("import_document_result"):
+        return []
+    doc_results = list(
+        session.execute(
+            select(ImportDocumentResult)
+            .where(ImportDocumentResult.batch_id == batch.id)
+            .order_by(ImportDocumentResult.document_group_key, ImportDocumentResult.id)
+        )
+        .scalars()
+        .all()
+    )
+    row_results = list(
+        session.execute(
+            select(ImportRowResult)
+            .where(ImportRowResult.batch_id == batch.id)
+            .order_by(ImportRowResult.source_row)
+        )
+        .scalars()
+        .all()
+    )
+    rows_by_document: dict[Any, list[ImportRowResultResponse]] = {}
+    for row_result in row_results:
+        rows_by_document.setdefault(row_result.document_result_id, []).append(
+            ImportRowResultResponse(
+                id=row_result.id,
+                batch_id=row_result.batch_id,
+                document_result_id=row_result.document_result_id,
+                document_group_key=row_result.document_group_key,
+                source_row=row_result.source_row,
+                outcome=row_result.outcome,
+                issues=list(row_result.issues or []),
+            )
+        )
+    documents: list[ImportDocumentResultResponse] = []
+    for doc_result in doc_results:
+        documents.append(
+            ImportDocumentResultResponse(
+                id=doc_result.id,
+                batch_id=doc_result.batch_id,
+                definition_key=doc_result.definition_key,
+                document_group_key=doc_result.document_group_key,
+                document_type=doc_result.document_type,
+                document_id=doc_result.document_id,
+                document_number=doc_result.document_number,
+                outcome=doc_result.outcome,
+                issues=list(doc_result.issues or []),
+                reversal_outcome=doc_result.reversal_outcome,
+                rows=rows_by_document.get(doc_result.id, []),
+            )
+        )
+    documents.sort(key=lambda doc: min((row.source_row for row in doc.rows), default=0))
+    return documents
+
+
+@router.get(
     "/imports/{import_id}/errors.csv",
     summary="Download import errors as CSV",
     response_class=Response,
@@ -1021,6 +1141,9 @@ def reverse_import_batch(
         batch_id=batch.id,
         reversed_rows=int(result.get("reversed_rows") or 0),
         reversed_at=result.get("reversed_at"),
+        documents=list(result.get("documents") or []),
+        reversed_documents=int(result.get("reversed_documents") or 0),
+        refused_documents=int(result.get("refused_documents") or 0),
     ).model_dump(mode="json")
     return _finish_json(idempotency, session, status_code=200, payload=payload)
 
@@ -1119,6 +1242,7 @@ async def add_load_session_file(
     definition: Annotated[str, Query(min_length=1, max_length=100)],
     mode: Annotated[ImportMode, Query()] = ImportMode.CREATE,
     file_name: Annotated[str, Query(min_length=1, max_length=255)] = "upload.csv",
+    all_or_nothing: Annotated[bool, Query()] = False,
 ) -> Response:
     service = _load_service(session, request, registry, actor_ctx)
     chunks = [chunk async for chunk in _body_chunks(request)]
@@ -1129,6 +1253,7 @@ async def add_load_session_file(
             mode=mode,
             file_name=file_name,
             chunks=chunks,
+            all_or_nothing=all_or_nothing,
         )
     except Exception as exc:
         mapped = _guard_load_errors(exc)
