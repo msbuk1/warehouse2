@@ -523,6 +523,11 @@ class BuilderFilter(BaseModel):
     operator: Operator
     value: Any = None
     values: list[Any] | None = None
+    # Feature 48 slice 2: an optional validated column-to-column comparison
+    # (``{"field": "available", "operator": "lt", "column_ref": "reorder_point"}``).
+    # It is mutually exclusive with the literal ``value``/``values`` and is
+    # only accepted for the comparison operators in ``_OPERATOR_SQL``.
+    column_ref: str | None = None
 
 
 class BuilderAggregate(BaseModel):
@@ -567,8 +572,16 @@ def compile_builder(
     views: dict[str, list[ViewColumn]],
     *,
     effective_limit: int,
+    visible_columns: frozenset[str] | None = None,
 ) -> CompiledQuery:
-    """Compile a builder definition to parameterised SQL (QRY-02)."""
+    """Compile a builder definition to parameterised SQL (QRY-02).
+
+    ``visible_columns`` is the optional per-actor visibility set added by
+    feature 48 slice 2 for the assistant path: when given, every identifier
+    the definition names (fields, group-by, aggregates, sort keys, filter
+    fields and ``column_ref`` columns) must be a member, or compilation is
+    blocked. Query Writer passes nothing, so its behaviour is unchanged.
+    """
 
     view = definition.view.lower()
     if view not in APPROVED_VIEWS or view not in views:
@@ -579,6 +592,8 @@ def compile_builder(
         col = columns.get(name)
         if col is None:
             raise QueryBlockedError("UNKNOWN_FIELD", f"Field '{name}' does not exist on {view}.")
+        if visible_columns is not None and name not in visible_columns:
+            raise QueryBlockedError("HIDDEN_FIELD", f"Field '{name}' is not visible to this actor.")
         return col
 
     for group in definition.group_by:
@@ -641,6 +656,29 @@ def compile_builder(
     clauses: list[str] = []
     for flt in definition.filters:
         col = column(flt.field)
+        if flt.column_ref is not None:
+            # Feature 48 slice 2: a validated column-to-column comparison.
+            if flt.value is not None or flt.values is not None:
+                raise QueryBlockedError(
+                    "COLUMN_REF_EXCLUSIVE",
+                    "A column_ref comparison cannot also carry a literal value or values.",
+                )
+            if flt.operator not in _OPERATOR_SQL:
+                raise QueryBlockedError(
+                    "COLUMN_REF_OPERATOR",
+                    "A column_ref comparison needs a comparison operator "
+                    "(eq, ne, lt, lte, gt, gte).",
+                )
+            other = column(flt.column_ref)
+            if other.category != col.category or col.category == "jsonb":
+                raise QueryBlockedError(
+                    "INCOMPATIBLE_COLUMN_REF",
+                    f"Fields '{flt.field}' and '{flt.column_ref}' are not comparable types.",
+                )
+            clauses.append(
+                f"{_quote(flt.field)} {_OPERATOR_SQL[flt.operator]} {_quote(flt.column_ref)}"
+            )
+            continue
         if col.category == "jsonb" and flt.operator not in ("is_null", "is_not_null"):
             raise QueryBlockedError("JSONB_NOT_FILTERABLE", f"Field '{flt.field}' is JSONB.")
         field_sql = _quote(flt.field)
@@ -702,6 +740,55 @@ def _adapt_param(value: Any) -> Any:
     if isinstance(value, list):
         return [_adapt_param(item) for item in value]
     return value
+
+
+def run_on_reporting_connection(
+    dsn: str,
+    sql: str,
+    params: dict[str, Any],
+    *,
+    cap: int,
+    timeout_ms: int,
+) -> tuple[list[str], list[dict[str, Any]], bool]:
+    """Run one statement on a fresh read-only reporting connection (QRY-04).
+
+    Shared by :class:`QueryWriterService` and the feature-48 assistant
+    executor: a fresh connection under the reporting role, a per-statement
+    timeout, a refusal when the role is not read-only, and a row cap
+    detected by fetching ``cap + 1`` rows. Returns ``(columns, rows,
+    truncated)``. This function records nothing: the caller owns run
+    history and audit, so the assistant path can reuse the connection
+    safeguards without creating a ``QueryRun`` (AST-06).
+    """
+    # psycopg takes a plain postgresql:// DSN (no SQLAlchemy +psycopg suffix).
+    plain_dsn = dsn.replace("postgresql+psycopg://", "postgresql://", 1)
+    try:
+        with psycopg.connect(plain_dsn) as connection, connection.cursor() as cursor:
+            cursor.execute(f"SET statement_timeout = {int(timeout_ms)}")
+            cursor.execute("SELECT current_setting('default_transaction_read_only')")
+            row = cursor.fetchone()
+            if not row or str(row[0]).lower() != "on":
+                raise QueryExecutionError(
+                    "NOT_READ_ONLY",
+                    "Reporting connection is not read-only; refusing to run.",
+                )
+            cursor.execute(sql, params)
+            columns = [d.name for d in cursor.description or []]
+            fetched = cursor.fetchmany(cap + 1)
+    except psycopg.errors.QueryCanceled as exc:
+        raise QueryTimeoutError("Query timed out.") from exc
+    except QueryExecutionError:
+        raise
+    except psycopg.Error as exc:
+        sqlstate = getattr(exc, "sqlstate", None)
+        if sqlstate == "57014":
+            raise QueryTimeoutError("Query timed out.") from exc
+        code = "PERMISSION_DENIED" if sqlstate == "42501" else "EXECUTION_ERROR"
+        message = str(exc).splitlines()[0][:300] if str(exc) else type(exc).__name__
+        raise QueryExecutionError(code, message) from exc
+    truncated = len(fetched) > cap
+    rows = [dict(zip(columns, fetched[i], strict=True)) for i in range(min(len(fetched), cap))]
+    return columns, rows, truncated
 
 
 class QueryWriterService:
@@ -997,35 +1084,9 @@ class QueryWriterService:
     def _run_on_reporting_connection(
         self, dsn: str, sql: str, params: dict[str, Any], cap: int
     ) -> tuple[list[str], list[dict[str, Any]], bool]:
-        # psycopg takes a plain postgresql:// DSN (no SQLAlchemy +psycopg suffix).
-        plain_dsn = dsn.replace("postgresql+psycopg://", "postgresql://", 1)
-        try:
-            with psycopg.connect(plain_dsn) as connection, connection.cursor() as cursor:
-                cursor.execute(f"SET statement_timeout = {int(self._settings.query_timeout_ms)}")
-                cursor.execute("SELECT current_setting('default_transaction_read_only')")
-                row = cursor.fetchone()
-                if not row or str(row[0]).lower() != "on":
-                    raise QueryExecutionError(
-                        "NOT_READ_ONLY",
-                        "Reporting connection is not read-only; refusing to run.",
-                    )
-                cursor.execute(sql, params)
-                columns = [d.name for d in cursor.description or []]
-                fetched = cursor.fetchmany(cap + 1)
-        except psycopg.errors.QueryCanceled as exc:
-            raise QueryTimeoutError("Query timed out.") from exc
-        except QueryExecutionError:
-            raise
-        except psycopg.Error as exc:
-            sqlstate = getattr(exc, "sqlstate", None)
-            if sqlstate == "57014":
-                raise QueryTimeoutError("Query timed out.") from exc
-            code = "PERMISSION_DENIED" if sqlstate == "42501" else "EXECUTION_ERROR"
-            message = str(exc).splitlines()[0][:300] if str(exc) else type(exc).__name__
-            raise QueryExecutionError(code, message) from exc
-        truncated = len(fetched) > cap
-        rows = [dict(zip(columns, fetched[i], strict=True)) for i in range(min(len(fetched), cap))]
-        return columns, rows, truncated
+        return run_on_reporting_connection(
+            dsn, sql, params, cap=cap, timeout_ms=self._settings.query_timeout_ms
+        )
 
     def _record(
         self,

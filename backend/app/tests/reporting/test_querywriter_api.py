@@ -8,18 +8,15 @@ through the feature-21 endpoints.
 
 from __future__ import annotations
 
-import re
 import uuid
 from typing import Any
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, select, text
-from sqlalchemy.engine import make_url
+from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.config import get_settings
 from app.domains.platform.models import AuditEvent
 from app.domains.reporting.querywriter import APPROVED_VIEWS, introspect_views
 from app.domains.reporting.record_types import RECORD_TYPES
@@ -36,26 +33,6 @@ from app.worker import process_once
 
 BASE = "/api/v1/reports/query"
 PASSWORD = "query-password-123"
-
-
-@pytest.fixture(scope="session")
-def reporting_role_grants(platform_engine: Engine) -> str | None:
-    dsn = get_settings().test_reporting_database_dsn
-    if not dsn:
-        return None
-    username = make_url(dsn).username
-    database = make_url(platform_engine.url).database
-    if not username or not re.fullmatch(r"[a-z_][a-z0-9_]*", username):
-        return None
-    if not database or not re.fullmatch(r"[a-z_][a-z0-9_]*", database):
-        return None
-    views = ", ".join(APPROVED_VIEWS)
-    with platform_engine.begin() as connection:
-        connection.execute(text(f'GRANT CONNECT ON DATABASE "{database}" TO {username}'))
-        connection.execute(text(f"GRANT USAGE ON SCHEMA public TO {username}"))
-        connection.execute(text(f"REVOKE ALL ON ALL TABLES IN SCHEMA public FROM {username}"))
-        connection.execute(text(f"GRANT SELECT ON {views} TO {username}"))
-    return dsn
 
 
 def _reporter(
