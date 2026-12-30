@@ -35,7 +35,7 @@ from app.domains.assistant.usage import AsyncUsageGate, UsageCoordinator
 from app.domains.identity.models import AppUser
 from app.domains.identity.seed import seed_identity
 from app.main import create_app
-from app.tests.identity.conftest import ADMIN_LOGIN, ADMIN_PASSWORD
+from app.tests.identity.conftest import ADMIN_LOGIN, ADMIN_PASSWORD, sign_in
 from app.tests.masterdata_helpers import truncate_master_data
 
 API_KEY = "sk-test-1234567890"
@@ -258,3 +258,51 @@ def usage_rows(factory: sessionmaker[Session]) -> list[AssistantUsageCounter]:
             AssistantUsageCounter.window_kind, AssistantUsageCounter.created_at
         )
         return list(session.execute(stmt).scalars().all())
+
+
+# ---------------------------------------------------------------------------
+# Query-path fixtures (feature 48, slice 2: registry, executor, low stock)
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def query_session(platform_engine: Engine) -> Iterator[Session]:
+    """Seeded identity session for the assistant query-path tests.
+
+    The same shape as the reporting suite's session fixture: reset master
+    data, seed the administrator, hand out one application session, reset
+    again on teardown so audit rows these tests write do not leak.
+    """
+
+    truncate_master_data(platform_engine)
+    with Session(platform_engine, expire_on_commit=False) as session:
+        seed_identity(session, admin_login=ADMIN_LOGIN, admin_password=ADMIN_PASSWORD)
+        session.commit()
+        yield session
+        session.rollback()
+    truncate_master_data(platform_engine)
+
+
+@pytest.fixture()
+def query_client(query_session: Session, platform_engine: Engine) -> Iterator[TestClient]:
+    """A signed-in administrator client bound to the dedicated test database.
+
+    ``query_session`` is requested first so identity is seeded before the
+    sign-in; the client and the query-path session then share one database
+    through separate sessions, exactly like ``reporting_client``.
+    """
+
+    factory = sessionmaker(bind=platform_engine, expire_on_commit=False)
+
+    def override_get_db() -> Iterator[Session]:
+        with factory() as session:
+            yield session
+
+    application = create_app(assistant_settings())
+    application.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(application) as client:
+            sign_in(client, platform_engine, ADMIN_LOGIN, ADMIN_PASSWORD)
+            yield client
+    finally:
+        application.dependency_overrides.clear()
