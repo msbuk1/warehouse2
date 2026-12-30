@@ -31,7 +31,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from psycopg import sql
 from psycopg.errors import InsufficientPrivilege
-from sqlalchemy import Engine
+from sqlalchemy import Engine, text
 from sqlalchemy.engine import make_url
 
 _BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -181,6 +181,7 @@ from app.core.config import get_settings  # noqa: E402
 
 get_settings.cache_clear()
 
+from app.domains.reporting.querywriter import APPROVED_VIEWS  # noqa: E402
 from app.main import create_app  # noqa: E402
 
 
@@ -257,3 +258,31 @@ def platform_engine() -> Iterator[Engine]:
         )
     yield engine
     engine.dispose()
+
+
+@pytest.fixture(scope="session")
+def reporting_role_grants(platform_engine: Engine) -> str | None:
+    """Re-grant the approved reporting views to the read-only role (QRY-04).
+
+    ``platform_engine`` rebuilds the schema from migrations, and a recreated
+    view has no grants, so the reporting role loses SELECT on the views it
+    exists to read. Shared by the Query Writer and assistant suites; both
+    skip their reporting-connection tests when no reporting DSN is
+    configured at all.
+    """
+    dsn = get_settings().test_reporting_database_dsn
+    if not dsn:
+        return None
+    username = make_url(dsn).username
+    database = make_url(platform_engine.url).database
+    if not username or not re.fullmatch(r"[a-z_][a-z0-9_]*", username):
+        return None
+    if not database or not re.fullmatch(r"[a-z_][a-z0-9_]*", database):
+        return None
+    views = ", ".join(APPROVED_VIEWS)
+    with platform_engine.begin() as connection:
+        connection.execute(text(f'GRANT CONNECT ON DATABASE "{database}" TO {username}'))
+        connection.execute(text(f"GRANT USAGE ON SCHEMA public TO {username}"))
+        connection.execute(text(f"REVOKE ALL ON ALL TABLES IN SCHEMA public FROM {username}"))
+        connection.execute(text(f"GRANT SELECT ON {views} TO {username}"))
+    return dsn
