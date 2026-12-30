@@ -42,11 +42,12 @@ from app.domains.platform.attachments.storage import AttachmentStorage
 from app.domains.platform.audit import AuditService, json_safe
 from app.domains.platform.jobs import JobService
 from app.domains.reporting.aged import AgedReportService
+from app.domains.reporting.budget_variance import BudgetVarianceService
 from app.domains.reporting.dashboard import DashboardService
 from app.domains.reporting.exports import (
     REPORT_EXPORT_JOB_TYPE,
     get_report_definition,
-    group_view_permission,
+    report_view_permissions,
 )
 from app.domains.reporting.gl_reports import GlFinancialReportService
 from app.domains.reporting.models import ReportExport
@@ -64,6 +65,10 @@ from app.domains.reporting.schemas import (
     BalanceSheetRowOut,
     BalanceSheetTotalsOut,
     BucketTotalsOut,
+    BudgetVarianceMetaOut,
+    BudgetVarianceOut,
+    BudgetVarianceRowOut,
+    BudgetVarianceTotalsOut,
     DashboardMetaOut,
     DashboardOut,
     DashboardSectionsOut,
@@ -234,6 +239,65 @@ def profit_loss(
             "dimension_id": result.meta["dimension_id"],
             "dimension_mode": result.meta["dimension_mode"],
             "dimension_value_id": result.meta["dimension_value_id"],
+            "page": paging.page,
+            "page_size": paging.page_size,
+        },
+    )
+    return response
+
+
+@router.get("/budget-vs-actual", response_model=BudgetVarianceOut, summary="Budget vs actual")
+def budget_vs_actual(
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("reports:financial:view"))],
+    _budget_permission: Annotated[
+        PermissionScope, Depends(require_permission("accounting:budget:view"))
+    ],
+    paging: Annotated[PaginationParams, Depends(pagination)],
+    fiscal_year_id: Annotated[uuid.UUID | None, Query()] = None,
+    budget_id: Annotated[uuid.UUID | None, Query()] = None,
+    period_from: Annotated[int | None, Query(ge=1, le=12)] = None,
+    period_to: Annotated[int | None, Query(ge=1, le=12)] = None,
+    show_zeros: Annotated[bool, Query()] = False,
+    dimension_id: Annotated[uuid.UUID | None, Query()] = None,
+    dimension_mode: _DimensionMode = None,
+    dimension_value_id: Annotated[uuid.UUID | None, Query()] = None,
+) -> BudgetVarianceOut:
+    """Whole periods; the current period and the active budget by default."""
+    result = BudgetVarianceService(session).variance(
+        fiscal_year_id=fiscal_year_id,
+        budget_id=budget_id,
+        period_from=period_from,
+        period_to=period_to,
+        show_zeros=show_zeros,
+        dimension_id=dimension_id,
+        dimension_mode=dimension_mode,
+        dimension_value_id=dimension_value_id,
+    )
+    page_rows = result.rows[paging.offset : paging.offset + paging.limit]
+    response = BudgetVarianceOut(
+        data=[BudgetVarianceRowOut.model_validate(row) for row in page_rows],
+        pagination=_page_meta(paging, len(result.rows)),
+        totals=BudgetVarianceTotalsOut.model_validate(result.totals),
+        meta=BudgetVarianceMetaOut.model_validate(result.meta),
+    )
+    audited = (
+        "fiscal_year_id",
+        "budget_id",
+        "period_from",
+        "period_to",
+        "show_zeros",
+        "dimension_id",
+        "dimension_mode",
+        "dimension_value_id",
+    )
+    _audit_and_commit(
+        session,
+        actor,
+        "budget_vs_actual",
+        {
+            **{key: result.meta[key] for key in audited},
             "page": paging.page,
             "page_size": paging.page_size,
         },
@@ -692,11 +756,11 @@ def _require_export_access(actor: ActorContext, export: ReportExport) -> None:
         "reports:query:manage"
     ):
         return
-    view_permission = group_view_permission(export.report_key)
+    view_permissions = report_view_permissions(export.report_key)
     if (
-        view_permission is not None
+        view_permissions is not None
         and actor.has_permission("reports:export")
-        and actor.has_permission(view_permission)
+        and all(actor.has_permission(scope) for scope in view_permissions)
     ):
         return
     raise PermissionDeniedError(
@@ -774,11 +838,12 @@ def create_report_export(
     """Queue one asynchronous CSV export (202 + reporting status endpoint)."""
     settings = request.app.state.settings
     definition = get_report_definition(body.report_key)  # unknown key -> 422
-    if not actor.has_permission(definition.view_permission):
-        raise PermissionDeniedError(
-            "You do not have permission to perform this action.",
-            details={"required_scope": definition.view_permission},
-        )
+    for scope in definition.view_permissions:
+        if not actor.has_permission(scope):
+            raise PermissionDeniedError(
+                "You do not have permission to perform this action.",
+                details={"required_scope": scope},
+            )
     params = dict(body.params or {})
     job = JobService(session).create(job_type=REPORT_EXPORT_JOB_TYPE, requested_by=actor.login)
     expires_at = datetime.now(UTC) + timedelta(days=settings.report_export_expiry_days)

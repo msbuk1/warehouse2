@@ -11,7 +11,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -186,6 +186,56 @@ class ProfitLossOut(BaseModel):
     pagination: PageMeta
     totals: ProfitLossTotalsOut
     meta: ProfitLossMetaOut
+
+
+class VarianceFiguresOut(BaseModel):
+    """Actual against budget; a blank budget is null, not zero (R2R-79/80)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    actual: Decimal
+    budget: Decimal | None
+    variance: Decimal
+    variance_percentage: Decimal | None
+    outcome: Literal["FAVOURABLE", "ADVERSE"] | None
+
+
+class BudgetVarianceRowOut(_GlRowBase):
+    period: VarianceFiguresOut
+    year_to_date: VarianceFiguresOut
+
+
+class BudgetVarianceTotalsOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    period_income: VarianceFiguresOut
+    period_expenses: VarianceFiguresOut
+    period_profit: VarianceFiguresOut
+    year_to_date_income: VarianceFiguresOut
+    year_to_date_expenses: VarianceFiguresOut
+    year_to_date_profit: VarianceFiguresOut
+
+
+class BudgetVarianceMetaOut(_DimensionMetaBase):
+    report_key: str
+    show_zeros: bool
+    fiscal_year_id: uuid.UUID
+    budget_id: uuid.UUID
+    budget_name: str
+    budget_version_number: int
+    budget_status: str
+    period_from: int
+    period_to: int
+    from_date: date
+    to_date: date
+    year_start_date: date
+
+
+class BudgetVarianceOut(BaseModel):
+    data: list[BudgetVarianceRowOut]
+    pagination: PageMeta
+    totals: BudgetVarianceTotalsOut
+    meta: BudgetVarianceMetaOut
 
 
 class BalanceSheetOut(BaseModel):
