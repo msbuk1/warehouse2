@@ -133,8 +133,9 @@ Assertions name a derivation, never a copied answer:
 ```python
 from app.domains.assistant.golden import register_snapshot_assertion
 
-def low_stock_rows(session, arguments):
-    ...  # derive the expected rows from the restored snapshot
+
+def low_stock_rows(session, arguments): ...  # derive the expected rows from the restored snapshot
+
 
 register_snapshot_assertion("low_stock_rows", low_stock_rows)
 ```
