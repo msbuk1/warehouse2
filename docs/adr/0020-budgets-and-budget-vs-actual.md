@@ -26,6 +26,16 @@ The product owner has chosen to build the standard GL-plus-dimension budget. The
 - **Reporting.** Variance is available by period and year to date, by account, and grouped or filtered by any dimension from 06D.
 - **Out of scope for v1:** customer, supplier or item budgets; rolling forecasts; driver-based budgets; budget approval workflow; per-department security.
 
+## Amendment, 2026-12-29
+
+Agreed in issue 156 when the feature was claimed. Where these differ from the decision above, these apply.
+
+- **Entry sign.** Amounts are entered as well as displayed in the account's normal balance, so income is typed as a positive figure. Storage stays debit-positive, matching the ledger, and one place in the budget service converts.
+- **Spreading by percentages.** An annual amount can also be spread by a percentage for each period. The residual goes to the final period that has a percentage.
+- **Choice of version.** Budget-vs-actual can compare any version; the active budget is the default.
+- **Accounts.** Only income and expense accounts can be budgeted.
+- **Periods.** Budget-vs-actual covers whole accounting periods.
+
 ## Consequences
 
 - New rules R2R-76…R2R-80 are added to the canonical model.
