@@ -10,7 +10,7 @@
 | Slice | Content | Status |
 | --- | --- | --- |
 | 1 | Server: tables, versions, rows, spreading, copying, activation, permissions | Built |
-| 2 | Screens: budget list, entry grid, spread and copy dialogs | Not started |
+| 2 | Screens: budget list, entry grid, spread and copy dialogs | Built |
 | 3 | Budget-vs-actual report | Not started |
 | 4 | CSV import | Not started |
 
