@@ -9,6 +9,8 @@ import {
 } from "react";
 
 import type { AuthUser } from "@/features/auth/auth-adapter";
+import { AssistantPanel, AssistantPanelButton } from "@/features/assistant/assistant-panel";
+import { useAssistantAvailability } from "@/features/assistant/queries";
 import { t } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { Sidebar } from "./sidebar";
@@ -32,6 +34,17 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
+
+  // The assistant panel (feature 48, slice 2c): shown only for actors with
+  // assistant:use while the server reports the feature configured.
+  const canAssistant = user.permissions.includes("assistant:use");
+  const assistantAvailability = useAssistantAvailability(canAssistant);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const assistantButtonRef = useRef<HTMLButtonElement>(null);
+  const closeAssistant = useCallback(() => {
+    setAssistantOpen(false);
+    assistantButtonRef.current?.focus();
+  }, []);
 
   const closeNav = useCallback(() => setNavOpen(false), []);
   const openNav = useCallback(() => setNavOpen(true), []);
@@ -129,6 +142,15 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
         navOpen={navOpen}
         menuButtonRef={menuButtonRef}
         onSignOut={onSignOut}
+        actions={
+          canAssistant && (assistantAvailability.show || assistantOpen) ? (
+            <AssistantPanelButton
+              open={assistantOpen}
+              onToggle={() => setAssistantOpen((open) => !open)}
+              buttonRef={assistantButtonRef}
+            />
+          ) : null
+        }
       />
       <div className="shell">
         <Sidebar onNavigate={closeNav} closeButtonRef={closeButtonRef} />
@@ -156,6 +178,7 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
           <Inspector permissions={user.permissions} />
         </Suspense>
       ) : null}
+      {canAssistant && assistantOpen ? <AssistantPanel onClose={closeAssistant} /> : null}
       <div
         className="drawer-backdrop"
         hidden={!navOpen}

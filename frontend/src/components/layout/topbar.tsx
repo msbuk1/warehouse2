@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 
 import type { AuthUser } from "@/features/auth/auth-adapter";
 import { t } from "@/lib/labels";
@@ -11,6 +12,8 @@ export interface TopbarProps {
   navOpen: boolean;
   menuButtonRef: React.RefObject<HTMLButtonElement | null>;
   onSignOut: () => void;
+  /** Slot for shell-level action buttons, e.g. the assistant toggle. */
+  actions?: ReactNode;
 }
 
 export function Topbar({
@@ -19,6 +22,7 @@ export function Topbar({
   navOpen,
   menuButtonRef,
   onSignOut,
+  actions,
 }: TopbarProps) {
   return (
     <header className="topbar">
@@ -30,6 +34,7 @@ export function Topbar({
         </Link>
 
         <div className="topbar-actions">
+          {actions}
           <HelpLink />
           <UserMenu user={user} onSignOut={onSignOut} />
         </div>

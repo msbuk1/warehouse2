@@ -7178,3 +7178,249 @@ dialog.inspector-query {
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+/* ── Assistant panel (feature 48, slice 2c) ───────────────────────────
+   The slide-out chat panel: a side panel by DESIGN.md's rules — at most
+   480px, left border, no shadow, over the page without blocking it,
+   head fixed, body scrolls, does not print. One layer above the record
+   inspector so both can be open at once. */
+
+.assistant-panel-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-dim);
+}
+
+.assistant-panel-toggle:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.assistant-panel-toggle[aria-expanded="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.assistant-panel-toggle svg {
+  width: 22px;
+  height: 22px;
+}
+
+.assistant-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 36;
+  display: flex;
+  flex-direction: column;
+  width: min(480px, 100vw);
+  border-left: 1px solid var(--line);
+  background: var(--screen-soft);
+}
+
+.assistant-panel-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-3) var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.assistant-panel-head-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.assistant-panel-head h2 {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.assistant-panel-head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+}
+
+.assistant-panel-model {
+  display: block;
+  color: var(--ink-dim);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.assistant-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.assistant-panel-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  overflow: auto;
+}
+
+.assistant-panel-hint {
+  color: var(--ink-dim);
+  font-size: var(--text-sm);
+}
+
+.assistant-list-status,
+.assistant-thread-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  overflow: auto;
+}
+
+.assistant-conversations {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-2);
+}
+
+.assistant-conversation-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.assistant-conversation-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+
+.assistant-conversation-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.assistant-conversation-open:hover {
+  background: var(--hover);
+}
+
+.assistant-conversation-row.is-selected .assistant-conversation-open {
+  background: var(--reverse-bg);
+}
+
+.assistant-conversation-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.assistant-conversation-date {
+  color: var(--ink-dim);
+  font-size: var(--text-sm);
+}
+
+.assistant-conversation-delete {
+  align-self: center;
+  flex: none;
+}
+
+.assistant-list-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2);
+}
+
+.assistant-thread {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.assistant-thread-older {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-1);
+  flex: none;
+}
+
+.assistant-thread-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.assistant-thread-inner {
+  position: relative;
+  width: 100%;
+}
+
+.assistant-message {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-2) var(--space-4);
+}
+
+.assistant-message-role {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-dim);
+}
+
+.assistant-message-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.assistant-message-user .assistant-message-body {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--field);
+}
+
+.assistant-badge {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  background: var(--field);
+  color: var(--ink-dim);
+  font-size: var(--text-sm);
+}
+
+@media print {
+  .assistant-panel {
+    display: none !important;
+  }
+}

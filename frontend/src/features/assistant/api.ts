@@ -9,6 +9,12 @@ import type { components } from "@/lib/api/schema";
 
 export type AssistantCapabilities = components["schemas"]["Capabilities"];
 export type AssistantProviderSettings = components["schemas"]["ProviderSettings"];
+export type AssistantConversation = components["schemas"]["ConversationSummary"];
+export type AssistantConversationPage =
+  components["schemas"]["ConversationCursorPage"];
+export type AssistantMessage = components["schemas"]["StoredMessage"];
+export type AssistantMessagePage = components["schemas"]["MessageCursorPage"];
+export type AssistantChatRequest = components["schemas"]["ChatRequest"];
 export type AssistantTestConnectionResult =
   components["schemas"]["TestConnectionResult"];
 export type AssistantTestConnectionFailure =
@@ -31,6 +37,48 @@ export function getAssistantProvider(
 ): Promise<AssistantProviderSettings> {
   return apiRequest<AssistantProviderSettings>(`${BASE}/admin/provider`, {
     signal,
+  });
+}
+
+/** The owner's conversations, cursor pages of 20, latest first (2b3a).
+ *
+ * There is no whole-history endpoint: callers follow `next_cursor`. */
+export function listAssistantConversations(
+  cursor?: string | null,
+  signal?: AbortSignal,
+): Promise<AssistantConversationPage> {
+  const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+  return apiRequest<AssistantConversationPage>(
+    `${BASE}/conversations${query}`,
+    { signal },
+  );
+}
+
+/** One conversation's stored messages, cursor page of up to 50, latest
+ * first. The server already leaves out old tool pairs: only user messages
+ * and final assistant answers come back. */
+export function listAssistantMessages(
+  conversationId: string,
+  cursor?: string | null,
+  signal?: AbortSignal,
+): Promise<AssistantMessagePage> {
+  const params = new URLSearchParams({ limit: "50" });
+  if (cursor) params.set("cursor", cursor);
+  return apiRequest<AssistantMessagePage>(
+    `${BASE}/conversations/${conversationId}/messages?${params.toString()}`,
+    { signal },
+  );
+}
+
+/** Hard-deletes an owned conversation; audit metadata stays behind.
+ *
+ * House X-10: `apiMutation` supplies a fresh `Idempotency-Key`, so a
+ * repeated click replays instead of deleting twice. */
+export function deleteAssistantConversation(
+  conversationId: string,
+): Promise<void> {
+  return apiMutation<void>(`${BASE}/conversations/${conversationId}`, {
+    method: "DELETE",
   });
 }
 
