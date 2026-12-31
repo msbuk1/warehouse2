@@ -5,9 +5,11 @@ every approved reporting view carries the **existing** domain view permission
 that already governs it, financial columns are marked as additionally
 requiring ``assistant:finance:view``, and views that carry a location
 dimension name the column the server injects the actor's location scope
-through. Nothing here invents a permission: the eleven hand-written
-``reporting_*`` views reuse feature 21's financial/operational report
-scopes, and the generated record views reuse the record type's own
+through. Nothing here invents a permission: the hand-written
+``reporting_*`` views reuse existing domain view scopes (feature 21's
+financial/operational report scopes, and since issue 199 the budget,
+supplier-item and price-list scopes that already govern those records),
+and the generated record views reuse the record type's own
 ``view_permission`` (feature 40 / INS-05).
 
 The same map covers the record types ``search_all`` and ``get_record`` look
@@ -128,13 +130,13 @@ ASSISTANT_VIEWS: dict[str, AssistantView] = {
     "reporting_stock_balances": AssistantView(
         view="reporting_stock_balances",
         permission="reports:operational:view",
-        location_column="location_id",
+        location_column="location_code",
         finance_columns=frozenset({"wac"}),
     ),
     "reporting_stock_movements": AssistantView(
         view="reporting_stock_movements",
         permission="reports:operational:view",
-        location_column="location_id",
+        location_column="location_code",
         finance_columns=frozenset({"unit_cost"}),
     ),
     "reporting_sales_order_lines": AssistantView(
@@ -150,13 +152,30 @@ ASSISTANT_VIEWS: dict[str, AssistantView] = {
     "reporting_goods_receipt_lines": AssistantView(
         view="reporting_goods_receipt_lines",
         permission="reports:operational:view",
-        location_column="location_id",
+        location_column="location_code",
         finance_columns=frozenset({"unit_cost"}),
     ),
     "reporting_shipment_lines": AssistantView(
         view="reporting_shipment_lines",
         permission="reports:operational:view",
         finance_columns=frozenset({"cogs_unit_cost"}),
+    ),
+    # Budget, supplier-item and price-list views (issue 199): the scopes
+    # that already govern budgets, products and customer pricing.
+    "reporting_budgets": AssistantView(
+        view="reporting_budgets",
+        permission="reports:financial:view",
+        finance_columns=frozenset({"amount"}),
+    ),
+    "reporting_supplier_items": AssistantView(
+        view="reporting_supplier_items",
+        permission="catalog:product:view",
+        finance_columns=frozenset({"unit_cost"}),
+    ),
+    "reporting_price_lists": AssistantView(
+        view="reporting_price_lists",
+        permission="sales:pricing:view",
+        finance_columns=frozenset({"unit_price"}),
     ),
     # Generated record views (feature 40): the record's own view permission.
     "reporting_customers": AssistantView(
@@ -253,18 +272,67 @@ def per_actor_schema(
     }
 
 
-def location_scope_values(actor: ActorContext, entry: AssistantView) -> list[str] | None:
+def location_scope_values(
+    actor: ActorContext, entry: AssistantView, session: Any = None
+) -> list[str] | None:
     """The actor's location scope for ``entry``, or ``None`` when unrestricted.
 
     ``None`` means no predicate is injected (unrestricted actor, or a view
     with no location dimension). An empty scope is an empty list: the actor
     is restricted to no locations at all, and the executor refuses rather
     than running a company-wide query.
+
+    The views now key locations by ``location_code`` (issue 198), while the
+    stored scope holds location UUIDs (the same values stock counts and
+    identity check with ``allows_location``). When a ``session`` is given,
+    UUID scope values are translated to the location's code; a UUID that
+    names no location is dropped, so an unresolvable scope fails closed
+    (an empty list) instead of widening. Scope values that are not UUIDs
+    are already codes and pass through unchanged. Without a session the
+    raw scope is returned, for callers that only shape a schema.
     """
 
     if entry.company_wide or actor.location_scope is None:
         return None
-    return sorted(actor.location_scope)
+    values = sorted(actor.location_scope)
+    if session is None:
+        return values
+    return _translate_location_scope(session, values)
+
+
+def _translate_location_scope(session: Any, values: list[str]) -> list[str]:
+    """Map location UUID scope values to codes; drop unknown UUIDs."""
+
+    import uuid
+
+    from sqlalchemy import select
+
+    from app.domains.warehouse.models import Location
+
+    uuids: list[uuid.UUID] = []
+    codes: list[str] = []
+    for value in values:
+        try:
+            uuids.append(uuid.UUID(value))
+        except ValueError:
+            codes.append(value)
+    if uuids:
+        rows = session.execute(
+            select(Location.id, Location.code).where(Location.id.in_(uuids))
+        ).all()
+        by_id = {str(row_id): code for row_id, code in rows}
+        translated = [by_id[str(item)] for item in uuids if str(item) in by_id]
+        # Location codes are unique per warehouse, not globally, so a code
+        # that also names a location outside the scope would widen the
+        # predicate. Drop those codes: the scope fails closed (AST-06).
+        if translated:
+            holders = session.execute(
+                select(Location.id, Location.code).where(Location.code.in_(translated))
+            ).all()
+            scoped_ids = {str(item) for item in uuids}
+            ambiguous = {code for row_id, code in holders if str(row_id) not in scoped_ids}
+            codes.extend(code for code in translated if code not in ambiguous)
+    return sorted(codes)
 
 
 # ---------------------------------------------------------------------------

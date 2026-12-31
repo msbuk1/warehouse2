@@ -158,7 +158,7 @@ def execute_run_report_query(
             )
         allowed = visible_columns(actor, entry, view_columns)
         _require_visible_columns(definition, view_columns, allowed)
-        scope = location_scope_values(actor, entry)
+        scope = location_scope_values(actor, entry, session)
         if scope is not None and not scope:
             raise AssistantQueryRefused(
                 "PERMISSION_DENIED",

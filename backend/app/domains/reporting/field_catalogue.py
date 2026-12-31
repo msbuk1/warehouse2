@@ -104,6 +104,11 @@ class FieldSpec:
     permission: str | None = None
     link: RecordLink | None = None
     view_column: str | None = None
+    #: Whether the field's own column appears in the generated view. An ID
+    #: field with a link still shows the linked record's code and name, and
+    #: the inspector still reads the field itself (INS-01..07); only the raw
+    #: UUID column is kept out of the view (issue 198).
+    in_view: bool = True
 
     def __post_init__(self) -> None:
         if (self.sensitivity is Sensitivity.RESTRICTED) != (self.permission is not None):
@@ -169,7 +174,7 @@ class RecordTypeSpec:
     relations: tuple[RelationSpec, ...] = ()
 
     def __post_init__(self) -> None:
-        keys = [spec.view_column or spec.key for spec in self.fields]
+        keys = [spec.view_column or spec.key for spec in self.fields if spec.in_view]
         # A link's code and name are columns of the generated view only. A document
         # has no such view, and stores its own copy of names such as customer_name.
         # A link whose code key is its own field's view column replaces that
@@ -340,6 +345,7 @@ PAYMENT_TERM_FIELD = FieldSpec(
     "Payment terms",
     FieldKind.ID,
     link=RecordLink("payment_term", "payment_term", view_permission="partners:payment-term:view"),
+    in_view=False,
 )
 # Values a document's API works out or adds from other tables.
 DOCUMENT_API_ONLY = {

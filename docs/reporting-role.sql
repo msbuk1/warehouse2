@@ -44,7 +44,10 @@ GRANT SELECT ON
     reporting_shipment_lines,
     reporting_customers,
     reporting_suppliers,
-    reporting_products
+    reporting_products,
+    reporting_budgets,
+    reporting_supplier_items,
+    reporting_price_lists
 TO warehouse2_reporting;
 
 -- Verify (as warehouse2_reporting): current_setting('default_transaction_read_only')

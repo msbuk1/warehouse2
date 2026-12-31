@@ -112,7 +112,7 @@ def test_QRY_01_reporter_can_open_workspace_and_see_schema(
     schema_by_view = {
         view["name"]: {col["name"]: col for col in view["columns"]} for view in body["views"]
     }
-    assert schema_by_view["reporting_sales_invoice_lines"]["customer_id"]["is_key"] is True
+    assert "customer_id" not in schema_by_view["reporting_sales_invoice_lines"]
     assert schema_by_view["reporting_sales_invoice_lines"]["customer_code"]["is_key"] is False
     assert body["limits"]["max_limit"] >= body["limits"]["default_limit"]
     if reporting_role_grants is not None:
@@ -187,16 +187,22 @@ def test_INS_06_panel_query_is_validated_and_audited(
     _reporter(reporting_client, reporting_session, platform_engine, "reporter-panel")
     record_id = str(uuid.uuid4())
 
-    # The starting query for every view that holds the record's ID.
+    # The starting query for every view that holds the record's natural key.
     views = introspect_views(reporting_session)
+    natural_keys = {
+        "customer": {"customer_code", "party_code"},
+        "supplier": {"supplier_code", "party_code"},
+        "product": {"product_code"},
+        "sales_order": {"document_number", "sales_order_number"},
+        "purchase_order": {"document_number", "purchase_order_number"},
+        "sales_invoice": {"document_number", "invoice_document_number"},
+    }
     ran = 0
     for record_type, record in RECORD_TYPES.items():
         main = record.view_name or f"reporting_{record_type}_lines"
         for view, columns in views.items():
-            wanted = {f"{record_type}_id", "party_id"}
-            if view == main == "reporting_sales_invoice_lines":
-                wanted = {"invoice_id"}
-            elif view == "reporting_allocations" and record_type == "sales_invoice":
+            wanted = natural_keys[record_type]
+            if view == "reporting_allocations" and record_type == "sales_invoice":
                 continue  # needs two columns: see the credit note test below
             names = {c.name for c in columns} & wanted
             assert names or view != main
@@ -240,13 +246,13 @@ def test_INS_06_settlements_query_finds_an_invoice_and_its_credit_note(
     note = credited.json()
     _reporter(reporting_client, reporting_session, platform_engine, "reporter-notes")
 
-    # The popup's own query: an applied credit note is the allocation itself, and
-    # sales_invoice_id is the invoice it was applied to.
+    # The popup's own query: an applied credit note is found by its own
+    # document number, and by the number of the invoice it was applied to.
     sql = (
         "SELECT * FROM reporting_allocations\n"
-        "WHERE sales_invoice_id = :record_id OR allocation_id = :record_id"
+        "WHERE invoice_document_number = :record_id OR credit_note_number = :record_id"
     )
-    for record_id in (invoice["id"], note["id"]):
+    for record_id in (invoice["document_number"], note["document_number"]):
         body = {"mode": "RAW", "sql": sql, "params": {"record_id": record_id}}
         response = reporting_client.post(f"{BASE}/run", json=body)
         assert response.status_code == 200, response.text

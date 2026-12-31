@@ -254,14 +254,14 @@ def test_report_row_count_matches_the_snapshot(query_session: Session) -> None:
         query_session,
         {
             "view": "reporting_stock_balances",
-            "fields": ["location_id"],
-            "group_by": ["location_id"],
+            "fields": ["location_code"],
+            "group_by": ["location_code"],
         },
     )
     assert (
         grouped
         == query_session.execute(
-            text("SELECT count(DISTINCT location_id) FROM reporting_stock_balances")
+            text("SELECT count(DISTINCT location_code) FROM reporting_stock_balances")
         ).scalar_one()
     )
 

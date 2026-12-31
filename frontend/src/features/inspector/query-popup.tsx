@@ -131,12 +131,20 @@ function QueryWorkspace({
   const { limits } = schema;
   const views = viewsFor(schema.views, record);
   const recordId = record?.id ?? null;
+  // Reporting views carry no UUID columns (issue 198), so the starting
+  // query binds the record's natural key (its code or document number),
+  // which the inspector record itself provides.
+  const { data: recordData } = useQuery({
+    ...inspectorRecordQuery(record ?? { type: "customer", id: "" }),
+    enabled: record !== null,
+  });
+  const recordKey = recordData ? recordHeading(recordData).code : null;
 
   const draftFor = (view: (typeof views)[number] | undefined): QueryDraft => ({
     recordId,
     view: view?.name ?? null,
     sql: view ? startingSql(view, record) : "",
-    params: recordId ? { record_id: recordId } : {},
+    params: recordKey ? { record_id: recordKey } : {},
   });
   // A record starts on its own view; another page starts empty.
   const draft =

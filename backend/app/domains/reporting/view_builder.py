@@ -56,10 +56,11 @@ def view_columns(record: RecordTypeSpec) -> dict[str, str]:
 
     columns: dict[str, str] = {}
     for spec in record.fields_with(Sensitivity.OPEN):
-        source = f"r.{spec.key}"
-        columns[spec.view_column or spec.key] = (
-            f"{source}::text" if spec.kind is FieldKind.TEXT else source
-        )
+        if spec.in_view:
+            source = f"r.{spec.key}"
+            columns[spec.view_column or spec.key] = (
+                f"{source}::text" if spec.kind is FieldKind.TEXT else source
+            )
         if spec.link:
             sources = (spec.link.code_column, spec.link.name_column)
             readable = [f"{spec.link.prefix}_ref.{column}::text" for column in sources if column]

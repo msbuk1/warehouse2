@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.domains.catalog.models import Product, ProductCategory
 from app.domains.finance.dimensions.services import DimensionRegistry
-from app.domains.finance.ledger.models import Account
+from app.domains.finance.ledger.models import Account, JournalEntry
 from app.domains.identity.policy import (
     FINANCE_CODE,
     OPERATIONS_CODE,
@@ -233,19 +233,27 @@ def test_reporting_views_expose_posted_purchase_invoice(
         admin_client, invoice_payload(po, "INV-VIEW-1", [inv_line(po, grn, quantity="5")])
     )
     with platform_engine.connect() as connection:
+        invoice_row = reporting_session.get(PurchaseInvoice, uuid.UUID(body["id"]))
+        assert invoice_row is not None and invoice_row.journal_entry_id is not None
+        journal_number = reporting_session.execute(
+            select(JournalEntry.journal_number).where(
+                JournalEntry.id == invoice_row.journal_entry_id
+            )
+        ).scalar_one()
         journal_rows = connection.execute(
             text(
                 "SELECT account_code, credit, dimensions FROM reporting_journal_lines "
-                "WHERE source_id = :source_id AND status = 'POSTED'"
+                "WHERE journal_number = :journal_number AND status = 'POSTED'"
             ),
-            {"source_id": body["id"]},
+            {"journal_number": journal_number},
         ).all()
         purchase_rows = connection.execute(
             text(
-                "SELECT row_kind, status, ap_control_account_id, due_date "
-                "FROM reporting_purchase_invoice_lines WHERE invoice_id = :invoice_id"
+                "SELECT row_kind, status, ap_control_account_code, due_date "
+                "FROM reporting_purchase_invoice_lines "
+                "WHERE document_number = :document_number"
             ),
-            {"invoice_id": body["id"]},
+            {"document_number": body["document_number"]},
         ).all()
         allocation_count = connection.execute(
             text("SELECT COUNT(*) FROM reporting_allocations")
@@ -259,7 +267,10 @@ def test_reporting_views_expose_posted_purchase_invoice(
     assert all(row.dimensions == {} for row in journal_rows)
     assert len(purchase_rows) == 1
     assert purchase_rows[0].row_kind == "LINE"
-    assert purchase_rows[0].ap_control_account_id == _ap_account_id(reporting_session)
+    ap_code = reporting_session.execute(
+        select(Account.code).where(Account.id == _ap_account_id(reporting_session))
+    ).scalar_one()
+    assert purchase_rows[0].ap_control_account_code == ap_code
     assert purchase_rows[0].due_date is not None
     assert allocation_count == 0
 
@@ -278,10 +289,11 @@ def test_reporting_views_expose_posted_sales_invoice(
         rows = connection.execute(
             text(
                 "SELECT row_kind, status, is_opening, net_amount, "
-                "sales_order_id, sales_order_number, shipment_id, shipment_number "
-                "FROM reporting_sales_invoice_lines WHERE invoice_id = :invoice_id"
+                "sales_order_number, shipment_number "
+                "FROM reporting_sales_invoice_lines "
+                "WHERE document_number = :document_number"
             ),
-            {"invoice_id": body["id"]},
+            {"document_number": body["document_number"]},
         ).all()
         balance_rows = connection.execute(
             text("SELECT COUNT(*) FROM reporting_account_daily_balances")
@@ -297,14 +309,8 @@ def test_reporting_views_expose_posted_sales_invoice(
     assert rows[0].status == "ISSUED"
     assert rows[0].is_opening is False
     # Each line links to its order and to the shipment it was billed from.
-    assert (str(rows[0].sales_order_id), rows[0].sales_order_number) == (
-        order["id"],
-        order["document_number"],
-    )
-    assert (str(rows[0].shipment_id), rows[0].shipment_number) == (
-        shipment["id"],
-        shipment["document_number"],
-    )
+    assert rows[0].sales_order_number == order["document_number"]
+    assert rows[0].shipment_number == shipment["document_number"]
     assert balance_rows > 0
     assert stock_balance_count > 0
     assert movement_count > 0
@@ -637,7 +643,6 @@ def test_QRY_09_reporting_views_expose_business_codes_and_names(
         expiry_date="2027-01-31",
     )
 
-    customer_id = uuid.UUID(w["customer"]["id"])
     product_id = uuid.UUID(w["product"]["id"])
     sales_revenue_account = _account_by_code(reporting_session, "4100")
     ar_account = _account_by_code(reporting_session, "1200")
@@ -651,9 +656,13 @@ def test_QRY_09_reporting_views_expose_business_codes_and_names(
             connection.execute(
                 text(
                     "SELECT * FROM reporting_sales_invoice_lines "
-                    "WHERE invoice_id IN (:invoice_id, :credit_id) ORDER BY line_number"
+                    "WHERE document_number IN (:invoice_number, :credit_number) "
+                    "ORDER BY line_number"
                 ),
-                {"invoice_id": invoice["id"], "credit_id": credit["id"]},
+                {
+                    "invoice_number": invoice["document_number"],
+                    "credit_number": credit["document_number"],
+                },
             )
             .mappings()
             .all()
@@ -662,9 +671,9 @@ def test_QRY_09_reporting_views_expose_business_codes_and_names(
             connection.execute(
                 text(
                     "SELECT * FROM reporting_allocations WHERE kind = 'PAYMENT_ALLOCATION' "
-                    "AND sales_invoice_id = :invoice_id"
+                    "AND invoice_document_number = :invoice_number"
                 ),
-                {"invoice_id": invoice["id"]},
+                {"invoice_number": invoice["document_number"]},
             )
             .mappings()
             .all()
@@ -673,9 +682,9 @@ def test_QRY_09_reporting_views_expose_business_codes_and_names(
             connection.execute(
                 text(
                     "SELECT * FROM reporting_allocations WHERE kind = 'CREDIT_NOTE_APPLICATION' "
-                    "AND allocation_id = :credit_id"
+                    "AND credit_note_number = :credit_number"
                 ),
-                {"credit_id": credit["id"]},
+                {"credit_number": credit["document_number"]},
             )
             .mappings()
             .all()
@@ -684,10 +693,13 @@ def test_QRY_09_reporting_views_expose_business_codes_and_names(
             connection.execute(
                 text(
                     "SELECT * FROM reporting_journal_lines "
-                    "WHERE journal_entry_id IN (:orig_id, :rev_id) "
-                    "ORDER BY journal_entry_id, line_number"
+                    "WHERE journal_number IN (:orig_number, :rev_number) "
+                    "ORDER BY journal_number, line_number"
                 ),
-                {"orig_id": journal["id"], "rev_id": reversal["id"]},
+                {
+                    "orig_number": journal["journal_number"],
+                    "rev_number": reversal["journal_number"],
+                },
             )
             .mappings()
             .all()
@@ -695,10 +707,10 @@ def test_QRY_09_reporting_views_expose_business_codes_and_names(
         dim_rows = (
             connection.execute(
                 text(
-                    "SELECT * FROM reporting_journal_lines WHERE journal_entry_id = :journal_id "
+                    "SELECT * FROM reporting_journal_lines WHERE journal_number = :journal_number "
                     "ORDER BY line_number"
                 ),
-                {"journal_id": dim_journal["id"]},
+                {"journal_number": dim_journal["journal_number"]},
             )
             .mappings()
             .all()
@@ -715,8 +727,8 @@ def test_QRY_09_reporting_views_expose_business_codes_and_names(
         )
         balance_rows = (
             connection.execute(
-                text("SELECT * FROM reporting_stock_balances WHERE product_id = :product_id"),
-                {"product_id": w["product"]["id"]},
+                text("SELECT * FROM reporting_stock_balances WHERE product_code = :product_code"),
+                {"product_code": w["product"]["sku"]},
             )
             .mappings()
             .all()
@@ -724,51 +736,47 @@ def test_QRY_09_reporting_views_expose_business_codes_and_names(
         movement_rows = (
             connection.execute(
                 text(
-                    "SELECT * FROM reporting_stock_movements WHERE product_id = :product_id "
-                    "ORDER BY stock_log_id"
+                    "SELECT * FROM reporting_stock_movements WHERE product_code = :product_code "
+                    "ORDER BY stock_document_line_number"
                 ),
-                {"product_id": w["product"]["id"]},
+                {"product_code": w["product"]["sku"]},
             )
             .mappings()
             .all()
         )
         lot_movement_rows = (
             connection.execute(
-                text("SELECT * FROM reporting_stock_movements WHERE product_id = :product_id"),
-                {"product_id": lot_product["id"]},
+                text("SELECT * FROM reporting_stock_movements WHERE product_code = :product_code"),
+                {"product_code": lot_product["sku"]},
             )
             .mappings()
             .all()
         )
 
     # Sales invoice LINE row carries readable customer/product/VAT/account data.
-    invoice_rows = [row for row in sales_rows if str(row["invoice_id"]) == invoice["id"]]
+    invoice_rows = [
+        row for row in sales_rows if row["document_number"] == invoice["document_number"]
+    ]
     assert len(invoice_rows) == 1
     line_row = invoice_rows[0]
     assert line_row["row_kind"] == "LINE"
-    assert line_row["customer_id"] == customer_id
     assert line_row["customer_code"] == w["customer"]["code"]
     assert line_row["customer_name"] == w["customer"]["name"]
-    assert line_row["original_invoice_id"] is None
     assert line_row["original_document_number"] is None
-    assert line_row["product_id"] == product_id
     assert line_row["product_code"] == w["product"]["sku"]
     assert line_row["product_name"] == w["product"]["description"]
     assert line_row["vat_code"] == w["vat"]["code"]
     assert line_row["vat_code_name"] == w["vat"]["name"]
-    assert line_row["posting_account_id"] == sales_revenue_account.id
     assert line_row["posting_account_code"] == sales_revenue_account.code
     assert line_row["posting_account_name"] == sales_revenue_account.name
-    assert line_row["ar_control_account_id"] == ar_account.id
     assert line_row["ar_control_account_code"] == ar_account.code
     assert line_row["ar_control_account_name"] == ar_account.name
 
     # Credit-note line resolves the original invoice document number.
-    credit_rows = [row for row in sales_rows if str(row["invoice_id"]) == credit["id"]]
+    credit_rows = [row for row in sales_rows if row["document_number"] == credit["document_number"]]
     assert len(credit_rows) == 1
     credit_row = credit_rows[0]
     assert credit_row["invoice_type"] == "CREDIT_NOTE"
-    assert str(credit_row["original_invoice_id"]) == invoice["id"]
     assert credit_row["original_document_number"] == invoice["document_number"]
     assert credit_row["customer_code"] == w["customer"]["code"]
     assert credit_row["customer_name"] == w["customer"]["name"]
@@ -781,10 +789,8 @@ def test_QRY_09_reporting_views_expose_business_codes_and_names(
     assert len(payment_rows) == 1
     payment_row = payment_rows[0]
     assert payment_row["party_type"] == "CUSTOMER"
-    assert payment_row["party_id"] == customer_id
     assert payment_row["party_code"] == w["customer"]["code"]
     assert payment_row["party_name"] == w["customer"]["name"]
-    assert payment_row["control_account_id"] == ar_account.id
     assert payment_row["control_account_code"] == ar_account.code
     assert payment_row["control_account_name"] == ar_account.name
     assert payment_row["credit_note_number"] is None
@@ -797,8 +803,12 @@ def test_QRY_09_reporting_views_expose_business_codes_and_names(
     assert credit_alloc["control_account_name"] == ar_account.name
 
     # Journal reversal journal numbers and dimension value names.
-    original_rows = [row for row in journal_rows if str(row["journal_entry_id"]) == journal["id"]]
-    reversal_rows = [row for row in journal_rows if str(row["journal_entry_id"]) == reversal["id"]]
+    original_rows = [
+        row for row in journal_rows if row["journal_number"] == journal["journal_number"]
+    ]
+    reversal_rows = [
+        row for row in journal_rows if row["journal_number"] == reversal["journal_number"]
+    ]
     assert original_rows and reversal_rows
     assert all(row["reverses_journal_number"] is None for row in original_rows)
     assert all(
@@ -811,7 +821,6 @@ def test_QRY_09_reporting_views_expose_business_codes_and_names(
     assert dim_rows[0]["dimensions"] == {}
     assert dim_rows[0]["dimension_value_names"] == {}
     assert dim_rows[1]["dimensions"] == {"DEPT": "OPS"}
-    assert dim_rows[1]["dimension_value_ids"] == {"DEPT": str(dimension_value.id)}
     assert dim_rows[1]["dimension_value_names"] == {"DEPT": "Operations"}
 
     # Daily balances include the account name.
@@ -820,7 +829,7 @@ def test_QRY_09_reporting_views_expose_business_codes_and_names(
     }
 
     # Stock balances include category, warehouse and location names.
-    loc_a_balances = [row for row in balance_rows if str(row["location_id"]) == w["loc_a"]["id"]]
+    loc_a_balances = [row for row in balance_rows if row["location_code"] == w["loc_a"]["code"]]
     assert len(loc_a_balances) == 1
     balance = loc_a_balances[0]
     assert balance["product_code"] == w["product"]["sku"]
@@ -907,9 +916,10 @@ def test_QRY_09_purchase_views_expose_business_codes_and_names(
         rows = (
             connection.execute(
                 text(
-                    "SELECT * FROM reporting_purchase_invoice_lines WHERE invoice_id = :invoice_id"
+                    "SELECT * FROM reporting_purchase_invoice_lines "
+                    "WHERE document_number = :document_number"
                 ),
-                {"invoice_id": invoice["id"]},
+                {"document_number": invoice["document_number"]},
             )
             .mappings()
             .all()
@@ -917,9 +927,10 @@ def test_QRY_09_purchase_views_expose_business_codes_and_names(
         service_rows = (
             connection.execute(
                 text(
-                    "SELECT * FROM reporting_purchase_invoice_lines WHERE invoice_id = :invoice_id"
+                    "SELECT * FROM reporting_purchase_invoice_lines "
+                    "WHERE document_number = :document_number"
                 ),
-                {"invoice_id": service_invoice["id"]},
+                {"document_number": service_invoice["document_number"]},
             )
             .mappings()
             .all()
@@ -928,34 +939,26 @@ def test_QRY_09_purchase_views_expose_business_codes_and_names(
     assert len(rows) == 1
     row = rows[0]
     assert row["row_kind"] == "LINE"
-    assert row["supplier_id"] == uuid.UUID(w["supplier"]["id"])
     assert row["supplier_code"] == w["supplier"]["code"]
     assert row["supplier_name"] == w["supplier"]["name"]
-    assert row["purchase_order_id"] == uuid.UUID(po["id"])
     assert row["purchase_order_number"] == po["document_number"]
-    assert row["warehouse_id"] == uuid.UUID(w["warehouse"]["id"])
     assert row["warehouse_code"] == w["warehouse"]["code"]
     assert row["warehouse_name"] == w["warehouse"]["name"]
-    assert row["product_id"] == uuid.UUID(w["product"]["id"])
     assert row["product_code"] == w["product"]["sku"]
     assert row["product_name"] == w["product"]["description"]
     assert row["vat_code"] == w["vat"]["code"]
     assert row["vat_code_name"] == w["vat"]["name"]
     # Stock lines clear GRNI, so no purchase-expense posting account.
-    assert row["posting_account_id"] is None
     assert row["posting_account_code"] is None
     assert row["posting_account_name"] is None
-    assert row["ap_control_account_id"] == ap_account.id
     assert row["ap_control_account_code"] == ap_account.code
     assert row["ap_control_account_name"] == ap_account.name
-    assert [str(value) for value in row["debit_note_ids"]] == [debit_note["id"]]
     assert row["debit_note_numbers"] == [debit_note["document_number"]]
 
     assert len(service_rows) == 1
     service_row = service_rows[0]
     assert service_row["product_code"] == "SKU-QRY-SVC"
     assert service_row["product_name"] == service_product["description"]
-    assert service_row["posting_account_id"] == expense_account.id
     assert service_row["posting_account_code"] == expense_account.code
     assert service_row["posting_account_name"] == expense_account.name
     assert service_row["ap_control_account_code"] == ap_account.code
@@ -1209,9 +1212,11 @@ def test_QRY_09_all_reporting_views_expose_expected_business_columns(
     for view, needed in expected_columns.items():
         missing = needed - columns[view]
         assert not missing, f"{view} missing business columns {sorted(missing)}"
+    # Issue 198: the UUID key columns are gone; only their readable
+    # companions remain.
     for view, pairs in companion_columns.items():
         for key_column, readable_columns in pairs.items():
-            assert key_column in columns[view], f"{view} missing key column {key_column}"
+            assert key_column not in columns[view], f"{view} still exposes {key_column}"
             missing = readable_columns - columns[view]
             assert not missing, (
                 f"{view} key {key_column} missing readable companions {sorted(missing)}"
@@ -1266,33 +1271,42 @@ def test_QRY_09_sales_order_and_shipment_cubes_expose_business_columns(
             connection.execute(
                 text(
                     "SELECT * FROM reporting_sales_order_lines "
-                    "WHERE sales_order_id = :order_id ORDER BY row_kind, line_number"
+                    "WHERE document_number = :document_number ORDER BY row_kind, line_number"
                 ),
-                {"order_id": order["id"]},
+                {"document_number": order["document_number"]},
             )
             .mappings()
             .all()
         )
         shipment_rows = (
             connection.execute(
-                text("SELECT * FROM reporting_shipment_lines WHERE shipment_id = :shipment_id"),
-                {"shipment_id": shipment["id"]},
+                text(
+                    "SELECT * FROM reporting_shipment_lines "
+                    "WHERE document_number = :document_number"
+                ),
+                {"document_number": shipment["document_number"]},
             )
             .mappings()
             .all()
         )
         packed_rows = (
             connection.execute(
-                text("SELECT * FROM reporting_shipment_lines WHERE shipment_id = :shipment_id"),
-                {"shipment_id": packed_shipment["id"]},
+                text(
+                    "SELECT * FROM reporting_shipment_lines "
+                    "WHERE document_number = :document_number"
+                ),
+                {"document_number": packed_shipment["document_number"]},
             )
             .mappings()
             .all()
         )
         cancelled_rows = (
             connection.execute(
-                text("SELECT * FROM reporting_sales_order_lines WHERE sales_order_id = :order_id"),
-                {"order_id": cancelled["id"]},
+                text(
+                    "SELECT * FROM reporting_sales_order_lines "
+                    "WHERE document_number = :document_number"
+                ),
+                {"document_number": cancelled["document_number"]},
             )
             .mappings()
             .all()
@@ -1301,7 +1315,6 @@ def test_QRY_09_sales_order_and_shipment_cubes_expose_business_columns(
     assert len(order_rows) == 2
     order_line = next(row for row in order_rows if row["row_kind"] == "LINE")
     order_charge = next(row for row in order_rows if row["row_kind"] == "CHARGE")
-    assert order_line["sales_order_id"] == uuid.UUID(order["id"])
     assert order_line["document_number"] == order["document_number"]
     assert order_line["status"] == 60
     assert order_line["status_label"] == "Shipped"
@@ -1311,10 +1324,8 @@ def test_QRY_09_sales_order_and_shipment_cubes_expose_business_columns(
     if order.get("due_date"):
         assert order_line["due_date"] == date.fromisoformat(order["due_date"])
     assert order_line["reference"] == order.get("reference")
-    assert order_line["customer_id"] == uuid.UUID(w["customer"]["id"])
     assert order_line["customer_code"] == w["customer"]["code"]
     assert order_line["customer_name"] == w["customer"]["name"]
-    assert order_line["warehouse_id"] == uuid.UUID(w["warehouse"]["id"])
     assert order_line["warehouse_code"] == w["warehouse"]["code"]
     assert order_line["warehouse_name"] == w["warehouse"]["name"]
     assert order_line["currency_code"] == order["currency_code"]
@@ -1330,9 +1341,7 @@ def test_QRY_09_sales_order_and_shipment_cubes_expose_business_columns(
     assert order_line["acknowledged_at"] is not None
 
     so_line = order["lines"][0]
-    assert order_line["line_id"] == uuid.UUID(so_line["id"])
     assert order_line["line_number"] == so_line["line_number"]
-    assert order_line["product_id"] == uuid.UUID(w["product"]["id"])
     assert order_line["product_code"] == w["product"]["sku"]
     assert order_line["product_name"] == w["product"]["description"]
     assert order_line["product_type_code"] == "STOCK"
@@ -1343,7 +1352,6 @@ def test_QRY_09_sales_order_and_shipment_cubes_expose_business_columns(
     assert order_line["discount_percent"] == Decimal("0")
     assert "price_source" in order_line
     assert order_line["is_price_override"] is False
-    assert order_line["vat_code_id"] == uuid.UUID(w["vat"]["id"])
     assert order_line["vat_code"] == w["vat"]["code"]
     assert order_line["vat_code_name"] == w["vat"]["name"]
     assert order_line["vat_rate_pct"] == Decimal("20")
@@ -1358,13 +1366,11 @@ def test_QRY_09_sales_order_and_shipment_cubes_expose_business_columns(
     assert order_line["quantity_closed"] == Decimal("0")
     assert order_line["dimensions"] is None or order_line["dimensions"] == []
     assert order_line["charge_description"] is None
-    assert order_line["posting_account_id"] is None
+    assert order_line["posting_account_code"] is None
 
     sales_revenue_account = _account_by_code(reporting_session, "4100")
     so_charge = order["charges"][0]
-    assert order_charge["line_id"] == uuid.UUID(so_charge["id"])
     assert order_charge["line_number"] == so_charge["line_number"]
-    assert order_charge["product_id"] is None
     assert order_charge["product_code"] is None
     assert order_charge["product_name"] is None
     assert order_charge["product_type_code"] is None
@@ -1378,44 +1384,33 @@ def test_QRY_09_sales_order_and_shipment_cubes_expose_business_columns(
     assert order_charge["rate"] == Decimal("5")
     assert order_charge["basis_quantity"] == Decimal("1")
     assert order_charge["account_role"] == "SALES_REVENUE"
-    assert order_charge["vat_code_id"] == uuid.UUID(w["vat"]["id"])
     assert order_charge["vat_code"] == w["vat"]["code"]
     assert order_charge["vat_code_name"] == w["vat"]["name"]
     assert order_charge["vat_rate_pct"] == Decimal("20")
     assert order_charge["net_amount"] == Decimal("5")
     assert order_charge["vat_amount"] == Decimal("1")
     assert order_charge["gross_amount"] == Decimal("6")
-    assert order_charge["posting_account_id"] == sales_revenue_account.id
     assert order_charge["posting_account_code"] == "4100"
     assert order_charge["posting_account_name"] == sales_revenue_account.name
 
     assert len(shipment_rows) == 2
     ship_line = next(row for row in shipment_rows if row["row_kind"] == "LINE")
     ship_charge = next(row for row in shipment_rows if row["row_kind"] == "CHARGE")
-    assert ship_line["shipment_id"] == uuid.UUID(shipment["id"])
     assert ship_line["document_number"] == dispatched["document_number"]
     assert ship_line["status"] == "DISPATCHED"
     assert ship_line["status_label"] == "Dispatched"
     assert ship_line["dispatch_date"] is not None
     assert ship_line["dispatched_at"] is not None
     assert ship_line["carrier"] == "DPD"
-    assert ship_line["sales_order_id"] == uuid.UUID(order["id"])
     assert ship_line["sales_order_number"] == order["document_number"]
-    assert ship_line["customer_id"] == uuid.UUID(w["customer"]["id"])
     assert ship_line["customer_code"] == w["customer"]["code"]
     assert ship_line["customer_name"] == w["customer"]["name"]
-    assert ship_line["warehouse_id"] == uuid.UUID(w["warehouse"]["id"])
     assert ship_line["warehouse_code"] == w["warehouse"]["code"]
     assert ship_line["warehouse_name"] == w["warehouse"]["name"]
-    assert ship_line["stock_document_id"] is not None
     assert ship_line["stock_document_number"] is not None
-    assert ship_line["journal_entry_id"] is not None
     assert ship_line["journal_number"] is not None
-    assert ship_line["line_id"] == uuid.UUID(shipment["lines"][0]["id"])
     assert ship_line["line_number"] == shipment["lines"][0]["line_number"]
-    assert ship_line["sales_order_line_id"] == uuid.UUID(so_line["id"])
-    assert ship_line["sales_order_allocation_id"] is not None
-    assert ship_line["product_id"] == uuid.UUID(w["product"]["id"])
+    assert ship_line["sales_order_line_number"] == so_line["line_number"]
     assert ship_line["product_code"] == w["product"]["sku"]
     assert ship_line["product_name"] == w["product"]["description"]
     assert ship_line["product_type_code"] == "STOCK"
@@ -1424,17 +1419,15 @@ def test_QRY_09_sales_order_and_shipment_cubes_expose_business_columns(
     assert ship_line["quantity_shipped"] == Decimal("5")
     assert ship_line["short_pick_reason"] is None
     assert ship_line["cogs_unit_cost"] == Decimal("2")
-    assert ship_line["stock_document_line_id"] is not None
+    assert ship_line["stock_document_line_number"] is not None
     assert ship_line["net_amount"] is None
     assert ship_line["vat_amount"] is None
     assert ship_line["gross_amount"] is None
     assert ship_line["charge_description"] is None
-    assert ship_line["posting_account_id"] is None
+    assert ship_line["posting_account_code"] is None
 
-    assert ship_charge["line_id"] == uuid.UUID(dispatched["charges"][0]["id"])
     assert ship_charge["document_number"] == dispatched["document_number"]
     assert ship_charge["status_label"] == "Dispatched"
-    assert ship_charge["product_id"] is None
     assert ship_charge["product_code"] is None
     assert ship_charge["product_name"] is None
     assert ship_charge["quantity_allocated"] is None
@@ -1446,14 +1439,12 @@ def test_QRY_09_sales_order_and_shipment_cubes_expose_business_columns(
     assert ship_charge["rate"] == Decimal("5")
     assert ship_charge["basis_quantity"] == Decimal("1")
     assert ship_charge["account_role"] == "SALES_REVENUE"
-    assert ship_charge["vat_code_id"] == uuid.UUID(w["vat"]["id"])
     assert ship_charge["vat_code"] == w["vat"]["code"]
     assert ship_charge["vat_code_name"] == w["vat"]["name"]
     assert ship_charge["vat_rate_pct"] == Decimal("20")
     assert ship_charge["net_amount"] == Decimal("5")
     assert ship_charge["vat_amount"] == Decimal("1")
     assert ship_charge["gross_amount"] == Decimal("6")
-    assert ship_charge["posting_account_id"] == sales_revenue_account.id
     assert ship_charge["posting_account_code"] == "4100"
     assert ship_charge["posting_account_name"] == sales_revenue_account.name
 
@@ -1464,9 +1455,8 @@ def test_QRY_09_sales_order_and_shipment_cubes_expose_business_columns(
     assert packed_row["status_label"] == "Packed"
     assert packed_row["dispatch_date"] is None
     assert packed_row["dispatched_at"] is None
-    assert packed_row["stock_document_id"] is None
     assert packed_row["stock_document_number"] is None
-    assert packed_row["journal_entry_id"] is None
+    assert packed_row["journal_number"] is None
 
     assert len(cancelled_rows) == 1
     cancelled_row = cancelled_rows[0]
@@ -1529,9 +1519,9 @@ def test_QRY_09_purchase_order_and_goods_receipt_cubes_expose_business_columns(
             connection.execute(
                 text(
                     "SELECT * FROM reporting_purchase_order_lines "
-                    "WHERE purchase_order_id = :po_id ORDER BY row_kind, line_number"
+                    "WHERE document_number = :document_number ORDER BY row_kind, line_number"
                 ),
-                {"po_id": po["id"]},
+                {"document_number": po["document_number"]},
             )
             .mappings()
             .all()
@@ -1540,9 +1530,9 @@ def test_QRY_09_purchase_order_and_goods_receipt_cubes_expose_business_columns(
             connection.execute(
                 text(
                     "SELECT * FROM reporting_goods_receipt_lines "
-                    "WHERE goods_receipt_id = :grn_id ORDER BY row_kind, line_number"
+                    "WHERE document_number = :document_number ORDER BY row_kind, line_number"
                 ),
-                {"grn_id": grn["id"]},
+                {"document_number": grn["document_number"]},
             )
             .mappings()
             .all()
@@ -1550,9 +1540,10 @@ def test_QRY_09_purchase_order_and_goods_receipt_cubes_expose_business_columns(
         reversed_rows = (
             connection.execute(
                 text(
-                    "SELECT * FROM reporting_goods_receipt_lines WHERE goods_receipt_id = :grn_id"
+                    "SELECT * FROM reporting_goods_receipt_lines "
+                    "WHERE document_number = :document_number"
                 ),
-                {"grn_id": grn2["id"]},
+                {"document_number": grn2["document_number"]},
             )
             .mappings()
             .all()
@@ -1560,9 +1551,10 @@ def test_QRY_09_purchase_order_and_goods_receipt_cubes_expose_business_columns(
         cancelled_po_rows = (
             connection.execute(
                 text(
-                    "SELECT * FROM reporting_purchase_order_lines WHERE purchase_order_id = :po_id"
+                    "SELECT * FROM reporting_purchase_order_lines "
+                    "WHERE document_number = :document_number"
                 ),
-                {"po_id": cancelled_po["id"]},
+                {"document_number": cancelled_po["document_number"]},
             )
             .mappings()
             .all()
@@ -1572,19 +1564,15 @@ def test_QRY_09_purchase_order_and_goods_receipt_cubes_expose_business_columns(
     po_line = next(row for row in po_rows if row["row_kind"] == "LINE")
     po_charges = {row["definition_code"]: row for row in po_rows if row["row_kind"] == "CHARGE"}
     assert set(po_charges) == {"RCPT-QRY", "ORD-QRY"}
-    assert po_line["purchase_order_id"] == uuid.UUID(po["id"])
     assert po_line["document_number"] == po["document_number"]
     assert po_line["status"] == 50
     assert po_line["status_label"] == "Received"
     assert po_line["order_date"] == date.fromisoformat(po["order_date"])
     assert po_line["reference"] == po.get("reference")
-    assert po_line["supplier_id"] == uuid.UUID(w["supplier"]["id"])
     assert po_line["supplier_code"] == w["supplier"]["code"]
     assert po_line["supplier_name"] == w["supplier"]["name"]
-    assert po_line["warehouse_id"] == uuid.UUID(w["warehouse"]["id"])
     assert po_line["warehouse_code"] == w["warehouse"]["code"]
     assert po_line["warehouse_name"] == w["warehouse"]["name"]
-    assert po_line["planned_po_id"] is None
     assert po_line["planned_po_number"] is None
     assert po_line["currency_code"] == po["currency_code"]
     for key in (
@@ -1597,9 +1585,7 @@ def test_QRY_09_purchase_order_and_goods_receipt_cubes_expose_business_columns(
         assert po_line[key] == Decimal(str(po[key]))
 
     pol = po["lines"][0]
-    assert po_line["line_id"] == uuid.UUID(pol["id"])
     assert po_line["line_number"] == pol["line_number"]
-    assert po_line["product_id"] == uuid.UUID(w["product"]["id"])
     assert po_line["product_code"] == w["product"]["sku"]
     assert po_line["product_name"] == w["product"]["description"]
     assert po_line["product_type_code"] == "STANDARD"
@@ -1608,7 +1594,6 @@ def test_QRY_09_purchase_order_and_goods_receipt_cubes_expose_business_columns(
     assert po_line["unit_cost"] == Decimal("10")
     assert po_line["discount_percent"] == Decimal("0")
     assert po_line["expected_date"] == date.fromisoformat(pol["expected_date"])
-    assert po_line["vat_code_id"] == uuid.UUID(w["vat"]["id"])
     assert po_line["vat_code"] == w["vat"]["code"]
     assert po_line["vat_code_name"] == w["vat"]["name"]
     assert po_line["vat_rate_pct"] == Decimal("20")
@@ -1620,7 +1605,7 @@ def test_QRY_09_purchase_order_and_goods_receipt_cubes_expose_business_columns(
     assert po_line["quantity_closed"] == Decimal("0")
     assert po_line["dimensions"] is None or po_line["dimensions"] == []
     assert po_line["charge_description"] is None
-    assert po_line["posting_account_id"] is None
+    assert po_line["posting_account_code"] is None
 
     expense_account = reporting_session.get(Account, uuid.UUID(w["expense_account_id"]))
     assert expense_account is not None
@@ -1629,7 +1614,6 @@ def test_QRY_09_purchase_order_and_goods_receipt_cubes_expose_business_columns(
         ("ORD-QRY", "ORDER", Decimal("5"), Decimal("5"), Decimal("1.00")),
     ):
         charge_row = po_charges[code]
-        assert charge_row["product_id"] is None
         assert charge_row["product_code"] is None
         assert charge_row["product_name"] is None
         assert charge_row["quantity"] is None
@@ -1643,35 +1627,28 @@ def test_QRY_09_purchase_order_and_goods_receipt_cubes_expose_business_columns(
         assert charge_row["rate"] == rate
         assert charge_row["basis_quantity"] == Decimal("1")
         assert charge_row["account_role"] == "PURCHASE_EXPENSE"
-        assert charge_row["vat_code_id"] == uuid.UUID(w["vat"]["id"])
         assert charge_row["vat_code"] == w["vat"]["code"]
         assert charge_row["vat_code_name"] == w["vat"]["name"]
         assert charge_row["vat_rate_pct"] == Decimal("20")
         assert charge_row["net_amount"] == net
         assert charge_row["vat_amount"] == vat
         assert charge_row["gross_amount"] == net + vat
-        assert charge_row["posting_account_id"] == expense_account.id
         assert charge_row["posting_account_code"] == expense_account.code
         assert charge_row["posting_account_name"] == expense_account.name
 
     assert len(grn_rows) == 2
     grn_line = next(row for row in grn_rows if row["row_kind"] == "LINE")
     grn_charge = next(row for row in grn_rows if row["row_kind"] == "CHARGE")
-    assert grn_line["goods_receipt_id"] == uuid.UUID(grn["id"])
     assert grn_line["document_number"] == grn["document_number"]
     assert grn_line["status"] == 30
     assert grn_line["status_label"] == "Posted"
     assert grn_line["receipt_date"] == date.fromisoformat(grn["receipt_date"])
     assert grn_line["reference"] == grn.get("reference")
-    assert grn_line["purchase_order_id"] == uuid.UUID(po["id"])
     assert grn_line["purchase_order_number"] == po["document_number"]
-    assert grn_line["supplier_id"] == uuid.UUID(w["supplier"]["id"])
     assert grn_line["supplier_code"] == w["supplier"]["code"]
     assert grn_line["supplier_name"] == w["supplier"]["name"]
-    assert grn_line["warehouse_id"] == uuid.UUID(w["warehouse"]["id"])
     assert grn_line["warehouse_code"] == w["warehouse"]["code"]
     assert grn_line["warehouse_name"] == w["warehouse"]["name"]
-    assert grn_line["stock_document_id"] == uuid.UUID(grn["stock_document_id"])
     assert grn_line["stock_document_number"] is not None
     assert grn_line["total_quantity"] == Decimal("5")
     assert grn_line["receipt_net_total"] == Decimal("50")
@@ -1679,10 +1656,8 @@ def test_QRY_09_purchase_order_and_goods_receipt_cubes_expose_business_columns(
     assert grn_line["reversed_at"] is None
 
     grl = grn["lines"][0]
-    assert grn_line["line_id"] == uuid.UUID(grl["id"])
     assert grn_line["line_number"] == grl["line_number"]
-    assert grn_line["purchase_order_line_id"] == uuid.UUID(po["lines"][0]["id"])
-    assert grn_line["product_id"] == uuid.UUID(w["product"]["id"])
+    assert grn_line["purchase_order_line_number"] == po["lines"][0]["line_number"]
     assert grn_line["product_code"] == w["product"]["sku"]
     assert grn_line["product_name"] == w["product"]["description"]
     assert grn_line["product_type_code"] == "STANDARD"
@@ -1693,7 +1668,6 @@ def test_QRY_09_purchase_order_and_goods_receipt_cubes_expose_business_columns(
     assert grn_line["net_amount"] == Decimal("50")
     assert grn_line["vat_amount"] is None
     assert grn_line["gross_amount"] is None
-    assert grn_line["vat_code_id"] is None
     assert grn_line["vat_code"] is None
     assert grn_line["vat_code_name"] is None
     assert grn_line["vat_rate_pct"] is None
@@ -1701,27 +1675,24 @@ def test_QRY_09_purchase_order_and_goods_receipt_cubes_expose_business_columns(
     assert grn_line["quantity_received_before"] == Decimal("0")
     assert grn_line["quantity_received_after"] == Decimal("5")
     assert grn_line["is_stock_line"] is True
-    assert grn_line["location_id"] == uuid.UUID(w["location"]["id"])
     assert grn_line["location_code"] == w["location"]["code"]
     assert grn_line["location_name"] == "Receiving Aisle"
-    assert grn_line["lot_id"] is None
     assert grn_line["lot_number"] is None
     assert grn_line["serial_number"] is None
     assert grn_line["expiry_date"] is None
-    assert grn_line["stock_document_line_id"] is not None
+    assert grn_line["stock_document_line_number"] is not None
     assert grn_line["charge_description"] is None
-    assert grn_line["posting_account_id"] is None
+    assert grn_line["posting_account_code"] is None
 
     expected_receipt_charge = next(
         charge for charge in grn["charges"] if charge["applies_per"] == "RECEIPT"
     )
-    assert grn_charge["line_id"] == uuid.UUID(expected_receipt_charge["id"])
-    assert grn_charge["product_id"] is None
+    assert grn_charge["line_number"] == expected_receipt_charge["line_number"]
     assert grn_charge["product_code"] is None
     assert grn_charge["product_name"] is None
     assert grn_charge["quantity"] is None
-    assert grn_charge["location_id"] is None
-    assert grn_charge["lot_id"] is None
+    assert grn_charge["location_code"] is None
+    assert grn_charge["lot_number"] is None
     assert grn_charge["line_net_amount"] is None
     assert grn_charge["charge_description"] == "RCPT-QRY"
     assert grn_charge["definition_code"] == "RCPT-QRY"
@@ -1731,14 +1702,12 @@ def test_QRY_09_purchase_order_and_goods_receipt_cubes_expose_business_columns(
     assert grn_charge["rate"] == Decimal("4")
     assert grn_charge["basis_quantity"] == Decimal("1")
     assert grn_charge["account_role"] == "PURCHASE_EXPENSE"
-    assert grn_charge["vat_code_id"] == uuid.UUID(w["vat"]["id"])
     assert grn_charge["vat_code"] == w["vat"]["code"]
     assert grn_charge["vat_code_name"] == w["vat"]["name"]
     assert grn_charge["vat_rate_pct"] == Decimal("20")
     assert grn_charge["net_amount"] == Decimal("4")
     assert grn_charge["vat_amount"] == Decimal("0.80")
     assert grn_charge["gross_amount"] == Decimal("4.80")
-    assert grn_charge["posting_account_id"] == expense_account.id
     assert grn_charge["posting_account_code"] == expense_account.code
     assert grn_charge["posting_account_name"] == expense_account.name
 

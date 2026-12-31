@@ -74,7 +74,7 @@ def _prepared_builder(
 
     if entry.location_column is not None:
         actor = load_seeded_actor(session, settings, _actor_login(arguments))
-        scope = location_scope_values(actor, entry)
+        scope = location_scope_values(actor, entry, session)
         if scope is not None:
             if not scope:
                 return None

@@ -243,7 +243,7 @@
           "arguments": {
             "view": "reporting_journal_lines",
             "fields": [
-              "journal_line_id"
+              "journal_number"
             ],
             "filters": [
               {
@@ -283,7 +283,7 @@
           "arguments": {
             "view": "reporting_sales_invoice_lines",
             "fields": [
-              "line_id"
+              "line_number"
             ]
           },
           "tool": "run_report_query",
@@ -316,7 +316,7 @@
           "arguments": {
             "view": "reporting_purchase_order_lines",
             "fields": [
-              "line_id"
+              "line_number"
             ]
           },
           "tool": "run_report_query",
@@ -349,10 +349,10 @@
           "arguments": {
             "view": "reporting_stock_balances",
             "fields": [
-              "location_id"
+              "location_code"
             ],
             "group_by": [
-              "location_id"
+              "location_code"
             ]
           },
           "tool": "run_report_query",
@@ -385,10 +385,10 @@
           "arguments": {
             "view": "reporting_stock_balances",
             "fields": [
-              "warehouse_id"
+              "warehouse_code"
             ],
             "group_by": [
-              "warehouse_id"
+              "warehouse_code"
             ]
           },
           "tool": "run_report_query",
@@ -1117,7 +1117,7 @@
             ],
             "aggregates": [
               {
-                "field": "product_id",
+                "field": "product_code",
                 "function": "count"
               }
             ]
@@ -1145,7 +1145,7 @@
             ],
             "aggregates": [
               {
-                "field": "product_id",
+                "field": "product_code",
                 "function": "count"
               }
             ]

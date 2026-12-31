@@ -133,7 +133,7 @@ PRODUCT_RECORD = RecordTypeSpec(
     api_schema=ProductOut,
     view_permission=_VIEW,
     fields=(
-        FieldSpec("id", "Product ID", FieldKind.ID, view_column="product_id"),
+        FieldSpec("id", "Product ID", FieldKind.ID, view_column="product_id", in_view=False),
         FieldSpec("sku", "SKU", view_column="product_code"),
         FieldSpec("description", "Description", view_column="product_name"),
         FieldSpec(
@@ -158,6 +158,7 @@ PRODUCT_RECORD = RecordTypeSpec(
             link=RecordLink(
                 "uom", "uom", name_column="description", view_permission="catalog:uom:view"
             ),
+            in_view=False,
         ),
         FieldSpec(
             "sales_uom_id",
@@ -166,6 +167,7 @@ PRODUCT_RECORD = RecordTypeSpec(
             link=RecordLink(
                 "uom", "sales_uom", name_column="description", view_permission="catalog:uom:view"
             ),
+            in_view=False,
         ),
         FieldSpec("sales_uom_conversion", "Sales unit conversion", FieldKind.QUANTITY),
         FieldSpec("retail_price", "Retail price", FieldKind.MONEY),
@@ -175,6 +177,7 @@ PRODUCT_RECORD = RecordTypeSpec(
             "Default VAT code",
             FieldKind.ID,
             link=RecordLink("vat_code", "vat_code", view_permission="accounting:vat:view"),
+            in_view=False,
         ),
         FieldSpec("lead_time_days", "Lead time (days)", FieldKind.INTEGER),
         FieldSpec("net_weight_kg", "Net weight (kg)", FieldKind.MEASUREMENT),

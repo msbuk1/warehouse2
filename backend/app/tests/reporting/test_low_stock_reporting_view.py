@@ -82,23 +82,23 @@ def _seed(client: Any, session: Session) -> dict[str, str]:
     session.commit()
 
     return {
-        "product_a": product_a["id"],
-        "product_b": product_b["id"],
+        "product_a": "VIEW-A",
+        "product_b": "VIEW-B",
         "wh_a": "VWH-A",
         "loc_a1": "V-01",
         "loc_b1": "V-03",
     }
 
 
-def _view_rows(session: Session, product_id: str) -> list[dict[str, Any]]:
+def _view_rows(session: Session, product_code: str) -> list[dict[str, Any]]:
     rows = (
         session.execute(
             text(
                 "SELECT product_code, location_code, on_hand, allocated, available, "
                 "reorder_point, warehouse_code FROM reporting_stock_balances "
-                "WHERE product_id = :product ORDER BY location_code"
+                "WHERE product_code = :product ORDER BY location_code"
             ),
-            {"product": uuid.UUID(product_id)},
+            {"product": product_code},
         )
         .mappings()
         .all()

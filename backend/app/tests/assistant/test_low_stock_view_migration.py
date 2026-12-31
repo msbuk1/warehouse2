@@ -68,6 +68,7 @@ def _seed_stock_row(url: str) -> dict[str, str]:
         "location": str(uuid.uuid4()),
         "balance": str(uuid.uuid4()),
         "link": str(uuid.uuid4()),
+        "sku": f"MIG-{suffix}",
     }
     engine = create_engine(url)
     try:
@@ -135,23 +136,28 @@ def _seed_stock_row(url: str) -> dict[str, str]:
 
 
 def _view_state(url: str, product_id: str) -> dict[str, object]:
-    """The stock row for ``product_id`` plus the view's total row count."""
+    """The stock row for ``product_id`` plus the view's total row count.
+
+    At the previous revision the view keys rows by ``product_id``; at the
+    current head (issue 198) it keys them by ``product_code`` instead, and
+    ``product_id`` here is the seeded product's SKU in that case.
+    """
 
     engine = create_engine(url)
     try:
         with engine.connect() as connection:
-            has_new_columns = {
-                "available",
-                "reorder_point",
-            } <= set(_columns(url, "reporting_stock_balances"))
+            view_columns = _columns(url, "reporting_stock_balances")
+            has_new_columns = {"available", "reorder_point"} <= view_columns
             selected = "on_hand, allocated"
             if has_new_columns:
                 selected = "on_hand, allocated, available, reorder_point"
+            # At the current head the view keys by product_code (issue 198).
+            key_column = "product_id" if "product_id" in view_columns else "product_code"
             row = (
                 connection.execute(
                     text(
                         f"SELECT {selected} FROM reporting_stock_balances "
-                        "WHERE product_id = :product"
+                        f"WHERE {key_column} = :product"
                     ),
                     {"product": product_id},
                 )
@@ -206,7 +212,7 @@ def test_low_stock_view_migration_upgrades_from_previous_revision(
 
         columns_after = _columns(test_database_url, "reporting_stock_balances")
         assert columns_after >= NEW_COLUMNS
-        state = _view_state(test_database_url, ids["product"])
+        state = _view_state(test_database_url, ids["sku"])
         # Every existing row survives the replacement, exactly once.
         assert state["row_count"] == count_before == 1
         assert state["on_hand"] == 10
@@ -265,7 +271,7 @@ def test_low_stock_view_migration_keeps_a_balance_without_a_planning_row(
 
         command.upgrade(config, "head")
 
-        state = _view_state(test_database_url, ids["product"])
+        state = _view_state(test_database_url, ids["sku"])
         assert state["row_count"] == 1
         assert state["available"] == 6
         assert state["reorder_point"] is None
