@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.domains.assistant.query import (
+    _QUERY_TOOL_DESCRIPTION,
     RUN_REPORT_QUERY_TOOL,
     execute_run_report_query,
     run_report_query_tool,
@@ -416,6 +417,47 @@ def test_AST_06_grouping_aggregation_and_sorting_still_work(
     assert by_warehouse[world["wh_a"]]["count_product_code"] == 2
     assert Decimal(str(by_warehouse[world["wh_b"]]["sum_available"])) == Decimal("5")
     assert result["columns"] == ["warehouse_code", "sum_available", "count_product_code"]
+
+
+def _shipped_worked_example() -> str:
+    """The worked grouped-count example embedded in the shipped description."""
+    description = _QUERY_TOOL_DESCRIPTION
+    start = description.index('{"view":"reporting_products"')
+    end = description.index('"limit":50', start)
+    end = description.index("}", end) + 1
+    return description[start:end]
+
+
+def test_AST_06_worked_grouped_count_example_still_succeeds(
+    query_client: Any,
+    query_session: Session,
+    reporting_dsn: str,
+) -> None:
+    """Issue 181: the shipped worked example parses strictly and runs (AST-06).
+
+    PR #187 added the example to the description but only ever parsed it;
+    this executes it against the reporting read-only connection so the
+    documented builder shape (sort as key/direction objects, aggregates as
+    field/function objects) cannot drift into something that fails at run
+    time.
+    """
+    del reporting_dsn
+    _seed_stock(query_client, query_session)
+
+    definition = BuilderDefinition.model_validate_json(
+        _shipped_worked_example(), strict=True, extra="forbid"
+    )
+    result = execute_run_report_query(
+        definition,
+        actor=_assistant_actor("catalog:product:view"),
+        session=query_session,
+        settings=get_settings(),
+    )
+
+    assert "error" not in result, result
+    assert result["columns"] == ["type_code", "type_name", "count_all"]
+    assert result["row_count"] >= 1
+    assert all(row["count_all"] >= 1 for row in result["rows"])
 
 
 def test_AST_06_location_scope_is_injected_and_cannot_be_widened(
