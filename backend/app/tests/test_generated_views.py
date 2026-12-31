@@ -99,7 +99,7 @@ def test_INS_07_new_columns_go_after_the_existing_ones() -> None:
 
 def test_INS_07_a_column_is_never_dropped_automatically() -> None:
     with pytest.raises(ViewBuildError, match="would lose old_name"):
-        select_sql(_CUSTOMER, ["customer_id", "old_name"])
+        select_sql(_CUSTOMER, ["customer_code", "old_name"])
 
 
 def test_INS_07_a_document_has_no_generated_view() -> None:

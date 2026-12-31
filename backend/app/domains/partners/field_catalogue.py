@@ -44,6 +44,7 @@ _VAT_CODE = FieldSpec(
     "Default VAT code",
     FieldKind.ID,
     link=RecordLink("vat_code", "vat_code", view_permission="accounting:vat:view"),
+    in_view=False,
 )
 # Feature 47: the customer's default fulfilment method. Restricted rather
 # than Open so the generated reporting_customers view stays as it was.
@@ -223,7 +224,7 @@ CUSTOMER_RECORD = RecordTypeSpec(
     api_schema=CustomerOut,
     view_permission="partners:customer:view",
     fields=(
-        FieldSpec("id", "Customer ID", FieldKind.ID, view_column="customer_id"),
+        FieldSpec("id", "Customer ID", FieldKind.ID, view_column="customer_id", in_view=False),
         FieldSpec("code", "Customer code", view_column="customer_code"),
         FieldSpec("name", "Customer name", view_column="customer_name"),
         FieldSpec(
@@ -233,6 +234,7 @@ CUSTOMER_RECORD = RecordTypeSpec(
             link=RecordLink(
                 "customer_group", "customer_group", view_permission="partners:customer-group:view"
             ),
+            in_view=False,
         ),
         PAYMENT_TERM_FIELD,
         _FULFILMENT_METHOD,
@@ -259,7 +261,7 @@ SUPPLIER_RECORD = RecordTypeSpec(
     api_schema=SupplierOut,
     view_permission="partners:supplier:view",
     fields=(
-        FieldSpec("id", "Supplier ID", FieldKind.ID, view_column="supplier_id"),
+        FieldSpec("id", "Supplier ID", FieldKind.ID, view_column="supplier_id", in_view=False),
         FieldSpec("code", "Supplier code", view_column="supplier_code"),
         FieldSpec("name", "Supplier name", view_column="supplier_name"),
         PAYMENT_TERM_FIELD,

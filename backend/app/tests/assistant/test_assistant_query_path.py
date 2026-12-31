@@ -156,7 +156,7 @@ def _introspected_stub() -> dict[str, list[ViewColumn]]:
             ViewColumn("available", "numeric", "numeric", False),
             ViewColumn("reorder_point", "numeric", "numeric", True),
             ViewColumn("wac", "numeric", "numeric", False),
-            ViewColumn("location_id", "text", "uuid", True),
+            ViewColumn("location_code", "text", "text", False),
         ],
         "reporting_journal_lines": [
             ViewColumn("journal_number", "text", "text", False),
@@ -186,7 +186,7 @@ def test_AST_06_finance_column_is_absent_from_the_schema_without_assistant_finan
         "product_code",
         "available",
         "reorder_point",
-        "location_id",
+        "location_code",
     ]
 
     with_finance = per_actor_schema(

@@ -48,6 +48,10 @@ APPROVED_VIEWS: tuple[str, ...] = (
     "reporting_purchase_order_lines",
     "reporting_goods_receipt_lines",
     "reporting_shipment_lines",
+    # Hand-written master-data and budget views (issue 199).
+    "reporting_budgets",
+    "reporting_supplier_items",
+    "reporting_price_lists",
     # Generated from the field catalogue (feature 40, INS-07).
     *(record.view_name for record in RECORD_TYPES.values() if record.view_name),
 )
@@ -142,7 +146,14 @@ class ViewColumn:
 
 
 def _is_key_column(name: str, data_type: str) -> bool:
-    """Whether a view column is a GUID key or an id-map (QRY-09)."""
+    """Whether a view column is a GUID key or an id-map (QRY-09).
+
+    Since migration ``20261231_0082`` (issue 198) no approved view exposes a
+    UUID column or an ``*_ids`` map — rows are keyed by natural codes — so
+    this marks nothing in the current views and the builder's default field
+    set excludes nothing. It stays as the guard for any future view that
+    reintroduces an opaque key.
+    """
 
     return data_type.lower() == "uuid" or name.endswith("_ids")
 

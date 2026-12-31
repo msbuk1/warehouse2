@@ -208,45 +208,43 @@ def test_QRY_03_raw_sql_rejects_dml_ddl_and_multiple_statements(sql: str) -> Non
 def test_QRY_09_query_schema_marks_id_columns_as_keys(reporting_session: Session) -> None:
     views = introspect_views(reporting_session)
     by_view = {name: {col.name: col for col in cols} for name, cols in views.items()}
-    assert by_view["reporting_sales_invoice_lines"]["customer_id"].is_key is True
-    assert by_view["reporting_sales_invoice_lines"]["product_id"].is_key is True
-    assert by_view["reporting_sales_invoice_lines"]["customer_code"].is_key is False
-    assert by_view["reporting_sales_invoice_lines"]["product_name"].is_key is False
-    assert by_view["reporting_journal_lines"]["account_id"].is_key is True
-    assert by_view["reporting_journal_lines"]["dimension_value_ids"].is_key is True
-    assert by_view["reporting_journal_lines"]["dimension_value_names"].is_key is False
-    assert by_view["reporting_purchase_invoice_lines"]["debit_note_ids"].is_key is True
-    assert by_view["reporting_purchase_invoice_lines"]["debit_note_numbers"].is_key is False
-    assert by_view["reporting_sales_order_lines"]["sales_order_id"].is_key is True
-    assert by_view["reporting_sales_order_lines"]["document_number"].is_key is False
-    assert by_view["reporting_purchase_order_lines"]["purchase_order_id"].is_key is True
-    assert by_view["reporting_goods_receipt_lines"]["goods_receipt_id"].is_key is True
-    assert by_view["reporting_shipment_lines"]["shipment_id"].is_key is True
-    assert by_view["reporting_shipment_lines"]["line_number"].is_key is False
+    # Issue 198: no approved view exposes a UUID column or an *_ids map, so
+    # nothing is marked as a key and the builder hides nothing by default.
     for cols in views.values():
         for col in cols:
+            assert col.data_type != "uuid", col
+            assert not col.name.endswith("_ids"), col
             expected = col.data_type == "uuid" or col.name.endswith("_ids")
             assert col.is_key is expected, col
+    assert "customer_id" not in by_view["reporting_sales_invoice_lines"]
+    assert by_view["reporting_sales_invoice_lines"]["customer_code"].is_key is False
+    assert by_view["reporting_sales_invoice_lines"]["product_name"].is_key is False
+    assert "dimension_value_ids" not in by_view["reporting_journal_lines"]
+    assert by_view["reporting_journal_lines"]["dimension_value_names"].is_key is False
+    assert "debit_note_ids" not in by_view["reporting_purchase_invoice_lines"]
+    assert by_view["reporting_purchase_invoice_lines"]["debit_note_numbers"].is_key is False
+    assert by_view["reporting_sales_order_lines"]["document_number"].is_key is False
+    assert by_view["reporting_shipment_lines"]["line_number"].is_key is False
 
     schema = view_schema(views)
     assert schema
     assert all("is_key" in column for cols in schema.values() for column in cols)
     schema_by_name = {col["name"]: col for col in schema["reporting_sales_invoice_lines"]}
-    assert schema_by_name["customer_id"]["is_key"] is True
+    assert "customer_id" not in schema_by_name
     assert schema_by_name["customer_code"]["is_key"] is False
     assert schema_by_name["product_name"]["is_key"] is False
 
-    # Builder compile still accepts an explicitly selected key field.
+    # Builder compile accepts the natural-key fields a user selects.
     compiled = compile_builder(
         BuilderDefinition(
             view="reporting_sales_invoice_lines",
-            fields=["customer_id", "customer_code"],
+            fields=["document_number", "customer_code"],
         ),
         views,
         effective_limit=10,
     )
-    assert compiled.columns == ["customer_id", "customer_code"]
-    assert '"customer_id"' in compiled.sql
+    assert compiled.columns == ["document_number", "customer_code"]
+    assert '"customer_code"' in compiled.sql
 
 
 def test_QRY_09_reporting_role_can_select_all_approved_views(
@@ -262,7 +260,7 @@ def test_QRY_09_reporting_role_can_select_all_approved_views(
             sql=f"SELECT COUNT(*) AS n FROM {view}",
         )
         assert result.run.outcome == "SUCCEEDED", (view, result.run.error_message)
-    assert len(APPROVED_VIEWS) == 14
+    assert len(APPROVED_VIEWS) == 17
 
 
 # --- QRY-08: only approved views are reachable ----------------------------
