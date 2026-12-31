@@ -588,12 +588,12 @@ class AccountDeterminationRule(Base, MasterDataMixin):
         ForeignKey("warehouse.id", ondelete="RESTRICT", name="fk_adr_warehouse_id_warehouse"),
         nullable=True,
     )
-    product_category_id: Mapped[uuid.UUID | None] = mapped_column(
-        PgUUID(as_uuid=True),
+    product_category_code: Mapped[str | None] = mapped_column(
+        String(10),
         ForeignKey(
-            "product_category.id",
+            "product_category.code",
             ondelete="RESTRICT",
-            name="fk_adr_product_category_id_product_category",
+            name="fk_adr_product_category_code_product_category",
         ),
         nullable=True,
     )
@@ -675,13 +675,15 @@ class AccountDeterminationRule(Base, MasterDataMixin):
         ),
         # One active rule per (transaction type, role, scope): a record cannot
         # carry two competing overrides. NULL dimensions compare through
-        # sentinel values so company defaults are unique too (GLD-04).
+        # sentinel values so company defaults are unique too (GLD-04). The
+        # product category is a natural key (ADR-0056), so its sentinel is the
+        # empty string instead of a null UUID.
         Index(
             "uq_account_determination_rule_scope",
             text("transaction_type"),
             text("role"),
             text(f"coalesce(warehouse_id, {_NULL_UUID})"),
-            text(f"coalesce(product_category_id, {_NULL_UUID})"),
+            text("coalesce(product_category_code, '')"),
             text(f"coalesce(product_id, {_NULL_UUID})"),
             text(f"coalesce(supplier_id, {_NULL_UUID})"),
             text(f"coalesce(customer_id, {_NULL_UUID})"),
@@ -699,7 +701,7 @@ class AccountDeterminationRule(Base, MasterDataMixin):
             "valid_from",
         ),
         Index("ix_account_determination_rule_warehouse_id", "warehouse_id"),
-        Index("ix_account_determination_rule_product_category_id", "product_category_id"),
+        Index("ix_account_determination_rule_product_category_code", "product_category_code"),
         Index("ix_account_determination_rule_product_id", "product_id"),
         Index("ix_account_determination_rule_supplier_id", "supplier_id"),
         Index("ix_account_determination_rule_customer_id", "customer_id"),

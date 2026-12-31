@@ -69,19 +69,19 @@ class Uom(Base, MasterDataMixin):
 
 
 class ProductCategory(Base, MasterDataMixin):
-    """A product category; the legacy category prefix becomes the code."""
+    """A product category; ``code`` is the primary key (ADR-0056).
+
+    A natural key like ``currency.code``: the code is immutable once a record
+    references it, so it replaces the surrogate UUID ``id`` entirely.
+    """
 
     __tablename__ = "product_category"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
-    code: Mapped[str] = mapped_column(String(10), nullable=False)
+    code: Mapped[str] = mapped_column(String(10), primary_key=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
     __table_args__ = master_data_table_args(
-        UniqueConstraint("code", name="uq_product_category_code"),
         UniqueConstraint("name", name="uq_product_category_name"),
         CheckConstraint("length(btrim(code)) BETWEEN 1 AND 10", name="code_present"),
         CheckConstraint("code = upper(code)", name="code_uppercase"),
@@ -94,21 +94,20 @@ class ProductCategory(Base, MasterDataMixin):
 
 
 class ProductType(Base, MasterDataMixin):
-    """A product type and whether it requires refrigeration."""
+    """A product type and whether it requires refrigeration (ADR-0056).
+
+    ``code`` is the primary key, a natural key like ``currency.code``.
+    """
 
     __tablename__ = "product_type"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
-    code: Mapped[str] = mapped_column(String(20), nullable=False)
+    code: Mapped[str] = mapped_column(String(20), primary_key=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     requires_refrigeration: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
 
     __table_args__ = master_data_table_args(
-        UniqueConstraint("code", name="uq_product_type_code"),
         UniqueConstraint("name", name="uq_product_type_name"),
         CheckConstraint("length(btrim(code)) BETWEEN 1 AND 20", name="code_present"),
         CheckConstraint("code = upper(code)", name="code_uppercase"),
@@ -126,14 +125,14 @@ class Product(Base, MasterDataMixin):
     )
     sku: Mapped[str] = mapped_column(String(40), nullable=False)
     description: Mapped[str] = mapped_column(String(200), nullable=False)
-    category_id: Mapped[uuid.UUID] = mapped_column(
-        PgUUID(as_uuid=True),
-        ForeignKey("product_category.id", ondelete="RESTRICT"),
+    category_code: Mapped[str] = mapped_column(
+        String(10),
+        ForeignKey("product_category.code", ondelete="RESTRICT"),
         nullable=False,
     )
-    type_id: Mapped[uuid.UUID] = mapped_column(
-        PgUUID(as_uuid=True),
-        ForeignKey("product_type.id", ondelete="RESTRICT"),
+    type_code: Mapped[str] = mapped_column(
+        String(20),
+        ForeignKey("product_type.code", ondelete="RESTRICT"),
         nullable=False,
     )
     uom_id: Mapped[uuid.UUID] = mapped_column(
@@ -205,30 +204,18 @@ class Product(Base, MasterDataMixin):
             "(sales_uom_id IS NOT NULL AND sales_uom_conversion > 0)",
             name="sales_uom_consistent",
         ),
-        Index("ix_product_category_id", "category_id"),
-        Index("ix_product_type_id", "type_id"),
+        Index("ix_product_category_code", "category_code"),
+        Index("ix_product_type_code", "type_code"),
         Index("ix_product_uom_id", "uom_id"),
         Index("ix_product_sales_uom_id", "sales_uom_id"),
         Index("ix_product_vat_code_id", "vat_code_id"),
     )
 
     @property
-    def category_code(self) -> str:
-        """Return the category code for API responses."""
-
-        return self.category.code
-
-    @property
     def category_name(self) -> str:
         """Return the category name for API responses."""
 
         return self.category.name
-
-    @property
-    def type_code(self) -> str:
-        """Return the product type code for API responses."""
-
-        return self.product_type.code
 
     @property
     def type_name(self) -> str:

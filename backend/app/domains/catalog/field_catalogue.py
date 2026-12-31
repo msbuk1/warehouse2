@@ -137,16 +137,19 @@ PRODUCT_RECORD = RecordTypeSpec(
         FieldSpec("sku", "SKU", view_column="product_code"),
         FieldSpec("description", "Description", view_column="product_name"),
         FieldSpec(
-            "category_id",
+            "category_code",
             "Category",
-            FieldKind.ID,
-            link=RecordLink("product_category", "category", view_permission=_VIEW),
+            link=RecordLink(
+                "product_category",
+                "category",
+                join_column="code",
+                view_permission=_VIEW,
+            ),
         ),
         FieldSpec(
-            "type_id",
+            "type_code",
             "Product type",
-            FieldKind.ID,
-            link=RecordLink("product_type", "type", view_permission=_VIEW),
+            link=RecordLink("product_type", "type", join_column="code", view_permission=_VIEW),
         ),
         FieldSpec(
             "uom_id",

@@ -32,6 +32,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     String,
+    Text,
     UniqueConstraint,
     text,
 )
@@ -232,7 +233,9 @@ class DimensionDefault(Base, TimestampMixin):
     is data-driven, so there is deliberately no FK to the customer, supplier,
     product, warehouse, product-category or customer-group tables —
     ``DimensionRegistry`` validates that the owner exists for the declared
-    type before writing.
+    type before writing. ``owner_id`` is text for every owner type
+    (ADR-0056): a product-category owner stores the category code, every
+    other owner type stores its UUID identifier as text.
     """
 
     __tablename__ = "dimension_default"
@@ -241,7 +244,7 @@ class DimensionDefault(Base, TimestampMixin):
         PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     owner_type: Mapped[str] = mapped_column(String(20), nullable=False)
-    owner_id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), nullable=False)
+    owner_id: Mapped[str] = mapped_column(Text, nullable=False)
     dimension_id: Mapped[uuid.UUID] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey(

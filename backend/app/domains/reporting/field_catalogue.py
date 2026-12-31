@@ -59,24 +59,34 @@ class RecordLink:
 
     ``view_permission`` opens the linked record's own page, and is ``None`` for
     a record that has no page of its own. The code and name show without it, as
-    they do in the reporting views.
+    they do in the reporting views. ``join_column`` is the linked table's column
+    the field holds: the surrogate ``id``, or the code itself where the code is
+    the primary key (ADR-0056).
     """
 
     table: str
     prefix: str
     name_column: str = "name"
     code_column: str | None = "code"
+    join_column: str = "id"
     view_permission: str | None = field(kw_only=True)
+
+    @property
+    def code_key(self) -> str | None:
+        """Return the key of the readable code shown beside the link."""
+
+        if self.code_column is None:
+            return None
+        # The other views call these vat_code and vat_code_name, not vat_code_code.
+        return self.prefix if self.prefix.endswith("_code") else f"{self.prefix}_code"
 
     @property
     def readable_keys(self) -> tuple[str, ...]:
         """Return the keys of the readable values shown beside the ID."""
 
-        if self.code_column is None:
+        if self.code_key is None:
             return (f"{self.prefix}_name",)
-        # The other views call these vat_code and vat_code_name, not vat_code_code.
-        code_key = self.prefix if self.prefix.endswith("_code") else f"{self.prefix}_code"
-        return (code_key, f"{self.prefix}_name")
+        return (self.code_key, f"{self.prefix}_name")
 
 
 @dataclass(frozen=True)
@@ -100,7 +110,13 @@ class FieldSpec:
             raise ValueError(
                 f"{self.key}: a restricted field names a permission and no other field may"
             )
-        if self.link is not None and self.kind is not FieldKind.ID:
+        # A link needs the field that holds the linked record's identifier: an
+        # ID field, or the record's own code where the code is the key.
+        if (
+            self.link is not None
+            and self.kind is not FieldKind.ID
+            and self.key != self.link.code_key
+        ):
             raise ValueError(f"{self.key}: only an ID field can link to another record")
         if self.view_column is not None and self.sensitivity is not Sensitivity.OPEN:
             raise ValueError(f"{self.key}: only an Open field appears in a view")
@@ -156,9 +172,17 @@ class RecordTypeSpec:
         keys = [spec.view_column or spec.key for spec in self.fields]
         # A link's code and name are columns of the generated view only. A document
         # has no such view, and stores its own copy of names such as customer_name.
+        # A link whose code key is its own field's view column replaces that
+        # column in place (the field holds the code), so it declares one column.
         has_generated_view = self.view_name is not None
         if has_generated_view:
-            keys += [key for spec in self.fields if spec.link for key in spec.link.readable_keys]
+            keys += [
+                key
+                for spec in self.fields
+                if spec.link
+                for key in spec.link.readable_keys
+                if key != (spec.view_column or spec.key)
+            ]
         repeated = sorted({key for key in keys if keys.count(key) > 1})
         if repeated:
             raise ValueError(f"{self.key}: declared more than once: {', '.join(repeated)}")
