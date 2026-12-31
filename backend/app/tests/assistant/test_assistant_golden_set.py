@@ -146,6 +146,29 @@ def test_shipped_set_golden_case_31(suite: GoldenSuite) -> None:
     assert "report_rows" in golden.registered_snapshot_assertions()
 
 
+def test_shipped_set_product_category_question_never_accepts_a_uuid(
+    suite: GoldenSuite,
+) -> None:
+    """G019 asks which category a product belongs to (ADR-0056, issue #179).
+
+    Category and type are natural keys now, so a correct answer names the
+    code and the name and a raw category or type UUID is graded wrong. The
+    grouped product-type question G031 carries the same rule.
+    """
+    by_id = {entry.id: entry for entry in suite.items}
+    item = by_id["G019"]
+    assert item.answer is not None
+    assert item.answer.required_any == ()
+    assert len(item.answer.forbidden_patterns) == 1
+
+    pattern = item.answer.forbidden_patterns[0]
+    assert re.search(pattern, "0f3a1c22-9b4e-4d5a-8c7f-112233445566")
+    assert not re.search(pattern, "GENERAL")
+
+    assert by_id["G031"].answer is not None
+    assert by_id["G031"].answer.forbidden_patterns == (pattern,)
+
+
 def test_shipped_set_names_read_tools_and_registered_comparisons(suite: GoldenSuite) -> None:
     for item in suite.items:
         tools = item.tools
