@@ -35,8 +35,8 @@ def test_unique_product_sku_is_rejected(admin_client: TestClient) -> None:
         json={
             "sku": "sku-001",
             "description": "Duplicate",
-            "category_id": category["id"],
-            "type_id": product_type["id"],
+            "category_code": category["code"],
+            "type_code": product_type["code"],
             "uom_id": uom["id"],
             "lead_time_days": 1,
         },
@@ -55,8 +55,8 @@ def test_P2I_35_product_weight_and_volume_are_non_negative(
     category = ensure_product_category(admin_client)
     product_type = ensure_product_type(admin_client)
     base = {
-        "category_id": category["id"],
-        "type_id": product_type["id"],
+        "category_code": category["code"],
+        "type_code": product_type["code"],
         "uom_id": uom["id"],
         "lead_time_days": 1,
     }
@@ -113,8 +113,8 @@ def test_P2I_35_product_weight_and_volume_are_non_negative(
             actor="test",
             sku="SKU-SERVICE-NEG",
             description="Negative weight",
-            category_id=uuid.UUID(category["id"]),
-            type_id=uuid.UUID(product_type["id"]),
+            category_code=category["code"],
+            type_code=product_type["code"],
             uom_id=uuid.UUID(uom["id"]),
             net_weight_kg=Decimal("-1"),
         )
@@ -123,8 +123,8 @@ def test_P2I_35_product_weight_and_volume_are_non_negative(
             actor="test",
             sku="SKU-SERVICE-ZERO-LEAD",
             description="Zero lead time",
-            category_id=uuid.UUID(category["id"]),
-            type_id=uuid.UUID(product_type["id"]),
+            category_code=category["code"],
+            type_code=product_type["code"],
             uom_id=uuid.UUID(uom["id"]),
             lead_time_days=0,
         )
@@ -200,8 +200,8 @@ def test_product_tracking_policy_is_validated(admin_client: TestClient) -> None:
     product_type = ensure_product_type(admin_client)
     base = {
         "description": "Tracked",
-        "category_id": category["id"],
-        "type_id": product_type["id"],
+        "category_code": category["code"],
+        "type_code": product_type["code"],
         "uom_id": uom["id"],
         "lead_time_days": 1,
     }
@@ -256,8 +256,8 @@ def test_product_requires_an_existing_uom(admin_client: TestClient) -> None:
         json={
             "sku": "SKU-NO-UOM",
             "description": "No UoM",
-            "category_id": category["id"],
-            "type_id": product_type["id"],
+            "category_code": category["code"],
+            "type_code": product_type["code"],
             "uom_id": str(uuid.uuid4()),
             "lead_time_days": 1,
         },
@@ -308,15 +308,15 @@ def test_product_list_filters(admin_client: TestClient) -> None:
         admin_client,
         uom_id=uom["id"],
         sku="SKU-FAST",
-        category_id=fast["id"],
-        type_id=product_type["id"],
+        category_code=fast["code"],
+        type_code=product_type["code"],
     )
     create_product(
         admin_client,
         uom_id=uom["id"],
         sku="SKU-SLOW",
-        category_id=slow["id"],
-        type_id=product_type["id"],
+        category_code=slow["code"],
+        type_code=product_type["code"],
     )
 
     filtered = admin_client.get("/api/v1/products", params={"filter": "category_code:FAST"})
@@ -326,8 +326,8 @@ def test_product_list_filters(admin_client: TestClient) -> None:
     by_code = admin_client.get("/api/v1/products", params={"category": "FAST"})
     assert [item["sku"] for item in by_code.json()["data"]] == ["SKU-FAST"]
 
-    by_id = admin_client.get("/api/v1/products", params={"category_id": slow["id"]})
-    assert [item["sku"] for item in by_id.json()["data"]] == ["SKU-SLOW"]
+    by_category = admin_client.get("/api/v1/products", params={"category": slow["code"]})
+    assert [item["sku"] for item in by_category.json()["data"]] == ["SKU-SLOW"]
 
     by_type = admin_client.get("/api/v1/products", params={"type": "STANDARD"})
     assert len(by_type.json()["data"]) == 2

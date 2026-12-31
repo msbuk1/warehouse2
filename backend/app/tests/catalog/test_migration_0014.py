@@ -62,8 +62,8 @@ def test_0014_migrates_legacy_product(test_database_url: str) -> None:
                                t.code AS type_code, t.name AS type_name,
                                p.net_weight_kg, p.gross_weight_kg, p.unit_volume_m3
                         FROM product AS p
-                        JOIN product_category AS c ON c.id = p.category_id
-                        JOIN product_type AS t ON t.id = p.type_id
+                        JOIN product_category AS c ON c.code = p.category_code
+                        JOIN product_type AS t ON t.code = p.type_code
                         WHERE p.sku = 'A1000'
                         """
                     )

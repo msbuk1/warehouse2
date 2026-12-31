@@ -192,8 +192,8 @@ def test_catalog_service_validation_branches(
             actor="test",
             sku="SKU-FLOAT",
             description="Float price",
-            category_id=uuid.UUID(category["id"]),
-            type_id=uuid.UUID(product_type["id"]),
+            category_code=category["code"],
+            type_code=product_type["code"],
             uom_id=uuid.UUID(each["id"]),
             retail_price=cast(Any, 1.5),
         )
@@ -234,15 +234,15 @@ def test_product_update_fields_and_branches(
         admin_client,
         uom_id=each["id"],
         sku="SKU-FIELDS",
-        category_id=old_category["id"],
-        type_id=product_type["id"],
+        category_code=old_category["code"],
+        type_code=product_type["code"],
     )
 
     updated = admin_client.patch(
         f"/api/v1/products/{product['id']}",
         json={
             "description": "Updated",
-            "category_id": new_category["id"],
+            "category_code": new_category["code"],
             "uom_id": kilogram["id"],
             "retail_price": "19.9500",
             "lead_time_days": 7,
@@ -257,7 +257,6 @@ def test_product_update_fields_and_branches(
     assert updated.status_code == 200, updated.text
     body = updated.json()
     assert body["description"] == "Updated"
-    assert body["category_id"] == new_category["id"]
     assert body["category_code"] == "FAST"
     assert body["category_name"] == "Fast category"
     assert body["type_code"] == "STANDARD"
@@ -317,8 +316,8 @@ def test_product_unused_duplicate_sku_and_precision(
         json={
             "sku": "SKU-PRECISE",
             "description": "Too precise",
-            "category_id": category["id"],
-            "type_id": product_type["id"],
+            "category_code": category["code"],
+            "type_code": product_type["code"],
             "uom_id": uom["id"],
             "lead_time_days": 1,
             "net_weight_kg": "1.2345",
@@ -335,8 +334,8 @@ def test_product_unused_duplicate_sku_and_precision(
             actor="test",
             sku=duplicate_sku,
             description="Duplicate",
-            category_id=uuid.UUID(category["id"]),
-            type_id=uuid.UUID(product_type["id"]),
+            category_code=category["code"],
+            type_code=product_type["code"],
             uom_id=uuid.UUID(uom["id"]),
         )
 
@@ -350,15 +349,15 @@ def test_product_list_filter_branches(admin_client: TestClient) -> None:
         admin_client,
         uom_id=uom["id"],
         sku="SKU-ACTIVE",
-        category_id=category_a["id"],
-        type_id=product_type["id"],
+        category_code=category_a["code"],
+        type_code=product_type["code"],
     )
     inactive = create_product(
         admin_client,
         uom_id=uom["id"],
         sku="SKU-INACTIVE",
-        category_id=category_b["id"],
-        type_id=product_type["id"],
+        category_code=category_b["code"],
+        type_code=product_type["code"],
     )
     deactivated = admin_client.patch(
         f"/api/v1/products/{inactive['id']}",
@@ -373,11 +372,11 @@ def test_product_list_filter_branches(admin_client: TestClient) -> None:
     by_category = admin_client.get("/api/v1/products", params={"category": "B"})
     assert [item["sku"] for item in by_category.json()["data"]] == ["SKU-INACTIVE"]
 
-    by_category_id = admin_client.get("/api/v1/products", params={"category_id": category_b["id"]})
-    assert [item["sku"] for item in by_category_id.json()["data"]] == ["SKU-INACTIVE"]
+    by_category = admin_client.get("/api/v1/products", params={"category": category_b["code"]})
+    assert [item["sku"] for item in by_category.json()["data"]] == ["SKU-INACTIVE"]
 
-    by_type_id = admin_client.get("/api/v1/products", params={"type_id": product_type["id"]})
-    assert len(by_type_id.json()["data"]) == 2
+    by_type = admin_client.get("/api/v1/products", params={"type": product_type["code"]})
+    assert len(by_type.json()["data"]) == 2
 
     by_uom = admin_client.get("/api/v1/products", params={"uom_id": uom["id"]})
     assert len(by_uom.json()["data"]) == 2

@@ -37,14 +37,14 @@ def test_master_data_writes_are_audited(
     assert updated.status_code == 200, updated.text
 
     category_updated = admin_client.patch(
-        f"/api/v1/product-categories/{category['id']}",
+        f"/api/v1/product-categories/{category['code']}",
         json={"name": "Audited category"},
         headers={**idempotency_headers(), "If-Match": '"1"'},
     )
     assert category_updated.status_code == 200, category_updated.text
 
     type_updated = admin_client.patch(
-        f"/api/v1/product-types/{product_type['id']}",
+        f"/api/v1/product-types/{product_type['code']}",
         json={"requires_refrigeration": True},
         headers={**idempotency_headers(), "If-Match": '"1"'},
     )
