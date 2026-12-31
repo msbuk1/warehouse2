@@ -1521,7 +1521,7 @@ class ShipmentService:
                         transaction_type="SHIPMENT",
                         role=role,
                         warehouse_id=shipment.warehouse_id,
-                        product_category_id=product.category_id,
+                        product_category_code=product.category_code,
                         product_id=product.id,
                         on_date=effective_date,
                     )

@@ -962,7 +962,7 @@ class StockPostingService:
                         transaction_type="STOCK_ADJUSTMENT",
                         role=role,
                         warehouse_id=warehouse_id,
-                        product_category_id=product.category_id,
+                        product_category_code=product.category_code,
                         product_id=product.id,
                     )
                 )

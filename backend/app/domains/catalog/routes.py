@@ -277,30 +277,30 @@ def create_product_category(
 
 
 @product_categories_router.get(
-    "/{category_id}",
+    "/{code}",
     response_model=ProductCategoryOut,
     summary="Get one product category",
     responses={404: {"description": "Product category not found."}},
 )
 def get_product_category(
-    category_id: uuid.UUID,
+    code: str,
     response: Response,
     session: Annotated[Session, Depends(get_db)],
     _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:view"))],
 ) -> ProductCategoryOut:
-    category = ProductCategoryService(session).get(category_id)
+    category = ProductCategoryService(session).get(code)
     response.headers.update(etag_headers(category.version))
     return ProductCategoryOut.model_validate(category)
 
 
 @product_categories_router.patch(
-    "/{category_id}",
+    "/{code}",
     response_model=ProductCategoryOut,
     summary="Update a product category",
     responses={404: {"description": "Product category not found."}},
 )
 def update_product_category(
-    category_id: uuid.UUID,
+    code: str,
     payload: ProductCategoryUpdateRequest,
     response: Response,
     request: Request,
@@ -310,12 +310,12 @@ def update_product_category(
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> ProductCategoryOut:
     service = ProductCategoryService(session)
-    category = service.get(category_id)
+    category = service.get(code)
     require_if_match(request, category.version)
     category = service.update(
         actor=actor.login,
-        category_id=category_id,
-        code=payload.code,
+        code=code,
+        new_code=payload.code,
         name=payload.name,
         description=payload.description,
         is_active=payload.is_active,
@@ -386,30 +386,30 @@ def create_product_type(
 
 
 @product_types_router.get(
-    "/{type_id}",
+    "/{code}",
     response_model=ProductTypeOut,
     summary="Get one product type",
     responses={404: {"description": "Product type not found."}},
 )
 def get_product_type(
-    type_id: uuid.UUID,
+    code: str,
     response: Response,
     session: Annotated[Session, Depends(get_db)],
     _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:view"))],
 ) -> ProductTypeOut:
-    product_type = ProductTypeService(session).get(type_id)
+    product_type = ProductTypeService(session).get(code)
     response.headers.update(etag_headers(product_type.version))
     return ProductTypeOut.model_validate(product_type)
 
 
 @product_types_router.patch(
-    "/{type_id}",
+    "/{code}",
     response_model=ProductTypeOut,
     summary="Update a product type",
     responses={404: {"description": "Product type not found."}},
 )
 def update_product_type(
-    type_id: uuid.UUID,
+    code: str,
     payload: ProductTypeUpdateRequest,
     response: Response,
     request: Request,
@@ -419,12 +419,12 @@ def update_product_type(
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> ProductTypeOut:
     service = ProductTypeService(session)
-    product_type = service.get(type_id)
+    product_type = service.get(code)
     require_if_match(request, product_type.version)
     product_type = service.update(
         actor=actor.login,
-        type_id=type_id,
-        code=payload.code,
+        code=code,
+        new_code=payload.code,
         name=payload.name,
         requires_refrigeration=payload.requires_refrigeration,
         is_active=payload.is_active,
@@ -452,8 +452,6 @@ def list_products(
     is_active: Annotated[bool | None, Query()] = None,
     category: Annotated[str | None, Query(max_length=10)] = None,
     type: Annotated[str | None, Query(max_length=20)] = None,
-    category_id: Annotated[uuid.UUID | None, Query()] = None,
-    type_id: Annotated[uuid.UUID | None, Query()] = None,
     uom_id: Annotated[uuid.UUID | None, Query()] = None,
 ) -> Page[ProductOut]:
     products, total = ProductService(session).list(
@@ -463,8 +461,6 @@ def list_products(
         is_active=is_active,
         category=category,
         type_code=type,
-        category_id=category_id,
-        type_id=type_id,
         uom_id=uom_id,
         sort=paging.sort,
         filter=paging.filter,
@@ -486,8 +482,8 @@ def create_product(
         actor=actor.login,
         sku=payload.sku,
         description=payload.description,
-        category_id=payload.category_id,
-        type_id=payload.type_id,
+        category_code=payload.category_code,
+        type_code=payload.type_code,
         uom_id=payload.uom_id,
         retail_price=payload.retail_price,
         lead_time_days=payload.lead_time_days,
@@ -579,8 +575,8 @@ def update_product(
         product_id=product_id,
         sku=payload.sku,
         description=payload.description,
-        category_id=payload.category_id,
-        type_id=payload.type_id,
+        category_code=payload.category_code,
+        type_code=payload.type_code,
         uom_id=payload.uom_id,
         retail_price=payload.retail_price,
         lead_time_days=payload.lead_time_days,

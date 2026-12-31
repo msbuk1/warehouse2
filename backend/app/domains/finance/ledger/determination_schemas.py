@@ -104,7 +104,7 @@ class DeterminationRuleOut(BaseModel):
     transaction_type: str
     role: str
     warehouse_id: uuid.UUID | None
-    product_category_id: uuid.UUID | None
+    product_category_code: str | None
     product_id: uuid.UUID | None
     supplier_id: uuid.UUID | None
     customer_id: uuid.UUID | None
@@ -133,7 +133,7 @@ class DeterminationRuleCreateRequest(BaseModel):
     role: AccountRole
     account_id: uuid.UUID
     warehouse_id: uuid.UUID | None = None
-    product_category_id: uuid.UUID | None = None
+    product_category_code: str | None = None
     product_id: uuid.UUID | None = None
     supplier_id: uuid.UUID | None = None
     customer_id: uuid.UUID | None = None
@@ -154,7 +154,7 @@ class DeterminationRuleUpdateRequest(BaseModel):
     role: AccountRole | None = None
     account_id: uuid.UUID | None = None
     warehouse_id: uuid.UUID | None = None
-    product_category_id: uuid.UUID | None = None
+    product_category_code: str | None = None
     product_id: uuid.UUID | None = None
     supplier_id: uuid.UUID | None = None
     customer_id: uuid.UUID | None = None
@@ -200,7 +200,7 @@ class SimulateRequest(BaseModel):
     transaction_type: TransactionType
     role: AccountRole
     warehouse_id: uuid.UUID | None = None
-    product_category_id: uuid.UUID | None = None
+    product_category_code: str | None = None
     product_id: uuid.UUID | None = None
     supplier_id: uuid.UUID | None = None
     customer_id: uuid.UUID | None = None

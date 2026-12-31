@@ -34,6 +34,16 @@ class _CodedModel(Protocol):
     id: Any
 
 
+class _CodeKeyedModel(Protocol):
+    """A master-data model carrying a natural ``code`` key (ADR 0056).
+
+    The category and type tables key on ``code`` directly and have no ``id``
+    column to lock or resolve through.
+    """
+
+    code: Any
+
+
 _SERVICE_ERRORS = (ConflictError, NotFoundError, PermissionDeniedError, UnprocessableError)
 
 
@@ -121,19 +131,29 @@ def permission_allowed(context: ImportContext, scope: str) -> bool:
     return bool(context.permission_checker(scope))
 
 
-def lock_by_code[T: _CodedModel](session: Session, model: type[T], code: Any) -> T | None:
+def lock_by_code[T: _CodeKeyedModel](session: Session, model: type[T], code: Any) -> T | None:
     """Select one master-data row by its upper-cased code, locked for update.
 
     The lock is taken on the id alone first: several master models eager-load
     ``joined`` relationships, and locking the joined query would try to lock
-    the nullable side of an outer join, which PostgreSQL rejects.
+    the nullable side of an outer join, which PostgreSQL rejects. A row keyed
+    by its code (ADR 0056) has no id, so its code carries the lock.
     """
 
     if code is None or (isinstance(code, str) and not code.strip()):
         return None
     column = model.code
+    upper = str(code).strip().upper()
+    id_column = getattr(model, "id", None)
+    if id_column is None:
+        row_code = session.execute(
+            select(model.code).where(column == upper).with_for_update(of=model)
+        ).scalar_one_or_none()
+        if row_code is None:
+            return None
+        return session.get(model, row_code)
     row_id = session.execute(
-        select(model.id).where(column == str(code).strip().upper()).with_for_update(of=model)
+        select(id_column).where(column == upper).with_for_update(of=model)
     ).scalar_one_or_none()
     if row_id is None:
         return None

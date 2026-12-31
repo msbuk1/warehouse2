@@ -222,9 +222,9 @@ class DiscountOut(BaseModel):
     product_id: uuid.UUID | None
     product_code: str | None
     product_name: str | None
-    product_type_id: uuid.UUID | None
+    product_type_code: str | None
     product_type_name: str | None
-    category_id: uuid.UUID | None
+    category_code: str | None
     category_name: str | None
     discount_pct: DecimalString
     valid_from: date | None
@@ -242,8 +242,8 @@ class DiscountCreateRequest(BaseModel):
 
     scope_type: DiscountScopeType
     product_id: uuid.UUID | None = None
-    product_type_id: uuid.UUID | None = None
-    category_id: uuid.UUID | None = None
+    product_type_code: str | None = Field(default=None, max_length=20)
+    category_code: str | None = Field(default=None, max_length=10)
     discount_pct: Decimal = Field(ge=0, le=100)
     valid_from: date | None = None
     valid_to: date | None = None
@@ -260,8 +260,8 @@ class DiscountUpdateRequest(BaseModel):
 
     scope_type: DiscountScopeType | None = None
     product_id: uuid.UUID | None = None
-    product_type_id: uuid.UUID | None = None
-    category_id: uuid.UUID | None = None
+    product_type_code: str | None = Field(default=None, max_length=20)
+    category_code: str | None = Field(default=None, max_length=10)
     discount_pct: Decimal | None = Field(default=None, ge=0, le=100)
     valid_from: date | None = None
     valid_to: date | None = None

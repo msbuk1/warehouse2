@@ -479,10 +479,10 @@ def inventory_valuation(
     ],
     paging: Annotated[PaginationParams, Depends(pagination)],
     warehouse_id: Annotated[uuid.UUID | None, Query()] = None,
-    category_id: Annotated[uuid.UUID | None, Query()] = None,
+    category_code: Annotated[str | None, Query(max_length=10)] = None,
 ) -> InventoryValuationOut:
     result = OperationalReportService(session).inventory_valuation(
-        warehouse_id=warehouse_id, category_id=category_id
+        warehouse_id=warehouse_id, category_code=category_code
     )
     page_rows = result.rows[paging.offset : paging.offset + paging.limit]
     return InventoryValuationOut(

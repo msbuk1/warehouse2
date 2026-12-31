@@ -1051,7 +1051,7 @@ class PurchaseReturnService:
                         transaction_type=_TRANSACTION_TYPE,
                         role="INVENTORY",
                         warehouse_id=order.warehouse_id,
-                        product_category_id=product.category_id if product else None,
+                        product_category_code=product.category_code if product else None,
                         product_id=product_id,
                         on_date=document_date,
                     )

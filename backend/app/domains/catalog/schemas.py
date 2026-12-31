@@ -66,11 +66,10 @@ class QuantityValidationOut(BaseModel):
 
 
 class ProductCategoryOut(BaseModel):
-    """A product category as returned by the API."""
+    """A product category as returned by the API (ADR 0056: code is the key)."""
 
     model_config = ConfigDict(from_attributes=True)
 
-    id: uuid.UUID
     code: str
     name: str
     description: str | None
@@ -101,11 +100,10 @@ class ProductCategoryUpdateRequest(BaseModel):
 
 
 class ProductTypeOut(BaseModel):
-    """A product type as returned by the API."""
+    """A product type as returned by the API (ADR 0056: code is the key)."""
 
     model_config = ConfigDict(from_attributes=True)
 
-    id: uuid.UUID
     code: str
     name: str
     requires_refrigeration: bool
@@ -143,10 +141,8 @@ class ProductOut(BaseModel):
     id: uuid.UUID
     sku: str
     description: str
-    category_id: uuid.UUID
     category_code: str
     category_name: str
-    type_id: uuid.UUID
     type_code: str
     type_name: str
     uom_id: uuid.UUID
@@ -177,8 +173,8 @@ class ProductCreateRequest(BaseModel):
 
     sku: str = Field(min_length=1, max_length=40)
     description: str = Field(min_length=1, max_length=200)
-    category_id: uuid.UUID
-    type_id: uuid.UUID
+    category_code: str = Field(min_length=1, max_length=10)
+    type_code: str = Field(min_length=1, max_length=20)
     uom_id: uuid.UUID
     retail_price: Decimal = Field(default=Decimal("0"), ge=0)
     lead_time_days: int = Field(default=1, gt=0)
@@ -200,8 +196,8 @@ class ProductUpdateRequest(BaseModel):
 
     sku: str | None = Field(default=None, min_length=1, max_length=40)
     description: str | None = Field(default=None, min_length=1, max_length=200)
-    category_id: uuid.UUID | None = None
-    type_id: uuid.UUID | None = None
+    category_code: str | None = Field(default=None, min_length=1, max_length=10)
+    type_code: str | None = Field(default=None, min_length=1, max_length=20)
     uom_id: uuid.UUID | None = None
     retail_price: Decimal | None = Field(default=None, ge=0)
     lead_time_days: int | None = Field(default=None, gt=0)

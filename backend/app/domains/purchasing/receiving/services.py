@@ -1069,7 +1069,7 @@ class GoodsReceiptService:
                         transaction_type="GOODS_RECEIPT",
                         role="INVENTORY",
                         warehouse_id=order.warehouse_id,
-                        product_category_id=item.product.category_id,
+                        product_category_code=item.product.category_code,
                         product_id=item.product.id,
                     )
                 )

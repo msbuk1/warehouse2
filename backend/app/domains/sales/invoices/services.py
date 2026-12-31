@@ -1800,7 +1800,7 @@ class SalesInvoiceService:
                             transaction_type=_TRANSACTION_TYPE,
                             role="SALES_REVENUE",
                             warehouse_id=item.so_line.warehouse_id or order.warehouse_id,
-                            product_category_id=product.category_id if product else None,
+                            product_category_code=product.category_code if product else None,
                             product_id=product_id,
                             customer_id=customer.id,
                             customer_group_id=customer.customer_group_id,

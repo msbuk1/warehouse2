@@ -110,7 +110,7 @@ class DimensionDefaultsOut(BaseModel):
     """The dimension defaults currently stored for one master record."""
 
     owner_type: str
-    owner_id: uuid.UUID
+    owner_id: str
     defaults: list[DimensionDefaultEntry] = Field(default_factory=list)
 
 
@@ -118,7 +118,7 @@ class DimensionDefaultsPutRequest(BaseModel):
     """Replace the supplied dimension defaults for one master record."""
 
     owner_type: DimensionOwnerType
-    owner_id: uuid.UUID
+    owner_id: str
     defaults: list[DimensionDefaultEntry] = Field(default_factory=list)
 
 

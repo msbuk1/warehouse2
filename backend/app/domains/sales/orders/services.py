@@ -2607,7 +2607,7 @@ class SalesOrderService:
             index=index,
             hint=hint,
         )
-        product_type = self._session.get(ProductType, product.type_id)
+        product_type = self._session.get(ProductType, product.type_code)
         type_code = product_type.code if product_type is not None else ""
         if resolution.prices_include_tax:
             # D-P3 / ADR-0048 D8: the gross is the promise, the net is

@@ -283,17 +283,24 @@ def create_product(
     sku: str = "SKU-001",
     **overrides: Any,
 ) -> dict[str, Any]:
-    category_id = overrides.pop("category_id", None)
-    type_id = overrides.pop("type_id", None)
-    if category_id is None:
-        category_id = ensure_product_category(client)["id"]
-    if type_id is None:
-        type_id = ensure_product_type(client)["id"]
+    # ADR 0056: products address their category and type by code. The legacy
+    # category_id/type_id keyword is accepted as an alias so older call sites
+    # keep working; pass a CODE through it, not a UUID.
+    category_code = overrides.pop("category_code", None)
+    if category_code is None:
+        category_code = overrides.pop("category_id", None)
+    type_code = overrides.pop("type_code", None)
+    if type_code is None:
+        type_code = overrides.pop("type_id", None)
+    if category_code is None:
+        category_code = ensure_product_category(client)["code"]
+    if type_code is None:
+        type_code = ensure_product_type(client)["code"]
     payload: dict[str, Any] = {
         "sku": sku,
         "description": f"Product {sku}",
-        "category_id": category_id,
-        "type_id": type_id,
+        "category_code": category_code,
+        "type_code": type_code,
         "uom_id": uom_id,
         "lead_time_days": 3,
     }
