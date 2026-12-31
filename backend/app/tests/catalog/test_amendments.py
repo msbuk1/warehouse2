@@ -27,8 +27,8 @@ def _product_payload(client: TestClient, *, sku: str, uom_id: str) -> dict[str, 
     return {
         "sku": sku,
         "description": f"Product {sku}",
-        "category_id": ensure_product_category(client)["id"],
-        "type_id": ensure_product_type(client)["id"],
+        "category_code": ensure_product_category(client)["code"],
+        "type_code": ensure_product_type(client)["code"],
         "uom_id": uom_id,
         "lead_time_days": 1,
     }

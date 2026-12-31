@@ -6546,22 +6546,21 @@
         }
       }
     },
-    "/api/v1/product-categories/{category_id}": {
+    "/api/v1/product-categories/{code}": {
       "get": {
         "tags": [
           "catalog"
         ],
         "summary": "Get one product category",
-        "operationId": "get_product_category_api_v1_product_categories__category_id__get",
+        "operationId": "get_product_category_api_v1_product_categories__code__get",
         "parameters": [
           {
-            "name": "category_id",
+            "name": "code",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "title": "Category Id"
+              "title": "Code"
             }
           }
         ],
@@ -6596,16 +6595,15 @@
           "catalog"
         ],
         "summary": "Update a product category",
-        "operationId": "update_product_category_api_v1_product_categories__category_id__patch",
+        "operationId": "update_product_category_api_v1_product_categories__code__patch",
         "parameters": [
           {
-            "name": "category_id",
+            "name": "code",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "title": "Category Id"
+              "title": "Code"
             }
           }
         ],
@@ -6806,22 +6804,21 @@
         }
       }
     },
-    "/api/v1/product-types/{type_id}": {
+    "/api/v1/product-types/{code}": {
       "get": {
         "tags": [
           "catalog"
         ],
         "summary": "Get one product type",
-        "operationId": "get_product_type_api_v1_product_types__type_id__get",
+        "operationId": "get_product_type_api_v1_product_types__code__get",
         "parameters": [
           {
-            "name": "type_id",
+            "name": "code",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "title": "Type Id"
+              "title": "Code"
             }
           }
         ],
@@ -6856,16 +6853,15 @@
           "catalog"
         ],
         "summary": "Update a product type",
-        "operationId": "update_product_type_api_v1_product_types__type_id__patch",
+        "operationId": "update_product_type_api_v1_product_types__code__patch",
         "parameters": [
           {
-            "name": "type_id",
+            "name": "code",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "title": "Type Id"
+              "title": "Code"
             }
           }
         ],
@@ -6979,40 +6975,6 @@
                 }
               ],
               "title": "Type"
-            }
-          },
-          {
-            "name": "category_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Category Id"
-            }
-          },
-          {
-            "name": "type_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Type Id"
             }
           },
           {
@@ -15165,20 +15127,20 @@
             }
           },
           {
-            "name": "category_id",
+            "name": "category_code",
             "in": "query",
             "required": false,
             "schema": {
               "anyOf": [
                 {
                   "type": "string",
-                  "format": "uuid"
+                  "maxLength": 10
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Category Id"
+              "title": "Category Code"
             }
           },
           {
@@ -15612,37 +15574,37 @@
             }
           },
           {
-            "name": "category_id",
+            "name": "category_code",
             "in": "query",
             "required": false,
             "schema": {
               "anyOf": [
                 {
                   "type": "string",
-                  "format": "uuid"
+                  "maxLength": 10
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Category Id"
+              "title": "Category Code"
             }
           },
           {
-            "name": "product_category_id",
+            "name": "product_category_code",
             "in": "query",
             "required": false,
             "schema": {
               "anyOf": [
                 {
                   "type": "string",
-                  "format": "uuid"
+                  "maxLength": 10
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Product Category Id"
+              "title": "Product Category Code"
             }
           },
           {
@@ -18144,7 +18106,8 @@
             "required": true,
             "schema": {
               "type": "string",
-              "format": "uuid",
+              "minLength": 1,
+              "maxLength": 36,
               "title": "Owner Id"
             }
           }
@@ -30674,20 +30637,20 @@
             }
           },
           {
-            "name": "category_id",
+            "name": "category_code",
             "in": "query",
             "required": false,
             "schema": {
               "anyOf": [
                 {
                   "type": "string",
-                  "format": "uuid"
+                  "maxLength": 10
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Category Id"
+              "title": "Category Code"
             }
           },
           {
@@ -44226,17 +44189,16 @@
             ],
             "title": "Warehouse Id"
           },
-          "product_category_id": {
+          "product_category_code": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "uuid"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Product Category Id"
+            "title": "Product Category Code"
           },
           "product_id": {
             "anyOf": [
@@ -44394,17 +44356,16 @@
             ],
             "title": "Warehouse Id"
           },
-          "product_category_id": {
+          "product_category_code": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "uuid"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Product Category Id"
+            "title": "Product Category Code"
           },
           "product_id": {
             "anyOf": [
@@ -44562,7 +44523,7 @@
           "transaction_type",
           "role",
           "warehouse_id",
-          "product_category_id",
+          "product_category_code",
           "product_id",
           "supplier_id",
           "customer_id",
@@ -44670,17 +44631,16 @@
             ],
             "title": "Warehouse Id"
           },
-          "product_category_id": {
+          "product_category_code": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "uuid"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Product Category Id"
+            "title": "Product Category Code"
           },
           "product_id": {
             "anyOf": [
@@ -44903,7 +44863,6 @@
           },
           "owner_id": {
             "type": "string",
-            "format": "uuid",
             "title": "Owner Id"
           },
           "defaults": {
@@ -44938,7 +44897,6 @@
           },
           "owner_id": {
             "type": "string",
-            "format": "uuid",
             "title": "Owner Id"
           },
           "defaults": {
@@ -45388,29 +45346,29 @@
             ],
             "title": "Product Id"
           },
-          "product_type_id": {
+          "product_type_code": {
             "anyOf": [
               {
                 "type": "string",
-                "format": "uuid"
+                "maxLength": 20
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Product Type Id"
+            "title": "Product Type Code"
           },
-          "category_id": {
+          "category_code": {
             "anyOf": [
               {
                 "type": "string",
-                "format": "uuid"
+                "maxLength": 10
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Category Id"
+            "title": "Category Code"
           },
           "discount_pct": {
             "anyOf": [
@@ -45513,17 +45471,16 @@
             ],
             "title": "Product Name"
           },
-          "product_type_id": {
+          "product_type_code": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "uuid"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Product Type Id"
+            "title": "Product Type Code"
           },
           "product_type_name": {
             "anyOf": [
@@ -45536,17 +45493,16 @@
             ],
             "title": "Product Type Name"
           },
-          "category_id": {
+          "category_code": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "uuid"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Category Id"
+            "title": "Category Code"
           },
           "category_name": {
             "anyOf": [
@@ -45621,9 +45577,9 @@
           "product_id",
           "product_code",
           "product_name",
-          "product_type_id",
+          "product_type_code",
           "product_type_name",
-          "category_id",
+          "category_code",
           "category_name",
           "discount_pct",
           "valid_from",
@@ -45668,29 +45624,29 @@
             ],
             "title": "Product Id"
           },
-          "product_type_id": {
+          "product_type_code": {
             "anyOf": [
               {
                 "type": "string",
-                "format": "uuid"
+                "maxLength": 20
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Product Type Id"
+            "title": "Product Type Code"
           },
-          "category_id": {
+          "category_code": {
             "anyOf": [
               {
                 "type": "string",
-                "format": "uuid"
+                "maxLength": 10
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Category Id"
+            "title": "Category Code"
           },
           "discount_pct": {
             "anyOf": [
@@ -49694,17 +49650,16 @@
             ],
             "title": "Warehouse Id"
           },
-          "category_id": {
+          "category_code": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "uuid"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Category Id"
+            "title": "Category Code"
           }
         },
         "type": "object",
@@ -49713,7 +49668,7 @@
           "semantics",
           "as_of",
           "warehouse_id",
-          "category_id"
+          "category_code"
         ],
         "title": "InventoryValuationMetaOut"
       },
@@ -49760,17 +49715,16 @@
             "type": "string",
             "title": "Product Name"
           },
-          "category_id": {
+          "category_code": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "uuid"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Category Id"
+            "title": "Category Code"
           },
           "category_name": {
             "anyOf": [
@@ -49827,7 +49781,7 @@
           "product_id",
           "product_code",
           "product_name",
-          "category_id",
+          "category_code",
           "category_name",
           "warehouse_id",
           "warehouse_code",
@@ -59314,11 +59268,6 @@
       },
       "ProductCategoryOut": {
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
           "code": {
             "type": "string",
             "title": "Code"
@@ -59367,7 +59316,6 @@
         },
         "type": "object",
         "required": [
-          "id",
           "code",
           "name",
           "description",
@@ -59379,7 +59327,7 @@
           "updated_at"
         ],
         "title": "ProductCategoryOut",
-        "description": "A product category as returned by the API."
+        "description": "A product category as returned by the API (ADR 0056: code is the key)."
       },
       "ProductCategoryUpdateRequest": {
         "properties": {
@@ -59451,15 +59399,17 @@
             "minLength": 1,
             "title": "Description"
           },
-          "category_id": {
+          "category_code": {
             "type": "string",
-            "format": "uuid",
-            "title": "Category Id"
+            "maxLength": 10,
+            "minLength": 1,
+            "title": "Category Code"
           },
-          "type_id": {
+          "type_code": {
             "type": "string",
-            "format": "uuid",
-            "title": "Type Id"
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Type Code"
           },
           "uom_id": {
             "type": "string",
@@ -59603,8 +59553,8 @@
         "required": [
           "sku",
           "description",
-          "category_id",
-          "type_id",
+          "category_code",
+          "type_code",
           "uom_id"
         ],
         "title": "ProductCreateRequest",
@@ -59625,11 +59575,6 @@
             "type": "string",
             "title": "Description"
           },
-          "category_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Category Id"
-          },
           "category_code": {
             "type": "string",
             "title": "Category Code"
@@ -59637,11 +59582,6 @@
           "category_name": {
             "type": "string",
             "title": "Category Name"
-          },
-          "type_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Type Id"
           },
           "type_code": {
             "type": "string",
@@ -59786,10 +59726,8 @@
           "id",
           "sku",
           "description",
-          "category_id",
           "category_code",
           "category_name",
-          "type_id",
           "type_code",
           "type_name",
           "uom_id",
@@ -59851,11 +59789,6 @@
       },
       "ProductTypeOut": {
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
           "code": {
             "type": "string",
             "title": "Code"
@@ -59897,7 +59830,6 @@
         },
         "type": "object",
         "required": [
-          "id",
           "code",
           "name",
           "requires_refrigeration",
@@ -59909,7 +59841,7 @@
           "updated_at"
         ],
         "title": "ProductTypeOut",
-        "description": "A product type as returned by the API."
+        "description": "A product type as returned by the API (ADR 0056: code is the key)."
       },
       "ProductTypeUpdateRequest": {
         "properties": {
@@ -59994,29 +59926,31 @@
             ],
             "title": "Description"
           },
-          "category_id": {
+          "category_code": {
             "anyOf": [
               {
                 "type": "string",
-                "format": "uuid"
+                "maxLength": 10,
+                "minLength": 1
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Category Id"
+            "title": "Category Code"
           },
-          "type_id": {
+          "type_code": {
             "anyOf": [
               {
                 "type": "string",
-                "format": "uuid"
+                "maxLength": 20,
+                "minLength": 1
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Type Id"
+            "title": "Type Code"
           },
           "uom_id": {
             "anyOf": [
@@ -61549,17 +61483,16 @@
             ],
             "title": "Product Name"
           },
-          "category_id": {
+          "category_code": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "uuid"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Category Id"
+            "title": "Category Code"
           },
           "category_name": {
             "anyOf": [
@@ -61593,7 +61526,7 @@
           "product_id",
           "product_code",
           "product_name",
-          "category_id",
+          "category_code",
           "category_name",
           "net_amount",
           "vat_amount",
@@ -69721,17 +69654,16 @@
             ],
             "title": "Product Name"
           },
-          "category_id": {
+          "category_code": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "uuid"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Category Id"
+            "title": "Category Code"
           },
           "category_name": {
             "anyOf": [
@@ -69765,7 +69697,7 @@
           "product_id",
           "product_code",
           "product_name",
-          "category_id",
+          "category_code",
           "category_name",
           "net_revenue",
           "vat_amount",
@@ -76306,17 +76238,16 @@
             ],
             "title": "Warehouse Id"
           },
-          "product_category_id": {
+          "product_category_code": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "uuid"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Product Category Id"
+            "title": "Product Category Code"
           },
           "product_id": {
             "anyOf": [

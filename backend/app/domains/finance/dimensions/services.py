@@ -140,6 +140,29 @@ _OWNER_LABELS: dict[str, str] = {
 }
 
 
+def _owner_key(owner_type: str, owner_id: str) -> Any:
+    """The primary key to look an owner up by (ADR 0056).
+
+    A category keys on its code; every other owner type stores its UUID as
+    text, so parse it back before the lookup.
+    """
+
+    if owner_type == "product_category":
+        return owner_id
+    try:
+        return uuid.UUID(str(owner_id))
+    except ValueError as exc:
+        raise NotFoundError(f"{_OWNER_LABELS[owner_type]} not found.") from exc
+
+
+def _owner_text(owner_type: str, owner_id: str) -> str:
+    """The canonical text an owner id is stored as (query-side, ADR 0056)."""
+
+    if owner_type == "product_category":
+        return str(owner_id)
+    return str(_owner_key(owner_type, owner_id))
+
+
 def _require_value_for_dimension(
     session: Session,
     dimension: Dimension,
@@ -565,22 +588,27 @@ class DimensionRegistry:
 
     # -- master defaults (DIM-05) --------------------------------------------
 
-    def require_owner(self, owner_type: str, owner_id: uuid.UUID) -> None:
-        """Prove the master record exists for its declared type (404 otherwise)."""
+    def require_owner(self, owner_type: str, owner_id: str) -> None:
+        """Prove the master record exists for its declared type (404 otherwise).
+
+        ``owner_id`` is text for every owner type (ADR 0056): a category
+        stores its code, every other owner stores its UUID as text.
+        """
 
         clean_type = _validate_owner_type(owner_type)
         model = _OWNER_MODELS[clean_type]
-        if self._session.get(model, owner_id) is None:
+        if self._session.get(model, _owner_key(clean_type, owner_id)) is None:
             raise NotFoundError(f"{_OWNER_LABELS[clean_type]} not found.")
 
-    def get_defaults(self, owner_type: str, owner_id: uuid.UUID) -> builtins.list[DimensionDefault]:
+    def get_defaults(self, owner_type: str, owner_id: str) -> builtins.list[DimensionDefault]:
         self.require_owner(owner_type, owner_id)
+        stored = _owner_text(owner_type.strip(), owner_id)
         rows = (
             self._session.execute(
                 select(DimensionDefault)
                 .where(
                     DimensionDefault.owner_type == owner_type.strip(),
-                    DimensionDefault.owner_id == owner_id,
+                    DimensionDefault.owner_id == stored,
                 )
                 .order_by(DimensionDefault.dimension_id)
             )
@@ -594,7 +622,7 @@ class DimensionRegistry:
         *,
         actor: str,
         owner_type: str,
-        owner_id: uuid.UUID,
+        owner_id: str,
         defaults: Iterable[tuple[uuid.UUID, uuid.UUID | None]],
         request_id: str | None = None,
     ) -> builtins.list[DimensionDefault]:
@@ -602,6 +630,7 @@ class DimensionRegistry:
 
         clean_type = _validate_owner_type(owner_type)
         self.require_owner(clean_type, owner_id)
+        stored = _owner_text(clean_type, owner_id)
         entries = list(defaults)
         seen: set[uuid.UUID] = set()
         for dimension_id, _value_id in entries:
@@ -616,7 +645,7 @@ class DimensionRegistry:
             for row in self._session.execute(
                 select(DimensionDefault).where(
                     DimensionDefault.owner_type == clean_type,
-                    DimensionDefault.owner_id == owner_id,
+                    DimensionDefault.owner_id == stored,
                 )
             )
             .scalars()
@@ -650,7 +679,7 @@ class DimensionRegistry:
                 self._session.add(
                     DimensionDefault(
                         owner_type=clean_type,
-                        owner_id=owner_id,
+                        owner_id=stored,
                         dimension_id=dimension_id,
                         value_id=value.id,
                     )
@@ -749,7 +778,7 @@ class DimensionResolutionService:
         Walks the supplied owners in a fixed precedence and returns
         ``(value_id, owner_type)`` for the first default found, or
         ``(None, None)`` when none of them carries one: product (its own
-        default, then its category via ``product.category_id`` as
+        default, then its category via ``product.category_code`` as
         ``product_category``) -> customer (its own, then its group via
         ``customer.customer_group_id`` as ``customer_group``) -> supplier
         (own only — no supplier-group master exists) -> warehouse (own
@@ -780,18 +809,18 @@ class DimensionResolutionService:
         if warehouse_id is not None and self._session.get(Warehouse, warehouse_id) is None:
             raise NotFoundError(f"{_OWNER_LABELS['warehouse']} not found.")
 
-        candidates: builtins.list[tuple[str, uuid.UUID]] = []
+        candidates: builtins.list[tuple[str, str]] = []
         if product_id is not None and product is not None:
-            candidates.append(("product", product_id))
-            candidates.append(("product_category", product.category_id))
+            candidates.append(("product", str(product_id)))
+            candidates.append(("product_category", product.category_code))
         if customer_id is not None and customer is not None:
-            candidates.append(("customer", customer_id))
+            candidates.append(("customer", str(customer_id)))
             if customer.customer_group_id is not None:
-                candidates.append(("customer_group", customer.customer_group_id))
+                candidates.append(("customer_group", str(customer.customer_group_id)))
         if supplier_id is not None:
-            candidates.append(("supplier", supplier_id))
+            candidates.append(("supplier", str(supplier_id)))
         if warehouse_id is not None:
-            candidates.append(("warehouse", warehouse_id))
+            candidates.append(("warehouse", str(warehouse_id)))
 
         for owner_type, owner_id in candidates:
             value_id = self._session.execute(

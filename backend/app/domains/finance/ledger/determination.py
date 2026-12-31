@@ -47,7 +47,7 @@ from app.domains.warehouse.models import Warehouse
 # adds ``charge_definition_id`` for the charge roles (GLD-03/GLD-04 note).
 DIMENSION_COLUMNS: tuple[str, ...] = (
     "warehouse_id",
-    "product_category_id",
+    "product_category_code",
     "product_id",
     "supplier_id",
     "customer_id",
@@ -64,7 +64,7 @@ DIMENSION_COLUMNS: tuple[str, ...] = (
 DIMENSION_WEIGHTS: dict[str, int] = {
     "charge_definition_id": 90,
     "product_id": 80,
-    "product_category_id": 40,
+    "product_category_code": 40,
     "customer_id": 30,
     "supplier_id": 30,
     "warehouse_id": 20,
@@ -86,12 +86,14 @@ class RoleMetadata:
 
 ROLE_METADATA: dict[str, RoleMetadata] = {
     "INVENTORY": RoleMetadata(
-        frozenset({"ASSET"}), True, frozenset({"product_id", "product_category_id", "warehouse_id"})
+        frozenset({"ASSET"}),
+        True,
+        frozenset({"product_id", "product_category_code", "warehouse_id"}),
     ),
     "COGS": RoleMetadata(
         frozenset({"EXPENSE"}),
         False,
-        frozenset({"product_id", "product_category_id", "warehouse_id"}),
+        frozenset({"product_id", "product_category_code", "warehouse_id"}),
     ),
     "SALES_REVENUE": RoleMetadata(
         frozenset({"REVENUE"}),
@@ -99,7 +101,7 @@ ROLE_METADATA: dict[str, RoleMetadata] = {
         frozenset(
             {
                 "product_id",
-                "product_category_id",
+                "product_category_code",
                 "warehouse_id",
                 "customer_id",
                 "customer_group_id",
@@ -114,7 +116,7 @@ ROLE_METADATA: dict[str, RoleMetadata] = {
         frozenset(
             {
                 "product_id",
-                "product_category_id",
+                "product_category_code",
                 "warehouse_id",
                 "customer_id",
                 "customer_group_id",
@@ -128,7 +130,7 @@ ROLE_METADATA: dict[str, RoleMetadata] = {
         frozenset(
             {
                 "product_id",
-                "product_category_id",
+                "product_category_code",
                 "warehouse_id",
                 "supplier_id",
                 "country",
@@ -139,18 +141,18 @@ ROLE_METADATA: dict[str, RoleMetadata] = {
     "PURCHASE_RETURNS": RoleMetadata(
         frozenset({"EXPENSE"}),
         False,
-        frozenset({"product_id", "product_category_id", "warehouse_id", "supplier_id"}),
+        frozenset({"product_id", "product_category_code", "warehouse_id", "supplier_id"}),
     ),
     "GRNI": RoleMetadata(frozenset({"LIABILITY"}), True, frozenset()),
     "PURCHASE_PRICE_VARIANCE": RoleMetadata(
         frozenset({"EXPENSE"}),
         False,
-        frozenset({"product_id", "product_category_id", "warehouse_id", "supplier_id"}),
+        frozenset({"product_id", "product_category_code", "warehouse_id", "supplier_id"}),
     ),
     "STOCK_ADJUSTMENT_EXPENSE": RoleMetadata(
         frozenset({"EXPENSE"}),
         False,
-        frozenset({"product_id", "product_category_id", "warehouse_id"}),
+        frozenset({"product_id", "product_category_code", "warehouse_id"}),
     ),
     "AR_CONTROL": RoleMetadata(
         frozenset({"ASSET"}), True, frozenset({"customer_id", "customer_group_id", "country"})
@@ -178,7 +180,7 @@ ROLE_METADATA: dict[str, RoleMetadata] = {
         frozenset(
             {
                 "product_id",
-                "product_category_id",
+                "product_category_code",
                 "warehouse_id",
                 "supplier_id",
                 "charge_definition_id",
@@ -188,7 +190,7 @@ ROLE_METADATA: dict[str, RoleMetadata] = {
     "FREIGHT_OUT": RoleMetadata(
         frozenset({"EXPENSE"}),
         False,
-        frozenset({"product_id", "product_category_id", "warehouse_id", "customer_id"}),
+        frozenset({"product_id", "product_category_code", "warehouse_id", "customer_id"}),
     ),
     # Exchange differences (feature 32): realised on the GRNI/invoice rate
     # split, unrealised on the monthly revaluation. Both post to expense-side
@@ -197,7 +199,7 @@ ROLE_METADATA: dict[str, RoleMetadata] = {
         frozenset({"EXPENSE"}),
         False,
         frozenset(
-            {"product_id", "product_category_id", "warehouse_id", "supplier_id", "customer_id"}
+            {"product_id", "product_category_code", "warehouse_id", "supplier_id", "customer_id"}
         ),
     ),
     "FX_UNREALISED": RoleMetadata(
@@ -275,7 +277,7 @@ class ResolutionContext:
     transaction_type: str
     role: str
     warehouse_id: uuid.UUID | None = None
-    product_category_id: uuid.UUID | None = None
+    product_category_code: str | None = None
     product_id: uuid.UUID | None = None
     supplier_id: uuid.UUID | None = None
     customer_id: uuid.UUID | None = None
@@ -306,15 +308,15 @@ def _coerce_context(context: ResolutionContext | Mapping[str, Any]) -> Resolutio
     if isinstance(context, ResolutionContext):
         return context
     values = dict(context)
-    if values.get("product_category_id") is None and values.get("category_id") is not None:
-        values["product_category_id"] = values["category_id"]
+    if values.get("product_category_code") is None and values.get("category_id") is not None:
+        values["product_category_code"] = values["category_id"]
     if values.get("charge_definition_id") is None and values.get("charge_definition") is not None:
         values["charge_definition_id"] = values["charge_definition"]
     allowed = {
         "transaction_type",
         "role",
         "warehouse_id",
-        "product_category_id",
+        "product_category_code",
         "product_id",
         "supplier_id",
         "customer_id",
@@ -381,7 +383,7 @@ def _rule_source(rule: AccountDeterminationRule) -> str:
         return "RULE_CHARGE_DEFINITION"
     if rule.product_id is not None:
         return "RULE_PRODUCT"
-    if rule.product_category_id is not None:
+    if rule.product_category_code is not None:
         return "RULE_CATEGORY"
     if rule.customer_id is not None:
         return "RULE_CUSTOMER"
@@ -423,7 +425,7 @@ def seed_determination_defaults(session: Session) -> None:
                 AccountDeterminationRule.transaction_type == "GENERIC",
                 AccountDeterminationRule.role == role,
                 AccountDeterminationRule.warehouse_id.is_(None),
-                AccountDeterminationRule.product_category_id.is_(None),
+                AccountDeterminationRule.product_category_code.is_(None),
                 AccountDeterminationRule.product_id.is_(None),
                 AccountDeterminationRule.supplier_id.is_(None),
                 AccountDeterminationRule.customer_id.is_(None),
@@ -791,10 +793,10 @@ class AccountDeterminationService:
 
     def _enrich_dims(self, dims: dict[str, Any]) -> None:
         """Fill implied dimensions from the supplied master records (GLD-04)."""
-        if dims["product_id"] is not None and dims["product_category_id"] is None:
+        if dims["product_id"] is not None and dims["product_category_code"] is None:
             product = self._session.get(Product, dims["product_id"])
             if product is not None:
-                dims["product_category_id"] = product.category_id
+                dims["product_category_code"] = product.category_code
         if dims["customer_id"] is not None:
             customer = self._session.get(Customer, dims["customer_id"])
             if customer is not None:
@@ -810,7 +812,7 @@ class AccountDeterminationService:
     def _require_dimension_refs(self, dims: dict[str, Any]) -> None:
         models: dict[str, Any] = {
             "warehouse_id": Warehouse,
-            "product_category_id": ProductCategory,
+            "product_category_code": ProductCategory,
             "product_id": Product,
             "supplier_id": Supplier,
             "customer_id": Customer,
@@ -864,7 +866,7 @@ class AccountDeterminationService:
         account_id: uuid.UUID | None = None,
         warehouse_id: uuid.UUID | None = None,
         product_id: uuid.UUID | None = None,
-        product_category_id: uuid.UUID | None = None,
+        product_category_code: str | None = None,
         supplier_id: uuid.UUID | None = None,
         customer_id: uuid.UUID | None = None,
         customer_group_id: uuid.UUID | None = None,
@@ -894,7 +896,7 @@ class AccountDeterminationService:
             ("account_id", account_id),
             ("warehouse_id", warehouse_id),
             ("product_id", product_id),
-            ("product_category_id", product_category_id),
+            ("product_category_code", product_category_code),
             ("supplier_id", supplier_id),
             ("customer_id", customer_id),
             ("customer_group_id", customer_group_id),
@@ -931,7 +933,7 @@ class AccountDeterminationService:
         role: str,
         account_id: uuid.UUID,
         warehouse_id: uuid.UUID | None = None,
-        product_category_id: uuid.UUID | None = None,
+        product_category_code: str | None = None,
         product_id: uuid.UUID | None = None,
         supplier_id: uuid.UUID | None = None,
         customer_id: uuid.UUID | None = None,
@@ -949,7 +951,7 @@ class AccountDeterminationService:
         clean_role = self._validate_role(role)
         dims: dict[str, Any] = {
             "warehouse_id": warehouse_id,
-            "product_category_id": product_category_id,
+            "product_category_code": product_category_code,
             "product_id": product_id,
             "supplier_id": supplier_id,
             "customer_id": customer_id,
@@ -971,7 +973,7 @@ class AccountDeterminationService:
             transaction_type=clean_type,
             role=clean_role,
             warehouse_id=warehouse_id,
-            product_category_id=product_category_id,
+            product_category_code=product_category_code,
             product_id=product_id,
             supplier_id=supplier_id,
             customer_id=customer_id,
@@ -1012,7 +1014,7 @@ class AccountDeterminationService:
         role: str | None = None,
         account_id: uuid.UUID | None = None,
         warehouse_id: uuid.UUID | _Unset | None = UNSET,
-        product_category_id: uuid.UUID | _Unset | None = UNSET,
+        product_category_code: str | _Unset | None = UNSET,
         product_id: uuid.UUID | _Unset | None = UNSET,
         supplier_id: uuid.UUID | _Unset | None = UNSET,
         customer_id: uuid.UUID | _Unset | None = UNSET,
@@ -1038,7 +1040,7 @@ class AccountDeterminationService:
         dims: dict[str, Any] = {}
         provided: dict[str, Any] = {
             "warehouse_id": warehouse_id,
-            "product_category_id": product_category_id,
+            "product_category_code": product_category_code,
             "product_id": product_id,
             "supplier_id": supplier_id,
             "customer_id": customer_id,
@@ -1237,7 +1239,7 @@ class AccountDeterminationService:
             "transaction_type": rule.transaction_type,
             "role": rule.role,
             "warehouse_id": rule.warehouse_id,
-            "product_category_id": rule.product_category_id,
+            "product_category_code": rule.product_category_code,
             "product_id": rule.product_id,
             "supplier_id": rule.supplier_id,
             "customer_id": rule.customer_id,

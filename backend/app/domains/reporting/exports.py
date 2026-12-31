@@ -421,7 +421,7 @@ def _generate_inventory_valuation(
 ) -> Iterator[dict[str, Any]]:
     result = OperationalReportService(session).inventory_valuation(
         warehouse_id=_uuid_param(params, "warehouse_id"),
-        category_id=_uuid_param(params, "category_id"),
+        category_code=_str_param(params, "category_code"),
     )
     for row in result.rows:
         yield {

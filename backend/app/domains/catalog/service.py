@@ -103,8 +103,6 @@ _PRODUCT_FILTER_FIELDS = frozenset(
         "description",
         "is_active",
         "uom_id",
-        "category_id",
-        "type_id",
         "category_code",
         "type_code",
         "lot_tracked",
@@ -396,8 +394,10 @@ class ProductCategoryService:
         self._session = session
         self._audit = AuditService(session)
 
-    def get(self, category_id: uuid.UUID) -> ProductCategory:
-        category = self._session.get(ProductCategory, category_id)
+    def get(self, code: str) -> ProductCategory:
+        """Address a category by its code (ADR 0056: code is the primary key)."""
+
+        category = self._session.get(ProductCategory, code)
         if category is None:
             raise NotFoundError("Product category not found.")
         return category
@@ -412,10 +412,10 @@ class ProductCategoryService:
             select(ProductCategory).where(ProductCategory.name == name.strip())
         ).scalar_one_or_none()
 
-    def is_referenced(self, category_id: uuid.UUID) -> bool:
+    def is_referenced(self, code: str) -> bool:
         return (
             self._session.execute(
-                select(Product.id).where(Product.category_id == category_id).limit(1)
+                select(Product.id).where(Product.category_code == code).limit(1)
             ).scalar_one_or_none()
             is not None
         )
@@ -461,7 +461,7 @@ class ProductCategoryService:
             self._session.execute(
                 select(ProductCategory)
                 .where(*filters)
-                .order_by(*ordering, ProductCategory.id)
+                .order_by(*ordering, ProductCategory.code)
                 .offset(offset)
                 .limit(limit)
             )
@@ -511,7 +511,7 @@ class ProductCategoryService:
             actor=actor,
             action="catalog.product_category_created",
             entity_type="product_category",
-            entity_id=str(category.id),
+            entity_id=category.code,
             after=self._snapshot(category),
             request_id=request_id,
         )
@@ -522,25 +522,27 @@ class ProductCategoryService:
         self,
         *,
         actor: str,
-        category_id: uuid.UUID,
-        code: str | None = None,
+        code: str,
+        new_code: str | None = None,
         name: str | None = None,
         description: str | None = None,
         is_active: bool | None = None,
         request_id: str | None = None,
     ) -> ProductCategory:
-        category = self.get(category_id)
+        """Update the category addressed by ``code``; ``new_code`` renames it."""
+
+        category = self.get(code)
         before = self._snapshot(category)
-        if code is not None:
-            normalised = _normalise_code(code, field="code", max_length=10)
+        if new_code is not None:
+            normalised = _normalise_code(new_code, field="code", max_length=10)
             if normalised != category.code:
-                if self.is_referenced(category.id):
+                if self.is_referenced(category.code):
                     raise ConflictError(
                         "Product category code is immutable after use.",
                         details={"field": "code"},
                     )
                 duplicate = self.get_by_code(normalised)
-                if duplicate is not None and duplicate.id != category.id:
+                if duplicate is not None and duplicate.code != category.code:
                     raise ConflictError(
                         f"Product category code {normalised!r} already exists.",
                         details={"field": "code"},
@@ -549,7 +551,7 @@ class ProductCategoryService:
         if name is not None:
             clean_name = _text(name, field="name", max_length=100)
             duplicate_name = self.get_by_name(clean_name)
-            if duplicate_name is not None and duplicate_name.id != category.id:
+            if duplicate_name is not None and duplicate_name.code != category.code:
                 raise ConflictError(
                     f"Product category name {clean_name!r} already exists.",
                     details={"field": "name"},
@@ -565,7 +567,7 @@ class ProductCategoryService:
             actor=actor,
             action="catalog.product_category_updated",
             entity_type="product_category",
-            entity_id=str(category.id),
+            entity_id=category.code,
             before=before,
             after=self._snapshot(category),
             request_id=request_id,
@@ -598,8 +600,10 @@ class ProductTypeService:
         self._session = session
         self._audit = AuditService(session)
 
-    def get(self, type_id: uuid.UUID) -> ProductType:
-        product_type = self._session.get(ProductType, type_id)
+    def get(self, code: str) -> ProductType:
+        """Address a type by its code (ADR 0056: code is the primary key)."""
+
+        product_type = self._session.get(ProductType, code)
         if product_type is None:
             raise NotFoundError("Product type not found.")
         return product_type
@@ -614,10 +618,10 @@ class ProductTypeService:
             select(ProductType).where(ProductType.name == name.strip())
         ).scalar_one_or_none()
 
-    def is_referenced(self, type_id: uuid.UUID) -> bool:
+    def is_referenced(self, code: str) -> bool:
         return (
             self._session.execute(
-                select(Product.id).where(Product.type_id == type_id).limit(1)
+                select(Product.id).where(Product.type_code == code).limit(1)
             ).scalar_one_or_none()
             is not None
         )
@@ -661,7 +665,7 @@ class ProductTypeService:
             self._session.execute(
                 select(ProductType)
                 .where(*filters)
-                .order_by(*ordering, ProductType.id)
+                .order_by(*ordering, ProductType.code)
                 .offset(offset)
                 .limit(limit)
             )
@@ -706,7 +710,7 @@ class ProductTypeService:
             actor=actor,
             action="catalog.product_type_created",
             entity_type="product_type",
-            entity_id=str(product_type.id),
+            entity_id=product_type.code,
             after=self._snapshot(product_type),
             request_id=request_id,
         )
@@ -717,25 +721,27 @@ class ProductTypeService:
         self,
         *,
         actor: str,
-        type_id: uuid.UUID,
-        code: str | None = None,
+        code: str,
+        new_code: str | None = None,
         name: str | None = None,
         requires_refrigeration: bool | None = None,
         is_active: bool | None = None,
         request_id: str | None = None,
     ) -> ProductType:
-        product_type = self.get(type_id)
+        """Update the type addressed by ``code``; ``new_code`` renames it."""
+
+        product_type = self.get(code)
         before = self._snapshot(product_type)
-        if code is not None:
-            normalised = _normalise_code(code, field="code", max_length=20)
+        if new_code is not None:
+            normalised = _normalise_code(new_code, field="code", max_length=20)
             if normalised != product_type.code:
-                if self.is_referenced(product_type.id):
+                if self.is_referenced(product_type.code):
                     raise ConflictError(
                         "Product type code is immutable after use.",
                         details={"field": "code"},
                     )
                 duplicate = self.get_by_code(normalised)
-                if duplicate is not None and duplicate.id != product_type.id:
+                if duplicate is not None and duplicate.code != product_type.code:
                     raise ConflictError(
                         f"Product type code {normalised!r} already exists.",
                         details={"field": "code"},
@@ -744,7 +750,7 @@ class ProductTypeService:
         if name is not None:
             clean_name = _text(name, field="name", max_length=100)
             duplicate_name = self.get_by_name(clean_name)
-            if duplicate_name is not None and duplicate_name.id != product_type.id:
+            if duplicate_name is not None and duplicate_name.code != product_type.code:
                 raise ConflictError(
                     f"Product type name {clean_name!r} already exists.",
                     details={"field": "name"},
@@ -760,7 +766,7 @@ class ProductTypeService:
             actor=actor,
             action="catalog.product_type_updated",
             entity_type="product_type",
-            entity_id=str(product_type.id),
+            entity_id=product_type.code,
             before=before,
             after=self._snapshot(product_type),
             request_id=request_id,
@@ -835,8 +841,6 @@ class ProductService:
         is_active: bool | None = None,
         category: str | None = None,
         type_code: str | None = None,
-        category_id: uuid.UUID | None = None,
-        type_id: uuid.UUID | None = None,
         uom_id: uuid.UUID | None = None,
         sort: str | None = None,
         filter: str | None = None,
@@ -860,10 +864,6 @@ class ProductService:
                     ProductType.code == _normalise_code(type_code, field="type", max_length=20)
                 )
             )
-        if category_id is not None:
-            filters.append(Product.category_id == category_id)
-        if type_id is not None:
-            filters.append(Product.type_id == type_id)
         if uom_id is not None:
             filters.append(Product.uom_id == uom_id)
         for field, value in parse_filter_terms(filter, _PRODUCT_FILTER_FIELDS):
@@ -873,22 +873,14 @@ class ProductService:
                 filters.append(getattr(Product, field).is_(parse_bool(value, field=field)))
             elif field == "uom_id":
                 filters.append(Product.uom_id == parse_uuid(value, field="uom_id"))
-            elif field == "category_id":
-                filters.append(Product.category_id == parse_uuid(value, field="category_id"))
-            elif field == "type_id":
-                filters.append(Product.type_id == parse_uuid(value, field="type_id"))
             elif field == "category_code":
                 filters.append(
-                    Product.category.has(
-                        ProductCategory.code
-                        == _normalise_code(value, field="category_code", max_length=10)
-                    )
+                    Product.category_code
+                    == _normalise_code(value, field="category_code", max_length=10)
                 )
             elif field == "type_code":
                 filters.append(
-                    Product.product_type.has(
-                        ProductType.code == _normalise_code(value, field="type_code", max_length=20)
-                    )
+                    Product.type_code == _normalise_code(value, field="type_code", max_length=20)
                 )
         total = self._session.execute(
             select(func.count()).select_from(Product).where(*filters)
@@ -914,8 +906,8 @@ class ProductService:
         actor: str,
         sku: str,
         description: str,
-        category_id: uuid.UUID,
-        type_id: uuid.UUID,
+        category_code: str,
+        type_code: str,
         uom_id: uuid.UUID,
         retail_price: Decimal | int | str = Decimal("0"),
         lead_time_days: int = 1,
@@ -934,8 +926,8 @@ class ProductService:
     ) -> Product:
         normalised_sku = _normalise_code(sku, field="sku", max_length=40)
         clean_description = _text(description, field="description", max_length=200)
-        category = self._require_category(category_id, require_active=True)
-        product_type = self._require_type(type_id, require_active=True)
+        category = self._require_category(category_code, require_active=True)
+        product_type = self._require_type(type_code, require_active=True)
         self._require_uom(uom_id)
         clean_conversion = self._validate_sales_uom(sales_uom_id, sales_uom_conversion)
         self._require_vat_code(vat_code_id)
@@ -999,8 +991,8 @@ class ProductService:
         product_id: uuid.UUID,
         sku: str | None = None,
         description: str | None = None,
-        category_id: uuid.UUID | None = None,
-        type_id: uuid.UUID | None = None,
+        category_code: str | None = None,
+        type_code: str | None = None,
         uom_id: uuid.UUID | None = None,
         retail_price: Decimal | int | str | None = None,
         lead_time_days: int | None = None,
@@ -1036,10 +1028,10 @@ class ProductService:
                 product.sku = normalised_sku
         if description is not None:
             product.description = _text(description, field="description", max_length=200)
-        if category_id is not None and category_id != product.category_id:
-            product.category = self._require_category(category_id, require_active=True)
-        if type_id is not None and type_id != product.type_id:
-            product.product_type = self._require_type(type_id, require_active=True)
+        if category_code is not None and category_code != product.category_code:
+            product.category = self._require_category(category_code, require_active=True)
+        if type_code is not None and type_code != product.type_code:
+            product.product_type = self._require_type(type_code, require_active=True)
         if uom_id is not None:
             self._require_uom(uom_id)
             product.uom_id = uom_id
@@ -1124,24 +1116,24 @@ class ProductService:
         if self._session.get(Uom, uom_id) is None:
             raise UnprocessableError("Base UoM does not exist.", details={"field": "uom_id"})
 
-    def _require_category(self, category_id: uuid.UUID, *, require_active: bool) -> ProductCategory:
-        category = self._session.get(ProductCategory, category_id)
+    def _require_category(self, category_code: str, *, require_active: bool) -> ProductCategory:
+        category = self._session.get(ProductCategory, category_code)
         if category is None:
             raise UnprocessableError(
-                "Product category does not exist.", details={"field": "category_id"}
+                "Product category does not exist.", details={"field": "category_code"}
             )
         if require_active and not category.is_active:
             raise UnprocessableError(
-                "Product category is inactive.", details={"field": "category_id"}
+                "Product category is inactive.", details={"field": "category_code"}
             )
         return category
 
-    def _require_type(self, type_id: uuid.UUID, *, require_active: bool) -> ProductType:
-        product_type = self._session.get(ProductType, type_id)
+    def _require_type(self, type_code: str, *, require_active: bool) -> ProductType:
+        product_type = self._session.get(ProductType, type_code)
         if product_type is None:
-            raise UnprocessableError("Product type does not exist.", details={"field": "type_id"})
+            raise UnprocessableError("Product type does not exist.", details={"field": "type_code"})
         if require_active and not product_type.is_active:
-            raise UnprocessableError("Product type is inactive.", details={"field": "type_id"})
+            raise UnprocessableError("Product type is inactive.", details={"field": "type_code"})
         return product_type
 
     @staticmethod
@@ -1227,8 +1219,8 @@ class ProductService:
         return {
             "sku": product.sku,
             "description": product.description,
-            "category_id": product.category_id,
-            "type_id": product.type_id,
+            "category_code": product.category_code,
+            "type_code": product.type_code,
             "uom_id": product.uom_id,
             "retail_price": product.retail_price,
             "wac": product.wac,

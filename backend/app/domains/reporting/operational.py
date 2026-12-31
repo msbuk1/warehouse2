@@ -142,7 +142,7 @@ class InventoryValuationRow:
     product_id: uuid.UUID
     product_code: str
     product_name: str
-    category_id: uuid.UUID | None
+    category_code: str | None
     category_name: str | None
     warehouse_id: uuid.UUID
     warehouse_code: str
@@ -333,7 +333,7 @@ class AnalysisRow:
     product_id: uuid.UUID | None
     product_code: str | None
     product_name: str | None
-    category_id: uuid.UUID | None
+    category_code: str | None
     category_name: str | None
     net_amount: Decimal
     vat_amount: Decimal
@@ -359,21 +359,21 @@ class OperationalReportService:
         self,
         *,
         warehouse_id: uuid.UUID | None = None,
-        category_id: uuid.UUID | None = None,
+        category_code: str | None = None,
         today: date | None = None,
     ) -> InventoryValuationResult:
         """CURRENT valuation: round2(on_hand x WAC) per balance row."""
         filters: list[Any] = []
         if warehouse_id is not None:
             filters.append(Location.warehouse_id == warehouse_id)
-        if category_id is not None:
-            filters.append(Product.category_id == category_id)
+        if category_code is not None:
+            filters.append(Product.category_code == category_code)
         statement = (
             select(InventoryBalance, Product, Warehouse, Location, ProductCategory)
             .join(Product, InventoryBalance.product_id == Product.id)
             .join(Location, InventoryBalance.location_id == Location.id)
             .join(Warehouse, Location.warehouse_id == Warehouse.id)
-            .join(ProductCategory, Product.category_id == ProductCategory.id)
+            .join(ProductCategory, Product.category_code == ProductCategory.code)
             .where(*filters)
             .order_by(Product.sku, Warehouse.code, Location.code, InventoryBalance.id)
         )
@@ -395,7 +395,7 @@ class OperationalReportService:
                     product_id=product.id,
                     product_code=product.sku,
                     product_name=product.description,
-                    category_id=category.id,
+                    category_code=category.code,
                     category_name=category.name,
                     warehouse_id=warehouse.id,
                     warehouse_code=warehouse.code,
@@ -419,7 +419,7 @@ class OperationalReportService:
                 "semantics": INVENTORY_VALUATION_SEMANTICS,
                 "as_of": as_of,
                 "warehouse_id": warehouse_id,
-                "category_id": category_id,
+                "category_code": category_code,
             },
         )
 
@@ -1113,7 +1113,7 @@ class OperationalReportService:
         party_model: Any,
     ) -> list[AnalysisRow]:
         party_labels: dict[uuid.UUID, tuple[str | None, str | None]] = {}
-        product_labels: dict[uuid.UUID, tuple[str, str, uuid.UUID | None, str | None]] = {}
+        product_labels: dict[uuid.UUID, tuple[str, str, str | None, str | None]] = {}
         if group_by != "product" and accs:
             for party in self._session.execute(
                 select(party_model).where(party_model.id.in_(list(accs)))
@@ -1122,19 +1122,19 @@ class OperationalReportService:
         if group_by == "product" and accs:
             for product, category in self._session.execute(
                 select(Product, ProductCategory)
-                .join(ProductCategory, Product.category_id == ProductCategory.id)
+                .join(ProductCategory, Product.category_code == ProductCategory.code)
                 .where(Product.id.in_(list(accs)))
             ).all():
                 product_labels[product.id] = (
                     product.sku,
                     product.description,
-                    category.id,
+                    category.code,
                     category.name,
                 )
         rows: list[AnalysisRow] = []
         for key, acc in accs.items():
             if group_by == "product":
-                p_code, p_name, category_id, category_name = product_labels.get(
+                p_code, p_name, category_code, category_name = product_labels.get(
                     key, (str(key), str(key), None, None)
                 )
                 rows.append(
@@ -1145,7 +1145,7 @@ class OperationalReportService:
                         product_id=key,
                         product_code=p_code,
                         product_name=p_name,
-                        category_id=category_id,
+                        category_code=category_code,
                         category_name=category_name,
                         net_amount=round_line_money(acc.net),
                         vat_amount=round_line_money(acc.vat),
@@ -1162,7 +1162,7 @@ class OperationalReportService:
                         product_id=None,
                         product_code=None,
                         product_name=None,
-                        category_id=None,
+                        category_code=None,
                         category_name=None,
                         net_amount=round_line_money(acc.net),
                         vat_amount=round_line_money(acc.vat),

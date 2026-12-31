@@ -802,7 +802,7 @@ class SalesReturnService:
                         transaction_type=_TRANSACTION_TYPE,
                         role="INVENTORY",
                         warehouse_id=warehouse_id,
-                        product_category_id=product.category_id,
+                        product_category_code=product.category_code,
                         product_id=product.id,
                         on_date=document_date,
                     )
@@ -812,7 +812,7 @@ class SalesReturnService:
                         transaction_type=_TRANSACTION_TYPE,
                         role="COGS",
                         warehouse_id=warehouse_id,
-                        product_category_id=product.category_id,
+                        product_category_code=product.category_code,
                         product_id=product.id,
                         on_date=document_date,
                     )

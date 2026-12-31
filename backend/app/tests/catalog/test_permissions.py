@@ -58,8 +58,8 @@ def _payload(scope: str, suffix: str, path: str) -> dict[str, Any]:
         return {
             "sku": f"P{suffix}",
             "description": "Scoped",
-            "category_id": str(uuid.uuid4()),
-            "type_id": str(uuid.uuid4()),
+            "category_code": f"C{suffix}",
+            "type_code": f"T{suffix}",
             "uom_id": str(uuid.uuid4()),
             "lead_time_days": 1,
         }

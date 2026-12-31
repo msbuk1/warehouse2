@@ -2158,7 +2158,7 @@ class PurchaseOrderService:
         else:
             part_number = supplier_line.part_number
             line_incoterm = supplier_line.own_incoterm(order_incoterm)
-        product_type = self._session.get(ProductType, product.type_id)
+        product_type = self._session.get(ProductType, product.type_code)
         type_code = product_type.code if product_type is not None else ""
         net = line_net(quantity, unit_cost, discount, minor_units=minor_units)
         vat = line_vat(net, vat_rate, minor_units=minor_units)

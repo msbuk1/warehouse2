@@ -49,11 +49,11 @@ _SCOPE_SQL = ", ".join(f"'{value}'" for value in DISCOUNT_SCOPE_TYPES)
 _VALIDITY_SQL = "valid_from IS NULL OR valid_to IS NULL OR valid_to >= valid_from"
 _SCOPE_CONSISTENT_SQL = (
     "(scope_type = 'PRODUCT' AND product_id IS NOT NULL "
-    "AND product_type_id IS NULL AND category_id IS NULL) "
-    "OR (scope_type = 'TYPE' AND product_type_id IS NOT NULL "
-    "AND product_id IS NULL AND category_id IS NULL) "
-    "OR (scope_type = 'CATEGORY' AND category_id IS NOT NULL "
-    "AND product_id IS NULL AND product_type_id IS NULL)"
+    "AND product_type_code IS NULL AND category_code IS NULL) "
+    "OR (scope_type = 'TYPE' AND product_type_code IS NOT NULL "
+    "AND product_id IS NULL AND category_code IS NULL) "
+    "OR (scope_type = 'CATEGORY' AND category_code IS NOT NULL "
+    "AND product_id IS NULL AND product_type_code IS NULL)"
 )
 
 
@@ -263,14 +263,14 @@ class Discount(Base, MasterDataMixin):
         ForeignKey("product.id", ondelete="RESTRICT"),
         nullable=True,
     )
-    product_type_id: Mapped[uuid.UUID | None] = mapped_column(
-        PgUUID(as_uuid=True),
-        ForeignKey("product_type.id", ondelete="RESTRICT"),
+    product_type_code: Mapped[str | None] = mapped_column(
+        String(20),
+        ForeignKey("product_type.code", ondelete="RESTRICT"),
         nullable=True,
     )
-    category_id: Mapped[uuid.UUID | None] = mapped_column(
-        PgUUID(as_uuid=True),
-        ForeignKey("product_category.id", ondelete="RESTRICT"),
+    category_code: Mapped[str | None] = mapped_column(
+        String(10),
+        ForeignKey("product_category.code", ondelete="RESTRICT"),
         nullable=True,
     )
     discount_pct: Mapped[Decimal] = mapped_column(Money, nullable=False)
@@ -307,8 +307,8 @@ class Discount(Base, MasterDataMixin):
         CheckConstraint("discount_pct >= 0 AND discount_pct <= 100", name="discount_pct_range"),
         CheckConstraint(_VALIDITY_SQL, name="validity_range_consistent"),
         Index("ix_discount_product_id", "product_id"),
-        Index("ix_discount_product_type_id", "product_type_id"),
-        Index("ix_discount_category_id", "category_id"),
+        Index("ix_discount_product_type_code", "product_type_code"),
+        Index("ix_discount_category_code", "category_code"),
         Index("ix_discount_scope_type", "scope_type"),
     )
 

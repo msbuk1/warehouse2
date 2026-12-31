@@ -167,7 +167,7 @@ def make_product(
         existing = client.get("/api/v1/uoms", params={"filter": "code:EA"})
         rows = existing.json()["data"]
         uom_id = rows[0]["id"] if rows else create_uom(client)["id"]
-    overrides.setdefault("type_id", ensure_product_type(client, code=type_code)["id"])
+    overrides.setdefault("type_code", ensure_product_type(client, code=type_code)["code"])
     return create_product(client, uom_id=uom_id, sku=sku, **overrides)
 
 
@@ -1024,13 +1024,13 @@ def test_dimensions_default_and_override_requires_reason(
     registry.put_defaults(
         actor="system",
         owner_type="product",
-        owner_id=uuid.UUID(w["product"]["id"]),
+        owner_id=str(w["product"]["id"]),
         defaults=[(dimension.id, values["VAL-P"].id)],
     )
     registry.put_defaults(
         actor="system",
         owner_type="customer",
-        owner_id=uuid.UUID(w["customer"]["id"]),
+        owner_id=str(w["customer"]["id"]),
         defaults=[(dimension.id, values["VAL-C"].id)],
     )
     so_session.commit()

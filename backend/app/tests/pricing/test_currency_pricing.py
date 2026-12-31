@@ -148,7 +148,7 @@ def _product(
 ) -> dict[str, Any]:
     type_row = ensure_product_type(client, code=type_code)
     overrides: dict[str, Any] = {
-        "type_id": type_row["id"],
+        "type_code": type_row["code"],
         "retail_price": retail_price,
     }
     if vat_code_id is not None:

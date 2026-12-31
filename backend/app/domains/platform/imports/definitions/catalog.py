@@ -222,9 +222,7 @@ def _category_handler(row: ImportRow, context: ImportContext) -> None:
         kwargs["description"] = values["description"]
     if values.get("is_active") is not None:
         kwargs["is_active"] = values["is_active"]
-    run_command(
-        "code", lambda: service.update(actor=context.actor, category_id=locked.id, **kwargs)
-    )
+    run_command("code", lambda: service.update(actor=context.actor, code=locked.code, **kwargs))
 
 
 def product_categories_definition() -> ImportDefinition:
@@ -303,7 +301,7 @@ def _type_handler(row: ImportRow, context: ImportContext) -> None:
         kwargs["requires_refrigeration"] = values["requires_refrigeration"]
     if values.get("is_active") is not None:
         kwargs["is_active"] = values["is_active"]
-    run_command("code", lambda: service.update(actor=context.actor, type_id=locked.id, **kwargs))
+    run_command("code", lambda: service.update(actor=context.actor, code=locked.code, **kwargs))
 
 
 def product_types_definition() -> ImportDefinition:
@@ -346,19 +344,13 @@ def product_types_definition() -> ImportDefinition:
 
 
 def _product_find_existing(session: Session, parsed: dict[str, Any]) -> dict[str, Any] | None:
-    from app.domains.catalog.models import ProductCategory, ProductType
-
     row = lock_by_sku(session, parsed.get("sku"))
     if row is None:
         return None
     return {
         "description": row.description,
-        "category_code": row.category.code
-        if row.category is not None
-        else code_for_id(session, ProductCategory, row.category_id),
-        "type_code": row.product_type.code
-        if row.product_type is not None
-        else code_for_id(session, ProductType, row.type_id),
+        "category_code": row.category_code,
+        "type_code": row.type_code,
         "uom_code": code_for_id(session, Uom, row.uom_id),
         "retail_price": row.retail_price,
         "lead_time_days": row.lead_time_days,
@@ -376,8 +368,6 @@ def _product_find_existing(session: Session, parsed: dict[str, Any]) -> dict[str
 
 
 def _product_handler(row: ImportRow, context: ImportContext) -> None:
-    from app.domains.catalog.models import ProductCategory, ProductType
-
     values = values_to_apply(row, context)
     sku_value = row.parsed.get("sku") or values.get("sku")
     existing = _product_find_existing(context.session, {"sku": sku_value})
@@ -392,20 +382,8 @@ def _product_handler(row: ImportRow, context: ImportContext) -> None:
             "actor": context.actor,
             "sku": require_create_value(values, "sku"),
             "description": require_create_value(values, "description"),
-            "category_id": resolve_code_id(
-                context.session,
-                ProductCategory,
-                require_create_value(values, "category_code"),
-                column="category_code",
-                label="product category",
-            ),
-            "type_id": resolve_code_id(
-                context.session,
-                ProductType,
-                require_create_value(values, "type_code"),
-                column="type_code",
-                label="product type",
-            ),
+            "category_code": require_create_value(values, "category_code"),
+            "type_code": require_create_value(values, "type_code"),
             "uom_id": resolve_code_id(
                 context.session,
                 Uom,
@@ -446,21 +424,9 @@ def _product_handler(row: ImportRow, context: ImportContext) -> None:
     if values.get("description") is not None:
         kwargs["description"] = values["description"]
     if values.get("category_code") is not None:
-        kwargs["category_id"] = resolve_code_id(
-            context.session,
-            ProductCategory,
-            values["category_code"],
-            column="category_code",
-            label="product category",
-        )
+        kwargs["category_code"] = values["category_code"]
     if values.get("type_code") is not None:
-        kwargs["type_id"] = resolve_code_id(
-            context.session,
-            ProductType,
-            values["type_code"],
-            column="type_code",
-            label="product type",
-        )
+        kwargs["type_code"] = values["type_code"]
     if values.get("uom_code") is not None:
         kwargs["uom_id"] = resolve_code_id(
             context.session, Uom, values["uom_code"], column="uom_code", label="UoM"

@@ -93,8 +93,8 @@ def _masters(admin_client: TestClient) -> dict[str, str]:
         admin_client,
         uom_id=uom["id"],
         sku="SKU-GLD-1",
-        category_id=category["id"],
-        type_id=product_type["id"],
+        category_code=category["code"],
+        type_code=product_type["code"],
     )
     warehouse = create_warehouse(admin_client, code="WH-GLD")
     group = create_customer_group(admin_client, code="GLDGROUP")
@@ -102,8 +102,8 @@ def _masters(admin_client: TestClient) -> dict[str, str]:
     supplier = create_supplier(admin_client, code="SUP-GLD")
     return {
         "uom_id": uom["id"],
-        "category_id": category["id"],
-        "type_id": product_type["id"],
+        "category_code": category["code"],
+        "type_code": product_type["code"],
         "product_id": product["id"],
         "warehouse_id": warehouse["id"],
         "customer_group_id": group["id"],
@@ -310,7 +310,7 @@ def test_GLD_02_every_role_has_validated_metadata() -> None:
         assert metadata.account_types <= {"ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"}
         assert metadata.dimensions <= {
             "warehouse_id",
-            "product_category_id",
+            "product_category_code",
             "product_id",
             "supplier_id",
             "customer_id",
@@ -376,7 +376,7 @@ def test_GLD_03_master_record_shows_effective_account_and_source(
         transaction_type="GOODS_RECEIPT",
         role="INVENTORY",
         account_id=stock_category.id,
-        product_category_id=uuid.UUID(ids["category_id"]),
+        product_category_code=ids["category_code"],
     )
     _rule(
         ledger_session,
@@ -389,8 +389,8 @@ def test_GLD_03_master_record_shows_effective_account_and_source(
         admin_client,
         uom_id=ids["uom_id"],
         sku="SKU-GLD-2",
-        category_id=ids["category_id"],
-        type_id=ids["type_id"],
+        category_code=ids["category_code"],
+        type_code=ids["type_code"],
     )
     inherited = effective(product_id=other_product["id"], warehouse_id=ids["warehouse_id"])
     assert inherited["account_id"] == str(stock_category.id)
@@ -430,7 +430,7 @@ def test_GLD_04_product_beats_category_beats_warehouse_beats_default(
         transaction_type="GOODS_RECEIPT",
         role="INVENTORY",
         account_id=acct_category.id,
-        product_category_id=uuid.UUID(ids["category_id"]),
+        product_category_code=ids["category_code"],
     )
     product_rule = _rule(
         ledger_session,
@@ -443,7 +443,7 @@ def test_GLD_04_product_beats_category_beats_warehouse_beats_default(
         "transaction_type": "GOODS_RECEIPT",
         "role": "INVENTORY",
         "product_id": uuid.UUID(ids["product_id"]),
-        "product_category_id": uuid.UUID(ids["category_id"]),
+        "product_category_code": ids["category_code"],
         "warehouse_id": uuid.UUID(ids["warehouse_id"]),
     }
     service = _service(ledger_session)
@@ -590,7 +590,7 @@ def test_GLD_04_ambiguous_resolution_is_rejected_at_resolve(
         transaction_type="SALES_INVOICE",
         role="SALES_REVENUE",
         account_id=by_category.id,
-        product_category_id=uuid.UUID(ids["category_id"]),
+        product_category_code=ids["category_code"],
     )
     _rule(
         ledger_session,
@@ -607,7 +607,7 @@ def test_GLD_04_ambiguous_resolution_is_rejected_at_resolve(
             ledger_session,
             transaction_type="SALES_INVOICE",
             role="SALES_REVENUE",
-            product_category_id=uuid.UUID(ids["category_id"]),
+            product_category_code=ids["category_code"],
             customer_id=uuid.UUID(ids["customer_id"]),
             country="GB",
         )
@@ -847,8 +847,8 @@ def test_GLD_08_non_stock_line_uses_expense_and_skips_cogs(
         admin_client,
         uom_id=ids["uom_id"],
         sku="SKU-GLD-SVC",
-        category_id=ids["category_id"],
-        type_id=service_type["id"],
+        category_code=ids["category_code"],
+        type_code=service_type["code"],
     )
     ledger_session.expire_all()
     expense = _make_account(ledger_session, "6110", "EXPENSE")

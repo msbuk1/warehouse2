@@ -381,7 +381,7 @@ class InventoryValuationRowOut(BaseModel):
     product_id: uuid.UUID
     product_code: str
     product_name: str
-    category_id: uuid.UUID | None
+    category_code: str | None
     category_name: str | None
     warehouse_id: uuid.UUID
     warehouse_code: str
@@ -409,7 +409,7 @@ class InventoryValuationMetaOut(BaseModel):
     semantics: str
     as_of: date
     warehouse_id: uuid.UUID | None
-    category_id: uuid.UUID | None
+    category_code: str | None
 
 
 class InventoryValuationOut(BaseModel):
@@ -604,7 +604,7 @@ class SalesAnalysisRowOut(BaseModel):
     product_id: uuid.UUID | None
     product_code: str | None
     product_name: str | None
-    category_id: uuid.UUID | None
+    category_code: str | None
     category_name: str | None
     net_revenue: Decimal
     vat_amount: Decimal
@@ -620,7 +620,7 @@ class PurchaseAnalysisRowOut(BaseModel):
     product_id: uuid.UUID | None
     product_code: str | None
     product_name: str | None
-    category_id: uuid.UUID | None
+    category_code: str | None
     category_name: str | None
     net_amount: Decimal
     vat_amount: Decimal

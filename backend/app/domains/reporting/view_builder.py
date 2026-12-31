@@ -80,7 +80,7 @@ def select_sql(record: RecordTypeSpec, existing: Sequence[str] = ()) -> str:
     selected = ",\n".join(f"    {columns[name]} AS {name}" for name in ordered)
     joins = "".join(
         f"\nLEFT JOIN {spec.link.table} {spec.link.prefix}_ref"
-        f" ON {spec.link.prefix}_ref.id = r.{spec.key}"
+        f" ON {spec.link.prefix}_ref.{spec.link.join_column} = r.{spec.key}"
         for spec in record.fields_with(Sensitivity.OPEN)
         if spec.link
     )

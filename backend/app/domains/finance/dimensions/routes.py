@@ -77,7 +77,7 @@ class _DeactivateBody(BaseModel):
 
 
 def _defaults_out(
-    owner_type: str, owner_id: uuid.UUID, rows: list[DimensionDefault]
+    owner_type: str, owner_id: str, rows: list[DimensionDefault]
 ) -> DimensionDefaultsOut:
     return DimensionDefaultsOut(
         owner_type=owner_type,
@@ -427,7 +427,7 @@ def get_dimension_defaults(
         PermissionScope, Depends(require_permission("accounting:dimension:view"))
     ],
     owner_type: Annotated[str, Query(min_length=1, max_length=20)],
-    owner_id: Annotated[uuid.UUID, Query()],
+    owner_id: Annotated[str, Query(min_length=1, max_length=36)],
 ) -> DimensionDefaultsOut:
     rows = DimensionRegistry(session).get_defaults(owner_type, owner_id)
     return _defaults_out(owner_type.strip(), owner_id, rows)

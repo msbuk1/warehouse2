@@ -247,6 +247,19 @@ def _discount_pct(value: Decimal | int | str, *, field: str = "discount_pct") ->
     return pct
 
 
+def _normalise_code(value: str, *, field: str, max_length: int) -> str:
+    """Upper-case a reference code for a scope filter (ADR 0056: codes, not ids)."""
+
+    code = value.strip().upper()
+    if not code:
+        raise UnprocessableError(f"{field} must not be blank.", details={"field": field})
+    if len(code) > max_length:
+        raise UnprocessableError(
+            f"{field} must be at most {max_length} characters.", details={"field": field}
+        )
+    return code
+
+
 def _text(value: str, *, field: str, max_length: int) -> str:
     text = value.strip()
     if not text:
@@ -1472,9 +1485,9 @@ def _validate_scope(
     session: Session,
     scope_type: str,
     product_id: uuid.UUID | None,
-    product_type_id: uuid.UUID | None,
-    category_id: uuid.UUID | None,
-) -> tuple[str, uuid.UUID | None, uuid.UUID | None, uuid.UUID | None]:
+    product_type_code: str | None,
+    category_code: str | None,
+) -> tuple[str, uuid.UUID | None, str | None, str | None]:
     scope = scope_type.strip().upper()
     if scope not in DISCOUNT_SCOPE_TYPES:
         raise UnprocessableError(
@@ -1482,10 +1495,10 @@ def _validate_scope(
         )
     targets = {
         "product_id": product_id,
-        "product_type_id": product_type_id,
-        "category_id": category_id,
+        "product_type_code": product_type_code,
+        "category_code": category_code,
     }
-    required = {"PRODUCT": "product_id", "TYPE": "product_type_id", "CATEGORY": "category_id"}[
+    required = {"PRODUCT": "product_id", "TYPE": "product_type_code", "CATEGORY": "category_code"}[
         scope
     ]
     for field_name, value in targets.items():
@@ -1504,16 +1517,16 @@ def _validate_scope(
         assert product_id is not None
         _require_product(session, product_id)
     elif scope == "TYPE":
-        assert product_type_id is not None
-        if session.get(ProductType, product_type_id) is None:
+        assert product_type_code is not None
+        if session.get(ProductType, product_type_code) is None:
             raise UnprocessableError(
-                "Product type does not exist.", details={"field": "product_type_id"}
+                "Product type does not exist.", details={"field": "product_type_code"}
             )
     else:
-        assert category_id is not None
-        if session.get(ProductCategory, category_id) is None:
-            raise UnprocessableError("Category does not exist.", details={"field": "category_id"})
-    return scope, product_id, product_type_id, category_id
+        assert category_code is not None
+        if session.get(ProductCategory, category_code) is None:
+            raise UnprocessableError("Category does not exist.", details={"field": "category_code"})
+    return scope, product_id, product_type_code, category_code
 
 
 class DiscountService:
@@ -1554,7 +1567,9 @@ class DiscountService:
             filters.append(Discount.is_active.is_(is_active))
         for field, value in parse_filter_terms(
             filter,
-            frozenset({"scope_type", "product_id", "product_type_id", "category_id", "is_active"}),
+            frozenset(
+                {"scope_type", "product_id", "product_type_code", "category_code", "is_active"}
+            ),
         ):
             if field == "scope_type":
                 scope = value.strip().upper()
@@ -1566,19 +1581,23 @@ class DiscountService:
                 filters.append(Discount.scope_type == scope)
             elif field == "product_id":
                 filters.append(Discount.product_id == parse_uuid(value, field="product_id"))
-            elif field == "product_type_id":
+            elif field == "product_type_code":
                 filters.append(
-                    Discount.product_type_id == parse_uuid(value, field="product_type_id")
+                    Discount.product_type_code
+                    == _normalise_code(value, field="product_type_code", max_length=20)
                 )
-            elif field == "category_id":
-                filters.append(Discount.category_id == parse_uuid(value, field="category_id"))
+            elif field == "category_code":
+                filters.append(
+                    Discount.category_code
+                    == _normalise_code(value, field="category_code", max_length=10)
+                )
             elif field == "is_active":
                 filters.append(Discount.is_active.is_(parse_bool(value, field="is_active")))
         joined = (
             select(Discount)
             .outerjoin(Product, Product.id == Discount.product_id)
-            .outerjoin(ProductType, ProductType.id == Discount.product_type_id)
-            .outerjoin(ProductCategory, ProductCategory.id == Discount.category_id)
+            .outerjoin(ProductType, ProductType.code == Discount.product_type_code)
+            .outerjoin(ProductCategory, ProductCategory.code == Discount.category_code)
             .where(*filters)
         )
         total = self._session.execute(
@@ -1601,22 +1620,22 @@ class DiscountService:
         scope_type: str,
         discount_pct: Decimal | int | str,
         product_id: uuid.UUID | None = None,
-        product_type_id: uuid.UUID | None = None,
-        category_id: uuid.UUID | None = None,
+        product_type_code: str | None = None,
+        category_code: str | None = None,
         valid_from: date | None = None,
         valid_to: date | None = None,
         is_active: bool = True,
         request_id: str | None = None,
     ) -> Discount:
         scope, prod, ptype, cat = _validate_scope(
-            self._session, scope_type, product_id, product_type_id, category_id
+            self._session, scope_type, product_id, product_type_code, category_code
         )
         _validate_validity(valid_from, valid_to)
         row = Discount(
             scope_type=scope,
             product_id=prod,
-            product_type_id=ptype,
-            category_id=cat,
+            product_type_code=ptype,
+            category_code=cat,
             discount_pct=_discount_pct(discount_pct),
             valid_from=valid_from,
             valid_to=valid_to,
@@ -1644,8 +1663,8 @@ class DiscountService:
         discount_id: uuid.UUID,
         scope_type: str | None = None,
         product_id: uuid.UUID | _Unset | None = UNSET,
-        product_type_id: uuid.UUID | _Unset | None = UNSET,
-        category_id: uuid.UUID | _Unset | None = UNSET,
+        product_type_code: str | _Unset | None = UNSET,
+        category_code: str | _Unset | None = UNSET,
         discount_pct: Decimal | int | str | None = None,
         valid_from: date | _Unset | None = UNSET,
         valid_to: date | _Unset | None = UNSET,
@@ -1658,11 +1677,11 @@ class DiscountService:
         result_product: uuid.UUID | None = (
             row.product_id if isinstance(product_id, _Unset) else product_id
         )
-        result_type: uuid.UUID | None = (
-            row.product_type_id if isinstance(product_type_id, _Unset) else product_type_id
+        result_type: str | None = (
+            row.product_type_code if isinstance(product_type_code, _Unset) else product_type_code
         )
-        result_category: uuid.UUID | None = (
-            row.category_id if isinstance(category_id, _Unset) else category_id
+        result_category: str | None = (
+            row.category_code if isinstance(category_code, _Unset) else category_code
         )
         scope, prod, ptype, cat = _validate_scope(
             self._session, result_scope, result_product, result_type, result_category
@@ -1672,8 +1691,8 @@ class DiscountService:
         _validate_validity(result_from, result_to)
         row.scope_type = scope
         row.product_id = prod
-        row.product_type_id = ptype
-        row.category_id = cat
+        row.product_type_code = ptype
+        row.category_code = cat
         if discount_pct is not None:
             row.discount_pct = _discount_pct(discount_pct)
         row.valid_from = result_from
@@ -1722,8 +1741,8 @@ class DiscountService:
         return {
             "scope_type": row.scope_type,
             "product_id": row.product_id,
-            "product_type_id": row.product_type_id,
-            "category_id": row.category_id,
+            "product_type_code": row.product_type_code,
+            "category_code": row.category_code,
             "discount_pct": row.discount_pct,
             "valid_from": row.valid_from,
             "valid_to": row.valid_to,
@@ -1814,9 +1833,10 @@ class PricingService:
                 *_in_date(Discount, document_date),
                 or_(
                     (Discount.scope_type == "PRODUCT") & (Discount.product_id == product.id),
-                    (Discount.scope_type == "TYPE") & (Discount.product_type_id == product.type_id),
+                    (Discount.scope_type == "TYPE")
+                    & (Discount.product_type_code == product.type_code),
                     (Discount.scope_type == "CATEGORY")
-                    & (Discount.category_id == product.category_id),
+                    & (Discount.category_code == product.category_code),
                 ),
             )
             .order_by(

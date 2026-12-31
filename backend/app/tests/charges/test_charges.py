@@ -93,8 +93,8 @@ def _masters(
         admin_client,
         uom_id=uom["id"],
         sku=sku,
-        category_id=category["id"],
-        type_id=product_type["id"],
+        category_code=category["code"],
+        type_code=product_type["code"],
         **product_overrides,
     )
     return {"uom_id": uom["id"], "product_id": product["id"]}
@@ -253,7 +253,7 @@ def test_X_28_non_stock_lines_are_excluded_from_basis(
         admin_client,
         uom_id=stock["uom_id"],
         sku="SKU-CHG-SVC",
-        type_id=service_type["id"],
+        type_code=service_type["code"],
         gross_weight_kg="9.000",
     )
     charge_type = create_product_type(admin_client, code="charge")
@@ -262,7 +262,7 @@ def test_X_28_non_stock_lines_are_excluded_from_basis(
         admin_client,
         uom_id=stock["uom_id"],
         sku="SKU-CHG-FEE",
-        type_id=charge_type["id"],
+        type_code=charge_type["code"],
         gross_weight_kg="9.000",
     )
     ledger_session.expire_all()

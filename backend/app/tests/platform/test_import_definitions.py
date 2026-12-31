@@ -165,8 +165,8 @@ def _seed_product(db: Session, sku: str = "SKU-001") -> Product:
         actor=actor,
         sku=sku,
         description=f"Product {sku}",
-        category_id=category.id,
-        type_id=product_type.id,
+        category_code=category.code,
+        type_code=product_type.code,
         uom_id=uom.id,
         lead_time_days=3,
     )

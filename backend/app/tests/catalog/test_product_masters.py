@@ -27,8 +27,8 @@ def test_product_requires_an_active_category_and_type(admin_client: TestClient) 
     base = {
         "sku": "SKU-ACTIVE-MASTERS",
         "description": "Active masters",
-        "category_id": category["id"],
-        "type_id": product_type["id"],
+        "category_code": category["code"],
+        "type_code": product_type["code"],
         "uom_id": uom["id"],
         "lead_time_days": 1,
     }
@@ -45,7 +45,7 @@ def test_product_requires_an_active_category_and_type(admin_client: TestClient) 
 
     for master, path in ((category, "product-categories"), (product_type, "product-types")):
         deactivated = admin_client.patch(
-            f"/api/v1/{path}/{master['id']}",
+            f"/api/v1/{path}/{master['code']}",
             json={"is_active": False},
             headers={**idempotency_headers(), "If-Match": '"1"'},
         )
@@ -61,21 +61,21 @@ def test_product_requires_an_active_category_and_type(admin_client: TestClient) 
         json={
             **base,
             "sku": "SKU-INACTIVE-TYPE",
-            "category_id": active_category["id"],
+            "category_code": active_category["code"],
         },
         headers=idempotency_headers(),
     )
     assert inactive_category.status_code == 422
-    assert inactive_category.json()["error"]["details"]["field"] == "category_id"
+    assert inactive_category.json()["error"]["details"]["field"] == "category_code"
     assert inactive_type.status_code == 422
-    assert inactive_type.json()["error"]["details"]["field"] == "type_id"
+    assert inactive_type.json()["error"]["details"]["field"] == "type_code"
 
     created = create_product(
         admin_client,
         uom_id=uom["id"],
         sku="SKU-ACTIVE-MASTERS",
-        category_id=active_category["id"],
-        type_id=active_type["id"],
+        category_code=active_category["code"],
+        type_code=active_type["code"],
     )
     assert created["category_code"] == "LIVE"
     assert created["type_code"] == "LIVETYPE"
@@ -85,32 +85,32 @@ def test_product_requires_an_active_category_and_type(admin_client: TestClient) 
         admin_client,
         uom_id=uom["id"],
         sku="SKU-OTHER-MASTERS",
-        category_id=active_category["id"],
-        type_id=other_type["id"],
+        category_code=active_category["code"],
+        type_code=other_type["code"],
     )
     assign_inactive_category = admin_client.patch(
         f"/api/v1/products/{other['id']}",
-        json={"category_id": category["id"]},
+        json={"category_code": category["code"]},
         headers={**idempotency_headers(), "If-Match": '"1"'},
     )
     assign_inactive_type = admin_client.patch(
         f"/api/v1/products/{other['id']}",
-        json={"type_id": product_type["id"]},
+        json={"type_code": product_type["code"]},
         headers={**idempotency_headers(), "If-Match": '"1"'},
     )
     assert assign_inactive_category.status_code == 422
-    assert assign_inactive_category.json()["error"]["details"]["field"] == "category_id"
+    assert assign_inactive_category.json()["error"]["details"]["field"] == "category_code"
     assert assign_inactive_type.status_code == 422
-    assert assign_inactive_type.json()["error"]["details"]["field"] == "type_id"
+    assert assign_inactive_type.json()["error"]["details"]["field"] == "type_code"
 
     admin_client.patch(
-        f"/api/v1/product-types/{active_type['id']}",
+        f"/api/v1/product-types/{active_type['code']}",
         json={"is_active": False},
         headers={**idempotency_headers(), "If-Match": '"1"'},
     )
     reassigned = admin_client.patch(
         f"/api/v1/products/{created['id']}",
-        json={"type_id": active_type["id"]},
+        json={"type_code": active_type["code"]},
         headers={**idempotency_headers(), "If-Match": '"1"'},
     )
     assert reassigned.status_code == 200, reassigned.text
@@ -158,24 +158,24 @@ def test_product_master_codes_are_immutable_after_use(admin_client: TestClient) 
         admin_client,
         uom_id=uom["id"],
         sku="SKU-MASTER-CODE",
-        category_id=category["id"],
-        type_id=product_type["id"],
+        category_code=category["code"],
+        type_code=product_type["code"],
     )
     create_product(
         admin_client,
         uom_id=uom["id"],
         sku="SKU-MASTER-CODE-2",
-        category_id=category["id"],
-        type_id=product_type["id"],
+        category_code=category["code"],
+        type_code=product_type["code"],
     )
 
     refused_category = admin_client.patch(
-        f"/api/v1/product-categories/{category['id']}",
+        f"/api/v1/product-categories/{category['code']}",
         json={"code": "NEW"},
         headers={**idempotency_headers(), "If-Match": '"1"'},
     )
     refused_type = admin_client.patch(
-        f"/api/v1/product-types/{product_type['id']}",
+        f"/api/v1/product-types/{product_type['code']}",
         json={"code": "NEWTYPE"},
         headers={**idempotency_headers(), "If-Match": '"1"'},
     )
@@ -185,12 +185,12 @@ def test_product_master_codes_are_immutable_after_use(admin_client: TestClient) 
     assert "immutable" in refused_type.json()["error"]["message"].lower()
 
     renamed = admin_client.patch(
-        f"/api/v1/product-categories/{category['id']}",
+        f"/api/v1/product-categories/{category['code']}",
         json={"name": "Renamed category"},
         headers={**idempotency_headers(), "If-Match": '"1"'},
     )
     retyped = admin_client.patch(
-        f"/api/v1/product-types/{product_type['id']}",
+        f"/api/v1/product-types/{product_type['code']}",
         json={"name": "Renamed type"},
         headers={**idempotency_headers(), "If-Match": '"1"'},
     )
@@ -201,7 +201,7 @@ def test_product_master_codes_are_immutable_after_use(admin_client: TestClient) 
 
     unused = create_product_category(admin_client, code="UNUSED", name="Unused category")
     renamed_code = admin_client.patch(
-        f"/api/v1/product-categories/{unused['id']}",
+        f"/api/v1/product-categories/{unused['code']}",
         json={"code": "USED"},
         headers={**idempotency_headers(), "If-Match": '"1"'},
     )
@@ -218,20 +218,20 @@ def test_referenced_product_masters_are_deactivated_not_deleted(admin_client: Te
         admin_client,
         uom_id=uom["id"],
         sku="SKU-REFERENCED-MASTERS",
-        category_id=category["id"],
-        type_id=product_type["id"],
+        category_code=category["code"],
+        type_code=product_type["code"],
     )
 
     for master, path in ((category, "product-categories"), (product_type, "product-types")):
-        deleted = admin_client.delete(f"/api/v1/{path}/{master['id']}")
+        deleted = admin_client.delete(f"/api/v1/{path}/{master['code']}")
         assert deleted.status_code == 405
         deactivated = admin_client.patch(
-            f"/api/v1/{path}/{master['id']}",
+            f"/api/v1/{path}/{master['code']}",
             json={"is_active": False},
             headers={**idempotency_headers(), "If-Match": '"1"'},
         )
         assert deactivated.status_code == 200, deactivated.text
-        detail = admin_client.get(f"/api/v1/{path}/{master['id']}")
+        detail = admin_client.get(f"/api/v1/{path}/{master['code']}")
         assert detail.status_code == 200
         assert detail.json()["is_active"] is False
 
@@ -245,8 +245,8 @@ def test_P2I_35_weights_and_volume_are_stored_to_three_places(
     product_type = create_product_type(admin_client, code="WEIGHTTYPE", name="Weight type")
     base = {
         "description": "Measured",
-        "category_id": category["id"],
-        "type_id": product_type["id"],
+        "category_code": category["code"],
+        "type_code": product_type["code"],
         "uom_id": uom["id"],
         "lead_time_days": 1,
     }
@@ -255,8 +255,8 @@ def test_P2I_35_weights_and_volume_are_stored_to_three_places(
         admin_client,
         uom_id=uom["id"],
         sku="SKU-MEASURED",
-        category_id=category["id"],
-        type_id=product_type["id"],
+        category_code=category["code"],
+        type_code=product_type["code"],
         net_weight_kg="1.234",
         gross_weight_kg="1.235",
         unit_volume_m3="0.123",
@@ -306,8 +306,8 @@ def test_P2I_35_weights_and_volume_are_stored_to_three_places(
             actor="test",
             sku="SKU-SERVICE-FOUR-PLACES",
             description="Service four places",
-            category_id=uuid.UUID(category["id"]),
-            type_id=uuid.UUID(product_type["id"]),
+            category_code=category["code"],
+            type_code=product_type["code"],
             uom_id=uuid.UUID(uom["id"]),
             net_weight_kg=Decimal("1.2345"),
         )
@@ -316,8 +316,8 @@ def test_P2I_35_weights_and_volume_are_stored_to_three_places(
             actor="test",
             sku="SKU-SERVICE-GROSS",
             description="Service gross below net",
-            category_id=uuid.UUID(category["id"]),
-            type_id=uuid.UUID(product_type["id"]),
+            category_code=category["code"],
+            type_code=product_type["code"],
             uom_id=uuid.UUID(uom["id"]),
             net_weight_kg=Decimal("2.000"),
             gross_weight_kg=Decimal("1.999"),
@@ -328,20 +328,20 @@ def test_product_master_etag_and_idempotent_update(admin_client: TestClient) -> 
     category = create_product_category(admin_client, code="ETAG", name="ETag category")
     product_type = create_product_type(admin_client, code="ETAGTYPE", name="ETag type")
 
-    detail = admin_client.get(f"/api/v1/product-categories/{category['id']}")
+    detail = admin_client.get(f"/api/v1/product-categories/{category['code']}")
     assert detail.headers["ETag"] == '"1"'
-    detail = admin_client.get(f"/api/v1/product-types/{product_type['id']}")
+    detail = admin_client.get(f"/api/v1/product-types/{product_type['code']}")
     assert detail.headers["ETag"] == '"1"'
 
     key = str(uuid.uuid4())
     headers = {"Idempotency-Key": key, "If-Match": '"1"'}
     first = admin_client.patch(
-        f"/api/v1/product-categories/{category['id']}",
+        f"/api/v1/product-categories/{category['code']}",
         json={"description": "Replayed"},
         headers=headers,
     )
     replay = admin_client.patch(
-        f"/api/v1/product-categories/{category['id']}",
+        f"/api/v1/product-categories/{category['code']}",
         json={"description": "Replayed"},
         headers=headers,
     )
@@ -351,7 +351,7 @@ def test_product_master_etag_and_idempotent_update(admin_client: TestClient) -> 
     assert replay.json() == first.json()
 
     stale = admin_client.patch(
-        f"/api/v1/product-categories/{category['id']}",
+        f"/api/v1/product-categories/{category['code']}",
         json={"description": "Stale"},
         headers={**idempotency_headers(), "If-Match": '"1"'},
     )
