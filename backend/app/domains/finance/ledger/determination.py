@@ -308,8 +308,6 @@ def _coerce_context(context: ResolutionContext | Mapping[str, Any]) -> Resolutio
     if isinstance(context, ResolutionContext):
         return context
     values = dict(context)
-    if values.get("product_category_code") is None and values.get("category_id") is not None:
-        values["product_category_code"] = values["category_id"]
     if values.get("charge_definition_id") is None and values.get("charge_definition") is not None:
         values["charge_definition_id"] = values["charge_definition"]
     allowed = {

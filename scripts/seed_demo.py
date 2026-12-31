@@ -573,8 +573,8 @@ class Seed:
         for (sku, desc, cat, uom, cost, sell, rop, sup_no, lot, expiry) in PRODUCTS:
             payload = {
                 "sku": sku, "description": desc,
-                "category_id": self.categories[cat]["id"],
-                "type_id": self.types["STANDARD"]["id"],
+                "category_code": self.categories[cat]["code"],
+                "type_code": self.types["STANDARD"]["code"],
                 "uom_id": self.uoms[uom]["id"],
                 "retail_price": sell,
                 "lead_time_days": SUPPLIERS[sup_no - 1][5],
