@@ -51,8 +51,8 @@ export function PriceListAddProductsDialog({
   const [mode, setMode] = useState<SelectionMode>("INDIVIDUAL");
   const [query, setQuery] = useState("");
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
-  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
-  const [selectedTypeIds, setSelectedTypeIds] = useState<string[]>([]);
+  const [selectedCategoryCodes, setSelectedCategoryCodes] = useState<string[]>([]);
+  const [selectedTypeCodes, setSelectedTypeCodes] = useState<string[]>([]);
 
   const close = () => {
     if (!busy) {
@@ -79,19 +79,19 @@ export function PriceListAddProductsDialog({
       return activeProducts.filter((product) => selected.has(product.id));
     }
     if (mode === "CATEGORY") {
-      const selected = new Set(selectedCategoryIds);
+      const selected = new Set(selectedCategoryCodes);
       return activeProducts.filter((product) =>
-        selected.has(product.category_id),
+        selected.has(product.category_code),
       );
     }
-    const selected = new Set(selectedTypeIds);
-    return activeProducts.filter((product) => selected.has(product.type_id));
+    const selected = new Set(selectedTypeCodes);
+    return activeProducts.filter((product) => selected.has(product.type_code));
   }, [
     activeProducts,
     mode,
-    selectedCategoryIds,
+    selectedCategoryCodes,
     selectedProductIds,
-    selectedTypeIds,
+    selectedTypeCodes,
   ]);
 
   const uniqueCandidates = useMemo(() => {
@@ -131,7 +131,7 @@ export function PriceListAddProductsDialog({
         .map((category) => ({
           category,
           productCount: activeProducts.filter(
-            (product) => product.category_id === category.id,
+            (product) => product.category_code === category.code,
           ).length,
         }))
         .filter(({ category }) =>
@@ -150,7 +150,7 @@ export function PriceListAddProductsDialog({
         .map((productType) => ({
           productType,
           productCount: activeProducts.filter(
-            (product) => product.type_id === productType.id,
+            (product) => product.type_code === productType.code,
           ).length,
         }))
         .filter(({ productType }) =>
@@ -351,10 +351,10 @@ export function PriceListAddProductsDialog({
           ) : (
             <div className="price-list-choice-list">
               {categoryRows.map(({ category, productCount }) => (
-                <label key={category.id} className="price-list-choice-row">
+                <label key={category.code} className="price-list-choice-row">
                   <input
                     type="checkbox"
-                    checked={selectedCategoryIds.includes(category.id)}
+                    checked={selectedCategoryCodes.includes(category.code)}
                     aria-label={t(
                       "pricing.select-category-category-category2",
                       "Select category {category} {category2}",
@@ -362,10 +362,10 @@ export function PriceListAddProductsDialog({
                     )}
                     onChange={(event) =>
                       toggleInList(
-                        selectedCategoryIds,
-                        category.id,
+                        selectedCategoryCodes,
+                        category.code,
                         event.target.checked,
-                        setSelectedCategoryIds,
+                        setSelectedCategoryCodes,
                       )
                     }
                   />
@@ -386,10 +386,10 @@ export function PriceListAddProductsDialog({
         ) : (
           <div className="price-list-choice-list">
             {productTypeRows.map(({ productType, productCount }) => (
-              <label key={productType.id} className="price-list-choice-row">
+              <label key={productType.code} className="price-list-choice-row">
                 <input
                   type="checkbox"
-                  checked={selectedTypeIds.includes(productType.id)}
+                  checked={selectedTypeCodes.includes(productType.code)}
                   aria-label={t(
                     "pricing.select-product-type-product-type-product-type2",
                     "Select product type {productType} {productType2}",
@@ -397,10 +397,10 @@ export function PriceListAddProductsDialog({
                   )}
                   onChange={(event) =>
                     toggleInList(
-                      selectedTypeIds,
-                      productType.id,
+                      selectedTypeCodes,
+                      productType.code,
                       event.target.checked,
-                      setSelectedTypeIds,
+                      setSelectedTypeCodes,
                     )
                   }
                 />

@@ -63,7 +63,7 @@ export function CategorySelect({
       <Select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">{allLabel}</option>
         {(query.data?.data ?? []).map((row) => (
-          <option key={row.id} value={row.id}>
+          <option key={row.code} value={row.code}>
             {row.name}
           </option>
         ))}

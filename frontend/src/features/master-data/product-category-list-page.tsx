@@ -56,7 +56,7 @@ export function ProductCategoryListPage({
 
   const deactivate = useMutation({
     mutationFn: (category: ProductCategoryRecord) =>
-      deactivateProductCategory(category.id),
+      deactivateProductCategory(category.code),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "product-categories"],
@@ -93,8 +93,8 @@ export function ProductCategoryListPage({
       render: (row) => (
         <Link
           className="row-link"
-          to="/master-data/product-categories/$categoryId"
-          params={{ categoryId: row.id }}
+          to="/master-data/product-categories/$categoryCode"
+          params={{ categoryCode: row.code }}
         >
           {row.name}
         </Link>
@@ -121,8 +121,8 @@ export function ProductCategoryListPage({
         <span className="row-actions">
           <Link
             className="row-action"
-            to="/master-data/product-categories/$categoryId"
-            params={{ categoryId: row.id }}
+            to="/master-data/product-categories/$categoryCode"
+            params={{ categoryCode: row.code }}
           >
             {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
@@ -270,7 +270,7 @@ export function ProductCategoryListPage({
           <DataTable
             columns={columns}
             rows={query.data.data}
-            getRowKey={(row) => row.id}
+            getRowKey={(row) => row.code}
             caption={t(
               "master-data.product-categories-with-code-name-description-and-2",
               "Product categories with code, name, description and active status.",

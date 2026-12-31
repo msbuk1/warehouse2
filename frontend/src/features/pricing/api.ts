@@ -135,9 +135,9 @@ export interface DiscountOut {
   product_id: string | null;
   product_code: string | null;
   product_name: string | null;
-  product_type_id: string | null;
+  product_type_code: string | null;
   product_type_name: string | null;
-  category_id: string | null;
+  category_code: string | null;
   category_name: string | null;
   discount_pct: string;
   valid_from: string | null;
@@ -148,8 +148,8 @@ export interface DiscountOut {
 export interface DiscountCreateInput {
   scope_type: DiscountScopeType;
   product_id?: string | null;
-  product_type_id?: string | null;
-  category_id?: string | null;
+  product_type_code?: string | null;
+  category_code?: string | null;
   discount_pct: string;
   valid_from?: string | null;
   valid_to?: string | null;
@@ -159,8 +159,8 @@ export interface DiscountCreateInput {
 export interface DiscountUpdateInput {
   scope_type?: DiscountScopeType;
   product_id?: string | null;
-  product_type_id?: string | null;
-  category_id?: string | null;
+  product_type_code?: string | null;
+  category_code?: string | null;
   discount_pct?: string;
   valid_from?: string | null;
   valid_to?: string | null;

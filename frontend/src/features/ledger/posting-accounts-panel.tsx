@@ -41,7 +41,7 @@ export interface PostingAccountsPanelProps {
   /** The master record this panel is mounted on (edit screens). */
   recordId?: string;
   productId?: string;
-  categoryId?: string;
+  categoryCode?: string;
   warehouseId?: string;
   supplierId?: string;
   customerId?: string;
@@ -100,7 +100,7 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
     (kind === "product"
       ? props.productId
       : kind === "category"
-        ? props.categoryId
+        ? props.categoryCode
         : kind === "warehouse"
           ? props.warehouseId
           : kind === "supplier"
@@ -122,7 +122,7 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
           role,
           transactionType: "GENERIC",
           warehouseId: kind === "warehouse" ? recordId : undefined,
-          productCategoryId: kind === "category" ? recordId : undefined,
+          productCategoryCode: kind === "category" ? recordId : undefined,
           productId: kind === "product" ? recordId : undefined,
           supplierId: kind === "supplier" ? recordId : undefined,
           customerId: kind === "customer" ? recordId : undefined,
@@ -158,7 +158,7 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
       case "product":
         return { ...base, product_id: recordId };
       case "category":
-        return { ...base, product_category_id: recordId };
+        return { ...base, product_category_code: recordId };
       case "warehouse":
         return { ...base, warehouse_id: recordId };
       case "supplier":

@@ -3,17 +3,17 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ProductCategoryFormPage } from "@/features/master-data/product-category-form-page";
 
 export const Route = createFileRoute(
-  "/_app/master-data/product-categories/$categoryId",
+  "/_app/master-data/product-categories/$categoryCode",
 )({
   component: EditProductCategoryRoute,
 });
 
 function EditProductCategoryRoute() {
-  const { categoryId } = Route.useParams();
+  const { categoryCode } = Route.useParams();
   const { auth, session } = Route.useRouteContext();
   return (
     <ProductCategoryFormPage
-      categoryId={categoryId}
+      categoryCode={categoryCode}
       canEdit={auth.hasPermission(session, "catalog:product:edit")}
       canViewPostingAccounts={auth.hasPermission(
         session,

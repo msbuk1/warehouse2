@@ -112,19 +112,19 @@ export const ROLE_METADATA: Record<AccountRole, RoleMetadata> = {
   INVENTORY: {
     accountTypes: ["ASSET"],
     requiresControl: true,
-    dimensions: ["product_id", "product_category_id", "warehouse_id"],
+    dimensions: ["product_id", "product_category_code", "warehouse_id"],
   },
   COGS: {
     accountTypes: ["EXPENSE"],
     requiresControl: false,
-    dimensions: ["product_id", "product_category_id", "warehouse_id"],
+    dimensions: ["product_id", "product_category_code", "warehouse_id"],
   },
   SALES_REVENUE: {
     accountTypes: ["REVENUE"],
     requiresControl: false,
     dimensions: [
       "product_id",
-      "product_category_id",
+      "product_category_code",
       "warehouse_id",
       "customer_id",
       "customer_group_id",
@@ -136,7 +136,7 @@ export const ROLE_METADATA: Record<AccountRole, RoleMetadata> = {
     requiresControl: false,
     dimensions: [
       "product_id",
-      "product_category_id",
+      "product_category_code",
       "warehouse_id",
       "customer_id",
       "customer_group_id",
@@ -148,7 +148,7 @@ export const ROLE_METADATA: Record<AccountRole, RoleMetadata> = {
     requiresControl: false,
     dimensions: [
       "product_id",
-      "product_category_id",
+      "product_category_code",
       "warehouse_id",
       "supplier_id",
       "country",
@@ -157,18 +157,18 @@ export const ROLE_METADATA: Record<AccountRole, RoleMetadata> = {
   PURCHASE_RETURNS: {
     accountTypes: ["EXPENSE"],
     requiresControl: false,
-    dimensions: ["product_id", "product_category_id", "warehouse_id", "supplier_id"],
+    dimensions: ["product_id", "product_category_code", "warehouse_id", "supplier_id"],
   },
   GRNI: { accountTypes: ["LIABILITY"], requiresControl: true, dimensions: [] },
   PURCHASE_PRICE_VARIANCE: {
     accountTypes: ["EXPENSE"],
     requiresControl: false,
-    dimensions: ["product_id", "product_category_id", "warehouse_id", "supplier_id"],
+    dimensions: ["product_id", "product_category_code", "warehouse_id", "supplier_id"],
   },
   STOCK_ADJUSTMENT_EXPENSE: {
     accountTypes: ["EXPENSE"],
     requiresControl: false,
-    dimensions: ["product_id", "product_category_id", "warehouse_id"],
+    dimensions: ["product_id", "product_category_code", "warehouse_id"],
   },
   AR_CONTROL: {
     accountTypes: ["ASSET"],
@@ -198,12 +198,12 @@ export const ROLE_METADATA: Record<AccountRole, RoleMetadata> = {
   FREIGHT_IN: {
     accountTypes: ["EXPENSE"],
     requiresControl: false,
-    dimensions: ["product_id", "product_category_id", "warehouse_id", "supplier_id"],
+    dimensions: ["product_id", "product_category_code", "warehouse_id", "supplier_id"],
   },
   FREIGHT_OUT: {
     accountTypes: ["EXPENSE"],
     requiresControl: false,
-    dimensions: ["product_id", "product_category_id", "warehouse_id", "customer_id"],
+    dimensions: ["product_id", "product_category_code", "warehouse_id", "customer_id"],
   },
 };
 
@@ -261,7 +261,7 @@ export function eligibleAccounts(
 
 export interface DeterminationDimensionValues {
   warehouseId: string;
-  productCategoryId: string;
+  productCategoryCode: string;
   productId: string;
   supplierId: string;
   customerId: string;
@@ -271,7 +271,7 @@ export interface DeterminationDimensionValues {
 
 export const EMPTY_DIMENSIONS: DeterminationDimensionValues = {
   warehouseId: "",
-  productCategoryId: "",
+  productCategoryCode: "",
   productId: "",
   supplierId: "",
   customerId: "",

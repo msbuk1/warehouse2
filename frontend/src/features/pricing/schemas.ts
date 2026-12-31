@@ -417,9 +417,9 @@ export const discountSchema = z
     }),
     productId: z.string(),
     productDisplay: z.string(),
-    productTypeId: z.string(),
+    productTypeCode: z.string(),
     productTypeDisplay: z.string(),
-    categoryId: z.string(),
+    categoryCode: z.string(),
     categoryDisplay: z.string(),
     discountPct: discountPctField(t("pricing.discount", "Discount %")),
     validFrom: optionalDateField(t("common.valid-from", "Valid from")),
@@ -435,17 +435,17 @@ export const discountSchema = z
         message: t("common.product-is-required", "Product is required."),
       });
     }
-    if (values.scopeType === "TYPE" && !values.productTypeId.trim()) {
+    if (values.scopeType === "TYPE" && !values.productTypeCode.trim()) {
       ctx.addIssue({
         code: "custom",
-        path: ["productTypeId"],
+        path: ["productTypeCode"],
         message: t("pricing.product-type-is-required", "Product type is required."),
       });
     }
-    if (values.scopeType === "CATEGORY" && !values.categoryId.trim()) {
+    if (values.scopeType === "CATEGORY" && !values.categoryCode.trim()) {
       ctx.addIssue({
         code: "custom",
-        path: ["categoryId"],
+        path: ["categoryCode"],
         message: t("common.category-is-required", "Category is required."),
       });
     }

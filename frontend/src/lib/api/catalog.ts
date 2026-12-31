@@ -183,8 +183,10 @@ export interface PageParams {
 
 export interface ProductListParams extends PageParams {
   isActive?: boolean;
-  categoryId?: string;
-  typeId?: string;
+  /** Natural key: the product category code (ADR 0056). */
+  categoryCode?: string;
+  /** Natural key: the product type code (ADR 0056). */
+  typeCode?: string;
 }
 
 export interface UomListParams extends PageParams {
@@ -225,8 +227,8 @@ function productListQuery(params: ProductListParams): ProductListQuery {
     page_size: params.pageSize,
     search: params.search,
     is_active: params.isActive,
-    category_id: params.categoryId,
-    type_id: params.typeId,
+    category: params.categoryCode,
+    type: params.typeCode,
   };
 }
 
@@ -330,11 +332,11 @@ export function listProductCategories(
 }
 
 export function getProductCategoryRecord(
-  categoryId: string,
+  code: string,
   signal?: AbortSignal,
 ): Promise<ApiResult<ProductCategoryRecord>> {
   return apiRequestWithMeta<ProductCategoryRecord>(
-    `${BASE}/product-categories/${categoryId}`,
+    `${BASE}/product-categories/${code}`,
     { signal },
   );
 }
@@ -348,27 +350,27 @@ export function createProductCategory(
 }
 
 export function updateProductCategory(
-  categoryId: string,
+  code: string,
   input: ProductCategoryUpdateInput,
   etag: string,
 ): Promise<ApiResult<ProductCategoryRecord>> {
   return apiMutationWithMeta<ProductCategoryRecord>(
-    `${BASE}/product-categories/${categoryId}`,
+    `${BASE}/product-categories/${code}`,
     { method: "PATCH", body: input, headers: { "If-Match": etag } },
   );
 }
 
 export async function deactivateProductCategory(
-  categoryId: string,
+  code: string,
 ): Promise<void> {
-  const current = await getProductCategoryRecord(categoryId);
+  const current = await getProductCategoryRecord(code);
   if (!current.etag) {
     throw new Error(t(
       "common.the-product-category-did-not-return-an",
       "The product category did not return an ETag.",
     ));
   }
-  await updateProductCategory(categoryId, { is_active: false }, current.etag);
+  await updateProductCategory(code, { is_active: false }, current.etag);
 }
 
 // ---------------------------------------------------------------------------
@@ -386,11 +388,11 @@ export function listProductTypes(
 }
 
 export function getProductTypeRecord(
-  typeId: string,
+  code: string,
   signal?: AbortSignal,
 ): Promise<ApiResult<ProductTypeRecord>> {
   return apiRequestWithMeta<ProductTypeRecord>(
-    `${BASE}/product-types/${typeId}`,
+    `${BASE}/product-types/${code}`,
     { signal },
   );
 }
@@ -404,23 +406,23 @@ export function createProductType(
 }
 
 export function updateProductType(
-  typeId: string,
+  code: string,
   input: ProductTypeUpdateInput,
   etag: string,
 ): Promise<ApiResult<ProductTypeRecord>> {
-  return apiMutationWithMeta<ProductTypeRecord>(`${BASE}/product-types/${typeId}`, {
+  return apiMutationWithMeta<ProductTypeRecord>(`${BASE}/product-types/${code}`, {
     method: "PATCH",
     body: input,
     headers: { "If-Match": etag },
   });
 }
 
-export async function deactivateProductType(typeId: string): Promise<void> {
-  const current = await getProductTypeRecord(typeId);
+export async function deactivateProductType(code: string): Promise<void> {
+  const current = await getProductTypeRecord(code);
   if (!current.etag) {
     throw new Error(t("common.the-product-type-did-not-return-an", "The product type did not return an ETag."));
   }
-  await updateProductType(typeId, { is_active: false }, current.etag);
+  await updateProductType(code, { is_active: false }, current.etag);
 }
 
 // ---------------------------------------------------------------------------

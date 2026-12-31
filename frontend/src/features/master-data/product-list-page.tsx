@@ -64,10 +64,10 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
   const [statusInput, setStatusInput] = useState<StatusFilter>("all");
   const [applied, setApplied] = useState<{
     search: string;
-    categoryId: string;
-    typeId: string;
+    categoryCode: string;
+    typeCode: string;
     isActive: boolean | undefined;
-  }>({ search: "", categoryId: "", typeId: "", isActive: undefined });
+  }>({ search: "", categoryCode: "", typeCode: "", isActive: undefined });
   const [page, setPage] = useState(1);
   const [pendingDeactivate, setPendingDeactivate] =
     useState<ProductRecord | null>(null);
@@ -78,8 +78,8 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
       page,
       pageSize: PAGE_SIZE,
       search: applied.search || undefined,
-      categoryId: applied.categoryId || undefined,
-      typeId: applied.typeId || undefined,
+      categoryCode: applied.categoryCode || undefined,
+      typeCode: applied.typeCode || undefined,
       isActive: applied.isActive,
     }),
   );
@@ -228,8 +228,8 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
 
   const filterActive =
     applied.search !== "" ||
-    applied.categoryId !== "" ||
-    applied.typeId !== "" ||
+    applied.categoryCode !== "" ||
+    applied.typeCode !== "" ||
     applied.isActive !== undefined;
 
   return (
@@ -270,8 +270,8 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
             setPage(1);
             setApplied({
               search: searchInput.trim(),
-              categoryId: categoryInput,
-              typeId: typeInput,
+              categoryCode: categoryInput,
+              typeCode: typeInput,
               isActive: statusValue(statusInput),
             });
           }}
@@ -295,7 +295,7 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
             >
               <option value="">{t("common.all", "All")}</option>
               {(categoriesQuery.data?.data ?? []).map((category) => (
-                <option key={category.id} value={category.id}>
+                <option key={category.code} value={category.code}>
                   {category.code} · {category.name}
                 </option>
               ))}
@@ -310,7 +310,7 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
             >
               <option value="">{t("common.all", "All")}</option>
               {(productTypesQuery.data?.data ?? []).map((productType) => (
-                <option key={productType.id} value={productType.id}>
+                <option key={productType.code} value={productType.code}>
                   {productType.code} · {productType.name}
                 </option>
               ))}
@@ -340,8 +340,8 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
                 setStatusInput("all");
                 setApplied({
                   search: "",
-                  categoryId: "",
-                  typeId: "",
+                  categoryCode: "",
+                  typeCode: "",
                   isActive: undefined,
                 });
                 setPage(1);

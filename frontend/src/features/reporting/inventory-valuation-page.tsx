@@ -29,7 +29,7 @@ import { sentenceCase } from "@/lib/wording";
 
 export interface InventoryValuationSearch {
   warehouseId: string;
-  categoryId: string;
+  categoryCode: string;
   page: number;
 }
 
@@ -41,12 +41,12 @@ export function InventoryValuationPage({
   canExport,
 }: ReportSearchProps<InventoryValuationSearch>) {
   const [warehouseInput, setWarehouseInput] = useState(search.warehouseId);
-  const [categoryInput, setCategoryInput] = useState(search.categoryId);
+  const [categoryInput, setCategoryInput] = useState(search.categoryCode);
 
   const query = useQuery(
     inventoryValuationQueryOptions({
       warehouseId: search.warehouseId || undefined,
-      categoryId: search.categoryId || undefined,
+      categoryCode: search.categoryCode || undefined,
       page: search.page,
       pageSize: PAGE_SIZE,
     }),
@@ -57,13 +57,13 @@ export function InventoryValuationPage({
   const apply = () =>
     onSearchChange({
       warehouseId: warehouseInput,
-      categoryId: categoryInput,
+      categoryCode: categoryInput,
       page: 1,
     });
   const reset = () => {
     setWarehouseInput("");
     setCategoryInput("");
-    onSearchChange({ warehouseId: "", categoryId: "", page: 1 });
+    onSearchChange({ warehouseId: "", categoryCode: "", page: 1 });
   };
 
   const columns: DataTableColumn<InventoryValuationRowOut>[] = [
@@ -160,7 +160,7 @@ export function InventoryValuationPage({
               reportKey: "inventory_valuation",
               params: cleanExportParams({
                 warehouse_id: search.warehouseId,
-                category_id: search.categoryId,
+                category_code: search.categoryCode,
               }),
             }
           : null

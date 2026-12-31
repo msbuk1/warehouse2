@@ -165,7 +165,7 @@ const pickerRowColumns: EntityPickerColumn<PickerRow>[] = [
 
 type DimensionFieldKey =
   | "warehouseId"
-  | "productCategoryId"
+  | "productCategoryCode"
   | "productId"
   | "supplierId"
   | "customerId"
@@ -222,8 +222,8 @@ export function DeterminationDimensionFields({
       secondary: row.name,
       status: row.is_active ? "ACTIVE" : "INACTIVE",
     })),
-    productCategoryId: (categoriesQuery.data?.data ?? []).map((row) => ({
-      id: row.id,
+    productCategoryCode: (categoriesQuery.data?.data ?? []).map((row) => ({
+      id: row.code,
       primary: row.code,
       secondary: row.name,
       status: row.is_active ? "ACTIVE" : "INACTIVE",
@@ -256,7 +256,7 @@ export function DeterminationDimensionFields({
 
   const pendingByField: Record<DimensionFieldKey, boolean> = {
     warehouseId: warehousesQuery.isPending,
-    productCategoryId: categoriesQuery.isPending,
+    productCategoryCode: categoriesQuery.isPending,
     productId: productsQuery.isPending,
     supplierId: suppliersQuery.isPending,
     customerId: customersQuery.isPending,
@@ -273,7 +273,7 @@ export function DeterminationDimensionFields({
       searchPlaceholder: t("common.search-code-or-name", "Search code or name"),
     },
     {
-      key: "productCategoryId",
+      key: "productCategoryCode",
       id: `${idPrefix}-product-category`,
       label: t("ledger.product-category", "Product category"),
       pickerTitle: t("common.select-product-category", "Select product category"),

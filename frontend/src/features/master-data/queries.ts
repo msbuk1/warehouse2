@@ -34,12 +34,12 @@ export const masterDataKeys = {
     ["master-data", "product", productId] as const,
   productCategories: (params: ProductCategoryListParams) =>
     ["master-data", "product-categories", params] as const,
-  productCategory: (categoryId: string) =>
-    ["master-data", "product-category", categoryId] as const,
+  productCategory: (code: string) =>
+    ["master-data", "product-category", code] as const,
   productTypes: (params: ProductTypeListParams) =>
     ["master-data", "product-types", params] as const,
-  productType: (typeId: string) =>
-    ["master-data", "product-type", typeId] as const,
+  productType: (code: string) =>
+    ["master-data", "product-type", code] as const,
   productWarehouses: (params: ProductWarehouseListParams) =>
     ["master-data", "product-warehouses", params] as const,
   uoms: (params: UomListParams) => ["master-data", "uoms", params] as const,
@@ -82,11 +82,11 @@ export function productCategoriesQueryOptions(
   });
 }
 
-export function productCategoryQueryOptions(categoryId: string) {
+export function productCategoryQueryOptions(code: string) {
   return queryOptions({
-    queryKey: masterDataKeys.productCategory(categoryId),
-    queryFn: ({ signal }) => getProductCategoryRecord(categoryId, signal),
-    enabled: Boolean(categoryId),
+    queryKey: masterDataKeys.productCategory(code),
+    queryFn: ({ signal }) => getProductCategoryRecord(code, signal),
+    enabled: Boolean(code),
   });
 }
 
@@ -97,11 +97,11 @@ export function productTypesQueryOptions(params: ProductTypeListParams = {}) {
   });
 }
 
-export function productTypeQueryOptions(typeId: string) {
+export function productTypeQueryOptions(code: string) {
   return queryOptions({
-    queryKey: masterDataKeys.productType(typeId),
-    queryFn: ({ signal }) => getProductTypeRecord(typeId, signal),
-    enabled: Boolean(typeId),
+    queryKey: masterDataKeys.productType(code),
+    queryFn: ({ signal }) => getProductTypeRecord(code, signal),
+    enabled: Boolean(code),
   });
 }
 
