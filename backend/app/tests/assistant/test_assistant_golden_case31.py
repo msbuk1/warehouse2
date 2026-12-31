@@ -445,6 +445,81 @@ def test_AST_22_shipped_case_31_rejects_the_issue_181_symptom(
     }
 
 
+def test_AST_22_shipped_case_31_grades_a_recovered_attempt_with_real_validation_detail(
+    case31: GoldenItem, query_session: Session
+) -> None:
+    """Issue 181: a recovered malformed attempt passes end to end (AST-22).
+
+    The first attempt is produced by the real dispatcher over the real
+    ``BuilderDefinition`` (malformed ``sort``), wrapped by the real
+    ``build_tool_envelope`` with the field detail the dispatcher derived,
+    then graded against the shipped G031 — the path the generic
+    ``INVALID_ARGUMENTS`` message used to fail.
+    """
+    import asyncio
+
+    from app.domains.assistant.engine import build_tool_envelope
+    from app.domains.assistant.errors import AssistantErrorCode
+    from app.domains.assistant.tools import ToolCallInput, ToolDefinition, ToolDispatcher
+    from app.domains.reporting.querywriter import BuilderDefinition
+
+    async def handler(arguments: Any) -> dict[str, Any]:
+        return {"ok": True}
+
+    dispatcher = ToolDispatcher(
+        {
+            _TOOL: ToolDefinition(
+                name=_TOOL,
+                description="test-only",
+                arguments_model=BuilderDefinition,
+                handler=handler,
+            )
+        }
+    )
+    bad = asyncio.run(
+        dispatcher.dispatch(
+            [
+                ToolCallInput(
+                    index=0,
+                    id="call-1",
+                    name=_TOOL,
+                    arguments=(
+                        '{"view":"reporting_products",'
+                        '"sort":[{"field":"type_code","direction":"asc"}]}'
+                    ),
+                )
+            ]
+        )
+    )[0]
+    assert bad.error_code is AssistantErrorCode.INVALID_ARGUMENTS
+    assert bad.validation_field == "sort.0.key"
+    assert bad.validation_expected
+
+    failure = build_tool_envelope(
+        bad.tool_name,
+        bad.result,
+        bad.error_code,
+        validation_field=bad.validation_field,
+        validation_expected=bad.validation_expected,
+    )
+    error = json.loads(failure)["error"]
+    assert error["field"] == "sort.0.key"
+    assert error["expected"]
+
+    rows = report_rows(query_session, _case31_arguments(case31))
+    arguments = json.dumps(_case31_arguments(case31))
+    evidence = ItemEvidence(
+        outcome="completed",
+        text=_case31_answer(rows),
+        error_code=None,
+        executed_tools=(_TOOL, _TOOL),
+        tool_arguments=((_TOOL, arguments), (_TOOL, arguments)),
+        tool_results=((_TOOL, failure), (_TOOL, _ok_envelope(rows))),
+    )
+    graded = golden.grade_item(case31, evidence, session=query_session)
+    assert graded.status == "passed", graded.failures
+
+
 # ---------------------------------------------------------------------------
 # AST-22 — load_suite validates the new fields fail-closed
 # ---------------------------------------------------------------------------
