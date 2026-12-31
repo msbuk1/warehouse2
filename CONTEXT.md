@@ -358,6 +358,8 @@ Features 01–22, 24–28, 30, 38, 40 and 41 are implemented. Feature 48 is in p
     uses labels, and administrators reword or translate them at `/system/labels`
     (`backend/app/domains/labels/`, `frontend/src/lib/labels.ts`; ADR-0054).
     XLIFF 1.2 files go out to translators from the same screen and come back checked.
+    Labels can be filtered by screen, area and type (issue 184); `npm run labels` keeps
+    `backend/app/domains/labels/screens.json` in step with the code.
   - Alembic head is `20261230_0080` (latest: 0080 import document results, 0079 data-load sessions, 0078 budgets, 0077 company settings, 0076 low-stock reporting view, 0075 assistant provider plumbing, 0074 custom labels; 0068–0073 supplier
     items, invoice order links, delivery terms/goods-in, purchase price source and
     printed supplier details; earlier examples: 0064 inspector setting, 0058 replaces

@@ -12,35 +12,79 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { apiErrorMessage } from "@/features/ledger/errors";
-import { currentLanguage, DEFAULT_LANGUAGE, t } from "@/lib/labels";
+import { currentLanguage, DEFAULT_LANGUAGE, t, tn } from "@/lib/labels";
 import {
   resetLabelText,
   saveLabelText,
+  type LabelFilters,
   type LabelListParams,
   type LabelRecord,
   type LabelState,
 } from "./api";
 import { LanguagesPanel } from "./languages-panel";
-import { labelKeys, labelsQueryOptions, languagesQueryOptions } from "./queries";
+import {
+  labelFiltersQueryOptions,
+  labelKeys,
+  labelsQueryOptions,
+  languagesQueryOptions,
+} from "./queries";
 import { TranslationFilesPanel } from "./translation-files-panel";
 
 const PAGE_SIZE = 25;
 /** Longer text gets a box that shows more than one line. */
 const LONG_TEXT = 60;
 
-/** "src/features/sales/sales-order-form-page.tsx" becomes "Sales order form". */
-function screenName(path: string): string {
-  const name = path
-    .replace(/^.*\//, "")
-    .replace(/\.\w+$/, "")
-    .replace(/-page$/, "")
-    .replace(/[-.$_]+/g, " ")
-    .trim();
-  return name.charAt(0).toUpperCase() + name.slice(1);
+/** What each type of label is called. A type that is not listed shows its code. */
+const KIND_NAMES: Record<string, string> = {
+  button: t("labels.kind-button", "Button"),
+  column: t("labels.kind-column", "Column heading"),
+  field: t("labels.kind-field", "Field name"),
+  heading: t("labels.kind-heading", "Heading"),
+  hint: t("labels.kind-hint", "Hint"),
+  message: t("labels.kind-message", "Message"),
+  status: t("labels.kind-status", "Status word"),
+  text: t("labels.kind-text", "Other text"),
+  tooltip: t("labels.kind-tooltip", "Tooltip"),
+};
+
+const GROUPS = [
+  { group: "page", title: t("labels.group-page", "On the page itself") },
+  { group: "panels", title: t("labels.group-panels", "In its panels and dialogs") },
+  { group: "shared", title: t("labels.group-shared", "Shared labels") },
+] as const;
+
+/** Screens by area, in the order the server lists them. */
+function screensByArea(screens: LabelFilters["screens"]) {
+  const areas = new Map<string | null, LabelFilters["screens"]>();
+  for (const screen of screens) {
+    areas.set(screen.area, [...(areas.get(screen.area) ?? []), screen]);
+  }
+  return [...areas];
 }
 
-function whereUsed(label: LabelRecord): string {
-  return [...new Set(label.used_in.map(screenName))].slice(0, 3).join(", ");
+/** Where else a label shows, so that nobody changes other screens by accident. */
+function ScreensNote({ label }: { label: LabelRecord }) {
+  const others = label.screen_count - 1;
+  if (label.group) {
+    return others > 0 ? (
+      <span className="cell-sub">
+        {tn("labels.also-on-screens", others, {
+          one: "A change also shows on {count} other screen",
+          other: "A change also shows on {count} other screens",
+        })}
+      </span>
+    ) : null;
+  }
+  if (label.screens.length === 0) return null;
+  const screens = label.screens.join(", ");
+  const more = label.screen_count - label.screens.length;
+  return (
+    <span className="cell-sub">
+      {more > 0
+        ? t("labels.used-on-and-more", "Used on: {screens} and {more} more", { screens, more })
+        : t("labels.used-on", "Used on: {screens}", { screens })}
+    </span>
+  );
 }
 
 function LabelStatus({ label }: { label: LabelRecord }) {
@@ -64,6 +108,9 @@ export function LabelsPage() {
     language: DEFAULT_LANGUAGE,
     state: "all",
     search: "",
+    screen: "",
+    area: "",
+    kind: "",
     page: 1,
     pageSize: PAGE_SIZE,
   });
@@ -73,6 +120,7 @@ export function LabelsPage() {
   const [reloadToSee, setReloadToSee] = useState(false);
 
   const languages = useQuery(languagesQueryOptions());
+  const choices = useQuery(labelFiltersQueryOptions());
   const query = useQuery({ ...labelsQueryOptions(filters), placeholderData: keepPreviousData });
   const { language } = filters;
   const languageName =
@@ -125,11 +173,7 @@ export function LabelsPage() {
         <>
           {language === DEFAULT_LANGUAGE ? row.built_in_english : row.english}
           <span className="cell-sub">{row.key}</span>
-          {row.used_in.length > 0 ? (
-            <span className="cell-sub">
-              {t("labels.used-on", "Used on: {screens}", { screens: whereUsed(row) })}
-            </span>
-          ) : null}
+          <ScreensNote label={row} />
         </>
       ),
     },
@@ -274,6 +318,52 @@ export function LabelsPage() {
             </Select>
           </label>
           <label className="filter-field">
+            <span>{t("labels.screen", "Screen")}</span>
+            <Select
+              value={filters.screen}
+              onChange={(event) => filterBy({ screen: event.target.value })}
+            >
+              <option value="">{t("labels.all-screens", "All screens")}</option>
+              {screensByArea(choices.data?.screens ?? []).map(([area, screens]) => (
+                <optgroup key={area ?? ""} label={area ?? t("labels.no-one-screen", "Not on one screen")}>
+                  {screens.map((screen) => (
+                    <option key={screen.id} value={screen.id}>
+                      {screen.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </Select>
+          </label>
+          <label className="filter-field">
+            <span>{t("labels.area", "Area")}</span>
+            <Select
+              value={filters.area}
+              onChange={(event) => filterBy({ area: event.target.value })}
+            >
+              <option value="">{t("labels.all-areas", "All areas")}</option>
+              {(choices.data?.areas ?? []).map((area) => (
+                <option key={area.code} value={area.code}>
+                  {area.name}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <label className="filter-field">
+            <span>{t("labels.type", "Type")}</span>
+            <Select
+              value={filters.kind}
+              onChange={(event) => filterBy({ kind: event.target.value })}
+            >
+              <option value="">{t("labels.all-types", "All types")}</option>
+              {(choices.data?.kinds ?? []).map((kind) => (
+                <option key={kind} value={kind}>
+                  {KIND_NAMES[kind] ?? kind}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <label className="filter-field">
             <span>{t("labels.show", "Show")}</span>
             <Select
               value={filters.state}
@@ -298,6 +388,21 @@ export function LabelsPage() {
             <Button type="submit">{t("common.action-search", "Search")}</Button>
           </div>
         </form>
+        {choices.isError ? (
+          <PanelBody>
+            <div className="error-state" role="alert">
+              {apiErrorMessage(
+                choices.error,
+                t("labels.filters-failed", "The screens, areas and types could not be loaded."),
+              )}
+            </div>
+            <div className="form-actions">
+              <Button onClick={() => void choices.refetch()}>
+                {t("common.action-retry", "Retry")}
+              </Button>
+            </div>
+          </PanelBody>
+        ) : null}
         {query.isPending ? (
           <div className="empty-state" role="status">
             <strong>{t("labels.loading-labels", "Loading labels")}</strong>
@@ -316,6 +421,23 @@ export function LabelsPage() {
               </Button>
             </div>
           </PanelBody>
+        ) : query.data.data.some((row) => row.group) ? (
+          GROUPS.map(({ group, title }) => {
+            const rows = query.data.data.filter((row) => row.group === group);
+            return rows.length > 0 ? (
+              <section key={group} aria-labelledby={`labels-${group}`}>
+                <h3 className="label-group" id={`labels-${group}`}>
+                  {title}
+                </h3>
+                <DataTable
+                  columns={columns}
+                  rows={rows}
+                  getRowKey={(row) => row.key}
+                  caption={title}
+                />
+              </section>
+            ) : null;
+          })
         ) : (
           <DataTable
             columns={columns}
@@ -349,7 +471,9 @@ export function LabelsPage() {
       {languages.data ? (
         <LanguagesPanel
           languages={languages.data}
-          onAdded={(code) => filterBy({ language: code, state: "untranslated" })}
+          onAdded={(code) =>
+            filterBy({ language: code, state: "untranslated", screen: "", area: "", kind: "" })
+          }
         />
       ) : null}
     </>

@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.domains.labels.catalogue import LabelGroup
 from app.domains.labels.models import LANGUAGE_CODE_PATTERN
 
 LabelState = Literal["all", "changed", "untranslated", "review"]
@@ -38,11 +39,38 @@ class LabelTextsOut(BaseModel):
     texts: dict[str, str]
 
 
+class LabelScreenOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str
+    area: str | None
+    """The name of the area it belongs to, or nothing when it is not a real screen."""
+
+
+class LabelAreaOut(BaseModel):
+    code: str
+    name: str
+
+
+class LabelFiltersOut(BaseModel):
+    """What the label list can be filtered by."""
+
+    screens: list[LabelScreenOut]
+    areas: list[LabelAreaOut]
+    kinds: list[str]
+
+
 class LabelOut(BaseModel):
     key: str
     area: str
     kind: str
     used_in: list[str]
+    screens: list[str]
+    """The names of the first few screens that show it."""
+    screen_count: int
+    group: LabelGroup | None
+    """Where it is on the screen asked for: the page itself, a panel, or shared."""
     placeholders: list[str]
     max_length: int
     built_in_english: str

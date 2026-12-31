@@ -55,6 +55,9 @@ async function mockLabels(
       area: key.split(".")[0],
       kind: "text",
       used_in: ["src/features/sales/sales-order-form-page.tsx"],
+      screens: ["Sales order form"],
+      screen_count: 1,
+      group: null as string | null,
       max_length: 200,
       text: own ?? fallback,
       default_text: fallback,
@@ -94,12 +97,34 @@ async function mockLabels(
     const data = LABELS.map((label) => present(label, language)).filter(
       (row) =>
         (query.get("state") !== "changed" || row.is_changed) &&
-        (query.get("state") !== "untranslated" || !row.is_translated),
+        (query.get("state") !== "untranslated" || !row.is_translated) &&
+        (!query.has("area") || row.area === query.get("area")),
     );
+    if (query.has("screen")) {
+      for (const row of data) {
+        row.group = row.area === "sales" ? "shared" : "page";
+        row.screen_count = row.area === "sales" ? 4 : 1;
+      }
+    }
     return route.fulfill({
       json: { data, pagination: { page: 1, page_size: 25, total: data.length } },
     });
   });
+  await page.route("**/api/v1/labels/filters", (route) =>
+    route.fulfill({
+      json: {
+        screens: [
+          { id: "sales/sales-order-form-page", name: "Sales order form", area: "Sales" },
+          { id: "status-words", name: "Status words", area: null },
+        ],
+        areas: [
+          { code: "layout", name: "Menu and top bar" },
+          { code: "sales", name: "Sales" },
+        ],
+        kinds: ["button", "text"],
+      },
+    }),
+  );
   await page.route("**/api/v1/labels/*/texts/*", (route) => {
     const [key, , language] = route.request().url().split("/").slice(-3);
     const label = LABELS.find((item) => item.key === key);
@@ -170,6 +195,29 @@ test("a new language opens on the labels it still needs", async ({ page }) => {
   await expect(page.getByLabel("Show")).toHaveValue("untranslated");
   const row = page.getByRole("row", { name: /layout\.user-profile/ });
   await expect(row.getByText("Not translated")).toBeVisible();
+});
+
+test("UI-08 labels are filtered by screen, area and type", async ({ page }) => {
+  await mockLabels(page);
+  await page.goto("/system/labels");
+  await expect(page.getByText("Used on: Sales order form").first()).toBeVisible();
+
+  const asked = page.waitForRequest(/screen=sales%2Fsales-order-form-page/);
+  await page.getByRole("combobox", { name: "Screen", exact: true }).selectOption("Sales order form");
+  await asked;
+  const own = page.getByRole("region", { name: "On the page itself" });
+  await expect(own.getByText("layout.user-profile")).toBeVisible();
+  await expect(own.getByText("A change also shows on")).toHaveCount(0);
+  const shared = page.getByRole("region", { name: "Shared labels" });
+  await expect(shared.getByText("A change also shows on 3 other screens")).toBeVisible();
+
+  // The filters work together.
+  const both = page.waitForRequest(/screen=sales.*area=sales.*kind=text/);
+  await page.getByRole("combobox", { name: "Area", exact: true }).selectOption("Sales");
+  await page.getByRole("combobox", { name: "Type", exact: true }).selectOption("Other text");
+  await both;
+  await expect(own).toHaveCount(0);
+  await expect(shared.getByText("sales.count-lines")).toBeVisible();
 });
 
 test("a user picks a language and the page reloads in it", async ({ page }) => {

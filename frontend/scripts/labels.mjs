@@ -13,6 +13,8 @@
  * English stays beside the code that shows it: t("key", "English"). The
  * catalogue lists every key for the server, the Labels screen and translators.
  * --wrap and --check cover every screen, or the files named.
+ * Beside the catalogue, screens.json lists the labels of every screen, so that the
+ * Labels screen can show one screen at a time.
  * To leave a piece of text alone, put a "not a label" comment on its line or
  * the line above.
  */
@@ -22,6 +24,7 @@ import ts from "typescript";
 import { isCapitals, plainCase } from "../src/lib/plain-case.ts";
 
 const CATALOGUE = "../backend/app/domains/labels/catalogue.json";
+const SCREENS = "../backend/app/domains/labels/screens.json";
 const args = process.argv.slice(2);
 const wrap = args.includes("--wrap");
 const check = args.includes("--check");
@@ -381,6 +384,142 @@ function collect(file) {
   visit(file);
 }
 
+// --- Which screens show a label --------------------------------------------------
+
+/** Parts of the page around every screen, and controls used on all of them. */
+const SHARED_FILE = /^src\/(components|lib)\//;
+const statementLabels = new Map();
+const statementUses = new Map();
+
+/** The statement at the top of a file that holds this piece of code. */
+function topStatement(node) {
+  let top = node;
+  while (top.parent && !ts.isSourceFile(top.parent)) top = top.parent;
+  return top.parent ? top : null;
+}
+
+const isScreenSource = new Set(sources);
+
+/** The labels a top-level statement shows itself, and the statements it uses. */
+function readStatement(statement) {
+  const labels = new Set();
+  const uses = new Set();
+  const addSymbol = (symbol) => {
+    const found = symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+    for (const declaration of found?.declarations ?? []) {
+      if (!isScreenSource.has(declaration.getSourceFile())) continue;
+      const top = topStatement(declaration);
+      // A route that asks its parent route for the session does not show it.
+      if (top && top !== statement && (!isRoute(shortName(top.getSourceFile())) || top.getSourceFile() === statement.getSourceFile())) uses.add(top);
+    }
+  };
+  const visit = (node) => {
+    if (ts.isTypeNode(node) || ts.isImportDeclaration(node)) return;
+    if (isLabelCall(node) && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0])) {
+      const key = node.arguments[0].text;
+      if (node.expression.text === "tn") labels.add(`${key}.one`).add(`${key}.other`);
+      else labels.add(key);
+    }
+    if (ts.isCallExpression(node) && node.expression.kind === K.ImportKeyword) {
+      // A screen or panel that loads later, such as the document designer.
+      const module = checker.getSymbolAtLocation(node.arguments[0]);
+      if (module) checker.getExportsOfModule(module).forEach(addSymbol);
+    }
+    if (ts.isShorthandPropertyAssignment(node)) addSymbol(checker.getShorthandAssignmentValueSymbol(node));
+    else if (ts.isIdentifier(node)) addSymbol(checker.getSymbolAtLocation(node));
+    ts.forEachChild(node, visit);
+  };
+  visit(statement);
+  statementLabels.set(statement, labels);
+  statementUses.set(statement, uses);
+}
+
+function usesOf(statement) {
+  if (!statementUses.has(statement)) readStatement(statement);
+  return statementUses.get(statement);
+}
+
+/** Every statement that can be reached from these, themselves included. */
+function reachedFrom(statements) {
+  const seen = new Set(statements);
+  for (const statement of seen) for (const next of usesOf(statement)) seen.add(next);
+  return seen;
+}
+
+const isRoute = (name) => name.startsWith("src/routes/");
+const isFeatureFile = (name) => /^src\/features\/.*\.tsx$/.test(name);
+
+/** Names that a file or folder name cannot give. */
+const SCREEN_NAMES = { "src/routes/__root.tsx": "Error pages", "src/routes/_app.tsx": "Menu and top bar", "src/routes/_app/denied.tsx": "Access denied" };
+const SCREEN_WORDS = { vat: "VAT", mfa: "MFA", ar: "AR", pos: "PO", uom: "unit of measure" };
+
+function screenTitle(name, area, isGeneral) {
+  if (name in SCREEN_NAMES) return SCREEN_NAMES[name];
+  const file = name.replace(/^.*\//, "").replace(/\.\w+$/, "").replace(/-page$/, "");
+  const words = (isGeneral ? `${area}-${file}` : file).split(/[-.$_]+/).filter(Boolean).map((word) => SCREEN_WORDS[word] ?? word).join(" ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
+ * Screens are the pages that routes show. Adding and editing a record usually
+ * share one. The labels of each screen are in three groups: "page" for the page
+ * itself, "panels" for the parts it is built from, and "shared" for common
+ * labels and the controls used on every screen.
+ */
+function collectScreens() {
+  const starts = new Map();
+  for (const file of sources) {
+    const route = shortName(file);
+    if (!isRoute(route)) continue;
+    const own = file.statements.filter((statement) => !ts.isImportDeclaration(statement));
+    const parts = [...new Set(own.flatMap((statement) => [...usesOf(statement)]))].filter((part) => isFeatureFile(shortName(part.getSourceFile())));
+    const pages = parts.filter((part) => /-page\.tsx$/.test(shortName(part.getSourceFile())));
+    const shown = pages.length ? pages : parts;
+    const files = new Set(shown.map((part) => part.getSourceFile()));
+    const add = (name, area, statements, itself) => {
+      if (!starts.has(name)) starts.set(name, { area, statements: new Set(), itself: new Set() });
+      const screen = starts.get(name);
+      statements.forEach((statement) => screen.statements.add(statement));
+      itself.forEach((item) => screen.itself.add(item));
+    };
+    // A route made of several sections, such as Settings, is one screen.
+    if (!files.size || (files.size > 1 && !pages.length)) {
+      add(route, areaOf(file), own, [route, ...[...files].map(shortName)]);
+      continue;
+    }
+    const withText = own.filter((statement) => statementLabels.get(statement).size);
+    for (const page of files) {
+      const statements = shown.filter((part) => part.getSourceFile() === page);
+      add(shortName(page), areaOf(page), [...statements, ...withText], [shortName(page), route]);
+    }
+  }
+  const found = [];
+  for (const [name, { area, statements, itself }] of starts) {
+    const groups = { page: new Set(), panels: new Set(), shared: new Set() };
+    for (const statement of reachedFrom(statements)) {
+      const from = shortName(statement.getSourceFile());
+      for (const key of statementLabels.get(statement)) {
+        if (key.startsWith("common.") || (SHARED_FILE.test(from) && !isRoute(name))) groups.shared.add(key);
+        else (itself.has(from) || (name === "src/routes/_app.tsx" && from.startsWith("src/components/layout/")) ? groups.page : groups.panels).add(key);
+      }
+    }
+    for (const key of groups.page) for (const other of [groups.panels, groups.shared]) other.delete(key);
+    for (const key of groups.panels) groups.shared.delete(key);
+    // Routes that only hold other routes show nothing themselves.
+    if (groups.page.size + groups.panels.size) found.push({ name, area, groups });
+  }
+  const names = found.map(({ name, area }) => screenTitle(name, area));
+  const isGeneral = (title) => title === "Form" || title === "List" || names.indexOf(title) !== names.lastIndexOf(title);
+  return found
+    .map(({ name, area, groups }, index) => ({
+      id: name.replace(/^src\/(features|routes)\//, "").replace(/\.\w+$/, ""),
+      name: screenTitle(name, area, isGeneral(names[index])),
+      area,
+      ...Object.fromEntries(Object.entries(groups).map(([group, keys]) => [group, [...keys].sort()])),
+    }))
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+}
+
 // --- Finding and replacing text typed into screens ------------------------------
 
 const found = [];
@@ -711,12 +850,19 @@ if (!wrap && !unsure) {
     }));
   // One label per line keeps changes easy to review and to merge.
   const next = `{"labels": [\n${labels.map((label) => JSON.stringify(label)).join(",\n")}\n]}\n`;
+  const screens = `{"screens": [\n${collectScreens()
+    .map(({ page, panels, shared, ...screen }) => {
+      const groups = Object.entries({ page, panels, shared }).map(([group, keys]) => `${JSON.stringify(group)}: ${JSON.stringify(keys)}`);
+      return `${JSON.stringify(screen).slice(0, -1)},\n  ${groups.join(",\n  ")}}`;
+    })
+    .join(",\n")}\n]}\n`;
   if (check) {
     found.forEach((line) => console.log(`not a label yet: ${line}`));
     // Status words also change with the server's code, which must not fail an
     // unrelated screen change. They catch up on the next rebuild.
     const ofScreens = (list) => JSON.stringify(list.filter((label) => !label.key.startsWith("code.")));
-    if (ofScreens(labels) !== ofScreens(catalogue)) problems.push("The label catalogue is out of date. Run: node scripts/labels.mjs");
+    const listed = fs.existsSync(SCREENS) ? fs.readFileSync(SCREENS, "utf8").replaceAll("\r\n", "\n") : "";
+    if (ofScreens(labels) !== ofScreens(catalogue) || listed !== screens) problems.push("The label catalogue is out of date. Run: node scripts/labels.mjs");
     problems.forEach((line) => console.log(line));
     if (found.length || problems.length) process.exit(1);
     console.log(`${labels.length} labels, all in step.`);
@@ -725,6 +871,7 @@ if (!wrap && !unsure) {
     if (problems.length) process.exit(1);
     fs.mkdirSync(CATALOGUE.slice(0, CATALOGUE.lastIndexOf("/")), { recursive: true });
     fs.writeFileSync(CATALOGUE, next);
+    fs.writeFileSync(SCREENS, screens);
     console.log(`${labels.length} labels written to the catalogue.`);
   }
 }

@@ -2039,6 +2039,27 @@
         }
       }
     },
+    "/api/v1/labels/filters": {
+      "get": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "List label filters",
+        "operationId": "list_label_filters_api_v1_labels_filters_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelFiltersOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/labels": {
       "get": {
         "tags": [
@@ -2090,6 +2111,40 @@
                 }
               ],
               "title": "Area"
+            }
+          },
+          {
+            "name": "screen",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Screen"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
             }
           },
           {
@@ -2174,6 +2229,9 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Language or screen not found."
           },
           "422": {
             "description": "Validation Error",
@@ -50930,6 +50988,57 @@
         "title": "JournalTemplateUpdateRequest",
         "description": "Change template fields; supplied lines replace the set wholesale."
       },
+      "LabelAreaOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "LabelAreaOut"
+      },
+      "LabelFiltersOut": {
+        "properties": {
+          "screens": {
+            "items": {
+              "$ref": "#/components/schemas/LabelScreenOut"
+            },
+            "type": "array",
+            "title": "Screens"
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/LabelAreaOut"
+            },
+            "type": "array",
+            "title": "Areas"
+          },
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Kinds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "screens",
+          "areas",
+          "kinds"
+        ],
+        "title": "LabelFiltersOut",
+        "description": "What the label list can be filtered by."
+      },
       "LabelOut": {
         "properties": {
           "key": {
@@ -50950,6 +51059,33 @@
             },
             "type": "array",
             "title": "Used In"
+          },
+          "screens": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Screens"
+          },
+          "screen_count": {
+            "type": "integer",
+            "title": "Screen Count"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "page",
+                  "panels",
+                  "shared"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
           },
           "placeholders": {
             "items": {
@@ -51031,6 +51167,9 @@
           "area",
           "kind",
           "used_in",
+          "screens",
+          "screen_count",
+          "group",
           "placeholders",
           "max_length",
           "built_in_english",
@@ -51045,6 +51184,36 @@
           "updated_by"
         ],
         "title": "LabelOut"
+      },
+      "LabelScreenOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "area"
+        ],
+        "title": "LabelScreenOut"
       },
       "LabelTextRequest": {
         "properties": {

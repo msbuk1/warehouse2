@@ -3,6 +3,7 @@ import type { components } from "@/lib/api/schema";
 
 export type LabelRecord = components["schemas"]["LabelOut"];
 export type LabelPage = components["schemas"]["Page_LabelOut_"];
+export type LabelFilters = components["schemas"]["LabelFiltersOut"];
 export type LanguageRecord = components["schemas"]["LanguageOut"];
 export type TranslationImport = components["schemas"]["TranslationImportOut"];
 export type TranslationEntry = components["schemas"]["TranslationEntryOut"];
@@ -15,6 +16,10 @@ export interface LabelListParams {
   language: string;
   state: LabelState;
   search: string;
+  /** Empty means every screen, area or type. */
+  screen: string;
+  area: string;
+  kind: string;
   page: number;
   pageSize: number;
 }
@@ -26,8 +31,15 @@ export function listLabels(params: LabelListParams, signal?: AbortSignal): Promi
     page: String(params.page),
     page_size: String(params.pageSize),
   });
-  if (params.search) query.set("search", params.search);
+  for (const name of ["search", "screen", "area", "kind"] as const) {
+    if (params[name]) query.set(name, params[name]);
+  }
   return apiRequest<LabelPage>(`${BASE}?${query}`, { signal });
+}
+
+/** The screens, areas and types that labels can be filtered by. */
+export function listLabelFilters(signal?: AbortSignal): Promise<LabelFilters> {
+  return apiRequest<LabelFilters>(`${BASE}/filters`, { signal });
 }
 
 export function listLanguages(signal?: AbortSignal): Promise<LanguageRecord[]> {

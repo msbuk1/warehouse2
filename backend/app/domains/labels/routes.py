@@ -27,9 +27,13 @@ from app.api.deps import (
 )
 from app.core.db import get_db
 from app.core.errors import ConflictError
+from app.domains.labels.catalogue import built_in_screens, label_areas, label_kinds
 from app.domains.labels.models import MAX_KEY_LENGTH
 from app.domains.labels.schemas import (
+    LabelAreaOut,
+    LabelFiltersOut,
     LabelOut,
+    LabelScreenOut,
     LabelState,
     LabelTextRequest,
     LabelTextsOut,
@@ -235,7 +239,23 @@ async def import_translations(
     return await run_in_threadpool(save)
 
 
-@router.get("", response_model=Page[LabelOut], summary="List labels in one language")
+@router.get("/filters", response_model=LabelFiltersOut, summary="List label filters")
+def list_label_filters(
+    _permission: Annotated[PermissionScope, Depends(require_permission(_MANAGE))],
+) -> LabelFiltersOut:
+    return LabelFiltersOut(
+        screens=[LabelScreenOut.model_validate(item) for item in built_in_screens().values()],
+        areas=[LabelAreaOut(code=code, name=name) for code, name in label_areas().items()],
+        kinds=list(label_kinds()),
+    )
+
+
+@router.get(
+    "",
+    response_model=Page[LabelOut],
+    summary="List labels in one language",
+    responses={404: {"description": "Language or screen not found."}},
+)
 def list_labels(
     session: Annotated[Session, Depends(get_db)],
     paging: Annotated[PaginationParams, Depends(pagination)],
@@ -243,6 +263,8 @@ def list_labels(
     language: Annotated[str, Query(max_length=12)] = "en",
     search: Annotated[str | None, Query(max_length=200)] = None,
     area: Annotated[str | None, Query(max_length=50)] = None,
+    screen: Annotated[str | None, Query(max_length=200)] = None,
+    kind: Annotated[str | None, Query(max_length=50)] = None,
     state: Annotated[LabelState, Query()] = "all",
 ) -> Page[LabelOut]:
     labels, total = LabelService(session).find(
@@ -251,6 +273,8 @@ def list_labels(
         limit=paging.limit,
         search=search,
         area=area,
+        screen=screen,
+        kind=kind,
         state=state,
     )
     return Page[LabelOut](
