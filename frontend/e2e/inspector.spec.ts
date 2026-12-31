@@ -145,7 +145,7 @@ const DOCUMENTS = [
     status: { stored: 30, shown: "Acknowledged" },
     party: field("customer_name", "Customer name on the order", "text", "Northwind Traders"),
     views: ["Sales order lines", "Sales invoice lines"],
-    sql: "SELECT * FROM reporting_sales_order_lines WHERE sales_order_id = :record_id",
+    sql: "SELECT * FROM reporting_sales_order_lines WHERE document_number = :record_id",
   },
   {
     type: "purchase_order",
@@ -155,7 +155,7 @@ const DOCUMENTS = [
     status: { stored: 30, shown: "Confirmed" },
     party: field("supplier_name", "Supplier name on the order", "text", "Mill Supplies"),
     views: ["Purchase order lines", "Purchase invoice lines"],
-    sql: "SELECT * FROM reporting_purchase_order_lines WHERE purchase_order_id = :record_id",
+    sql: "SELECT * FROM reporting_purchase_order_lines WHERE document_number = :record_id",
   },
   {
     type: "sales_invoice",
@@ -164,9 +164,8 @@ const DOCUMENTS = [
     number: "SI-3001",
     status: { stored: "PARTIALLY_PAID", shown: "Partially paid" },
     party: field("customer_name", "Customer name on the invoice", "text", "Northwind Traders"),
-    // Purchase invoice lines also have an invoice_id, but never this invoice's.
     views: ["Sales invoice lines", "Settlement allocations"],
-    sql: "SELECT * FROM reporting_sales_invoice_lines WHERE invoice_id = :record_id",
+    sql: "SELECT * FROM reporting_sales_invoice_lines WHERE document_number = :record_id",
   },
 ];
 
@@ -214,13 +213,13 @@ const view = (name: string, ...columns: string[]) => ({
 });
 
 const VIEWS = [
-  view("reporting_allocations", "allocation_id", "party_id", "sales_invoice_id", "amount"),
-  view("reporting_stock_balances", "product_id", "on_hand"),
-  view("reporting_sales_order_lines", "sales_order_id", "customer_id", "product_id"),
-  view("reporting_customers", "customer_id", "customer_code", "credit_limit"),
-  view("reporting_purchase_order_lines", "purchase_order_id", "supplier_id", "product_id"),
-  view("reporting_purchase_invoice_lines", "invoice_id", "purchase_order_id", "supplier_id"),
-  view("reporting_sales_invoice_lines", "invoice_id", "sales_order_id", "customer_id"),
+  view("reporting_allocations", "invoice_document_number", "credit_note_number", "party_code", "amount"),
+  view("reporting_stock_balances", "product_code", "on_hand"),
+  view("reporting_sales_order_lines", "document_number", "customer_code", "product_code"),
+  view("reporting_customers", "customer_code", "customer_name", "credit_limit"),
+  view("reporting_purchase_order_lines", "document_number", "supplier_code", "product_code"),
+  view("reporting_purchase_invoice_lines", "document_number", "purchase_order_number", "supplier_code"),
+  view("reporting_sales_invoice_lines", "document_number", "sales_order_number", "customer_code"),
 ];
 
 async function setUp(page: Pick<Page, "route">, options: Partial<Mock> = {}): Promise<Mock> {
@@ -510,14 +509,14 @@ test("INS-06 the popup starts on the record and runs through Query Writer", asyn
   const mock = await setUp(page);
   await openQuery(page);
   const views = popup(page).getByRole("navigation").getByRole("button");
-  // Only views that hold the customer's ID, its own view first.
+  // Only views that hold the customer's code, its own view first.
   await expect(views.locator("code")).toHaveText([
     "reporting_customers",
     "reporting_allocations",
     "reporting_sales_order_lines",
     "reporting_sales_invoice_lines",
   ]);
-  await expect(popup(page).getByLabel(":record_id")).toHaveValue(CUSTOMER_ID);
+  await expect(popup(page).getByLabel(":record_id")).toHaveValue("NOR-001");
 
   await popup(page).getByLabel("Row limit").fill("10");
   await popup(page).getByRole("button", { name: "Run" }).click();
@@ -526,8 +525,8 @@ test("INS-06 the popup starts on the record and runs through Query Writer", asyn
   expect(mock.runs).toEqual([
     {
       mode: "RAW",
-      sql: "SELECT * FROM reporting_customers\nWHERE customer_id = :record_id",
-      params: { record_id: CUSTOMER_ID },
+      sql: "SELECT * FROM reporting_customers\nWHERE customer_code = :record_id",
+      params: { record_id: "NOR-001" },
       limit: 10,
       saved_query_id: null,
     },
@@ -536,11 +535,11 @@ test("INS-06 the popup starts on the record and runs through Query Writer", asyn
   await popup(page).getByRole("button", { name: "Export to CSV" }).click();
   await expect(popup(page).getByText("Export ready")).toBeVisible();
   expect(mock.exports).toEqual([
-    { mode: "RAW", sql: mock.runs[0].sql, params: { record_id: CUSTOMER_ID } },
+    { mode: "RAW", sql: mock.runs[0].sql, params: { record_id: "NOR-001" } },
   ]);
 
   await views.filter({ hasText: "reporting_allocations" }).click();
-  await expect(popup(page).getByLabel("SQL query")).toContainText("WHERE party_id = :record_id");
+  await expect(popup(page).getByLabel("SQL query")).toContainText("WHERE party_code = :record_id");
 });
 
 test("INS-06 a refused query shows the server's reason", async ({ page }) => {
@@ -587,14 +586,14 @@ test("a query can be saved, and opened in Query Writer in a new tab", async ({ p
   await popup(page).getByLabel("Query name").fill("One customer");
   await page.keyboard.press("Enter");
   await expect(popup(page).getByText("Saved as “One customer”")).toBeVisible();
-  const sql = "SELECT * FROM reporting_customers\nWHERE customer_id = :record_id";
+  const sql = "SELECT * FROM reporting_customers\nWHERE customer_code = :record_id";
   expect(mock.saves).toEqual([{ name: "One customer", mode: "RAW", sql_text: sql }]);
 
   const opened = context.waitForEvent("page");
   await popup(page).getByRole("button", { name: "Open in Query Writer" }).click();
   const tab = await opened;
-  await expect(tab.getByLabel("Raw SQL query")).toContainText("customer_id = :record_id");
-  await expect(tab.getByTestId("qw-param-record_id")).toHaveValue(CUSTOMER_ID);
+  await expect(tab.getByLabel("Raw SQL query")).toContainText("customer_code = :record_id");
+  await expect(tab.getByTestId("qw-param-record_id")).toHaveValue("NOR-001");
   await expect(popup(page)).toBeVisible();
 });
 
@@ -664,7 +663,7 @@ for (const document of DOCUMENTS) {
     await popup(page).getByRole("button", { name: "Run" }).click();
     await expect(popup(page).getByRole("table")).toBeVisible();
     expect(String(mock.runs[0].sql).replace(/\s+/g, " ")).toBe(document.sql);
-    expect(mock.runs[0].params).toEqual({ record_id: ORDER_ID });
+    expect(mock.runs[0].params).toEqual({ record_id: document.number });
   });
 }
 
@@ -676,12 +675,12 @@ test("INS-06 the settlements query finds an invoice or a credit note", async ({ 
   await popup(page).getByRole("button", { name: "Settlement allocations" }).click();
   await popup(page).getByRole("button", { name: "Run" }).click();
   await expect(popup(page).getByRole("table")).toBeVisible();
-  // An applied credit note is the allocation itself, not its sales_invoice_id.
+  // An applied credit note is found by its own number, not the invoice's.
   expect(String(mock.runs[0].sql).replace(/\s+/g, " ")).toBe(
     "SELECT * FROM reporting_allocations " +
-      "WHERE sales_invoice_id = :record_id OR allocation_id = :record_id",
+      "WHERE invoice_document_number = :record_id OR credit_note_number = :record_id",
   );
-  expect(mock.runs[0].params).toEqual({ record_id: ORDER_ID });
+  expect(mock.runs[0].params).toEqual({ record_id: "SI-3001" });
 });
 
 test("INS-03 a receipt applied to an invoice links to the receipt", async ({ page }) => {

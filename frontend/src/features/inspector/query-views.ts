@@ -13,16 +13,29 @@ export function mainView(record: RecordRef): string {
  * by its code or document number, never by its ID.
  */
 function recordColumns(view: QueryViewOut, record: RecordRef): string[] {
+  // Document numbers are shared by every document view, so an order or
+  // invoice is matched to its own lines by document_number and to other
+  // documents by the column that names it there (sales_order_number and
+  // the like). Parties and products match by their code in every view
+  // that carries them.
   const byType: Record<RecordRef["type"], string[]> = {
     customer: ["customer_code", "party_code"],
     supplier: ["supplier_code", "party_code"],
     product: ["product_code"],
-    sales_order: ["document_number", "sales_order_number"],
-    purchase_order: ["document_number", "purchase_order_number"],
+    sales_order:
+      view.name === "reporting_sales_order_lines"
+        ? ["document_number"]
+        : ["sales_order_number"],
+    purchase_order:
+      view.name === "reporting_purchase_order_lines"
+        ? ["document_number"]
+        : ["purchase_order_number"],
     sales_invoice:
       view.name === "reporting_allocations"
         ? ["invoice_document_number", "credit_note_number"]
-        : ["document_number", "invoice_document_number"],
+        : view.name === "reporting_sales_invoice_lines"
+          ? ["document_number"]
+          : [],
   };
   return byType[record.type].filter((name) =>
     view.columns.some((column) => column.name === name),
