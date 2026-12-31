@@ -12,10 +12,14 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
 from app.domains.labels.catalogue import (
+    GROUPS,
     Label,
     built_in_labels,
+    built_in_screens,
     built_in_translation,
+    in_area,
     placeholders_in,
+    screens_by_label,
 )
 from app.domains.labels.models import DEFAULT_LANGUAGE, LabelLanguage, LabelText
 from app.domains.labels.schemas import LabelOut, LabelState
@@ -24,6 +28,9 @@ from app.domains.platform.audit import AuditService
 
 def _language_snapshot(language: LabelLanguage) -> dict[str, object]:
     return {"code": language.code, "name": language.name, "is_active": language.is_active}
+
+
+_SCREENS_NAMED = 3
 
 
 def audit_id(language: str, key: str) -> str:
@@ -149,15 +156,24 @@ class LabelService:
         limit: int,
         search: str | None = None,
         area: str | None = None,
+        screen: str | None = None,
+        kind: str | None = None,
         state: LabelState = "all",
     ) -> tuple[list[LabelOut], int]:
         LanguageService(self._session).get(language)
+        on_screen = built_in_screens().get(screen) if screen is not None else None
+        if screen is not None and on_screen is None:
+            raise NotFoundError("Screen not found.", details={"screen": screen})
         company = self.company_rows(language)
         english = company if language == DEFAULT_LANGUAGE else self.company_rows(DEFAULT_LANGUAGE)
         needle = (search or "").strip().casefold()
         found: list[LabelOut] = []
         for label in built_in_labels().values():
-            if area is not None and label.area != area:
+            if on_screen is not None and label.key not in on_screen.groups:
+                continue
+            if area is not None and not in_area(label, area):
+                continue
+            if kind is not None and kind not in label.kinds:
                 continue
             item = self.present(label, language, company.get(label.key), english.get(label.key))
             if state == "changed" and not item.is_changed:
@@ -170,7 +186,12 @@ class LabelService:
                 needle in value.casefold() for value in (item.key, item.english, item.text)
             ):
                 continue
+            if on_screen is not None:
+                item.group = on_screen.groups[label.key]
             found.append(item)
+        if on_screen is not None:
+            # The page's own labels come first. Sorting keeps the order within a group.
+            found.sort(key=lambda item: GROUPS.index(item.group) if item.group else 0)
         return found[offset : offset + limit], len(found)
 
     def get(self, *, key: str, language: str) -> LabelOut:
@@ -314,11 +335,15 @@ class LabelService:
         shipped = None if is_english else built_in_translation(language).get(label.key)
         default = label.english if is_english else shipped or english
         source = label.english if is_english else english
+        screens = screens_by_label().get(label.key, ())
         return LabelOut(
             key=label.key,
             area=label.area,
             kind=label.kind,
             used_in=list(label.used_in),
+            screens=list(screens[:_SCREENS_NAMED]),
+            screen_count=len(screens),
+            group=None,
             placeholders=sorted(label.placeholders),
             max_length=label.max_length,
             built_in_english=label.english,

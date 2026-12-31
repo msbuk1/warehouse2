@@ -183,6 +183,7 @@ def test_label_changes_need_permission_and_are_audited(
     create_user(identity_session, login="basic", password=PASSWORD, role_codes=["BASIC"])
     sign_in(manager, platform_engine, "basic", PASSWORD)
     assert manager.get("/api/v1/labels").status_code == 403
+    assert manager.get("/api/v1/labels/filters").status_code == 403
     assert put(manager, SAVE, "en", "Keep").status_code == 403
     assert manager.get("/api/v1/labels/languages").status_code == 200
 
@@ -214,6 +215,49 @@ def test_built_in_catalogue_is_usable() -> None:
     assert labels["layout.sign-out"].english == "Sign out"
     assert labels["code.partially_paid"].english == "Partially paid"
     assert all(label.english.strip() and len(label.key) <= 200 for label in labels.values())
+
+
+def test_UI_08_labels_are_filtered_by_screen_area_and_type(
+    manager: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(service, "built_in_labels", catalogue.built_in_labels)
+    filters = manager.get("/api/v1/labels/filters").json()
+    names = {screen["id"]: screen["name"] for screen in filters["screens"]}
+    form = "sales/sales-order-form-page"
+    assert names[form] == "Sales order form"
+    assert {"code": "purchasing", "name": "Purchasing"} in filters["areas"]
+    assert "tooltip" in filters["kinds"]
+
+    def listed(**params: str) -> list[dict[str, Any]]:
+        found = manager.get("/api/v1/labels", params={"page_size": "100", **params})
+        assert found.status_code == 200, found.text
+        rows: list[dict[str, Any]] = found.json()["data"]
+        return rows
+
+    page = listed(screen=form)
+    assert {row["group"] for row in page} == {"page"}
+    order = {"page": 0, "panels": 1, "shared": 2}
+    buttons = listed(screen=form, kind="button")
+    assert all("button" in row["kind"].split(", ") for row in buttons)
+    groups = [order[row["group"]] for row in buttons]
+    assert groups == sorted(groups) and set(groups) == {0, 1, 2}
+    retry = next(row for row in buttons if row["key"] == "common.action-retry")
+    assert retry["group"] == "shared"
+    assert retry["screen_count"] > 50 and len(retry["screens"]) == 3
+    assert {row["area"] for row in listed(screen=form, area="charges")} == {"charges"}
+    assert {row["area"] for row in listed(screen="status-words")} == {"code"}
+    assert all(row["area"].startswith("page-") for row in listed(area="page"))
+    assert listed(area="sales")[0]["group"] is None
+
+    assert manager.get("/api/v1/labels", params={"screen": "gone"}).status_code == 404
+
+
+def test_UI_08_every_label_can_be_found_under_a_screen() -> None:
+    labels = catalogue.built_in_labels()
+    screens = catalogue.built_in_screens()
+    assert set().union(*(screen.groups for screen in screens.values())) == set(labels)
+    names = [screen.name for screen in screens.values()]
+    assert len(names) == len(set(names))
 
 
 def test_a_label_with_a_long_key_can_be_saved_and_reset(

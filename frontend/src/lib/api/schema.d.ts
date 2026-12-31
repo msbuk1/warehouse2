@@ -634,6 +634,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/labels/filters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List label filters */
+        get: operations["list_label_filters_api_v1_labels_filters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/labels": {
         parameters: {
             query?: never;
@@ -13025,6 +13042,25 @@ export interface components {
             /** Lines */
             lines?: components["schemas"]["JournalLineRequest"][] | null;
         };
+        /** LabelAreaOut */
+        LabelAreaOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * LabelFiltersOut
+         * @description What the label list can be filtered by.
+         */
+        LabelFiltersOut: {
+            /** Screens */
+            screens: components["schemas"]["LabelScreenOut"][];
+            /** Areas */
+            areas: components["schemas"]["LabelAreaOut"][];
+            /** Kinds */
+            kinds: string[];
+        };
         /** LabelOut */
         LabelOut: {
             /** Key */
@@ -13035,6 +13071,12 @@ export interface components {
             kind: string;
             /** Used In */
             used_in: string[];
+            /** Screens */
+            screens: string[];
+            /** Screen Count */
+            screen_count: number;
+            /** Group */
+            group: ("page" | "panels" | "shared") | null;
             /** Placeholders */
             placeholders: string[];
             /** Max Length */
@@ -13059,6 +13101,15 @@ export interface components {
             updated_at: string | null;
             /** Updated By */
             updated_by: string | null;
+        };
+        /** LabelScreenOut */
+        LabelScreenOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Area */
+            area: string | null;
         };
         /** LabelTextRequest */
         LabelTextRequest: {
@@ -25720,12 +25771,34 @@ export interface operations {
             };
         };
     };
+    list_label_filters_api_v1_labels_filters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelFiltersOut"];
+                };
+            };
+        };
+    };
     list_labels_api_v1_labels_get: {
         parameters: {
             query?: {
                 language?: string;
                 search?: string | null;
                 area?: string | null;
+                screen?: string | null;
+                kind?: string | null;
                 state?: "all" | "changed" | "untranslated" | "review";
                 page?: number;
                 page_size?: number;
@@ -25746,6 +25819,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Page_LabelOut_"];
                 };
+            };
+            /** @description Language or screen not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

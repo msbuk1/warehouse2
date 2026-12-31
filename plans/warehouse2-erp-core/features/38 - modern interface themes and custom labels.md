@@ -63,6 +63,10 @@ COBALT chart colours stay.
   API values or SQL reports.
 - **UI-07:** A translation must keep every placeholder in the English text, or
   it is refused.
+- **UI-08:** Labels can be filtered by screen, area and type, together with
+  language, status and search. A screen's labels are grouped into the page
+  itself, its panels, and shared labels. A label that shows on other screens
+  says so.
 
 ## Requirements
 
@@ -90,6 +94,9 @@ COBALT chart colours stay.
 - **Labels screen:** search, filter by language, edit, and **Reset to default**
   on each changed label. Administrators only, through a new permission. Every
   change is audited.
+- **Screens:** `npm run labels` also writes `screens.json`, which lists the labels
+  each screen can show, found by following the code from its route. Status words
+  come from the server's codes, so they have their own entry in the list.
 - **User language:** chosen on the User profile page. New users start in
   English.
 - **Safety:** labels are plain text; formatting and code in them never run.

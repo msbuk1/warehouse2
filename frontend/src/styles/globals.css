@@ -7405,6 +7405,13 @@ dialog.inspector-query {
   width: 45%;
 }
 
+.label-group {
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
 .label-actions {
   display: flex;
   flex-wrap: wrap;
