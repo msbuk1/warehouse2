@@ -1739,7 +1739,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/product-categories/{category_id}": {
+    "/api/v1/product-categories/{code}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1747,14 +1747,14 @@ export interface paths {
             cookie?: never;
         };
         /** Get one product category */
-        get: operations["get_product_category_api_v1_product_categories__category_id__get"];
+        get: operations["get_product_category_api_v1_product_categories__code__get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         /** Update a product category */
-        patch: operations["update_product_category_api_v1_product_categories__category_id__patch"];
+        patch: operations["update_product_category_api_v1_product_categories__code__patch"];
         trace?: never;
     };
     "/api/v1/product-types": {
@@ -1775,7 +1775,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/product-types/{type_id}": {
+    "/api/v1/product-types/{code}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1783,14 +1783,14 @@ export interface paths {
             cookie?: never;
         };
         /** Get one product type */
-        get: operations["get_product_type_api_v1_product_types__type_id__get"];
+        get: operations["get_product_type_api_v1_product_types__code__get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         /** Update a product type */
-        patch: operations["update_product_type_api_v1_product_types__type_id__patch"];
+        patch: operations["update_product_type_api_v1_product_types__code__patch"];
         trace?: never;
     };
     "/api/v1/products": {
@@ -10569,8 +10569,8 @@ export interface components {
             account_id: string;
             /** Warehouse Id */
             warehouse_id?: string | null;
-            /** Product Category Id */
-            product_category_id?: string | null;
+            /** Product Category Code */
+            product_category_code?: string | null;
             /** Product Id */
             product_id?: string | null;
             /** Supplier Id */
@@ -10616,8 +10616,8 @@ export interface components {
             role: string;
             /** Warehouse Id */
             warehouse_id: string | null;
-            /** Product Category Id */
-            product_category_id: string | null;
+            /** Product Category Code */
+            product_category_code: string | null;
             /** Product Id */
             product_id: string | null;
             /** Supplier Id */
@@ -10679,8 +10679,8 @@ export interface components {
             account_id?: string | null;
             /** Warehouse Id */
             warehouse_id?: string | null;
-            /** Product Category Id */
-            product_category_id?: string | null;
+            /** Product Category Code */
+            product_category_code?: string | null;
             /** Product Id */
             product_id?: string | null;
             /** Supplier Id */
@@ -10746,10 +10746,7 @@ export interface components {
         DimensionDefaultsOut: {
             /** Owner Type */
             owner_type: string;
-            /**
-             * Owner Id
-             * Format: uuid
-             */
+            /** Owner Id */
             owner_id: string;
             /** Defaults */
             defaults?: components["schemas"]["DimensionDefaultEntry"][];
@@ -10764,10 +10761,7 @@ export interface components {
              * @enum {string}
              */
             owner_type: "customer" | "supplier" | "product" | "warehouse" | "product_category" | "customer_group";
-            /**
-             * Owner Id
-             * Format: uuid
-             */
+            /** Owner Id */
             owner_id: string;
             /** Defaults */
             defaults?: components["schemas"]["DimensionDefaultEntry"][];
@@ -10931,10 +10925,10 @@ export interface components {
             scope_type: "PRODUCT" | "TYPE" | "CATEGORY";
             /** Product Id */
             product_id?: string | null;
-            /** Product Type Id */
-            product_type_id?: string | null;
-            /** Category Id */
-            category_id?: string | null;
+            /** Product Type Code */
+            product_type_code?: string | null;
+            /** Category Code */
+            category_code?: string | null;
             /** Discount Pct */
             discount_pct: number | string;
             /** Valid From */
@@ -10968,12 +10962,12 @@ export interface components {
             product_code: string | null;
             /** Product Name */
             product_name: string | null;
-            /** Product Type Id */
-            product_type_id: string | null;
+            /** Product Type Code */
+            product_type_code: string | null;
             /** Product Type Name */
             product_type_name: string | null;
-            /** Category Id */
-            category_id: string | null;
+            /** Category Code */
+            category_code: string | null;
             /** Category Name */
             category_name: string | null;
             /** Discount Pct */
@@ -11014,10 +11008,10 @@ export interface components {
             scope_type?: ("PRODUCT" | "TYPE" | "CATEGORY") | null;
             /** Product Id */
             product_id?: string | null;
-            /** Product Type Id */
-            product_type_id?: string | null;
-            /** Category Id */
-            category_id?: string | null;
+            /** Product Type Code */
+            product_type_code?: string | null;
+            /** Category Code */
+            category_code?: string | null;
             /** Discount Pct */
             discount_pct?: number | string | null;
             /** Valid From */
@@ -12586,8 +12580,8 @@ export interface components {
             as_of: string;
             /** Warehouse Id */
             warehouse_id: string | null;
-            /** Category Id */
-            category_id: string | null;
+            /** Category Code */
+            category_code: string | null;
         };
         /** InventoryValuationOut */
         InventoryValuationOut: {
@@ -12608,8 +12602,8 @@ export interface components {
             product_code: string;
             /** Product Name */
             product_name: string;
-            /** Category Id */
-            category_id: string | null;
+            /** Category Code */
+            category_code: string | null;
             /** Category Name */
             category_name: string | null;
             /**
@@ -15993,14 +15987,9 @@ export interface components {
         };
         /**
          * ProductCategoryOut
-         * @description A product category as returned by the API.
+         * @description A product category as returned by the API (ADR 0056: code is the key).
          */
         ProductCategoryOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
             /** Code */
             code: string;
             /** Name */
@@ -16049,16 +16038,10 @@ export interface components {
             sku: string;
             /** Description */
             description: string;
-            /**
-             * Category Id
-             * Format: uuid
-             */
-            category_id: string;
-            /**
-             * Type Id
-             * Format: uuid
-             */
-            type_id: string;
+            /** Category Code */
+            category_code: string;
+            /** Type Code */
+            type_code: string;
             /**
              * Uom Id
              * Format: uuid
@@ -16132,20 +16115,10 @@ export interface components {
             sku: string;
             /** Description */
             description: string;
-            /**
-             * Category Id
-             * Format: uuid
-             */
-            category_id: string;
             /** Category Code */
             category_code: string;
             /** Category Name */
             category_name: string;
-            /**
-             * Type Id
-             * Format: uuid
-             */
-            type_id: string;
             /** Type Code */
             type_code: string;
             /** Type Name */
@@ -16224,14 +16197,9 @@ export interface components {
         };
         /**
          * ProductTypeOut
-         * @description A product type as returned by the API.
+         * @description A product type as returned by the API (ADR 0056: code is the key).
          */
         ProductTypeOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
             /** Code */
             code: string;
             /** Name */
@@ -16280,10 +16248,10 @@ export interface components {
             sku?: string | null;
             /** Description */
             description?: string | null;
-            /** Category Id */
-            category_id?: string | null;
-            /** Type Id */
-            type_id?: string | null;
+            /** Category Code */
+            category_code?: string | null;
+            /** Type Code */
+            type_code?: string | null;
             /** Uom Id */
             uom_id?: string | null;
             /** Retail Price */
@@ -16777,8 +16745,8 @@ export interface components {
             product_code: string | null;
             /** Product Name */
             product_name: string | null;
-            /** Category Id */
-            category_id: string | null;
+            /** Category Code */
+            category_code: string | null;
             /** Category Name */
             category_name: string | null;
             /** Net Amount */
@@ -19667,8 +19635,8 @@ export interface components {
             product_code: string | null;
             /** Product Name */
             product_name: string | null;
-            /** Category Id */
-            category_id: string | null;
+            /** Category Code */
+            category_code: string | null;
             /** Category Name */
             category_name: string | null;
             /** Net Revenue */
@@ -21643,8 +21611,8 @@ export interface components {
             role: "INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "BANK" | "BANK_INTEREST_INCOME" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT" | "FX_REALISED" | "FX_UNREALISED";
             /** Warehouse Id */
             warehouse_id?: string | null;
-            /** Product Category Id */
-            product_category_id?: string | null;
+            /** Product Category Code */
+            product_category_code?: string | null;
             /** Product Id */
             product_id?: string | null;
             /** Supplier Id */
@@ -28483,12 +28451,12 @@ export interface operations {
             };
         };
     };
-    get_product_category_api_v1_product_categories__category_id__get: {
+    get_product_category_api_v1_product_categories__code__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                category_id: string;
+                code: string;
             };
             cookie?: never;
         };
@@ -28521,12 +28489,12 @@ export interface operations {
             };
         };
     };
-    update_product_category_api_v1_product_categories__category_id__patch: {
+    update_product_category_api_v1_product_categories__code__patch: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                category_id: string;
+                code: string;
             };
             cookie?: never;
         };
@@ -28632,12 +28600,12 @@ export interface operations {
             };
         };
     };
-    get_product_type_api_v1_product_types__type_id__get: {
+    get_product_type_api_v1_product_types__code__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                type_id: string;
+                code: string;
             };
             cookie?: never;
         };
@@ -28670,12 +28638,12 @@ export interface operations {
             };
         };
     };
-    update_product_type_api_v1_product_types__type_id__patch: {
+    update_product_type_api_v1_product_types__code__patch: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                type_id: string;
+                code: string;
             };
             cookie?: never;
         };
@@ -28719,8 +28687,6 @@ export interface operations {
                 is_active?: boolean | null;
                 category?: string | null;
                 type?: string | null;
-                category_id?: string | null;
-                type_id?: string | null;
                 uom_id?: string | null;
                 page?: number;
                 page_size?: number;
@@ -33459,7 +33425,7 @@ export interface operations {
                 account_id?: string | null;
                 warehouse_id?: string | null;
                 product_id?: string | null;
-                category_id?: string | null;
+                category_code?: string | null;
                 supplier_id?: string | null;
                 customer_id?: string | null;
                 customer_group_id?: string | null;
@@ -33658,8 +33624,8 @@ export interface operations {
                 transaction_type: string;
                 warehouse_id?: string | null;
                 product_id?: string | null;
-                category_id?: string | null;
-                product_category_id?: string | null;
+                category_code?: string | null;
+                product_category_code?: string | null;
                 supplier_id?: string | null;
                 customer_id?: string | null;
                 customer_group_id?: string | null;
@@ -41815,7 +41781,7 @@ export interface operations {
         parameters: {
             query?: {
                 warehouse_id?: string | null;
-                category_id?: string | null;
+                category_code?: string | null;
                 page?: number;
                 page_size?: number;
                 sort?: string | null;
