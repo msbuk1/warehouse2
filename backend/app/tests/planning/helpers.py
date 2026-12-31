@@ -64,7 +64,7 @@ def make_product_warehouse(
         uom_id=uom_id,
         sku=sku,
         lead_time_days=lead_time_days,
-        type_id=ensure_product_type(client, code="STANDARD")["id"],
+        type_code=ensure_product_type(client, code="STANDARD")["code"],
     )
     warehouse = create_warehouse(client, code=code)
     _ = uom_code

@@ -94,7 +94,7 @@ def _world(client: TestClient, **customer_overrides: Any) -> dict[str, Any]:
         retail_price="10.0000",
         gross_weight_kg="2.000",
         unit_volume_m3="0.500",
-        type_id=ensure_product_type(client, code="STOCK")["id"],
+        type_code=ensure_product_type(client, code="STOCK")["code"],
     )
     return {
         "vat": vat,

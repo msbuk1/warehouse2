@@ -640,12 +640,14 @@ def test_O2C_13_highest_discount_wins_no_stacking(
         admin_client,
         "SKU-O2C13",
         retail_price="100",
-        category_id=category["id"],
-        type_id=ptype["id"],
+        category_code=category["code"],
+        type_code=ptype["code"],
     )
     _discount(admin_client, scope_type="PRODUCT", product_id=product["id"], discount_pct="5")
-    _discount(admin_client, scope_type="TYPE", product_type_id=ptype["id"], discount_pct="12")
-    _discount(admin_client, scope_type="CATEGORY", category_id=category["id"], discount_pct="20")
+    _discount(admin_client, scope_type="TYPE", product_type_code=ptype["code"], discount_pct="12")
+    _discount(
+        admin_client, scope_type="CATEGORY", category_code=category["code"], discount_pct="20"
+    )
     resolved = _resolve(pricing_session, product["id"], None, "1")
     # Highest single discount (20), never 5 + 12 + 20 stacked.
     assert resolved.discount_pct == Decimal("20")
@@ -1011,7 +1013,7 @@ def test_discount_scope_must_name_exactly_one_target(admin_client: TestClient) -
         json={
             "scope_type": "PRODUCT",
             "product_id": product["id"],
-            "category_id": category["id"],
+            "category_code": category["code"],
             "discount_pct": "5",
         },
         headers=idempotency_headers(),
@@ -1022,12 +1024,12 @@ def test_discount_scope_must_name_exactly_one_target(admin_client: TestClient) -
         admin_client, scope_type="PRODUCT", product_id=product["id"], discount_pct="5"
     )
     assert created["product_code"] == "SKU-SCOPE"
-    assert created["category_id"] is None
+    assert created["category_code"] is None
 
     # Switching scope needs the new target id and the old one cleared.
     bad_switch = admin_client.patch(
         f"/api/v1/discounts/{created['id']}",
-        json={"scope_type": "CATEGORY", "category_id": category["id"]},
+        json={"scope_type": "CATEGORY", "category_code": category["code"]},
         headers=idempotency_headers(),
     )
     assert bad_switch.status_code == 422
@@ -1036,7 +1038,7 @@ def test_discount_scope_must_name_exactly_one_target(admin_client: TestClient) -
         f"/api/v1/discounts/{created['id']}",
         json={
             "scope_type": "CATEGORY",
-            "category_id": category["id"],
+            "category_code": category["code"],
             "product_id": None,
         },
         headers=idempotency_headers(),
@@ -1208,8 +1210,8 @@ def test_resolve_rejects_negative_quantity(pricing_session: Session) -> None:
     product = Product(
         sku="SKU-NEG",
         description="Negative qty probe",
-        category_id=uuid.uuid4(),
-        type_id=uuid.uuid4(),
+        category_code="NEG",
+        type_code="NEG",
         uom_id=uuid.uuid4(),
         retail_price=Decimal("10"),
     )
@@ -1369,7 +1371,7 @@ def test_discount_deactivate_and_lists(admin_client: TestClient, pricing_session
     created = _discount(
         admin_client,
         scope_type="CATEGORY",
-        category_id=category["id"],
+        category_code=category["code"],
         discount_pct="5",
         valid_from="2026-01-01",
     )
@@ -1471,7 +1473,7 @@ def test_price_list_lists_and_line_validation(admin_client: TestClient) -> None:
         "/api/v1/discounts",
         json={
             "scope_type": "TYPE",
-            "product_type_id": str(uuid.uuid4()),
+            "product_type_code": "NOSUCHTYPE",
             "discount_pct": "5",
         },
         headers=idempotency_headers(),
@@ -1482,7 +1484,7 @@ def test_price_list_lists_and_line_validation(admin_client: TestClient) -> None:
         "/api/v1/discounts",
         json={
             "scope_type": "CATEGORY",
-            "category_id": str(uuid.uuid4()),
+            "category_code": "NOSUCHCAT",
             "discount_pct": "5",
         },
         headers=idempotency_headers(),

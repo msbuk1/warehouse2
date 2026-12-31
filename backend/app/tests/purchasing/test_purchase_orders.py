@@ -100,7 +100,7 @@ def make_product(
         existing = client.get("/api/v1/uoms", params={"filter": "code:EA"})
         rows = existing.json()["data"]
         uom_id = rows[0]["id"] if rows else create_uom(client)["id"]
-    overrides.setdefault("type_id", ensure_product_type(client, code=type_code)["id"])
+    overrides.setdefault("type_code", ensure_product_type(client, code=type_code)["code"])
     return create_product(client, uom_id=uom_id, sku=sku, **overrides)
 
 
@@ -1463,25 +1463,25 @@ def test_dimensions_chain_default(admin_client: TestClient, po_session: Session)
     registry.put_defaults(
         actor="system",
         owner_type="product",
-        owner_id=uuid.UUID(product_p["id"]),
+        owner_id=str(product_p["id"]),
         defaults=[(dimension.id, values["VAL-P"].id)],
     )
     registry.put_defaults(
         actor="system",
         owner_type="product_category",
-        owner_id=uuid.UUID(category["id"]),
+        owner_id=category["code"],
         defaults=[(dimension.id, values["VAL-C"].id)],
     )
     registry.put_defaults(
         actor="system",
         owner_type="supplier",
-        owner_id=uuid.UUID(w["supplier"]["id"]),
+        owner_id=str(w["supplier"]["id"]),
         defaults=[(dimension.id, values["VAL-S"].id)],
     )
     registry.put_defaults(
         actor="system",
         owner_type="warehouse",
-        owner_id=uuid.UUID(w["warehouse"]["id"]),
+        owner_id=str(w["warehouse"]["id"]),
         defaults=[(dimension.id, values["VAL-W"].id)],
     )
     po_session.commit()
@@ -1506,12 +1506,12 @@ def test_dimensions_chain_default(admin_client: TestClient, po_session: Session)
         headers=idempotency_headers(),
     )
     assert bare_category.status_code == 201, bare_category.text
-    bare_id = bare_category.json()["id"]
+    bare_id = bare_category.json()["code"]
     product_s2 = make_product(
-        admin_client, sku="DIM-S2", vat_code_id=w["vat"]["id"], category_id=bare_id
+        admin_client, sku="DIM-S2", vat_code_id=w["vat"]["id"], category_code=bare_id
     )
     product_w2 = make_product(
-        admin_client, sku="DIM-W2", vat_code_id=w["vat"]["id"], category_id=bare_id
+        admin_client, sku="DIM-W2", vat_code_id=w["vat"]["id"], category_code=bare_id
     )
     order = standard_po(admin_client, w, lines=[line_payload(product_s2["id"])])
     assert dim_value(order) == str(values["VAL-S"].id)
@@ -1533,7 +1533,7 @@ def test_dimensions_explicit_override_permission_and_no_reason(
     registry.put_defaults(
         actor="system",
         owner_type="product",
-        owner_id=uuid.UUID(w["product"]["id"]),
+        owner_id=str(w["product"]["id"]),
         defaults=[(dimension.id, values["VAL-P"].id)],
     )
     po_session.commit()

@@ -172,7 +172,7 @@ def _simple_accounts(session: Session) -> tuple[Any, Any, Any, Any]:
 def _put_default(
     session: Session,
     owner_type: str,
-    owner_id: uuid.UUID,
+    owner_id: str,
     dimension: Dimension,
     value: DimensionValue,
 ) -> None:
@@ -186,10 +186,10 @@ def _put_default(
 
 
 def _product_with_category(
-    client: TestClient, category_id: str, *, sku: str = "SKU-DIM-001"
+    client: TestClient, category_code: str, *, sku: str = "SKU-DIM-001"
 ) -> dict[str, Any]:
     uom = create_uom(client)
-    return create_product(client, uom_id=uom["id"], sku=sku, category_id=category_id)
+    return create_product(client, uom_id=uom["id"], sku=sku, category_code=category_code)
 
 
 # ---------------------------------------------------------------------------
@@ -1185,7 +1185,7 @@ def test_DIM_04_dimension_defaults_crud_for_category_and_group_owners(
     group = create_customer_group(admin_client, code="GRPDIM")
 
     for owner_type, owner_id in (
-        ("product_category", category["id"]),
+        ("product_category", category["code"]),
         ("customer_group", group["id"]),
     ):
         put = admin_client.put(
@@ -1233,10 +1233,8 @@ def test_DIM_04_product_inherits_category_default_when_product_has_none(
 ) -> None:
     dimension, values = _dimension(ledger_session)
     category = create_product_category(admin_client, code="CATDIM")
-    product = _product_with_category(admin_client, category["id"])
-    _put_default(
-        ledger_session, "product_category", uuid.UUID(category["id"]), dimension, values["A"]
-    )
+    product = _product_with_category(admin_client, category["code"])
+    _put_default(ledger_session, "product_category", category["code"], dimension, values["A"])
 
     service = DimensionResolutionService(ledger_session)
     assert service.master_default_value_id(dimension.id, product_id=uuid.UUID(product["id"])) == (
@@ -1259,11 +1257,9 @@ def test_DIM_04_product_own_default_beats_category_default(
 ) -> None:
     dimension, values = _dimension(ledger_session)
     category = create_product_category(admin_client, code="CATDIM")
-    product = _product_with_category(admin_client, category["id"])
-    _put_default(
-        ledger_session, "product_category", uuid.UUID(category["id"]), dimension, values["A"]
-    )
-    _put_default(ledger_session, "product", uuid.UUID(product["id"]), dimension, values["B"])
+    product = _product_with_category(admin_client, category["code"])
+    _put_default(ledger_session, "product_category", category["code"], dimension, values["A"])
+    _put_default(ledger_session, "product", str(product["id"]), dimension, values["B"])
 
     assert DimensionResolutionService(ledger_session).master_default_value_id(
         dimension.id, product_id=uuid.UUID(product["id"])
@@ -1276,7 +1272,7 @@ def test_DIM_04_customer_inherits_group_default_when_customer_has_none(
     dimension, values = _dimension(ledger_session)
     group = create_customer_group(admin_client, code="GRPDIM")
     customer = create_customer(admin_client, code="CUS-DIM-001", customer_group_id=group["id"])
-    _put_default(ledger_session, "customer_group", uuid.UUID(group["id"]), dimension, values["A"])
+    _put_default(ledger_session, "customer_group", str(group["id"]), dimension, values["A"])
 
     assert DimensionResolutionService(ledger_session).master_default_value_id(
         dimension.id, customer_id=uuid.UUID(customer["id"])
@@ -1289,8 +1285,8 @@ def test_DIM_04_customer_own_default_beats_group_default(
     dimension, values = _dimension(ledger_session)
     group = create_customer_group(admin_client, code="GRPDIM")
     customer = create_customer(admin_client, code="CUS-DIM-001", customer_group_id=group["id"])
-    _put_default(ledger_session, "customer_group", uuid.UUID(group["id"]), dimension, values["A"])
-    _put_default(ledger_session, "customer", uuid.UUID(customer["id"]), dimension, values["B"])
+    _put_default(ledger_session, "customer_group", str(group["id"]), dimension, values["A"])
+    _put_default(ledger_session, "customer", str(customer["id"]), dimension, values["B"])
 
     assert DimensionResolutionService(ledger_session).master_default_value_id(
         dimension.id, customer_id=uuid.UUID(customer["id"])
@@ -1303,8 +1299,8 @@ def test_DIM_04_supplier_and_warehouse_defaults_are_own_only(
     dimension, values = _dimension(ledger_session)
     supplier = create_supplier(admin_client, code="SUP-DIM-001")
     warehouse = create_warehouse(admin_client, code="WH-DIM")
-    _put_default(ledger_session, "supplier", uuid.UUID(supplier["id"]), dimension, values["A"])
-    _put_default(ledger_session, "warehouse", uuid.UUID(warehouse["id"]), dimension, values["B"])
+    _put_default(ledger_session, "supplier", str(supplier["id"]), dimension, values["A"])
+    _put_default(ledger_session, "warehouse", str(warehouse["id"]), dimension, values["B"])
 
     service = DimensionResolutionService(ledger_session)
     # No supplier-group master exists, so a supplier resolves own-only.
@@ -1323,7 +1319,7 @@ def test_DIM_04_master_default_value_id_returns_none_when_no_defaults_anywhere(
     dimension, _values = _dimension(ledger_session)
     category = create_product_category(admin_client, code="CATDIM")
     group = create_customer_group(admin_client, code="GRPDIM")
-    product = _product_with_category(admin_client, category["id"])
+    product = _product_with_category(admin_client, category["code"])
     customer = create_customer(admin_client, code="CUS-DIM-001", customer_group_id=group["id"])
     supplier = create_supplier(admin_client, code="SUP-DIM-001")
     warehouse = create_warehouse(admin_client, code="WH-DIM")
@@ -1345,11 +1341,11 @@ def test_DIM_04_master_default_precedence_product_before_customer(
     dimension, values = _dimension(ledger_session)
     category = create_product_category(admin_client, code="CATDIM")
     group = create_customer_group(admin_client, code="GRPDIM")
-    product = _product_with_category(admin_client, category["id"])
+    product = _product_with_category(admin_client, category["code"])
     customer = create_customer(admin_client, code="CUS-DIM-001", customer_group_id=group["id"])
     supplier = create_supplier(admin_client, code="SUP-DIM-001")
-    _put_default(ledger_session, "customer", uuid.UUID(customer["id"]), dimension, values["B"])
-    _put_default(ledger_session, "supplier", uuid.UUID(supplier["id"]), dimension, values["A"])
+    _put_default(ledger_session, "customer", str(customer["id"]), dimension, values["B"])
+    _put_default(ledger_session, "supplier", str(supplier["id"]), dimension, values["A"])
 
     # Product and its category carry no default, so the walk reaches the
     # customer before the supplier.
@@ -1382,10 +1378,8 @@ def test_DIM_04_resolve_endpoint_inherits_category_default_from_product_only(
 ) -> None:
     dimension, values = _dimension(ledger_session)
     category = create_product_category(admin_client, code="CATDIM")
-    product = _product_with_category(admin_client, category["id"])
-    _put_default(
-        ledger_session, "product_category", uuid.UUID(category["id"]), dimension, values["A"]
-    )
+    product = _product_with_category(admin_client, category["code"])
+    _put_default(ledger_session, "product_category", category["code"], dimension, values["A"])
 
     inherited = admin_client.post(
         "/api/v1/dimensions/resolve",
