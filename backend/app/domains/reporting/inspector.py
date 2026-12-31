@@ -198,7 +198,10 @@ def _select(table: Table, specs: Sequence[FieldSpec]) -> Select[Any]:
         if spec.link is None:
             continue
         linked = Base.metadata.tables[spec.link.table].alias(f"{spec.link.prefix}_ref")
-        source = source.outerjoin(linked, linked.c.id == table.c[spec.key])
+        # The linked table is joined on the column the field holds: the
+        # surrogate ``id``, or the code itself where the code is the primary
+        # key (ADR-0056).
+        source = source.outerjoin(linked, linked.c[spec.link.join_column] == table.c[spec.key])
         columns.append(linked.c[spec.link.name_column].label(f"{spec.key}__name"))
         if spec.link.code_column:
             columns.append(linked.c[spec.link.code_column].label(f"{spec.key}__code"))
