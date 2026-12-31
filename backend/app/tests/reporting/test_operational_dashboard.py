@@ -152,12 +152,12 @@ def _valuation_world(
     uom = create_uom(client)
     cat_a = create_product_category(client, code="VAL-A", name="Valuation A")
     cat_b = create_product_category(client, code="VAL-B", name="Valuation B")
-    type_id = ensure_product_type(client, code="STANDARD")["id"]
+    type_code = ensure_product_type(client, code="STANDARD")["code"]
     product_a = create_product(
-        client, uom_id=uom["id"], sku="VAL-A-001", category_id=cat_a["id"], type_id=type_id
+        client, uom_id=uom["id"], sku="VAL-A-001", category_code=cat_a["code"], type_code=type_code
     )
     product_b = create_product(
-        client, uom_id=uom["id"], sku="VAL-B-001", category_id=cat_b["id"], type_id=type_id
+        client, uom_id=uom["id"], sku="VAL-B-001", category_code=cat_b["code"], type_code=type_code
     )
     warehouse = create_warehouse(client, code="WH-VAL")
     location = create_location(client, warehouse_id=warehouse["id"])
@@ -198,8 +198,8 @@ def test_R2R_43_inventory_valuation_uses_on_hand_times_wac(
     assert body["pagination"]["total"] == 2
 
     # Category filter narrows rows and totals to the filtered set.
-    cat_a_id = rows["VAL-A-001"]["category_id"]
-    filtered = _get(admin_client, VALUATION_URL, category_id=cat_a_id)
+    cat_a_code = rows["VAL-A-001"]["category_code"]
+    filtered = _get(admin_client, VALUATION_URL, category_code=cat_a_code)
     assert [row["product_code"] for row in filtered["data"]] == ["VAL-A-001"]
     assert dec(filtered["totals"]["total_value"]) == Decimal("25.05")
     _no_report_audits(reporting_session)
@@ -335,12 +335,12 @@ def test_dormant_stock_report_flags_old_and_no_movement(
     admin_client: TestClient, reporting_session: Session
 ) -> None:
     uom = create_uom(admin_client)
-    type_id = ensure_product_type(admin_client, code="STANDARD")["id"]
+    type_code = ensure_product_type(admin_client, code="STANDARD")["code"]
     warehouse = create_warehouse(admin_client, code="WH-DORM")
     location = create_location(admin_client, warehouse_id=warehouse["id"])
-    recent = create_product(admin_client, uom_id=uom["id"], sku="DORM-RECENT", type_id=type_id)
-    old = create_product(admin_client, uom_id=uom["id"], sku="DORM-OLD", type_id=type_id)
-    never = create_product(admin_client, uom_id=uom["id"], sku="DORM-NEVER", type_id=type_id)
+    recent = create_product(admin_client, uom_id=uom["id"], sku="DORM-RECENT", type_code=type_code)
+    old = create_product(admin_client, uom_id=uom["id"], sku="DORM-OLD", type_code=type_code)
+    never = create_product(admin_client, uom_id=uom["id"], sku="DORM-NEVER", type_code=type_code)
     # Recent: a real IN posting today.
     post_in(
         admin_client,

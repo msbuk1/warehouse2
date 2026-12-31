@@ -643,7 +643,7 @@ def test_QRY_09_reporting_views_expose_business_codes_and_names(
     ar_account = _account_by_code(reporting_session, "1200")
     product_row = reporting_session.get(Product, product_id)
     assert product_row is not None
-    category = reporting_session.get(ProductCategory, product_row.category_id)
+    category = reporting_session.get(ProductCategory, product_row.category_code)
     assert category is not None
 
     with platform_engine.connect() as connection:
@@ -1145,7 +1145,6 @@ def test_QRY_09_all_reporting_views_expose_expected_business_columns(
             "control_account_id": {"control_account_code", "control_account_name"},
         },
         "reporting_stock_balances": {
-            "category_id": {"category_code", "category_name"},
             "warehouse_id": {"warehouse_code", "warehouse_name"},
             "location_id": {"location_code", "location_name"},
         },
