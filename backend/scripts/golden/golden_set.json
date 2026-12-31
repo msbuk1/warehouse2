@@ -652,7 +652,13 @@
         "view": null,
         "required_filters": []
       },
-      "answer": {},
+      "answer": {
+        "required_any": [],
+        "forbidden": [],
+        "forbidden_patterns": [
+          "\\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\b"
+        ]
+      },
       "data_assertions": []
     },
     {
