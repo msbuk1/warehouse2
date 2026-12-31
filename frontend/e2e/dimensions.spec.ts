@@ -7,7 +7,7 @@ const ACCOUNT_COGS_ID = "00000000-0000-0000-0000-000000001005";
 const CUSTOMER_ID = "00000000-0000-0000-0000-000000000801";
 const TERM_30_ID = "00000000-0000-0000-0000-000000000901";
 const GROUP_TRADE_ID = "00000000-0000-0000-0000-000000000a01";
-const CATEGORY_BEARINGS_ID = "00000000-0000-0000-0000-000000000501";
+const CATEGORY_BEARINGS_CODE = "BEA";
 
 const DEPT_DIM_ID = "00000000-0000-0000-0000-000000004001";
 const PROJECT_DIM_ID = "00000000-0000-0000-0000-000000004002";
@@ -555,7 +555,6 @@ async function mockCustomerForm(page: Page) {
 }
 
 const CATEGORY_BEARINGS = {
-  id: CATEGORY_BEARINGS_ID,
   code: "BEA",
   name: "Bearings",
   description: "Rolling and plain bearings",
@@ -592,7 +591,7 @@ async function mockProductCategoryForm(page: Page) {
     const url = new URL(request.url());
     if (
       request.method() === "GET" &&
-      url.pathname === `/api/v1/product-categories/${CATEGORY_BEARINGS_ID}`
+      url.pathname === `/api/v1/product-categories/${CATEGORY_BEARINGS_CODE}`
     ) {
       return json(route, CATEGORY_BEARINGS, 200, '"2"');
     }
@@ -1202,7 +1201,7 @@ test("dimension defaults panel on the product-category form saves the PUT shape"
   await mockDimensions(page, state);
   await mockDimensionDefaults(page, state);
 
-  await page.goto(`/master-data/product-categories/${CATEGORY_BEARINGS_ID}`);
+  await page.goto(`/master-data/product-categories/${CATEGORY_BEARINGS_CODE}`);
 
   const panel = page.getByTestId("dimension-defaults-panel");
   await expect(panel).toBeVisible();
@@ -1218,7 +1217,7 @@ test("dimension defaults panel on the product-category form saves the PUT shape"
   await expect.poll(() => state.defaultsPutBody).not.toBeNull();
   expect(state.defaultsPutBody).toMatchObject({
     owner_type: "product_category",
-    owner_id: CATEGORY_BEARINGS_ID,
+    owner_id: CATEGORY_BEARINGS_CODE,
   });
   const defaults = state.defaultsPutBody?.defaults as {
     dimension_id: string;

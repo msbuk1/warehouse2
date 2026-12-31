@@ -9,10 +9,6 @@ const PRODUCT_4_ID = "00000000-0000-0000-0000-000000000304";
 const PRODUCT_INACTIVE_ID = "00000000-0000-0000-0000-000000000305";
 const CUSTOMER_ID = "00000000-0000-0000-0000-000000000401";
 const CUSTOMER_2_ID = "00000000-0000-0000-0000-000000000402";
-const CATEGORY_ID = "00000000-0000-0000-0000-000000000501";
-const CATEGORY_2_ID = "00000000-0000-0000-0000-000000000502";
-const TYPE_ID = "00000000-0000-0000-0000-000000000601";
-const TYPE_2_ID = "00000000-0000-0000-0000-000000000602";
 const PRICE_LIST_ID = "00000000-0000-0000-0000-000000000701";
 const NEW_PRICE_LIST_ID = "00000000-0000-0000-0000-000000000702";
 const CUSTOMER_STRUCTURE_ID = "00000000-0000-0000-0000-000000000801";
@@ -112,10 +108,8 @@ function product(
   id: string,
   sku: string,
   description: string,
-  categoryId: string,
   categoryCode: string,
   categoryName: string,
-  typeId: string,
   typeCode: string,
   typeName: string,
   retailPrice: string,
@@ -125,10 +119,8 @@ function product(
     id,
     sku,
     description,
-    category_id: categoryId,
     category_code: categoryCode,
     category_name: categoryName,
-    type_id: typeId,
     type_code: typeCode,
     type_name: typeName,
     uom_id: "00000000-0000-0000-0000-000000000101",
@@ -159,10 +151,8 @@ const PRODUCTS = [
     PRODUCT_ID,
     "FG-001-01",
     "Industrial Bearing 6204",
-    CATEGORY_ID,
     "BEA",
     "Bearings",
-    TYPE_ID,
     "FIN",
     "Finished",
     "6.9500",
@@ -172,10 +162,8 @@ const PRODUCTS = [
     PRODUCT_2_ID,
     "FG-001-02",
     "Industrial Bearing 6205",
-    CATEGORY_ID,
     "BEA",
     "Bearings",
-    TYPE_ID,
     "FIN",
     "Finished",
     "7.5000",
@@ -185,10 +173,8 @@ const PRODUCTS = [
     PRODUCT_3_ID,
     "FG-002-01",
     "Hydraulic Seal Kit",
-    CATEGORY_2_ID,
     "HYD",
     "Hydraulics",
-    TYPE_2_ID,
     "COMP",
     "Components",
     "12.2500",
@@ -198,10 +184,8 @@ const PRODUCTS = [
     PRODUCT_4_ID,
     "FG-002-02",
     "Pump Assembly",
-    CATEGORY_2_ID,
     "HYD",
     "Hydraulics",
-    TYPE_ID,
     "FIN",
     "Finished",
     "45.0000",
@@ -211,10 +195,8 @@ const PRODUCTS = [
     PRODUCT_INACTIVE_ID,
     "FG-003-01",
     "Discontinued Bearing",
-    CATEGORY_ID,
     "BEA",
     "Bearings",
-    TYPE_ID,
     "FIN",
     "Finished",
     "1.0000",
@@ -279,7 +261,6 @@ const CUSTOMERS = [
 
 const CATEGORIES = [
   {
-    id: CATEGORY_ID,
     code: "BEA",
     name: "Bearings",
     description: "Rolling and plain bearings",
@@ -291,7 +272,6 @@ const CATEGORIES = [
     updated_at: "2026-01-01T00:00:00Z",
   },
   {
-    id: CATEGORY_2_ID,
     code: "HYD",
     name: "Hydraulics",
     description: "Hydraulic components",
@@ -306,7 +286,6 @@ const CATEGORIES = [
 
 const PRODUCT_TYPES = [
   {
-    id: TYPE_ID,
     code: "FIN",
     name: "Finished",
     requires_refrigeration: false,
@@ -318,7 +297,6 @@ const PRODUCT_TYPES = [
     updated_at: "2026-01-01T00:00:00Z",
   },
   {
-    id: TYPE_2_ID,
     code: "COMP",
     name: "Components",
     requires_refrigeration: false,
@@ -375,9 +353,9 @@ interface MockDiscount {
   product_id: string | null;
   product_code: string | null;
   product_name: string | null;
-  product_type_id: string | null;
+  product_type_code: string | null;
   product_type_name: string | null;
-  category_id: string | null;
+  category_code: string | null;
   category_name: string | null;
   discount_pct: string;
   valid_from: string | null;
@@ -580,9 +558,9 @@ function newPricingState(): PricingMockState {
         product_id: null,
         product_code: null,
         product_name: null,
-        product_type_id: null,
+        product_type_code: null,
         product_type_name: null,
-        category_id: CATEGORY_ID,
+        category_code: "BEA",
         category_name: "Bearings",
         discount_pct: "5",
         valid_from: null,
@@ -1381,10 +1359,10 @@ async function mockPricing(page: Page, state: PricingMockState) {
         product_id: (body.product_id as string | null) ?? null,
         product_code: body.product_id ? "FG-001-01" : null,
         product_name: body.product_id ? "Industrial Bearing 6204" : null,
-        product_type_id: (body.product_type_id as string | null) ?? null,
-        product_type_name: body.product_type_id ? "Finished" : null,
-        category_id: (body.category_id as string | null) ?? null,
-        category_name: body.category_id ? "Bearings" : null,
+        product_type_code: (body.product_type_code as string | null) ?? null,
+        product_type_name: body.product_type_code ? "Finished" : null,
+        category_code: (body.category_code as string | null) ?? null,
+        category_name: body.category_code ? "Bearings" : null,
         discount_pct: String(body.discount_pct ?? "0"),
         valid_from: (body.valid_from as string | null) ?? null,
         valid_to: (body.valid_to as string | null) ?? null,
@@ -2208,8 +2186,8 @@ test("discount scope switch swaps the picker and posts null scope targets", asyn
   expect(state.discountPostBody).toMatchObject({
     scope_type: "CATEGORY",
     product_id: null,
-    product_type_id: null,
-    category_id: CATEGORY_ID,
+    product_type_code: null,
+    category_code: "BEA",
     discount_pct: "12.5",
     is_active: true,
   });

@@ -3,8 +3,6 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import type { AuthUser } from "../src/features/auth/auth-adapter";
 
 const PRODUCT_ID = "00000000-0000-0000-0000-000000000301";
-const CATEGORY_ID = "00000000-0000-0000-0000-000000000501";
-const TYPE_ID = "00000000-0000-0000-0000-000000000601";
 const UOM_ID = "00000000-0000-0000-0000-000000000101";
 const WAREHOUSE_ID = "00000000-0000-0000-0000-000000000201";
 const SUPPLIER_ID = "00000000-0000-0000-0000-000000000701";
@@ -97,7 +95,6 @@ const ACCOUNTS = [
 ];
 
 const CATEGORY = {
-  id: CATEGORY_ID,
   code: "BEA",
   name: "Bearings",
   description: "Rolling and plain bearings",
@@ -113,10 +110,8 @@ const PRODUCT = {
   id: PRODUCT_ID,
   sku: "FG-001-01",
   description: "Industrial Bearing 6204",
-  category_id: CATEGORY_ID,
   category_code: "BEA",
   category_name: "Bearings",
-  type_id: TYPE_ID,
   type_code: "FIN",
   type_name: "Finished",
   uom_id: UOM_ID,
@@ -146,7 +141,7 @@ const RULE = {
   transaction_type: "GENERIC",
   role: "INVENTORY",
   warehouse_id: null,
-  product_category_id: null,
+  product_category_code: null,
   product_id: PRODUCT_ID,
   supplier_id: null,
   customer_id: null,
@@ -364,7 +359,6 @@ async function mockProductForm(page: Page) {
         JSON.parse(
           pagePayload([
             {
-              id: TYPE_ID,
               code: "FIN",
               name: "Finished",
               requires_refrigeration: false,
@@ -531,7 +525,7 @@ async function mockDetermination(
           transaction_type: body.transaction_type,
           role: body.role,
           product_id: body.product_id ?? null,
-          product_category_id: body.product_category_id ?? null,
+          product_category_code: body.product_category_code ?? null,
           warehouse_id: body.warehouse_id ?? null,
           supplier_id: body.supplier_id ?? null,
           customer_id: body.customer_id ?? null,
