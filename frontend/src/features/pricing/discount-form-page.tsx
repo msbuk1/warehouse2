@@ -52,9 +52,9 @@ const EMPTY_VALUES: DiscountFormValues = {
   scopeType: "PRODUCT",
   productId: "",
   productDisplay: "",
-  productTypeId: "",
+  productTypeCode: "",
   productTypeDisplay: "",
-  categoryId: "",
+  categoryCode: "",
   categoryDisplay: "",
   discountPct: "",
   validFrom: "",
@@ -70,10 +70,10 @@ function toFormValues(row: DiscountOut): DiscountFormValues {
       row.scope_type === "PRODUCT"
         ? namedLabel(row.product_code, row.product_name, "")
         : "",
-    productTypeId: row.product_type_id ?? "",
+    productTypeCode: row.product_type_code ?? "",
     productTypeDisplay:
       row.scope_type === "TYPE" ? (row.product_type_name ?? "") : "",
-    categoryId: row.category_id ?? "",
+    categoryCode: row.category_code ?? "",
     categoryDisplay:
       row.scope_type === "CATEGORY" ? (row.category_name ?? "") : "",
     discountPct: row.discount_pct,
@@ -124,12 +124,12 @@ export function DiscountFormPage({
   const discountPct = useWatch({ control, name: "discountPct" });
   const productId = useWatch({ control, name: "productId" });
   const productDisplayValue = useWatch({ control, name: "productDisplay" });
-  const productTypeId = useWatch({ control, name: "productTypeId" });
+  const productTypeCode = useWatch({ control, name: "productTypeCode" });
   const productTypeDisplayValue = useWatch({
     control,
     name: "productTypeDisplay",
   });
-  const categoryId = useWatch({ control, name: "categoryId" });
+  const categoryCode = useWatch({ control, name: "categoryCode" });
   const categoryDisplayValue = useWatch({ control, name: "categoryDisplay" });
   const record = discountQuery.data?.data;
 
@@ -141,19 +141,19 @@ export function DiscountFormPage({
     : productDisplayValue ||
       (productId && productsQuery.isPending ? t("common.loading-2", "Loading…") : "");
   const selectedType = (typesQuery.data?.data ?? []).find(
-    (row) => row.id === productTypeId,
+    (row) => row.code === productTypeCode,
   );
   const productTypeDisplay = selectedType
     ? productTypeLabel(selectedType)
     : productTypeDisplayValue ||
-      (productTypeId && typesQuery.isPending ? t("common.loading-2", "Loading…") : "");
+      (productTypeCode && typesQuery.isPending ? t("common.loading-2", "Loading…") : "");
   const selectedCategory = (categoriesQuery.data?.data ?? []).find(
-    (row) => row.id === categoryId,
+    (row) => row.code === categoryCode,
   );
   const categoryDisplay = selectedCategory
     ? categoryLabel(selectedCategory)
     : categoryDisplayValue ||
-      (categoryId && categoriesQuery.isPending ? t("common.loading-2", "Loading…") : "");
+      (categoryCode && categoriesQuery.isPending ? t("common.loading-2", "Loading…") : "");
 
   useEffect(() => {
     if (!record) {
@@ -168,10 +168,10 @@ export function DiscountFormPage({
         scope_type: values.scopeType,
         product_id:
           values.scopeType === "PRODUCT" ? values.productId || null : null,
-        product_type_id:
-          values.scopeType === "TYPE" ? values.productTypeId || null : null,
-        category_id:
-          values.scopeType === "CATEGORY" ? values.categoryId || null : null,
+        product_type_code:
+          values.scopeType === "TYPE" ? values.productTypeCode || null : null,
+        category_code:
+          values.scopeType === "CATEGORY" ? values.categoryCode || null : null,
         discount_pct: values.discountPct.trim(),
         valid_from: values.validFrom.trim() || null,
         valid_to: values.validTo.trim() || null,
@@ -251,9 +251,9 @@ export function DiscountFormPage({
     // The other scope targets are always posted as explicit nulls.
     setValue("productId", "", { shouldDirty: true });
     setValue("productDisplay", "", { shouldDirty: true });
-    setValue("productTypeId", "", { shouldDirty: true });
+    setValue("productTypeCode", "", { shouldDirty: true });
     setValue("productTypeDisplay", "", { shouldDirty: true });
-    setValue("categoryId", "", { shouldDirty: true });
+    setValue("categoryCode", "", { shouldDirty: true });
     setValue("categoryDisplay", "", { shouldDirty: true });
   };
 
@@ -262,13 +262,13 @@ export function DiscountFormPage({
       setValue("productId", "", { shouldDirty: true, shouldValidate: true });
       setValue("productDisplay", "", { shouldDirty: true });
     } else if (scopeType === "TYPE") {
-      setValue("productTypeId", "", {
+      setValue("productTypeCode", "", {
         shouldDirty: true,
         shouldValidate: true,
       });
       setValue("productTypeDisplay", "", { shouldDirty: true });
     } else {
-      setValue("categoryId", "", { shouldDirty: true, shouldValidate: true });
+      setValue("categoryCode", "", { shouldDirty: true, shouldValidate: true });
       setValue("categoryDisplay", "", { shouldDirty: true });
     }
   };
@@ -447,10 +447,10 @@ export function DiscountFormPage({
                     value={productTypeDisplay}
                     placeholder={t("common.open-the-record-picker", "Open the record picker")}
                     hint={t("pricing.applies-to-every-product-of-this-type", "Applies to every product of this type.")}
-                    error={errors.productTypeId?.message}
+                    error={errors.productTypeCode?.message}
                     disabled={!canEdit}
                     onBrowse={() => setPickerOpen(true)}
-                    onClear={productTypeId ? clearScopeTarget : undefined}
+                    onClear={productTypeCode ? clearScopeTarget : undefined}
                     browseLabel={t("pricing.browse-product-types", "Browse product types")}
                     testId="discount-product-type-display"
                   />
@@ -465,10 +465,10 @@ export function DiscountFormPage({
                       "pricing.applies-to-every-product-in-this-category",
                       "Applies to every product in this category.",
                     )}
-                    error={errors.categoryId?.message}
+                    error={errors.categoryCode?.message}
                     disabled={!canEdit}
                     onBrowse={() => setPickerOpen(true)}
-                    onClear={categoryId ? clearScopeTarget : undefined}
+                    onClear={categoryCode ? clearScopeTarget : undefined}
                     browseLabel={t("pricing.browse-categories", "Browse categories")}
                     testId="discount-category-display"
                   />
@@ -656,7 +656,7 @@ export function DiscountFormPage({
             "Product types that can carry this discount.",
           )}
           records={typesQuery.data?.data ?? []}
-          getKey={(row) => row.id}
+          getKey={(row) => row.code}
           getSearchText={(row) => `${row.code} ${row.name}`}
           columns={productTypePickerColumns}
           loading={typesQuery.isPending}
@@ -668,9 +668,9 @@ export function DiscountFormPage({
               )
               : undefined
           }
-          addedKeys={productTypeId ? [productTypeId] : []}
+          addedKeys={productTypeCode ? [productTypeCode] : []}
           onSelect={(row) => {
-            setValue("productTypeId", row.id, {
+            setValue("productTypeCode", row.code, {
               shouldDirty: true,
               shouldValidate: true,
             });
@@ -692,7 +692,7 @@ export function DiscountFormPage({
             "Product categories that can carry this discount.",
           )}
           records={categoriesQuery.data?.data ?? []}
-          getKey={(row) => row.id}
+          getKey={(row) => row.code}
           getSearchText={(row) =>
             `${row.code} ${row.name} ${row.description ?? ""}`
           }
@@ -706,9 +706,9 @@ export function DiscountFormPage({
               )
               : undefined
           }
-          addedKeys={categoryId ? [categoryId] : []}
+          addedKeys={categoryCode ? [categoryCode] : []}
           onSelect={(row) => {
-            setValue("categoryId", row.id, {
+            setValue("categoryCode", row.code, {
               shouldDirty: true,
               shouldValidate: true,
             });

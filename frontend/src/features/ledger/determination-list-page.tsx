@@ -55,7 +55,7 @@ function scopeLabel(
     }
   };
   add(t("ledger.scope-product", "Product"), rule.product_id);
-  add(t("ledger.scope-category", "Category"), rule.product_category_id);
+  add(t("ledger.scope-category", "Category"), rule.product_category_code);
   add(t("ledger.scope-warehouse", "Warehouse"), rule.warehouse_id);
   add(t("ledger.scope-supplier", "Supplier"), rule.supplier_id);
   add(t("ledger.scope-customer", "Customer"), rule.customer_id);
@@ -113,7 +113,7 @@ export function DeterminationListPage({
       labels.set(row.id, `${row.code} · ${row.name}`);
     }
     for (const row of categoriesQuery.data?.data ?? []) {
-      labels.set(row.id, `${row.code} · ${row.name}`);
+      labels.set(row.code, `${row.code} · ${row.name}`);
     }
     for (const row of productsQuery.data?.data ?? []) {
       labels.set(row.id, `${row.sku} · ${row.description}`);

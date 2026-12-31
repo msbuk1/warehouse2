@@ -54,7 +54,7 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
 
   const deactivate = useMutation({
     mutationFn: (productType: ProductTypeRecord) =>
-      deactivateProductType(productType.id),
+      deactivateProductType(productType.code),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "product-types"],
@@ -91,8 +91,8 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
       render: (row) => (
         <Link
           className="row-link"
-          to="/master-data/product-types/$typeId"
-          params={{ typeId: row.id }}
+          to="/master-data/product-types/$typeCode"
+          params={{ typeCode: row.code }}
         >
           {row.name}
         </Link>
@@ -120,8 +120,8 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
         <span className="row-actions">
           <Link
             className="row-action"
-            to="/master-data/product-types/$typeId"
-            params={{ typeId: row.id }}
+            to="/master-data/product-types/$typeCode"
+            params={{ typeCode: row.code }}
           >
             {canEdit ? t("common.edit", "Edit") : t("common.view", "View")}
           </Link>
@@ -263,7 +263,7 @@ export function ProductTypeListPage({ canEdit }: ProductTypeListPageProps) {
           <DataTable
             columns={columns}
             rows={query.data.data}
-            getRowKey={(row) => row.id}
+            getRowKey={(row) => row.code}
             caption={t(
               "master-data.product-types-with-code-name-refrigeration-requirement-2",
               "Product types with code, name, refrigeration requirement and active status.",

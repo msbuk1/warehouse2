@@ -31,7 +31,7 @@ import {
 import { t } from "@/lib/labels";
 
 export interface ProductTypeFormPageProps {
-  typeId?: string;
+  typeCode?: string;
   canEdit: boolean;
 }
 
@@ -63,20 +63,20 @@ function formatStamp(value: string | undefined): string {
 }
 
 export function ProductTypeFormPage({
-  typeId,
+  typeCode,
   canEdit,
 }: ProductTypeFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const editing = typeId !== undefined;
+  const editing = typeCode !== undefined;
   const [formError, setFormError] = useState<string | null>(null);
   const [conflictError, setConflictError] = useState<string | null>(null);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
 
   const typeQuery = useQuery({
-    ...productTypeQueryOptions(typeId ?? ""),
+    ...productTypeQueryOptions(typeCode ?? ""),
     enabled: editing,
   });
 
@@ -114,7 +114,7 @@ export function ProductTypeFormPage({
         requires_refrigeration: values.requiresRefrigeration,
         is_active: values.isActive,
       };
-      if (editing && typeId) {
+      if (editing && typeCode) {
         const currentEtag = typeQuery.data?.etag;
         if (!currentEtag) {
           throw new Error(
@@ -124,7 +124,7 @@ export function ProductTypeFormPage({
             ),
           );
         }
-        return updateProductType(typeId, payload, currentEtag);
+        return updateProductType(typeCode, payload, currentEtag);
       }
       return createProductType(payload);
     },
@@ -177,10 +177,10 @@ export function ProductTypeFormPage({
 
   const deactivate = useMutation({
     mutationFn: () => {
-      if (!typeId) {
+      if (!typeCode) {
         throw new Error(t("master-data.no-product-type-selected", "No product type selected."));
       }
-      return deactivateProductType(typeId);
+      return deactivateProductType(typeCode);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({

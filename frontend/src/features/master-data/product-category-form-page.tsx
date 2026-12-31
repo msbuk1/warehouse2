@@ -34,7 +34,7 @@ import {
 import { t } from "@/lib/labels";
 
 export interface ProductCategoryFormPageProps {
-  categoryId?: string;
+  categoryCode?: string;
   canEdit: boolean;
   /** accounting:determination:view — gates the posting-accounts panel. */
   canViewPostingAccounts?: boolean;
@@ -70,7 +70,7 @@ function formatStamp(value: string | undefined): string {
 }
 
 export function ProductCategoryFormPage({
-  categoryId,
+  categoryCode,
   canEdit,
   canViewPostingAccounts,
   canEditPostingAccounts,
@@ -78,14 +78,14 @@ export function ProductCategoryFormPage({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const editing = categoryId !== undefined;
+  const editing = categoryCode !== undefined;
   const [formError, setFormError] = useState<string | null>(null);
   const [conflictError, setConflictError] = useState<string | null>(null);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
 
   const categoryQuery = useQuery({
-    ...productCategoryQueryOptions(categoryId ?? ""),
+    ...productCategoryQueryOptions(categoryCode ?? ""),
     enabled: editing,
   });
 
@@ -119,7 +119,7 @@ export function ProductCategoryFormPage({
         description: values.description.trim() || null,
         is_active: values.isActive,
       };
-      if (editing && categoryId) {
+      if (editing && categoryCode) {
         const currentEtag = categoryQuery.data?.etag;
         if (!currentEtag) {
           throw new Error(
@@ -129,7 +129,7 @@ export function ProductCategoryFormPage({
             ),
           );
         }
-        return updateProductCategory(categoryId, payload, currentEtag);
+        return updateProductCategory(categoryCode, payload, currentEtag);
       }
       return createProductCategory(payload);
     },
@@ -187,10 +187,10 @@ export function ProductCategoryFormPage({
 
   const deactivate = useMutation({
     mutationFn: () => {
-      if (!categoryId) {
+      if (!categoryCode) {
         throw new Error(t("master-data.no-product-category-selected", "No product category selected."));
       }
-      return deactivateProductCategory(categoryId);
+      return deactivateProductCategory(categoryCode);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({
@@ -470,7 +470,7 @@ export function ProductCategoryFormPage({
 
             <PostingAccountsPanel
               kind="category"
-              categoryId={categoryId}
+              categoryCode={categoryCode}
               canView={canViewPostingAccounts ?? false}
               canEdit={canEditPostingAccounts ?? false}
               ordinal="02"
@@ -478,7 +478,7 @@ export function ProductCategoryFormPage({
 
             <DimensionDefaultsPanel
               ownerType="product_category"
-              ownerId={categoryId}
+              ownerId={categoryCode}
               canEdit={canEdit}
               ordinal="03"
             />

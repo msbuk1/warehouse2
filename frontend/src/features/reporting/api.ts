@@ -463,7 +463,7 @@ export interface InventoryValuationRowOut {
   product_id: string;
   product_code: string;
   product_name: string;
-  category_id: string | null;
+  category_code: string | null;
   category_name: string | null;
   warehouse_id: string;
   warehouse_code: string;
@@ -487,7 +487,7 @@ export interface InventoryValuationMetaOut {
   semantics: string;
   as_of: string;
   warehouse_id: string | null;
-  category_id: string | null;
+  category_code: string | null;
 }
 
 export interface InventoryValuationOut {
@@ -660,7 +660,7 @@ export interface SalesAnalysisRowOut {
   product_id: string | null;
   product_code: string | null;
   product_name: string | null;
-  category_id: string | null;
+  category_code: string | null;
   category_name: string | null;
   net_revenue: string;
   vat_amount: string;
@@ -674,7 +674,7 @@ export interface PurchaseAnalysisRowOut {
   product_id: string | null;
   product_code: string | null;
   product_name: string | null;
-  category_id: string | null;
+  category_code: string | null;
   category_name: string | null;
   net_amount: string;
   vat_amount: string;
@@ -703,7 +703,7 @@ export interface PurchaseAnalysisOut {
 
 export interface InventoryValuationParams {
   warehouseId?: string;
-  categoryId?: string;
+  categoryCode?: string;
   page?: number;
   pageSize?: number;
 }
@@ -773,7 +773,7 @@ export function getInventoryValuation(
     page: params.page,
     page_size: params.pageSize,
     warehouse_id: params.warehouseId || undefined,
-    category_id: params.categoryId || undefined,
+    category_code: params.categoryCode || undefined,
   });
   return apiRequest<InventoryValuationOut>(`${BASE}/reports/operational/inventory-valuation${query}`, { signal });
 }

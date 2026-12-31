@@ -1372,7 +1372,7 @@ export function SalesOrderFormPage({
       try {
         const ownerRequests: Array<[DimensionOwnerType, string]> = [
           ["product", product.id],
-          ["product_category", product.category_id],
+          ["product_category", product.category_code],
         ];
         if (forCustomerId) ownerRequests.push(["customer", forCustomerId]);
         if (forWarehouseId) ownerRequests.push(["warehouse", forWarehouseId]);

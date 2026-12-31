@@ -167,10 +167,10 @@ import { Route as AppMasterDataPaymentTermsIndexRouteImport } from './routes/_ap
 import { Route as AppMasterDataPaymentTermsPaymentTermIdRouteImport } from './routes/_app/master-data/payment-terms.$paymentTermId'
 import { Route as AppMasterDataPaymentTermsNewRouteImport } from './routes/_app/master-data/payment-terms.new'
 import { Route as AppMasterDataProductCategoriesIndexRouteImport } from './routes/_app/master-data/product-categories.index'
-import { Route as AppMasterDataProductCategoriesCategoryIdRouteImport } from './routes/_app/master-data/product-categories.$categoryId'
+import { Route as AppMasterDataProductCategoriesCategoryCodeRouteImport } from './routes/_app/master-data/product-categories.$categoryCode'
 import { Route as AppMasterDataProductCategoriesNewRouteImport } from './routes/_app/master-data/product-categories.new'
 import { Route as AppMasterDataProductTypesIndexRouteImport } from './routes/_app/master-data/product-types.index'
-import { Route as AppMasterDataProductTypesTypeIdRouteImport } from './routes/_app/master-data/product-types.$typeId'
+import { Route as AppMasterDataProductTypesTypeCodeRouteImport } from './routes/_app/master-data/product-types.$typeCode'
 import { Route as AppMasterDataProductTypesNewRouteImport } from './routes/_app/master-data/product-types.new'
 import { Route as AppMasterDataSupplierItemsIndexRouteImport } from './routes/_app/master-data/supplier-items.index'
 import { Route as AppMasterDataSupplierItemsSupplierItemIdRouteImport } from './routes/_app/master-data/supplier-items.$supplierItemId'
@@ -1099,10 +1099,10 @@ const AppMasterDataProductCategoriesIndexRoute =
     path: '/',
     getParentRoute: () => AppMasterDataProductCategoriesRoute,
   } as any)
-const AppMasterDataProductCategoriesCategoryIdRoute =
-  AppMasterDataProductCategoriesCategoryIdRouteImport.update({
-    id: '/$categoryId',
-    path: '/$categoryId',
+const AppMasterDataProductCategoriesCategoryCodeRoute =
+  AppMasterDataProductCategoriesCategoryCodeRouteImport.update({
+    id: '/$categoryCode',
+    path: '/$categoryCode',
     getParentRoute: () => AppMasterDataProductCategoriesRoute,
   } as any)
 const AppMasterDataProductCategoriesNewRoute =
@@ -1117,10 +1117,10 @@ const AppMasterDataProductTypesIndexRoute =
     path: '/',
     getParentRoute: () => AppMasterDataProductTypesRoute,
   } as any)
-const AppMasterDataProductTypesTypeIdRoute =
-  AppMasterDataProductTypesTypeIdRouteImport.update({
-    id: '/$typeId',
-    path: '/$typeId',
+const AppMasterDataProductTypesTypeCodeRoute =
+  AppMasterDataProductTypesTypeCodeRouteImport.update({
+    id: '/$typeCode',
+    path: '/$typeCode',
     getParentRoute: () => AppMasterDataProductTypesRoute,
   } as any)
 const AppMasterDataProductTypesNewRoute =
@@ -1677,9 +1677,9 @@ export interface FileRoutesByFullPath {
   '/master-data/payment-methods/new': typeof AppMasterDataPaymentMethodsNewRoute
   '/master-data/payment-terms/$paymentTermId': typeof AppMasterDataPaymentTermsPaymentTermIdRoute
   '/master-data/payment-terms/new': typeof AppMasterDataPaymentTermsNewRoute
-  '/master-data/product-categories/$categoryId': typeof AppMasterDataProductCategoriesCategoryIdRoute
+  '/master-data/product-categories/$categoryCode': typeof AppMasterDataProductCategoriesCategoryCodeRoute
   '/master-data/product-categories/new': typeof AppMasterDataProductCategoriesNewRoute
-  '/master-data/product-types/$typeId': typeof AppMasterDataProductTypesTypeIdRoute
+  '/master-data/product-types/$typeCode': typeof AppMasterDataProductTypesTypeCodeRoute
   '/master-data/product-types/new': typeof AppMasterDataProductTypesNewRoute
   '/master-data/supplier-items/$supplierItemId': typeof AppMasterDataSupplierItemsSupplierItemIdRoute
   '/master-data/supplier-items/new': typeof AppMasterDataSupplierItemsNewRoute
@@ -1860,9 +1860,9 @@ export interface FileRoutesByTo {
   '/master-data/payment-methods/new': typeof AppMasterDataPaymentMethodsNewRoute
   '/master-data/payment-terms/$paymentTermId': typeof AppMasterDataPaymentTermsPaymentTermIdRoute
   '/master-data/payment-terms/new': typeof AppMasterDataPaymentTermsNewRoute
-  '/master-data/product-categories/$categoryId': typeof AppMasterDataProductCategoriesCategoryIdRoute
+  '/master-data/product-categories/$categoryCode': typeof AppMasterDataProductCategoriesCategoryCodeRoute
   '/master-data/product-categories/new': typeof AppMasterDataProductCategoriesNewRoute
-  '/master-data/product-types/$typeId': typeof AppMasterDataProductTypesTypeIdRoute
+  '/master-data/product-types/$typeCode': typeof AppMasterDataProductTypesTypeCodeRoute
   '/master-data/product-types/new': typeof AppMasterDataProductTypesNewRoute
   '/master-data/supplier-items/$supplierItemId': typeof AppMasterDataSupplierItemsSupplierItemIdRoute
   '/master-data/supplier-items/new': typeof AppMasterDataSupplierItemsNewRoute
@@ -2096,9 +2096,9 @@ export interface FileRoutesById {
   '/_app/master-data/payment-methods/new': typeof AppMasterDataPaymentMethodsNewRoute
   '/_app/master-data/payment-terms/$paymentTermId': typeof AppMasterDataPaymentTermsPaymentTermIdRoute
   '/_app/master-data/payment-terms/new': typeof AppMasterDataPaymentTermsNewRoute
-  '/_app/master-data/product-categories/$categoryId': typeof AppMasterDataProductCategoriesCategoryIdRoute
+  '/_app/master-data/product-categories/$categoryCode': typeof AppMasterDataProductCategoriesCategoryCodeRoute
   '/_app/master-data/product-categories/new': typeof AppMasterDataProductCategoriesNewRoute
-  '/_app/master-data/product-types/$typeId': typeof AppMasterDataProductTypesTypeIdRoute
+  '/_app/master-data/product-types/$typeCode': typeof AppMasterDataProductTypesTypeCodeRoute
   '/_app/master-data/product-types/new': typeof AppMasterDataProductTypesNewRoute
   '/_app/master-data/supplier-items/$supplierItemId': typeof AppMasterDataSupplierItemsSupplierItemIdRoute
   '/_app/master-data/supplier-items/new': typeof AppMasterDataSupplierItemsNewRoute
@@ -2332,9 +2332,9 @@ export interface FileRouteTypes {
     | '/master-data/payment-methods/new'
     | '/master-data/payment-terms/$paymentTermId'
     | '/master-data/payment-terms/new'
-    | '/master-data/product-categories/$categoryId'
+    | '/master-data/product-categories/$categoryCode'
     | '/master-data/product-categories/new'
-    | '/master-data/product-types/$typeId'
+    | '/master-data/product-types/$typeCode'
     | '/master-data/product-types/new'
     | '/master-data/supplier-items/$supplierItemId'
     | '/master-data/supplier-items/new'
@@ -2515,9 +2515,9 @@ export interface FileRouteTypes {
     | '/master-data/payment-methods/new'
     | '/master-data/payment-terms/$paymentTermId'
     | '/master-data/payment-terms/new'
-    | '/master-data/product-categories/$categoryId'
+    | '/master-data/product-categories/$categoryCode'
     | '/master-data/product-categories/new'
-    | '/master-data/product-types/$typeId'
+    | '/master-data/product-types/$typeCode'
     | '/master-data/product-types/new'
     | '/master-data/supplier-items/$supplierItemId'
     | '/master-data/supplier-items/new'
@@ -2750,9 +2750,9 @@ export interface FileRouteTypes {
     | '/_app/master-data/payment-methods/new'
     | '/_app/master-data/payment-terms/$paymentTermId'
     | '/_app/master-data/payment-terms/new'
-    | '/_app/master-data/product-categories/$categoryId'
+    | '/_app/master-data/product-categories/$categoryCode'
     | '/_app/master-data/product-categories/new'
-    | '/_app/master-data/product-types/$typeId'
+    | '/_app/master-data/product-types/$typeCode'
     | '/_app/master-data/product-types/new'
     | '/_app/master-data/supplier-items/$supplierItemId'
     | '/_app/master-data/supplier-items/new'
@@ -3965,11 +3965,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMasterDataProductCategoriesIndexRouteImport
       parentRoute: typeof AppMasterDataProductCategoriesRoute
     }
-    '/_app/master-data/product-categories/$categoryId': {
-      id: '/_app/master-data/product-categories/$categoryId'
-      path: '/$categoryId'
-      fullPath: '/master-data/product-categories/$categoryId'
-      preLoaderRoute: typeof AppMasterDataProductCategoriesCategoryIdRouteImport
+    '/_app/master-data/product-categories/$categoryCode': {
+      id: '/_app/master-data/product-categories/$categoryCode'
+      path: '/$categoryCode'
+      fullPath: '/master-data/product-categories/$categoryCode'
+      preLoaderRoute: typeof AppMasterDataProductCategoriesCategoryCodeRouteImport
       parentRoute: typeof AppMasterDataProductCategoriesRoute
     }
     '/_app/master-data/product-categories/new': {
@@ -3986,11 +3986,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMasterDataProductTypesIndexRouteImport
       parentRoute: typeof AppMasterDataProductTypesRoute
     }
-    '/_app/master-data/product-types/$typeId': {
-      id: '/_app/master-data/product-types/$typeId'
-      path: '/$typeId'
-      fullPath: '/master-data/product-types/$typeId'
-      preLoaderRoute: typeof AppMasterDataProductTypesTypeIdRouteImport
+    '/_app/master-data/product-types/$typeCode': {
+      id: '/_app/master-data/product-types/$typeCode'
+      path: '/$typeCode'
+      fullPath: '/master-data/product-types/$typeCode'
+      preLoaderRoute: typeof AppMasterDataProductTypesTypeCodeRouteImport
       parentRoute: typeof AppMasterDataProductTypesRoute
     }
     '/_app/master-data/product-types/new': {
@@ -4931,15 +4931,15 @@ const AppMasterDataPaymentTermsRouteWithChildren =
   )
 
 interface AppMasterDataProductCategoriesRouteChildren {
-  AppMasterDataProductCategoriesCategoryIdRoute: typeof AppMasterDataProductCategoriesCategoryIdRoute
+  AppMasterDataProductCategoriesCategoryCodeRoute: typeof AppMasterDataProductCategoriesCategoryCodeRoute
   AppMasterDataProductCategoriesNewRoute: typeof AppMasterDataProductCategoriesNewRoute
   AppMasterDataProductCategoriesIndexRoute: typeof AppMasterDataProductCategoriesIndexRoute
 }
 
 const AppMasterDataProductCategoriesRouteChildren: AppMasterDataProductCategoriesRouteChildren =
   {
-    AppMasterDataProductCategoriesCategoryIdRoute:
-      AppMasterDataProductCategoriesCategoryIdRoute,
+    AppMasterDataProductCategoriesCategoryCodeRoute:
+      AppMasterDataProductCategoriesCategoryCodeRoute,
     AppMasterDataProductCategoriesNewRoute:
       AppMasterDataProductCategoriesNewRoute,
     AppMasterDataProductCategoriesIndexRoute:
@@ -4952,14 +4952,15 @@ const AppMasterDataProductCategoriesRouteWithChildren =
   )
 
 interface AppMasterDataProductTypesRouteChildren {
-  AppMasterDataProductTypesTypeIdRoute: typeof AppMasterDataProductTypesTypeIdRoute
+  AppMasterDataProductTypesTypeCodeRoute: typeof AppMasterDataProductTypesTypeCodeRoute
   AppMasterDataProductTypesNewRoute: typeof AppMasterDataProductTypesNewRoute
   AppMasterDataProductTypesIndexRoute: typeof AppMasterDataProductTypesIndexRoute
 }
 
 const AppMasterDataProductTypesRouteChildren: AppMasterDataProductTypesRouteChildren =
   {
-    AppMasterDataProductTypesTypeIdRoute: AppMasterDataProductTypesTypeIdRoute,
+    AppMasterDataProductTypesTypeCodeRoute:
+      AppMasterDataProductTypesTypeCodeRoute,
     AppMasterDataProductTypesNewRoute: AppMasterDataProductTypesNewRoute,
     AppMasterDataProductTypesIndexRoute: AppMasterDataProductTypesIndexRoute,
   }

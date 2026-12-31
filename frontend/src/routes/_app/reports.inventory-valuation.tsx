@@ -5,7 +5,7 @@ import { InventoryValuationPage } from "@/features/reporting/inventory-valuation
 
 const searchSchema = z.object({
   warehouse_id: z.string().optional().default(""),
-  category_id: z.string().optional().default(""),
+  category_code: z.string().optional().default(""),
   page: z.coerce.number().optional().default(1),
 });
 
@@ -35,14 +35,14 @@ function InventoryValuationRoute() {
     <InventoryValuationPage
       search={{
         warehouseId: search.warehouse_id,
-        categoryId: search.category_id,
+        categoryCode: search.category_code,
         page: search.page,
       }}
       onSearchChange={(next) => {
         void navigate({
           search: {
             warehouse_id: next.warehouseId,
-            category_id: next.categoryId,
+            category_code: next.categoryCode,
             page: next.page,
           },
           replace: true,

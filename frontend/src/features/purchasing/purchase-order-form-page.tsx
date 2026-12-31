@@ -1082,7 +1082,7 @@ export function PurchaseOrderFormPage({
       try {
         const ownerRequests: Array<[DimensionOwnerType, string]> = [
           ["product", product.id],
-          ["product_category", product.category_id],
+          ["product_category", product.category_code],
         ];
         if (supplierId) ownerRequests.push(["supplier", supplierId]);
         if (warehouseId) ownerRequests.push(["warehouse", warehouseId]);

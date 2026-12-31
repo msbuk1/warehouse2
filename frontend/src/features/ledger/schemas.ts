@@ -146,7 +146,7 @@ export const determinationRuleSchema = z
     ),
     accountId: z.string().min(1, t("ledger.account-is-required", "Account is required.")),
     warehouseId: z.string(),
-    productCategoryId: z.string(),
+    productCategoryCode: z.string(),
     productId: z.string(),
     supplierId: z.string(),
     customerId: z.string(),

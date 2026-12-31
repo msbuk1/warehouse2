@@ -34,10 +34,10 @@ const RECORD_PAGES = {
     linkOptions({ to: "/planning/planned-pos/$plannedPoId", params: { plannedPoId } }),
   price_list: (priceListId: string) =>
     linkOptions({ to: "/sales/price-lists/$priceListId", params: { priceListId } }),
-  product_category: (categoryId: string) =>
-    linkOptions({ to: "/master-data/product-categories/$categoryId", params: { categoryId } }),
-  product_type: (typeId: string) =>
-    linkOptions({ to: "/master-data/product-types/$typeId", params: { typeId } }),
+  product_category: (categoryCode: string) =>
+    linkOptions({ to: "/master-data/product-categories/$categoryCode", params: { categoryCode } }),
+  product_type: (typeCode: string) =>
+    linkOptions({ to: "/master-data/product-types/$typeCode", params: { typeCode } }),
   purchase_invoice: (purchaseInvoiceId: string) =>
     linkOptions({
       to: "/purchasing/purchase-invoices/$purchaseInvoiceId",

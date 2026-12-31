@@ -65,7 +65,7 @@ function toFormValues(rule: DeterminationRuleOut): DeterminationRuleFormValues {
     role: rule.role as DeterminationRuleFormValues["role"],
     accountId: rule.account_id,
     warehouseId: rule.warehouse_id ?? "",
-    productCategoryId: rule.product_category_id ?? "",
+    productCategoryCode: rule.product_category_code ?? "",
     productId: rule.product_id ?? "",
     supplierId: rule.supplier_id ?? "",
     customerId: rule.customer_id ?? "",
@@ -87,7 +87,7 @@ function toPayload(
     role: values.role,
     account_id: values.accountId,
     warehouse_id: values.warehouseId || null,
-    product_category_id: values.productCategoryId || null,
+    product_category_code: values.productCategoryCode || null,
     product_id: values.productId || null,
     supplier_id: values.supplierId || null,
     customer_id: values.customerId || null,
@@ -139,9 +139,9 @@ export function DeterminationFormPage({
   });
   const isActive = useWatch({ control, name: "isActive" });
   const warehouseId = useWatch({ control, name: "warehouseId" });
-  const productCategoryId = useWatch({
+  const productCategoryCode = useWatch({
     control,
-    name: "productCategoryId",
+    name: "productCategoryCode",
   });
   const productId = useWatch({ control, name: "productId" });
   const supplierId = useWatch({ control, name: "supplierId" });
@@ -441,7 +441,7 @@ export function DeterminationFormPage({
                   idPrefix="determination"
                   value={{
                     warehouseId,
-                    productCategoryId,
+                    productCategoryCode,
                     productId,
                     supplierId,
                     customerId,

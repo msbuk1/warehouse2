@@ -136,8 +136,8 @@ function toFormValues(product: ProductRecord): ProductFormValues {
   return {
     sku: product.sku,
     description: product.description,
-    categoryId: product.category_id,
-    typeId: product.type_id,
+    categoryCode: product.category_code,
+    typeCode: product.type_code,
     uomId: product.uom_id,
     retailPrice: product.retail_price,
     leadTimeDays: String(product.lead_time_days),
@@ -158,8 +158,8 @@ function toFormValues(product: ProductRecord): ProductFormValues {
 const EMPTY_VALUES: ProductFormValues = {
   sku: "",
   description: "",
-  categoryId: "",
-  typeId: "",
+  categoryCode: "",
+  typeCode: "",
   uomId: "",
   retailPrice: "0.00",
   leadTimeDays: "1",
@@ -367,8 +367,8 @@ export function ProductFormPage({
   const serialTracked = useWatch({ control, name: "serialTracked" });
   const lotPolicy = useWatch({ control, name: "lotPolicy" });
   const selectedUomId = useWatch({ control, name: "uomId" });
-  const selectedCategoryId = useWatch({ control, name: "categoryId" });
-  const selectedTypeId = useWatch({ control, name: "typeId" });
+  const selectedCategoryCode = useWatch({ control, name: "categoryCode" });
+  const selectedTypeCode = useWatch({ control, name: "typeCode" });
   const selectedSalesUomId = useWatch({ control, name: "salesUomId" });
   const selectedVatCodeId = useWatch({ control, name: "vatCodeId" });
   const expiryTracked = useWatch({ control, name: "expiryTracked" });
@@ -412,22 +412,22 @@ export function ProductFormPage({
   })();
   const selectedCategory: ProductCategoryRecord | undefined =
     categoriesQuery.data?.data.find(
-      (category) => category.id === selectedCategoryId,
+      (category) => category.code === selectedCategoryCode,
     );
   const selectedType: ProductTypeRecord | undefined =
     productTypesQuery.data?.data.find(
-      (productType) => productType.id === selectedTypeId,
+      (productType) => productType.code === selectedTypeCode,
     );
   const categoryDisplay = selectedCategory
     ? `${selectedCategory.code} · ${selectedCategory.name}`
-    : product && product.category_id === selectedCategoryId
+    : product && product.category_code === selectedCategoryCode
       ? `${product.category_code} · ${product.category_name}`
       : categoriesQuery.isPending
         ? t("common.loading-2", "Loading…")
         : "";
   const typeDisplay = selectedType
     ? `${selectedType.code} · ${selectedType.name}`
-    : product && product.type_id === selectedTypeId
+    : product && product.type_code === selectedTypeCode
       ? `${product.type_code} · ${product.type_name}`
       : productTypesQuery.isPending
         ? t("common.loading-2", "Loading…")
@@ -465,8 +465,8 @@ export function ProductFormPage({
     mutationFn: async (values: ProductFormValues) => {
       const base = {
         description: values.description,
-        category_id: values.categoryId,
-        type_id: values.typeId,
+        category_code: values.categoryCode,
+        type_code: values.typeCode,
         uom_id: values.uomId,
         retail_price: values.retailPrice,
         lead_time_days: Number(values.leadTimeDays),
@@ -1394,7 +1394,7 @@ export function ProductFormPage({
                     "Required · Used by discount resolution · Codes are immutable once a product uses them.",
                   )}
                   error={
-                    errors.categoryId?.message ??
+                    errors.categoryCode?.message ??
                     (categoriesQuery.isError
                       ? t(
                         "master-data.the-category-catalogue-could-not-be-loaded",
@@ -1418,7 +1418,7 @@ export function ProductFormPage({
                     "Required · Used by discount resolution · Refrigeration comes from the type.",
                   )}
                   error={
-                    errors.typeId?.message ??
+                    errors.typeCode?.message ??
                     (productTypesQuery.isError
                       ? t(
                         "master-data.the-product-type-catalogue-could-not-be",
@@ -2657,7 +2657,7 @@ export function ProductFormPage({
           "Product categories with code, name, description and status.",
         )}
         records={categoriesQuery.data?.data ?? []}
-        getKey={(category) => category.id}
+        getKey={(category) => category.code}
         getSearchText={(category) =>
           `${category.code} ${category.name} ${category.description ?? ""}`
         }
@@ -2671,9 +2671,9 @@ export function ProductFormPage({
             )
             : undefined
         }
-        addedKeys={selectedCategoryId ? [selectedCategoryId] : []}
+        addedKeys={selectedCategoryCode ? [selectedCategoryCode] : []}
         onSelect={(category) => {
-          setValue("categoryId", category.id, { shouldValidate: true });
+          setValue("categoryCode", category.code, { shouldValidate: true });
           setCategoryPickerOpen(false);
         }}
         onClose={() => setCategoryPickerOpen(false)}
@@ -2689,7 +2689,7 @@ export function ProductFormPage({
           "Product types with code, name, refrigeration requirement and status.",
         )}
         records={productTypesQuery.data?.data ?? []}
-        getKey={(productType) => productType.id}
+        getKey={(productType) => productType.code}
         getSearchText={(productType) =>
           `${productType.code} ${productType.name}`
         }
@@ -2703,9 +2703,9 @@ export function ProductFormPage({
             )
             : undefined
         }
-        addedKeys={selectedTypeId ? [selectedTypeId] : []}
+        addedKeys={selectedTypeCode ? [selectedTypeCode] : []}
         onSelect={(productType) => {
-          setValue("typeId", productType.id, { shouldValidate: true });
+          setValue("typeCode", productType.code, { shouldValidate: true });
           setTypePickerOpen(false);
         }}
         onClose={() => setTypePickerOpen(false)}

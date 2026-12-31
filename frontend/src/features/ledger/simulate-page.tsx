@@ -50,7 +50,7 @@ export function SimulatePage() {
       transaction_type: transactionType,
       role,
       warehouse_id: dimensions.warehouseId || null,
-      product_category_id: dimensions.productCategoryId || null,
+      product_category_code: dimensions.productCategoryCode || null,
       product_id: dimensions.productId || null,
       supplier_id: dimensions.supplierId || null,
       customer_id: dimensions.customerId || null,

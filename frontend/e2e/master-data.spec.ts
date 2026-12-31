@@ -9,13 +9,8 @@ const PRODUCT_ID = "00000000-0000-0000-0000-000000000301";
 const NEW_PRODUCT_ID = "00000000-0000-0000-0000-000000000302";
 const LOCATION_SELLABLE_ID = "00000000-0000-0000-0000-000000000401";
 const LOCATION_VIRTUAL_ID = "00000000-0000-0000-0000-000000000402";
-const CATEGORY_BEARINGS_ID = "00000000-0000-0000-0000-000000000501";
-const CATEGORY_PACKAGING_ID = "00000000-0000-0000-0000-000000000502";
-const TYPE_FINISHED_ID = "00000000-0000-0000-0000-000000000601";
-const TYPE_CONSUMABLE_ID = "00000000-0000-0000-0000-000000000602";
-const TYPE_CHILLED_ID = "00000000-0000-0000-0000-000000000603";
-const NEW_CATEGORY_ID = "00000000-0000-0000-0000-000000000503";
-const NEW_TYPE_ID = "00000000-0000-0000-0000-000000000604";
+const CATEGORY_BEARINGS_CODE = "BEA";
+const TYPE_FINISHED_CODE = "FIN";
 
 const VIEW_PERMISSIONS = [
   "dashboard:view",
@@ -81,7 +76,6 @@ const UOMS = [
 
 const CATEGORIES = [
   {
-    id: CATEGORY_BEARINGS_ID,
     code: "BEA",
     name: "Bearings",
     description: "Rolling and plain bearings",
@@ -93,7 +87,6 @@ const CATEGORIES = [
     updated_at: "2026-01-02T00:00:00Z",
   },
   {
-    id: CATEGORY_PACKAGING_ID,
     code: "PKG",
     name: "Packaging",
     description: "Cartons, wrap and pallets",
@@ -108,7 +101,6 @@ const CATEGORIES = [
 
 const PRODUCT_TYPES = [
   {
-    id: TYPE_FINISHED_ID,
     code: "FIN",
     name: "Finished",
     requires_refrigeration: false,
@@ -120,7 +112,6 @@ const PRODUCT_TYPES = [
     updated_at: "2026-01-01T00:00:00Z",
   },
   {
-    id: TYPE_CONSUMABLE_ID,
     code: "CON",
     name: "Consumable",
     requires_refrigeration: false,
@@ -132,7 +123,6 @@ const PRODUCT_TYPES = [
     updated_at: "2026-01-01T00:00:00Z",
   },
   {
-    id: TYPE_CHILLED_ID,
     code: "COLD",
     name: "Chilled",
     requires_refrigeration: true,
@@ -149,10 +139,8 @@ const PRODUCT = {
   id: PRODUCT_ID,
   sku: "FG-001-01",
   description: "Industrial Bearing 6204",
-  category_id: CATEGORY_BEARINGS_ID,
   category_code: "BEA",
   category_name: "Bearings",
-  type_id: TYPE_FINISHED_ID,
   type_code: "FIN",
   type_name: "Finished",
   uom_id: UOM_EA_ID,
@@ -307,7 +295,6 @@ async function mockProductCategories(
         route,
         {
           ...CATEGORIES[0],
-          id: NEW_CATEGORY_ID,
           code: body.code,
           name: body.name,
           description: body.description,
@@ -323,7 +310,7 @@ async function mockProductCategories(
       /^\/api\/v1\/product-categories\/[^/]+$/.test(url.pathname)
     ) {
       const id = url.pathname.split("/").pop();
-      const record = records.find((row) => row.id === id) ?? records[0];
+      const record = records.find((row) => row.code === id) ?? records[0];
       return json(route, record, 200, `"${record.version}"`);
     }
     if (request.method() === "PATCH") {
@@ -332,7 +319,7 @@ async function mockProductCategories(
         return;
       }
       const id = url.pathname.split("/").pop();
-      const record = records.find((row) => row.id === id) ?? records[0];
+      const record = records.find((row) => row.code === id) ?? records[0];
       const body = request.postDataJSON() as Record<string, unknown>;
       return json(
         route,
@@ -369,7 +356,6 @@ async function mockProductTypes(
         route,
         {
           ...PRODUCT_TYPES[0],
-          id: NEW_TYPE_ID,
           code: body.code,
           name: body.name,
           requires_refrigeration: body.requires_refrigeration,
@@ -385,7 +371,7 @@ async function mockProductTypes(
       /^\/api\/v1\/product-types\/[^/]+$/.test(url.pathname)
     ) {
       const id = url.pathname.split("/").pop();
-      const record = records.find((row) => row.id === id) ?? records[0];
+      const record = records.find((row) => row.code === id) ?? records[0];
       return json(route, record, 200, `"${record.version}"`);
     }
     if (request.method() === "PATCH") {
@@ -394,7 +380,7 @@ async function mockProductTypes(
         return;
       }
       const id = url.pathname.split("/").pop();
-      const record = records.find((row) => row.id === id) ?? records[0];
+      const record = records.find((row) => row.code === id) ?? records[0];
       const body = request.postDataJSON() as Record<string, unknown>;
       return json(
         route,
@@ -422,9 +408,9 @@ async function mockProducts(
       onCreate?.(route);
       const body = request.postDataJSON() as Record<string, unknown>;
       const category =
-        CATEGORIES.find((row) => row.id === body.category_id) ?? CATEGORIES[0];
+        CATEGORIES.find((row) => row.code === body.category_code) ?? CATEGORIES[0];
       const productType =
-        PRODUCT_TYPES.find((row) => row.id === body.type_id) ?? PRODUCT_TYPES[0];
+        PRODUCT_TYPES.find((row) => row.code === body.type_code) ?? PRODUCT_TYPES[0];
       return json(
         route,
         {
@@ -432,10 +418,8 @@ async function mockProducts(
           id: NEW_PRODUCT_ID,
           sku: body.sku,
           description: body.description,
-          category_id: body.category_id,
           category_code: category.code,
           category_name: category.name,
-          type_id: body.type_id,
           type_code: productType.code,
           type_name: productType.name,
           uom_id: body.uom_id,
@@ -887,8 +871,8 @@ test("UoM picker selects a unit and lot/serial tracking cannot coexist", async (
   expect(postBody).not.toBeNull();
   expect(postBody).toMatchObject({
     sku: "FG-100",
-    category_id: CATEGORY_BEARINGS_ID,
-    type_id: TYPE_FINISHED_ID,
+    category_code: CATEGORY_BEARINGS_CODE,
+    type_code: TYPE_FINISHED_CODE,
     uom_id: UOM_KG_ID,
     net_weight_kg: "0.000",
     gross_weight_kg: "0.000",
@@ -1075,7 +1059,7 @@ test("immutable category code conflict is surfaced without losing the form", asy
   });
 
   await page.goto(
-    `/master-data/product-categories/${CATEGORY_BEARINGS_ID}`,
+    `/master-data/product-categories/${CATEGORY_BEARINGS_CODE}`,
   );
   await page.locator("#product-category-code").fill("BEAR");
   await page.getByRole("button", { name: "Save" }).click();
@@ -1085,7 +1069,7 @@ test("immutable category code conflict is surfaced without losing the form", asy
   );
   await expect(page.locator("#product-category-code")).toHaveValue("BEAR");
   await expect(page).toHaveURL(
-    new RegExp(`/master-data/product-categories/${CATEGORY_BEARINGS_ID}$`),
+    new RegExp(`/master-data/product-categories/${CATEGORY_BEARINGS_CODE}$`),
   );
 });
 
@@ -1184,7 +1168,7 @@ test("view-only sessions get the no-permission state and read-only screens", asy
     page.getByRole("link", { name: "New category" }),
   ).toHaveCount(0);
 
-  await page.goto(`/master-data/product-categories/${CATEGORY_BEARINGS_ID}`);
+  await page.goto(`/master-data/product-categories/${CATEGORY_BEARINGS_CODE}`);
   await expect(page.getByTestId("product-category-read-only")).toBeVisible();
   await expect(page.locator("#product-category-code")).toBeDisabled();
   await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
@@ -1193,7 +1177,7 @@ test("view-only sessions get the no-permission state and read-only screens", asy
   await expect(page.getByTestId("product-type-list-read-only")).toBeVisible();
   await expect(page.getByRole("link", { name: "New type" })).toHaveCount(0);
 
-  await page.goto(`/master-data/product-types/${TYPE_FINISHED_ID}`);
+  await page.goto(`/master-data/product-types/${TYPE_FINISHED_CODE}`);
   await expect(page.getByTestId("product-type-read-only")).toBeVisible();
   await expect(page.locator("#product-type-code")).toBeDisabled();
   await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);

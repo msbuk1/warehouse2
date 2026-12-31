@@ -1107,7 +1107,7 @@ export interface DeterminationRuleOut {
   transaction_type: string;
   role: string;
   warehouse_id: string | null;
-  product_category_id: string | null;
+  product_category_code: string | null;
   product_id: string | null;
   supplier_id: string | null;
   customer_id: string | null;
@@ -1135,7 +1135,7 @@ export interface DeterminationRuleCreateInput {
   role: AccountRole;
   account_id: string;
   warehouse_id?: string | null;
-  product_category_id?: string | null;
+  product_category_code?: string | null;
   product_id?: string | null;
   supplier_id?: string | null;
   customer_id?: string | null;
@@ -1155,7 +1155,7 @@ export interface DeterminationRuleUpdateInput {
   role?: AccountRole;
   account_id?: string;
   warehouse_id?: string | null;
-  product_category_id?: string | null;
+  product_category_code?: string | null;
   product_id?: string | null;
   supplier_id?: string | null;
   customer_id?: string | null;
@@ -1182,7 +1182,7 @@ export interface EffectiveAccountParams {
   role: AccountRole | string;
   transactionType: DeterminationTransactionType | string;
   warehouseId?: string | null;
-  productCategoryId?: string | null;
+  productCategoryCode?: string | null;
   productId?: string | null;
   supplierId?: string | null;
   customerId?: string | null;
@@ -1196,7 +1196,7 @@ export interface SimulateDeterminationInput {
   transaction_type: DeterminationTransactionType;
   role: AccountRole;
   warehouse_id?: string | null;
-  product_category_id?: string | null;
+  product_category_code?: string | null;
   product_id?: string | null;
   supplier_id?: string | null;
   customer_id?: string | null;
@@ -1277,7 +1277,7 @@ export function getEffectiveAccount(
     role: params.role,
     transaction_type: params.transactionType,
     warehouse_id: params.warehouseId || undefined,
-    product_category_id: params.productCategoryId || undefined,
+    product_category_code: params.productCategoryCode || undefined,
     product_id: params.productId || undefined,
     supplier_id: params.supplierId || undefined,
     customer_id: params.customerId || undefined,
