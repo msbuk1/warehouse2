@@ -2366,20 +2366,92 @@ test("changing a dimension away from the default needs an override reason before
     page.getByRole("heading", { name: "SO-20261205-001" }),
   ).toBeVisible();
 
-  await page
+  // Issue 46: the dimension and its override reason live in the pop-out
+  // modal behind the line's summary button.
+  await page.getByTestId("so-line-0-dimensions-button").click();
+  const dimensionDialog = page.getByRole("dialog");
+  await expect(
+    dimensionDialog.getByRole("heading", { name: "Dimensions" }),
+  ).toBeVisible();
+  await dimensionDialog
     .locator("#so-line-0-dimension-DEPT")
     .selectOption(DIMENSION_VALUE_OPS_ID);
-  await expect(page.locator("#so-line-0-dimension-reason")).toBeVisible();
+  await expect(
+    dimensionDialog.locator("#so-line-0-dimension-reason"),
+  ).toBeVisible();
+  await page.getByTestId("so-line-dimensions-confirm").click();
   await expect(
     page.getByRole("button", { name: "Acknowledge", exact: true }),
   ).toBeDisabled();
 
+  await page.getByTestId("so-line-0-dimensions-button").click();
   await page
+    .getByRole("dialog")
     .locator("#so-line-0-dimension-reason")
     .fill("Project work for operations");
+  await page.getByTestId("so-line-dimensions-confirm").click();
   await expect(
     page.getByRole("button", { name: "Acknowledge", exact: true }),
   ).toBeEnabled();
+});
+
+test("sales order line dimensions open in a modal that applies on confirm and discards on cancel (issue 46)", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto(`/sales/sales-orders/${ORDER_A_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "SO-20261205-001" }),
+  ).toBeVisible();
+
+  // No dimension select is laid out inline on the line any more: one
+  // summary button per line, with every dimension behind it.
+  await expect(
+    page.locator("select[id^='so-line-'][id*='-dimension-']"),
+  ).toHaveCount(0);
+  const summary = page.getByTestId("so-line-0-dimensions-button");
+  await expect(summary).toBeVisible();
+
+  await summary.click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "Dimensions" }),
+  ).toBeVisible();
+  const deptSelect = dialog.locator("#so-line-0-dimension-DEPT");
+  const current = await deptSelect.inputValue();
+  const optionValues = await deptSelect
+    .locator("option")
+    .evaluateAll((elements) =>
+      elements.map((element) => (element as HTMLOptionElement).value),
+    );
+  const other = optionValues.find((value) => value && value !== current) ?? "";
+  await deptSelect.selectOption(other);
+
+  // Cancel discards the modal edit: reopening shows the original choice.
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  await summary.click();
+  await expect(dialog.locator("#so-line-0-dimension-DEPT")).toHaveValue(
+    current,
+  );
+
+  // Confirm applies it: the chip appears on the line and the modal
+  // reopens on the confirmed choice.
+  const reopenedSelect = dialog.locator("#so-line-0-dimension-DEPT");
+  await reopenedSelect.selectOption(other);
+  const reason = dialog.locator("#so-line-0-dimension-reason");
+  await reason
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => undefined);
+  if (await reason.isVisible()) {
+    await reason.fill("Project work for operations");
+  }
+  await page.getByTestId("so-line-dimensions-confirm").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId("so-line-0-dimension-chip-DEPT")).toBeVisible();
+  await summary.click();
+  await expect(dialog.locator("#so-line-0-dimension-DEPT")).toHaveValue(other);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
 });
 
 test("copy from the detail page opens a new draft with the same customer and lines", async ({
@@ -2812,13 +2884,19 @@ test("line copy inserts the duplicate after the original and saves it as a new l
   await expect(page.locator("#so-line-0-quantity")).toHaveValue("2.0000");
 
   // Dimensions and the override reason carry to a copy made after them.
-  await page
+  // (Issue 46: both are set through the line's dimension modal.)
+  await page.getByTestId("so-line-0-dimensions-button").click();
+  const copyDimensionDialog = page.getByRole("dialog");
+  await copyDimensionDialog
     .locator("#so-line-0-dimension-DEPT")
     .selectOption(DIMENSION_VALUE_OPS_ID);
-  await expect(page.locator("#so-line-0-dimension-reason")).toBeVisible();
-  await page
+  await expect(
+    copyDimensionDialog.locator("#so-line-0-dimension-reason"),
+  ).toBeVisible();
+  await copyDimensionDialog
     .locator("#so-line-0-dimension-reason")
     .fill("Project work for operations");
+  await page.getByTestId("so-line-dimensions-confirm").click();
   await page.getByTestId("so-line-0-copy").click();
   await expect(page.locator('input[id^="so-line-"][id$="-sku"]')).toHaveCount(
     3,
@@ -2827,12 +2905,19 @@ test("line copy inserts the duplicate after the original and saves it as a new l
   // Position: the new copy sits directly after the original (line 2), which
   // pushes the earlier copy (edited quantity) down to line 3.
   await expect(page.locator("#so-line-1-quantity")).toHaveValue("2.0000");
-  await expect(page.locator("#so-line-1-dimension-DEPT")).toHaveValue(
-    DIMENSION_VALUE_OPS_ID,
+  await expect(page.getByTestId("so-line-1-dimension-chip-DEPT")).toHaveText(
+    "DEPT=OPS",
   );
-  await expect(page.locator("#so-line-1-dimension-reason")).toHaveValue(
-    "Project work for operations",
-  );
+  // The copied reason rides along in the copy's dimension modal.
+  await page.getByTestId("so-line-1-dimensions-button").click();
+  const copiedDimensionDialog = page.getByRole("dialog");
+  await expect(
+    copiedDimensionDialog.locator("#so-line-1-dimension-DEPT"),
+  ).toHaveValue(DIMENSION_VALUE_OPS_ID);
+  await expect(
+    copiedDimensionDialog.locator("#so-line-1-dimension-reason"),
+  ).toHaveValue("Project work for operations");
+  await copiedDimensionDialog.getByRole("button", { name: "Cancel" }).click();
   await expect(page.locator("#so-line-2-quantity")).toHaveValue("5");
   await expect(page.locator("#so-line-0-quantity")).toHaveValue("2.0000");
 

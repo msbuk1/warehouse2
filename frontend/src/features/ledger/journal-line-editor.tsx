@@ -1,11 +1,10 @@
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { useQueries, useQuery } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
 import type {
   AccountOut,
   DimensionValueOut,
@@ -29,7 +28,9 @@ import {
   dimensionsQueryOptions,
   dimensionValuesQueryOptions,
 } from "./queries";
-import { t } from "@/lib/labels";
+import { t, tn } from "@/lib/labels";
+import { DimensionLineModal } from "./dimension-line-modal";
+import { countSetDimensions } from "./dimension-line-modal-utils";
 import { sentenceCase } from "@/lib/wording";
 
 /**
@@ -38,11 +39,12 @@ import { sentenceCase } from "@/lib/wording";
  * behaviour is unchanged); this editor mirrors its validation exactly.
  * Draft state and checks live in journal-line-helpers.ts.
  *
- * Dimensions mirror the journal entry cell (active registry, per-dimension
- * value selects, sr-only labels, `*` hint, inline chip), but a missing
- * applicable dimension never disables save here: templates and schedules
- * do not post, and applicability is capture/default scope only (DIM-03).
- * PL_ONLY selects are hidden on lines whose account is not P&L, and the
+ * Dimensions mirror the journal entry cell: a summary button per line
+ * opens the shared pop-out editor (issue 46), where every dimension can
+ * be set or cleared however many there are. A missing applicable
+ * dimension never disables save here: templates and schedules do not
+ * post, and applicability is capture/default scope only (DIM-03).
+ * PL_ONLY rows are hidden on lines whose account is not P&L, and the
  * server still validates correctness and applicability of any selection
  * at save.
  */
@@ -72,6 +74,9 @@ export function JournalLineEditor({
   ),
 }: JournalLineEditorProps) {
   const [pickerLineIndex, setPickerLineIndex] = useState<number | null>(null);
+  const [dimensionsLineIndex, setDimensionsLineIndex] = useState<number | null>(
+    null,
+  );
 
   // Same registry load as the journal entry screen. A failed load behaves
   // like an empty registry (the server still validates on save).
@@ -110,22 +115,53 @@ export function JournalLineEditor({
     );
   };
 
-  const updateLineDimension = (
+  const updateLineDimensions = (
     index: number,
-    dimensionId: string,
-    valueId: string,
+    dimensions: Record<string, string>,
   ) => {
     onChange(
       lines.map((line, i) =>
-        i === index
-          ? {
-              ...line,
-              dimensions: { ...(line.dimensions ?? {}), [dimensionId]: valueId },
-            }
-          : line,
+        i === index ? { ...line, dimensions: { ...dimensions } } : line,
       ),
     );
   };
+
+  // PL_ONLY dimensions only show on a P&L account (or before an account is
+  // picked); the modal adds any already-valued row back so it can be
+  // cleared. Same rule the journal entry screen applies.
+  const dimensionsForAccount = (account: AccountOut | undefined) =>
+    activeDimensions.filter(
+      (dimension) =>
+        dimension.required_for !== "PL_ONLY" ||
+        account === undefined ||
+        account.account_type === "REVENUE" ||
+        account.account_type === "EXPENSE",
+    );
+
+  const dimensionSummary = (line: DraftJournalLine) => {
+    const setCount = countSetDimensions(line.dimensions ?? {});
+    if (setCount === 0) {
+      return t("ledger.no-dimensions-set", "No dimensions set");
+    }
+    return tn("ledger.count-dimensions-set", setCount, { one: "{count} dimension set", other: "{count} dimensions set" });
+  };
+
+  const modalLine =
+    dimensionsLineIndex !== null ? lines[dimensionsLineIndex] : undefined;
+  const modalAccount = modalLine?.accountId
+    ? accountById.get(modalLine.accountId)
+    : undefined;
+  const modalVisibleIds = new Set(
+    dimensionsForAccount(modalAccount).map((dimension) => dimension.id),
+  );
+  const modalRows = [
+    ...dimensionsForAccount(modalAccount),
+    ...activeDimensions.filter(
+      (dimension) =>
+        !modalVisibleIds.has(dimension.id) &&
+        Boolean(modalLine?.dimensions?.[dimension.id]),
+    ),
+  ];
 
   const pickerColumns = [
     {
@@ -263,92 +299,37 @@ export function JournalLineEditor({
                       "—"
                     ) : (
                       <div className="dimension-cell">
-                        {activeDimensions
-                          .filter(
-                            (dimension) =>
-                              dimension.required_for !== "PL_ONLY" ||
-                              account === undefined ||
-                              account.account_type === "REVENUE" ||
-                              account.account_type === "EXPENSE",
-                          )
-                          .map((dimension) => {
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={disabled}
+                          data-testid={`${idPrefix}-${index}-dimensions-button`}
+                          aria-label={t(
+                            "ledger.dimensions-for-line-index-line",
+                            "Dimensions for line {index}: {line}",
+                            { index: index + 1, line: dimensionSummary(line) },
+                          )}
+                          onClick={() => setDimensionsLineIndex(index)}
+                        >
+                          {dimensionSummary(line)}
+                        </Button>
+                        {dimensionsForAccount(account).map((dimension) => {
                           const values =
                             dimensionValuesById.get(dimension.id) ?? [];
-                          const activeValues = values.filter(
-                            (row) => row.is_active,
-                          );
                           const selectedId =
                             line.dimensions?.[dimension.id] ?? "";
                           const selectedValue = values.find(
                             (row) => row.id === selectedId,
                           );
-                          const applicableHere = isDimensionApplicable(
-                            dimension,
-                            account?.account_type,
-                          );
-                          const selectId = `${idPrefix}-${index}-dimension-${dimension.code}`;
-                          return (
-                            <Fragment key={dimension.id}>
-                              <span className="dimension-control">
-                                <label
-                                  className="sr-only"
-                                  htmlFor={selectId}
-                                >
-                                  {dimension.code}
-                                  {applicableHere ? " *" : ""}
-                                </label>
-                                <Select
-                                  id={selectId}
-                                  aria-label={t(
-                                    "common.dimension-dimension2-for-line-index",
-                                    "{dimension} ({dimension2}) for line {index}",
-                                    { dimension: dimension.name, dimension2: dimension.code, index: index + 1 },
-                                  )}
-                                  disabled={disabled}
-                                  value={selectedId}
-                                  onChange={(event) =>
-                                    updateLineDimension(
-                                      index,
-                                      dimension.id,
-                                      event.target.value,
-                                    )
-                                  }
-                                >
-                                  <option value="">{t("common.not-set", "Not set")}</option>
-                                  {selectedValue && !selectedValue.is_active ? (
-                                    <option value={selectedValue.id}>
-                                      {selectedValue.code} · {t(
-                                        "common.selected-value-inactive",
-                                        "{selectedValue} (inactive)",
-                                        { selectedValue: selectedValue.name },
-                                      )}
-                                    </option>
-                                  ) : null}
-                                  {activeValues.map((row) => (
-                                    <option key={row.id} value={row.id}>
-                                      {row.code} · {row.name}
-                                    </option>
-                                  ))}
-                                </Select>
-                                {applicableHere ? (
-                                  <span
-                                    className="dimension-required"
-                                    aria-hidden="true"
-                                  >
-                                    *
-                                  </span>
-                                ) : null}
-                              </span>
-                              {selectedValue ? (
-                                <span
-                                  className="cell-sub dimension-chip"
-                                  data-testid={`${idPrefix}-${index}-dimension-chip-${dimension.code}`}
-                                >
-                                  {dimension.code}={selectedValue.code}
-                                </span>
-                              ) : null}
-                            </Fragment>
-                          );
+                          return selectedValue ? (
+                            <span
+                              key={dimension.id}
+                              className="cell-sub dimension-chip"
+                              data-testid={`${idPrefix}-${index}-dimension-chip-${dimension.code}`}
+                            >
+                              {dimension.code}={selectedValue.code}
+                            </span>
+                          ) : null;
                         })}
                       </div>
                     )}
@@ -456,6 +437,39 @@ export function JournalLineEditor({
           setPickerLineIndex(null);
         }}
         onClose={() => setPickerLineIndex(null)}
+      />
+
+      <DimensionLineModal
+        open={dimensionsLineIndex !== null}
+        idPrefix={`${idPrefix}-${dimensionsLineIndex ?? 0}`}
+        lineNumber={(dimensionsLineIndex ?? 0) + 1}
+        eyebrow={t(
+          "ledger.line-dimensions-line-index",
+          "Line {dimensionsLineIndex}",
+          { dimensionsLineIndex: (dimensionsLineIndex ?? 0) + 1 },
+        )}
+        subtitle={
+          modalAccount
+            ? `${modalAccount.code} · ${modalAccount.name}`
+            : modalLine?.accountCode
+              ? `${modalLine.accountCode} · ${modalLine.accountName ?? ""}`
+              : null
+        }
+        dimensions={modalRows}
+        valuesById={dimensionValuesById}
+        value={modalLine?.dimensions ?? {}}
+        disabled={disabled}
+        onClose={() => setDimensionsLineIndex(null)}
+        onConfirm={(next) => {
+          if (dimensionsLineIndex !== null) {
+            updateLineDimensions(dimensionsLineIndex, next);
+          }
+          setDimensionsLineIndex(null);
+        }}
+        isRequired={(dimension) =>
+          isDimensionApplicable(dimension, modalAccount?.account_type)
+        }
+        confirmTestId={`${idPrefix}-dimensions-confirm`}
       />
     </>
   );

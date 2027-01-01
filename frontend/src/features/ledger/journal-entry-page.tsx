@@ -1,6 +1,5 @@
-import { Fragment, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { X } from "lucide-react";
 import {
   useMutation,
   useQueries,
@@ -11,16 +10,13 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Dialog } from "@/components/ui/dialog";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { Field } from "@/components/ui/field";
-import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
-import { Select } from "@/components/ui/select";
 import { StatusDot } from "@/components/ui/status-dot";
 import { useToast } from "@/components/ui/toast";
 import { duplicateLineAt } from "@/lib/copy-line";
+import { DimensionLineModal } from "./dimension-line-modal";
 import {
   createJournal,
   type AccountOut,
@@ -108,18 +104,13 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
   const [pendingTemplate, setPendingTemplate] =
     useState<JournalTemplateOut | null>(null);
   const [templateLoadPending, setTemplateLoadPending] = useState(false);
-  // Issue 46: line dimensions open in a modal. The modal edits its own copy
-  // of the line's dimension choices and only Confirm writes that copy back,
-  // so Cancel and Escape leave the line — and the unsaved-changes flag —
-  // exactly as they were.
+  // Issue 46: line dimensions open in the shared modal (see
+  // dimension-line-modal.tsx). It edits its own copy of the line's choices
+  // and only Confirm writes that copy back, so Cancel and Escape leave the
+  // line — and the unsaved-changes flag — exactly as they were.
   const [dimensionsLineIndex, setDimensionsLineIndex] = useState<number | null>(
     null,
   );
-  const [modalDimensions, setModalDimensions] = useState<
-    Record<string, string>
-  >({});
-  const modalFirstSelectRef = useRef<HTMLSelectElement | null>(null);
-  const dimensionsTitleId = useId();
 
   const accountsQuery = useQuery(accountsQueryOptions({ pageSize: 100 }));
   const allAccounts = useMemo(
@@ -489,25 +480,23 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
         Object.values(line.dimensions).some(Boolean),
     );
 
-  // Issue 46: open with a copy of the line's choices; only Confirm writes
-  // the copy back, so Cancel and Escape discard every modal edit.
+  // Issue 46: the shared modal snapshots its own copy on open; only
+  // Confirm writes that copy back.
   const openDimensionModal = (index: number) => {
     const line = lines[index];
     if (!line) {
       return;
     }
-    setModalDimensions({ ...line.dimensions });
     setDimensionsLineIndex(index);
   };
 
   const closeDimensionModal = () => {
     setDimensionsLineIndex(null);
-    setModalDimensions({});
   };
 
-  const confirmDimensionModal = () => {
+  const confirmDimensionModal = (next: Record<string, string>) => {
     if (dimensionsLineIndex !== null) {
-      updateLine(dimensionsLineIndex, { dimensions: { ...modalDimensions } });
+      updateLine(dimensionsLineIndex, { dimensions: { ...next } });
     }
     closeDimensionModal();
   };
@@ -528,7 +517,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
     ...activeDimensions.filter(
       (dimension) =>
         !modalVisibleIds.has(dimension.id) &&
-        Boolean(modalDimensions[dimension.id]),
+        Boolean(modalLine?.dimensions[dimension.id]),
     ),
   ];
 
@@ -994,126 +983,45 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
         onClose={() => setTemplatePickerOpen(false)}
       />
 
-      <Dialog
+      <DimensionLineModal
         open={dimensionsLineIndex !== null}
+        idPrefix={`journal-line-${dimensionsLineIndex ?? 0}`}
+        lineNumber={(dimensionsLineIndex ?? 0) + 1}
+        eyebrow={t(
+          "ledger.line-dimensions-line-index",
+          "Line {dimensionsLineIndex}",
+          { dimensionsLineIndex: (dimensionsLineIndex ?? 0) + 1 },
+        )}
+        subtitle={
+          modalAccount ? `${modalAccount.code} · ${modalAccount.name}` : null
+        }
+        dimensions={modalRows}
+        valuesById={dimensionValuesById}
+        value={modalLine?.dimensions ?? {}}
         onClose={closeDimensionModal}
-        aria-labelledby={dimensionsTitleId}
-        initialFocusRef={modalFirstSelectRef}
-      >
-        <div className="dialog-head">
-          <div className="dialog-head-main">
-            <span className="dialog-eyebrow">
-              {dimensionsLineIndex !== null
-                ? t(
-                  "ledger.line-dimensions-line-index",
-                  "Line {dimensionsLineIndex}",
-                  { dimensionsLineIndex: dimensionsLineIndex + 1 },
-                )
-                : ""}
-            </span>
-            <h2 id={dimensionsTitleId} className="dialog-title">
-              {t("common.dimensions", "Dimensions")}
-            </h2>
-            <p className="dialog-sub">
-              {modalAccount ? `${modalAccount.code} · ${modalAccount.name} · ` : ""}
-              {t(
-                "ledger.set-or-clear-the-dimensions-for-this",
-                "Set or clear the dimensions for this line. Confirm keeps your changes; Cancel leaves the line as it was.",
-              )}
-            </p>
-          </div>
-          <IconButton
-            label={t("ledger.close-dimensions", "Close dimensions")}
-            size="sm"
-            onClick={closeDimensionModal}
-          >
-            <X aria-hidden="true" />
-          </IconButton>
-        </div>
-        <div className="dialog-body">
-          {modalRows.length === 0 ? (
-            <p className="dialog-sub">
-              {activeDimensions.length === 0
-                ? t("ledger.no-dimensions-are-set-up-yet", "No dimensions are set up yet.")
-                : t("ledger.no-dimensions-apply-to-this-line", "No dimensions apply to this line.")}
-            </p>
-          ) : (
-            modalRows.map((dimension, rowIndex) => {
-              const values = dimensionValuesById.get(dimension.id) ?? [];
-              const activeValues = values.filter((row) => row.is_active);
-              const selectedId = modalDimensions[dimension.id] ?? "";
-              const selectedValue = values.find((row) => row.id === selectedId);
-              const applicableHere = isDimensionApplicable(
-                dimension,
-                modalAccount,
-              );
-              const selectId = `journal-line-${dimensionsLineIndex}-dimension-${dimension.code}`;
-              // The hint describes the line as it stands on the page, so it
-              // only belongs under the field while the modal draft is still
-              // empty — never next to a value the user has just chosen.
-              const hintHere = selectedId
-                ? undefined
-                : dimensionHints.find(
-                    (entry) =>
-                      entry.lineIndex === dimensionsLineIndex &&
-                      entry.dimension.id === dimension.id,
-                  );
-              return (
-                <Field
-                  key={dimension.id}
-                  label={`${dimension.code} · ${dimension.name}`}
-                  htmlFor={selectId}
-                  required={applicableHere}
-                  hint={hintHere ? hintHere.message : undefined}
-                >
-                  <Select
-                    id={selectId}
-                    ref={rowIndex === 0 ? modalFirstSelectRef : undefined}
-                    aria-label={t(
-                      "ledger.dimension-dimension2-for-line-dimensions-line-index",
-                      "{dimension} ({dimension2}) for line {dimensionsLineIndex}",
-                      { dimension: dimension.name, dimension2: dimension.code, dimensionsLineIndex: (dimensionsLineIndex ?? 0) + 1 },
-                    )}
-                    value={selectedId}
-                    onChange={(event) =>
-                      setModalDimensions((current) => ({
-                        ...current,
-                        [dimension.id]: event.target.value,
-                      }))
-                    }
-                  >
-                    <option value="">{t("common.not-set", "Not set")}</option>
-                    {selectedValue && !selectedValue.is_active ? (
-                      <option value={selectedValue.id}>
-                        {selectedValue.code} · {t(
-                          "common.selected-value-inactive",
-                          "{selectedValue} (inactive)",
-                          { selectedValue: selectedValue.name },
-                        )}
-                      </option>
-                    ) : null}
-                    {activeValues.map((row) => (
-                      <option key={row.id} value={row.id}>
-                        {row.code} · {row.name}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-              );
-            })
-          )}
-        </div>
-        <div className="dialog-foot">
-          <Button onClick={closeDimensionModal}>{t("common.action-cancel", "Cancel")}</Button>
-          <Button
-            variant="primary"
-            data-testid="journal-line-dimensions-confirm"
-            onClick={confirmDimensionModal}
-          >
-            {t("common.action-confirm", "Confirm")}
-          </Button>
-        </div>
-      </Dialog>
+        onConfirm={confirmDimensionModal}
+        isRequired={(dimension) =>
+          isDimensionApplicable(dimension, modalAccount)
+        }
+        // The hint describes the line as it stands on the page, so it only
+        // belongs under the field while the modal draft is still empty —
+        // never next to a value the user has just chosen.
+        hintFor={(dimension, selectedId) =>
+          selectedId
+            ? undefined
+            : dimensionHints.find(
+                (entry) =>
+                  entry.lineIndex === dimensionsLineIndex &&
+                  entry.dimension.id === dimension.id,
+              )?.message
+        }
+        emptyMessage={
+          activeDimensions.length === 0
+            ? t("ledger.no-dimensions-are-set-up-yet", "No dimensions are set up yet.")
+            : t("ledger.no-dimensions-apply-to-this-line", "No dimensions apply to this line.")
+        }
+        confirmTestId="journal-line-dimensions-confirm"
+      />
 
       <ConfirmDialog
         open={pendingTemplate !== null}

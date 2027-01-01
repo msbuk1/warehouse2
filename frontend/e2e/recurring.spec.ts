@@ -667,9 +667,14 @@ test("recurring form saves frequency, posting day and reversal day", async ({
   await page.locator("#recurring-line-0-debit").fill("250.00");
   await page.locator("#recurring-line-1-credit").fill("250.00");
 
+  // Issue 46: the dimension is set in the pop-out modal behind the
+  // line's summary button.
+  await page.getByTestId("recurring-line-1-dimensions-button").click();
   await page
+    .getByRole("dialog")
     .locator("#recurring-line-1-dimension-DEPT")
     .selectOption(OPS_VALUE_ID);
+  await page.getByTestId("recurring-line-dimensions-confirm").click();
   await expect(
     page.getByTestId("recurring-line-1-dimension-chip-DEPT"),
   ).toContainText("DEPT=OPS");

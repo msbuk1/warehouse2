@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -57,6 +57,11 @@ import {
   vatCodesQueryOptions,
 } from "@/features/ledger/queries";
 import { ReasonDialog } from "@/features/ledger/reason-dialog";
+import { DimensionLineModal } from "@/features/ledger/dimension-line-modal";
+import {
+  countSetDimensions,
+  dimensionValuesDiffer,
+} from "@/features/ledger/dimension-line-modal-utils";
 import type { CustomerDeliveryAddressOut } from "@/features/partners/api";
 import type { ProductRecord } from "@/lib/api/catalog";
 import type { ApiResult } from "@/lib/api/client";
@@ -108,7 +113,7 @@ import {
   multiplyDecimalStrings,
   vatAmount,
 } from "@/features/purchasing/schemas";
-import { t, tx } from "@/lib/labels";
+import { t, tn, tx } from "@/lib/labels";
 import { codeLabel } from "@/lib/wording";
 import {
   acknowledgeSalesOrderAndInvalidate,
@@ -237,16 +242,7 @@ function dimensionsFromLine(
 }
 
 function dimensionDeviated(line: DraftLine): boolean {
-  const keys = new Set([
-    ...Object.keys(line.dimensions),
-    ...Object.keys(line.dimensionsInitial),
-  ]);
-  for (const key of keys) {
-    if ((line.dimensions[key] ?? "") !== (line.dimensionsInitial[key] ?? "")) {
-      return true;
-    }
-  }
-  return false;
+  return dimensionValuesDiffer(line.dimensions, line.dimensionsInitial);
 }
 
 function draftLineFromServer(line: SalesOrderLineOut): DraftLine {
@@ -475,6 +471,12 @@ export function SalesOrderFormPage({
   const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
   const [priceListPickerOpen, setPriceListPickerOpen] = useState(false);
   const [productPickerIndex, setProductPickerIndex] = useState<number | null>(null);
+  // Issue 46: line dimensions (and the override reason) edit in the shared
+  // pop-out modal; the reason draft lives here so Cancel discards it too.
+  const [dimensionsLineIndex, setDimensionsLineIndex] = useState<number | null>(
+    null,
+  );
+  const [modalDimensionReason, setModalDimensionReason] = useState("");
   const [removeIndex, setRemoveIndex] = useState<number | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelBusy, setCancelBusy] = useState(false);
@@ -1321,6 +1323,20 @@ export function SalesOrderFormPage({
     );
     setIsDirty(true);
   };
+
+  // Issue 46: open the shared dimension modal on a copy of the line's
+  // choices and override reason; only Confirm writes the copies back.
+  const openDimensionModal = (index: number) => {
+    const line = lines[index];
+    if (!line) {
+      return;
+    }
+    setModalDimensionReason(line.dimensionReason);
+    setDimensionsLineIndex(index);
+  };
+
+  const modalDimensionLine =
+    dimensionsLineIndex !== null ? lines[dimensionsLineIndex] : undefined;
 
   const updateDelivery = (patch: Partial<DeliveryDraft>) => {
     // Typing makes it a one-off address for this order only (CDA-04).
@@ -2194,6 +2210,13 @@ export function SalesOrderFormPage({
                     const previewError =
                       previewByProductLine.get(line.key)?.isError;
                     const deviated = dimensionDeviated(line);
+                    const dimensionSetCount = countSetDimensions(
+                      line.dimensions,
+                    );
+                    const dimensionSummary =
+                      dimensionSetCount === 0
+                        ? t("sales.no-dimensions-set", "No dimensions set")
+                        : tn("sales.count-dimensions-set", dimensionSetCount, { one: "{count} dimension set", other: "{count} dimensions set" });
                     const effectivePrice = effectiveUnitPrice(line);
                     return (
                       <tr key={line.key} className={qtyError ? "is-invalid" : undefined}>
@@ -2374,103 +2397,42 @@ export function SalesOrderFormPage({
                         {activeDimensions.length > 0 ? (
                           <td className="col-dimensions">
                             <div className="dimension-cell">
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={!editable}
+                                data-testid={`so-line-${index}-dimensions-button`}
+                                aria-label={t(
+                                  "sales.dimensions-for-line-index-line",
+                                  "Dimensions for line {index}: {line}",
+                                  { index: index + 1, line: dimensionSummary },
+                                )}
+                                onClick={() => openDimensionModal(index)}
+                              >
+                                {dimensionSummary}
+                              </Button>
                               {activeDimensions.map((dimension) => {
                                 const values =
                                   dimensionValuesById.get(dimension.id) ?? [];
-                                const activeValues = values.filter(
-                                  (row) => row.is_active,
-                                );
                                 const selectedId =
                                   line.dimensions[dimension.id] ?? "";
                                 const selectedValue = values.find(
                                   (row) => row.id === selectedId,
                                 );
-                                const selectId = `so-line-${index}-dimension-${dimension.code}`;
-                                return (
-                                  <Fragment key={dimension.id}>
-                                    <span className="dimension-control">
-                                      <label className="sr-only" htmlFor={selectId}>
-                                        {dimension.code}
-                                      </label>
-                                      <Select
-                                        id={selectId}
-                                        aria-label={t(
-                                          "common.dimension-dimension2-for-line-index",
-                                          "{dimension} ({dimension2}) for line {index}",
-                                          { dimension: dimension.name, dimension2: dimension.code, index: index + 1 },
-                                        )}
-                                        disabled={!editable || !canOverrideDimension}
-                                        value={selectedId}
-                                        onChange={(event) =>
-                                          updateLine(index, {
-                                            dimensions: {
-                                              ...line.dimensions,
-                                              [dimension.id]: event.target.value,
-                                            },
-                                          })
-                                        }
-                                      >
-                                        <option value="">{t("common.not-set", "Not set")}</option>
-                                        {selectedValue && !selectedValue.is_active ? (
-                                          <option value={selectedValue.id}>
-                                            {selectedValue.code} · {t(
-                                              "common.selected-value-inactive",
-                                              "{selectedValue} (inactive)",
-                                              { selectedValue: selectedValue.name },
-                                            )}
-                                          </option>
-                                        ) : null}
-                                        {activeValues.map((row) => (
-                                          <option key={row.id} value={row.id}>
-                                            {row.code} · {row.name}
-                                          </option>
-                                        ))}
-                                      </Select>
-                                    </span>
-                                    {selectedValue ? (
-                                      <span className="cell-sub dimension-chip">
-                                        {dimension.code}={selectedValue.code}
-                                      </span>
-                                    ) : null}
-                                  </Fragment>
-                                );
-                              })}
-                              {deviated ? (
-                                <span className="dimension-control">
-                                  <label
-                                    className="sr-only"
-                                    htmlFor={`so-line-${index}-dimension-reason`}
+                                return selectedValue ? (
+                                  <span
+                                    key={dimension.id}
+                                    className="cell-sub dimension-chip"
+                                    data-testid={`so-line-${index}-dimension-chip-${dimension.code}`}
                                   >
-                                    {t(
-                                      "sales.dimension-override-reason-for-line-index",
-                                      "Dimension override reason for line {index}",
-                                      { index: index + 1 },
-                                    )}
-                                  </label>
-                                  <Input
-                                    id={`so-line-${index}-dimension-reason`}
-                                    aria-label={t(
-                                      "sales.dimension-override-reason-for-line-index",
-                                      "Dimension override reason for line {index}",
-                                      { index: index + 1 },
-                                    )}
-                                    autoComplete="off"
-                                    maxLength={500}
-                                    placeholder={t("sales.override-reason", "Override reason")}
-                                    value={line.dimensionReason}
-                                    aria-invalid={dimError ? true : undefined}
-                                    onChange={(event) =>
-                                      updateLine(index, {
-                                        dimensionReason: event.target.value,
-                                      })
-                                    }
-                                  />
-                                  {dimError ? (
-                                    <p className="field-error">
-                                      {t("sales.override-needs-a-reason", "Override needs a reason")}
-                                    </p>
-                                  ) : null}
-                                </span>
+                                    {dimension.code}={selectedValue.code}
+                                  </span>
+                                ) : null;
+                              })}
+                              {deviated && dimError ? (
+                                <p className="field-error">
+                                  {t("sales.override-needs-a-reason", "Override needs a reason")}
+                                </p>
                               ) : null}
                               {!canOverrideDimension && editable ? (
                                 <p className="cell-sub">
@@ -3142,6 +3104,94 @@ export function SalesOrderFormPage({
         }}
         onClose={() => setRemoveIndex(null)}
       />
+
+      <DimensionLineModal
+        open={dimensionsLineIndex !== null}
+        idPrefix={`so-line-${dimensionsLineIndex ?? 0}`}
+        lineNumber={(dimensionsLineIndex ?? 0) + 1}
+        eyebrow={t(
+          "sales.line-dimensions-line-index",
+          "Line {dimensionsLineIndex}",
+          { dimensionsLineIndex: (dimensionsLineIndex ?? 0) + 1 },
+        )}
+        subtitle={
+          modalDimensionLine
+            ? [modalDimensionLine.productSku, modalDimensionLine.productDescription]
+                .filter(Boolean)
+                .join(" · ") || null
+            : null
+        }
+        dimensions={activeDimensions}
+        valuesById={dimensionValuesById}
+        value={modalDimensionLine?.dimensions ?? {}}
+        disabled={!editable || !canOverrideDimension}
+        onClose={() => setDimensionsLineIndex(null)}
+        onConfirm={(next) => {
+          if (dimensionsLineIndex !== null && modalDimensionLine) {
+            if (
+              dimensionValuesDiffer(modalDimensionLine.dimensions, next) ||
+              modalDimensionReason !== modalDimensionLine.dimensionReason
+            ) {
+              updateLine(dimensionsLineIndex, {
+                dimensions: { ...next },
+                dimensionReason: modalDimensionReason,
+              });
+            }
+          }
+          setDimensionsLineIndex(null);
+        }}
+        confirmTestId="so-line-dimensions-confirm"
+      >
+        {(draft) => {
+          // DIM-06: changing a resolved value needs a reason. The reason
+          // follows the modal draft, so it appears as soon as the draft
+          // departs from the resolved defaults and Cancel discards both.
+          if (
+            !modalDimensionLine ||
+            !dimensionValuesDiffer(
+              modalDimensionLine.dimensionsInitial,
+              draft,
+            )
+          ) {
+            return null;
+          }
+          // not a label: a component id, kept stable for the spec locators
+          const reasonId = `so-line-${dimensionsLineIndex ?? 0}-dimension-reason`;
+          const reasonMissing = modalDimensionReason.trim() === "";
+          return (
+            <Field
+              label={t(
+                "sales.dimension-override-reason-for-line-index",
+                "Dimension override reason for line {index}",
+                { index: (dimensionsLineIndex ?? 0) + 1 },
+              )}
+              htmlFor={reasonId}
+              hint={
+                reasonMissing
+                  ? t("sales.override-needs-a-reason", "Override needs a reason")
+                  : undefined
+              }
+            >
+              <Input
+                id={reasonId}
+                aria-label={t(
+                  "sales.dimension-override-reason-for-line-index",
+                  "Dimension override reason for line {index}",
+                  { index: (dimensionsLineIndex ?? 0) + 1 },
+                )}
+                autoComplete="off"
+                maxLength={500}
+                placeholder={t("sales.override-reason", "Override reason")}
+                value={modalDimensionReason}
+                aria-invalid={reasonMissing ? true : undefined}
+                onChange={(event) =>
+                  setModalDimensionReason(event.target.value)
+                }
+              />
+            </Field>
+          );
+        }}
+      </DimensionLineModal>
 
       {detail ? (
         <ReasonDialog
