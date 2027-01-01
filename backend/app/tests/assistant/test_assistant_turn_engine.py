@@ -1836,6 +1836,47 @@ def test_tool_call_and_tool_result_events_use_plain_labels_and_server_summaries(
             assert argument_canary not in event.summary
 
 
+def test_AST_10_search_all_results_summary_counts_retrieved_rows(
+    query_session: Session, fake_tools: _FakeToolbox
+) -> None:
+    result_canary = "CANARY-SEARCH-ROW-7b3e"
+    fake_tools.payloads["search_all"] = {
+        "results": [
+            {"record_type": "product", "id": "p-1", "code": "W-1", "name": result_canary},
+            {"record_type": "product", "id": "p-2", "code": "W-2", "name": "second"},
+        ],
+        "count": 2,
+        "record_types": ["product"],
+        "broadened": False,
+        "truncated": False,
+        "location_scoped": False,
+    }
+    events: list[engine.EngineEvent] = []
+    actor = _assistant_actor(query_session)
+    run = _run_turn(
+        actor=actor,
+        session=query_session,
+        outcomes=[
+            _single_tool_reply("search_all", {"query": "widget"}, call_id="call-search"),
+            _text_reply("Found them."),
+        ],
+        emit=events.append,
+    )
+
+    assert run.outcome.outcome == "completed"
+    tool_results = [event for event in events if event.kind == "tool_result"]
+    assert tool_results == [
+        engine.EngineEvent(
+            kind="tool_result",
+            tool="search_all",
+            retrieval_status="OK",
+            summary="Retrieved 2 rows.",
+        )
+    ]
+    assert tool_results[0].summary is not None
+    assert result_canary not in tool_results[0].summary
+
+
 def test_AST_10_failed_tool_result_summaries_are_plain_envelopes_without_raw_content(
     query_session: Session, fake_tools: _FakeToolbox
 ) -> None:

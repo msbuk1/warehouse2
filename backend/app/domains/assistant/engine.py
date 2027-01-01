@@ -545,7 +545,7 @@ def _ok_result_summary(payload: Any) -> str:
     if isinstance(payload, list):
         return f"Retrieved {len(payload)} rows."
     if isinstance(payload, dict):
-        for key in ("rows", "records", "data"):
+        for key in ("rows", "records", "data", "results"):
             value = payload.get(key)
             if isinstance(value, list):
                 return f"Retrieved {len(value)} rows."
