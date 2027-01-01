@@ -13,11 +13,7 @@ from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.errors import (
-    PermissionDeniedError,
-    ReauthenticationRequiredError,
-    UnprocessableError,
-)
+from app.core.errors import PermissionDeniedError, UnprocessableError
 from app.domains.identity.approvals import ApprovalPolicyService, ApprovalService
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import (
@@ -883,7 +879,7 @@ def test_threshold_scope_cannot_be_granted_outside_the_administrator(
         users.set_roles(actor=actor, user_id=admin.id, role_codes=["VIEWER"])
 
 
-def test_X_17_decide_requires_fresh_reauthentication(
+def test_X_17_decide_does_not_require_fresh_reauthentication(
     seeded_identity: object,
     identity_session: Session,
 ) -> None:
@@ -911,35 +907,98 @@ def test_X_17_decide_requires_fresh_reauthentication(
             reauthenticated_at=reauthenticated_at,
         )
 
-    with pytest.raises(ReauthenticationRequiredError):
+    # A signed-in approver without fresh re-authentication may still decide
+    # (issue 153); blank reasons and missing permissions still refuse.
+    with pytest.raises(UnprocessableError):
         service.decide(
             actor=service_approver(),
             approval_id=approval.id,
             decision="APPROVED",
-            reason="Checked against budget.",
-        )
-    with pytest.raises(ReauthenticationRequiredError):
-        service.decide(
-            actor=service_approver(datetime.now(UTC) - timedelta(hours=2)),
-            approval_id=approval.id,
-            decision="APPROVED",
-            reason="Checked against budget.",
-        )
-    with pytest.raises(UnprocessableError):
-        service.decide(
-            actor=service_approver(datetime.now(UTC)),
-            approval_id=approval.id,
-            decision="APPROVED",
             reason=" ",
+        )
+    with pytest.raises(PermissionDeniedError):
+        service.decide(
+            actor=ActorContext(
+                user_id=uuid.uuid4(),
+                login="unscoped-approver",
+                display_name="Unscoped Approver",
+                permissions=frozenset(),
+            ),
+            approval_id=approval.id,
+            decision="APPROVED",
+            reason="Checked against budget.",
         )
 
     decided = service.decide(
-        actor=service_approver(datetime.now(UTC)),
+        actor=service_approver(),
         approval_id=approval.id,
         decision="APPROVED",
         reason="Checked against budget.",
     )
     assert decided.status == "APPROVED"
+
+    second = _request_approval(
+        identity_session,
+        requester=requester,
+        document_id="PO-20261206-002",
+    )
+    rejected = service.decide(
+        actor=service_approver(datetime.now(UTC) - timedelta(hours=2)),
+        approval_id=second.id,
+        decision="REJECTED",
+        reason="Checked against budget.",
+    )
+    assert rejected.status == "REJECTED"
+
+
+def test_X_17_decide_over_http_without_fresh_reauthentication(
+    identity_client: TestClient,
+    identity_session: Session,
+    platform_engine: Engine,
+) -> None:
+    _set_threshold(identity_session)
+    create_role(
+        identity_session,
+        code="REQUESTER",
+        permission_codes=["purchasing:order:create", "approvals:request"],
+    )
+    create_role(
+        identity_session,
+        code="APPROVER",
+        permission_codes=["purchasing:order:approve", "approvals:decide"],
+    )
+    requester = create_user(
+        identity_session,
+        login="http-requester",
+        password=PASSWORD,
+        role_codes=["REQUESTER"],
+    )
+    create_user(
+        identity_session,
+        login="http-approver",
+        password=PASSWORD,
+        role_codes=["APPROVER"],
+    )
+    approval = _request_approval(identity_session, requester=requester)
+
+    # Signed in but never re-authenticated: the decision still succeeds.
+    sign_in(identity_client, platform_engine, "http-approver", PASSWORD)
+    decided = _decide(identity_client, str(approval.id))
+    assert decided.status_code == 200, decided.text
+    assert decided.json()["status"] == "APPROVED"
+
+    # The permission refusal still applies over HTTP.
+    second = _request_approval(
+        identity_session,
+        requester=requester,
+        document_id="PO-20261206-002",
+    )
+    sign_in(identity_client, platform_engine, "http-requester", PASSWORD)
+    denied = _decide(identity_client, str(second.id))
+    assert denied.status_code == 403
+    body = denied.json()
+    assert body["error"]["code"] == "forbidden"
+    assert body["error"]["details"]["required_scope"] == "approvals:decide"
 
 
 def test_X_26_unknown_creator_requires_segregation_override(

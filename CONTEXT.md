@@ -20,8 +20,10 @@ Features 01–22, 24–28, 30, 38, 40 and 41 are implemented. Feature 48 is in p
   - **03 Identity, permissions and approvals** — users, roles and explicit grants, sessions,
     MFA, re-authentication, break-glass and approval records; role create/update/permission
     saves require `identity:roles:manage` and an authenticated non-break-glass session but
-    no fresh re-authentication, while user admin, grants, MFA reset, approvals and other
-    privileged actions keep re-authentication; display preferences accept theme
+    no fresh re-authentication, while user admin, grants, MFA reset and other
+    privileged actions keep re-authentication; approval decisions likewise need no
+    fresh re-authentication (issue 153), though a below-threshold approval request
+    made under the threshold override still does; display preferences accept theme
     `standard` or `colour-blind`, mode `light` or `dark`, and density `comfy` or `compact`, or NULL;
     migration `20261227_0058` maps COBALT and PETROL to `standard`. The earlier MERIDIAN,
     AS/400, Classic, Nord, Gruvbox and Solarized themes remain removed

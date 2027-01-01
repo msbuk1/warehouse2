@@ -330,6 +330,38 @@ class PlannedPoService:
 
     # -- approval sync -----------------------------------------------------
 
+    def _approval_for_sync(self, planned: PlannedPurchaseOrder) -> Approval | None:
+        """Resolve the approval to sync from, freshly read in this session."""
+
+        approval: Approval | None = None
+        if planned.approval_id is not None:
+            approval = self._session.execute(
+                select(Approval)
+                .where(Approval.id == planned.approval_id)
+                .execution_options(populate_existing=True)
+            ).scalar_one_or_none()
+        if approval is None:
+            approval = self._session.execute(
+                select(Approval)
+                .where(
+                    Approval.document_type == PLANNED_PO_DOCUMENT_TYPE,
+                    Approval.document_id == str(planned.id),
+                )
+                .order_by(Approval.requested_at.desc(), Approval.id.desc())
+                .limit(1)
+                .execution_options(populate_existing=True)
+            ).scalar_one_or_none()
+        return approval
+
+    def _link_approval(self, planned: PlannedPurchaseOrder, approval: Approval) -> bool:
+        """Point the header at its approval; changed only when unlinked."""
+
+        if planned.approval_id is not None:
+            return False
+        planned.approval_id = approval.id
+        self._session.flush()
+        return True
+
     def sync_approval_state(
         self,
         planned: PlannedPurchaseOrder,
@@ -344,64 +376,66 @@ class PlannedPoService:
         or, when the pointer is null (crash window between the approval
         commit and the linking transaction), by document type/id lookup.
         Returns whether anything changed (routes commit only then on GET).
+
+        Concurrency (issue 152): parallel list/get requests all passed the
+        unsynced check and collided on the outbox deduplication key. A
+        decided, unsynced approval therefore locks the header row with
+        ``_get_locked`` — the stock-count sync pattern — and re-checks
+        after the lock, so exactly one caller syncs and the rest see the
+        synced pointer. Callers already holding the row lock re-acquire
+        the same row in the same transaction, which PostgreSQL allows.
         """
 
         if planned.status != "DRAFT":
             return False
-        approval: Approval | None = None
-        if planned.approval_id is not None:
-            approval = self._session.get(Approval, planned.approval_id)
-        if approval is None:
-            approval = self._latest_approval(planned.id)
+        approval = self._approval_for_sync(planned)
         if approval is None:
             return False
-        changed = False
-        if planned.approval_id is None:
-            planned.approval_id = approval.id
-            changed = True
-        if approval.status == "PENDING":
-            if changed:
-                self._session.flush()
-            return changed
-        if planned.synced_approval_id == approval.id:
-            if changed:
-                self._session.flush()
-            return changed
+        if approval.status == "PENDING" or planned.synced_approval_id == approval.id:
+            return self._link_approval(planned, approval)
+        row = self._get_locked(planned.id)
+        approval = self._approval_for_sync(row)
+        if approval is None or row.status != "DRAFT":
+            return False
+        if approval.status == "PENDING" or row.synced_approval_id == approval.id:
+            return self._link_approval(row, approval)
+        if row.approval_id is None:
+            row.approval_id = approval.id
         actor = approval.decided_by or actor_for_audit or "system"
-        before = _planned_snapshot(planned)
-        planned.synced_approval_id = approval.id
+        before = _planned_snapshot(row)
+        row.synced_approval_id = approval.id
         if approval.status == "APPROVED":
-            planned.status = "APPROVED"
+            row.status = "APPROVED"
             action = "planning.planned_po_approved"
             event_type = "PlannedPurchaseOrderApproved"
         else:  # REJECTED: stay DRAFT, decision recorded once per approval.
             action = "planning.planned_po_rejected"
             event_type = "PlannedPurchaseOrderRejected"
-        planned.version += 1
-        planned.updated_by = actor
+        row.version += 1
+        row.updated_by = actor
         self._audit.record(
             actor=actor,
             action=action,
             entity_type="planned_purchase_order",
-            entity_id=str(planned.id),
+            entity_id=str(row.id),
             before=before,
-            after=_planned_snapshot(planned),
+            after=_planned_snapshot(row),
             source_document_type=PLANNED_PO_DOCUMENT_TYPE,
-            source_document_id=str(planned.id),
+            source_document_id=str(row.id),
             reason=approval.decision_reason,
             request_id=request_id,
         )
         self._outbox.add(
             event_type=event_type,
             aggregate_type="planned_purchase_order",
-            aggregate_id=str(planned.id),
+            aggregate_id=str(row.id),
             payload={
-                "document_number": planned.document_number,
-                "status": planned.status,
+                "document_number": row.document_number,
+                "status": row.status,
                 "approval_id": str(approval.id),
                 "decided_by": actor,
             },
-            deduplication_key=f"planned-po-{approval.status.lower()}:{planned.id}:{approval.id}",
+            deduplication_key=f"planned-po-{approval.status.lower()}:{row.id}:{approval.id}",
         )
         self._session.flush()
         return True

@@ -83,7 +83,7 @@ class ApprovalService:
         self._policy = ApprovalPolicyService(session)
 
     def _ensure_fresh_reauthentication(self, actor: ActorContext) -> None:
-        """Reject a decision without a recent password (and TOTP) confirmation."""
+        """Reject a threshold override without recent password (and TOTP) confirmation."""
 
         moment = datetime.now(UTC)
         if actor.reauthenticated_at is None or moment - actor.reauthenticated_at > timedelta(
@@ -324,7 +324,9 @@ class ApprovalService:
                 "A reason of at least 3 characters is required for a decision.",
                 details={"required_field": "reason"},
             )
-        self._ensure_fresh_reauthentication(actor)
+        # No fresh re-authentication for a decision (issue 153): the decider
+        # is already signed in, and permission, segregation-of-duties and
+        # state checks below govern who may decide.
         approval = self.get_for_update(approval_id)
         if approval.status != "PENDING":
             raise ConflictError("This approval has already been decided.")

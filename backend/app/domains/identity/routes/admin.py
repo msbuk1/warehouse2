@@ -573,7 +573,7 @@ def decide_approval(
     payload: ApprovalDecisionRequest,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_reauthentication)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
     _permission: Annotated[PermissionScope, Depends(require_permission("approvals:decide"))],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> ApprovalOut:
