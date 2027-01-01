@@ -25,6 +25,8 @@ export interface AuthUser {
   inspectorEnabled?: boolean;
   /** Null means English. */
   language?: string | null;
+  /** AST-09: the user's assistant preference text; blank by default. */
+  assistantContext?: string;
   breakGlass: BreakGlassAccess[];
   reauthenticatedUntil: string | null;
 }
@@ -86,6 +88,7 @@ export interface AuthAdapter {
   updateDisplayPreferences(preferences: DisplayPreferences): Promise<void>;
   setInspectorEnabled(enabled: boolean): Promise<void>;
   updateLanguage(language: string): Promise<void>;
+  updateAssistantContext(context: string): Promise<void>;
   hasPermission(session: AuthSession | null, scope: string): boolean;
   hasAnyPermission(session: AuthSession | null, scopes: string[]): boolean;
 }

@@ -75,6 +75,7 @@ class AuthUserOut(BaseModel):
     density: Density | None
     inspector_enabled: bool
     language: str | None
+    assistant_context: str
     break_glass: list[ActiveBreakGlassOut]
     reauthenticated_until: datetime | None
 
@@ -140,6 +141,7 @@ class DisplayPreferenceRequest(BaseModel):
     density: Density | None = None
     inspector_enabled: bool | None = None
     language: str | None = Field(default=None, max_length=12)
+    assistant_context: str | None = Field(default=None, max_length=1000)
 
 
 class ChangePasswordRequest(BaseModel):

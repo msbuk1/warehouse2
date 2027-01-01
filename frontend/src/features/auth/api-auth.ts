@@ -36,6 +36,7 @@ function toUser(record: AuthUserRecord): AuthUser {
     density: record.density,
     inspectorEnabled: record.inspector_enabled,
     language: record.language ?? null,
+    assistantContext: record.assistant_context ?? "",
     breakGlass: record.break_glass.map((grant) => ({
       assignmentId: grant.assignment_id,
       roleCode: grant.role_code,
@@ -151,6 +152,10 @@ const adapter: AuthAdapter = {
 
   async updateLanguage(language: string) {
     await updatePreferencesRequest({ language });
+  },
+
+  async updateAssistantContext(context: string) {
+    await updatePreferencesRequest({ assistant_context: context });
   },
 
   hasPermission(session: AuthSession | null, scope: string) {

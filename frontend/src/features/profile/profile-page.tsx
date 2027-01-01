@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { auth } from "@/features/auth";
 import type { AuthUser } from "@/features/auth/auth-adapter";
@@ -112,6 +113,94 @@ function LanguagePanel({ user }: { user: AuthUser }) {
           </Select>
         </Field>
       </PanelBody>
+    </Panel>
+  );
+}
+
+/** AST-09 cap for the assistant preference text, mirrored by the server. */
+const ASSISTANT_CONTEXT_MAX_CHARS = 1000;
+
+/**
+ * AST-09: the user's own assistant preferences. Saved to their account and
+ * sent with every assistant reply as a labelled preference block; it shapes
+ * tone and focus only and never widens access or data scope.
+ */
+function AssistantPreferences({ user }: { user: AuthUser }) {
+  const router = useRouter();
+  const { showToast } = useToast();
+  const [draft, setDraft] = useState(user.assistantContext ?? "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const overLimit = draft.length > ASSISTANT_CONTEXT_MAX_CHARS;
+
+  const save = async () => {
+    if (overLimit) {
+      setError(
+        t(
+          "profile.assistant-preferences-too-long",
+          "Too long — keep it to 1,000 characters or fewer.",
+        ),
+      );
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      await auth.updateAssistantContext(draft);
+      // Reads the session again so the saved text is what the page shows.
+      await router.invalidate();
+      showToast(t("profile.assistant-preferences-saved", "Assistant preferences saved."));
+    } catch {
+      setError(
+        t(
+          "profile.assistant-preferences-not-saved",
+          "Your assistant preferences could not be saved. Try again.",
+        ),
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Panel aria-labelledby="profile-assistant-title">
+      <PanelHead
+        title={t("profile.assistant-preferences", "Assistant preferences")}
+        id="profile-assistant-title"
+        meta={t("profile.saved-to-your-account", "Saved to your account")}
+      />
+      <PanelBody>
+        <Field
+          label={t("profile.assistant-preferences-label", "Your preferences for the assistant")}
+          htmlFor="profile-assistant-context"
+          hint={t(
+            "profile.assistant-preferences-hint",
+            "Up to 1,000 characters. This shapes the assistant's tone and focus only — it cannot give you access to anything new, and it never changes what data you can see.",
+          )}
+          error={
+            overLimit
+              ? t(
+                  "profile.assistant-preferences-too-long",
+                  "Too long — keep it to 1,000 characters or fewer.",
+                )
+              : (error ?? undefined)
+          }
+        >
+          <Textarea
+            id="profile-assistant-context"
+            rows={4}
+            value={draft}
+            disabled={saving}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+        </Field>
+      </PanelBody>
+      <PanelFoot>
+        <span>{`${draft.length} / ${ASSISTANT_CONTEXT_MAX_CHARS}`}</span>
+        <Button onClick={() => void save()} disabled={saving || overLimit}>
+          {t("profile.save-preferences", "Save preferences")}
+        </Button>
+      </PanelFoot>
     </Panel>
   );
 }
@@ -243,6 +332,7 @@ export function ProfilePage({ user }: { user: AuthUser }) {
             </PanelFoot>
           </Panel>
           <LanguagePanel user={user} />
+          <AssistantPreferences user={user} />
           {user.permissions.includes(INSPECTOR_PERMISSION) ? (
             <ReportingTools enabled={user.inspectorEnabled === true} />
           ) : null}

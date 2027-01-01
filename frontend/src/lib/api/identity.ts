@@ -1,7 +1,17 @@
 import { apiMutation, apiRequest } from "./client";
 import type { components } from "./schema";
 
-type AuthUserRecord = components["schemas"]["AuthUserOut"];
+/**
+ * Post-build amendment (feature 48, AST-09): `assistant_context` is the
+ * user's editable assistant preference text on both schemas; the generated
+ * schema is stale for this field, so it is modelled here.
+ */
+type AuthUserRecord = components["schemas"]["AuthUserOut"] & {
+  assistant_context?: string | null;
+};
+type DisplayPreferenceInput = components["schemas"]["DisplayPreferenceRequest"] & {
+  assistant_context?: string | null;
+};
 type SessionRecord =
   | components["schemas"]["AuthenticatedSessionOut"]
   | components["schemas"]["MfaRequiredSessionOut"]
@@ -109,7 +119,7 @@ export function reauthenticateRequest(input: {
 }
 
 export function updatePreferencesRequest(
-  preferences: components["schemas"]["DisplayPreferenceRequest"],
+  preferences: DisplayPreferenceInput,
 ): Promise<components["schemas"]["AuthenticatedSessionOut"]> {
   return apiRequest<components["schemas"]["AuthenticatedSessionOut"]>(
     `${BASE}/auth/preferences`,
