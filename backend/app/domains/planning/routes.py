@@ -25,7 +25,6 @@ from app.api.deps import (
     require_idempotency,
     require_if_match,
     require_permission,
-    require_reauthentication,
 )
 from app.core.db import get_db
 from app.core.errors import ConflictError, UnprocessableError
@@ -802,7 +801,7 @@ def decide_planned_po(
     response: Response,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_reauthentication)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
     _permission: Annotated[
         PermissionScope, Depends(require_permission("purchasing:planned_po:release"))
     ],

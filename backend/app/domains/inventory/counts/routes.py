@@ -34,7 +34,6 @@ from app.api.deps import (
     require_idempotency,
     require_if_match,
     require_permission,
-    require_reauthentication,
 )
 from app.core.config import Settings
 from app.core.db import get_db
@@ -642,7 +641,7 @@ def _decide_stock_count(
 @router.post(
     "/{session_id}/approve",
     response_model=StockCountOut,
-    summary="Approve a submitted stock count (re-authenticated)",
+    summary="Approve a submitted stock count",
     responses={404: {"description": "Stock count not found."}},
 )
 def approve_stock_count(
@@ -651,7 +650,7 @@ def approve_stock_count(
     response: Response,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_reauthentication)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
     _permission: Annotated[PermissionScope, Depends(require_permission(APPROVE_PERMISSION))],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> StockCountOut:
@@ -663,7 +662,7 @@ def approve_stock_count(
 @router.post(
     "/{session_id}/reject",
     response_model=StockCountOut,
-    summary="Reject a submitted stock count (re-authenticated)",
+    summary="Reject a submitted stock count",
     responses={404: {"description": "Stock count not found."}},
 )
 def reject_stock_count(
@@ -672,7 +671,7 @@ def reject_stock_count(
     response: Response,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_reauthentication)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
     _permission: Annotated[PermissionScope, Depends(require_permission(APPROVE_PERMISSION))],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> StockCountOut:

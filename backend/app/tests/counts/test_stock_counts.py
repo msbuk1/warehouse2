@@ -265,6 +265,40 @@ def test_P2I_23_counter_and_approver_must_differ(
     assert synced_line["variance_value_at_submit"] is None
 
 
+def test_X_17_stock_count_decide_over_http_without_fresh_reauthentication(
+    admin_client: TestClient, stock_session: Session, platform_engine: Engine
+) -> None:
+    _users(stock_session)
+    product = make_product(admin_client, sku="CNT-X17-A")
+    warehouse, locations = make_warehouse_with_locations(admin_client, "WH-X17A", ["A-01"])
+    loc = locations["A-01"]
+    stock_in(admin_client, warehouse["id"], product["id"], loc["id"], 10)
+    started, lines = _started_count(admin_client, warehouse["id"])
+    line = find_line(lines, product["id"], loc["id"])
+
+    sign_in_as(admin_client, platform_engine, COUNTER)
+    put_counted(admin_client, str(started["id"]), str(line["id"]), 8)
+    submitted = submit_count(admin_client, started)
+    assert submitted["status"] == "SUBMITTED"
+
+    # The permission refusal still applies over HTTP.
+    refused = transition(
+        admin_client,
+        submitted,
+        "approve",
+        payload={"reason": "I counted it and it looks right."},
+        expect=403,
+    )
+    assert refused.status_code == 403
+
+    # Signed in but never re-authenticated: the decision still succeeds.
+    sign_in_as(admin_client, platform_engine, APPROVER)
+    approved = count_body(
+        transition(admin_client, submitted, "approve", payload={"reason": "Counts checked."})
+    )
+    assert approved["status"] == "APPROVED"
+
+
 def test_P2I_23_blank_line_is_not_zero(
     admin_client: TestClient, stock_session: Session, platform_engine: Engine
 ) -> None:
