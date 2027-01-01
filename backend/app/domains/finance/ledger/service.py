@@ -33,6 +33,7 @@ from app.domains.finance.ledger.determination import ROLE_METADATA, seed_determi
 from app.domains.finance.ledger.models import (
     ACCOUNT_TYPES,
     JOURNAL_STATUSES,
+    REPORT_CATEGORIES,
     VAT_APPLIES_TO,
     VAT_CATEGORIES,
     Account,
@@ -62,25 +63,217 @@ if TYPE_CHECKING:
 
 register_document_prefix("JOURNAL", "JNL")
 
-SYSTEM_ACCOUNTS: tuple[tuple[str, str, str, bool], ...] = (
-    ("1100", "Cash at Bank", "ASSET", False),
-    ("1200", "Accounts Receivable", "ASSET", True),
-    ("1300", "Inventory", "ASSET", True),
-    ("2100", "Accounts Payable", "LIABILITY", True),
-    ("2150", "GRNI", "LIABILITY", True),
-    ("2200", "VAT Output", "LIABILITY", False),
-    ("2300", "VAT Input", "ASSET", False),
-    ("3200", "Retained Earnings", "EQUITY", False),
-    ("3900", "Year-End Clearing", "EQUITY", False),
-    ("4100", "Sales Revenue", "REVENUE", False),
-    ("4110", "Bank Interest Received", "REVENUE", False),
-    ("5100", "COGS", "EXPENSE", False),
-    ("5150", "PPV", "EXPENSE", False),
-    ("5160", "Bad Debt Write-Off", "EXPENSE", False),
-    ("5170", "Bank Charges", "EXPENSE", False),
-    ("5180", "Exchange Differences", "EXPENSE", False),
-    ("5185", "Unrealised Exchange Differences", "EXPENSE", False),
-    ("5190", "Stock Adjustment Expense", "EXPENSE", False),
+
+@dataclass(frozen=True)
+class SeedAccount:
+    """One row of the standard SMB chart seeded at go-live (issue 112).
+
+    ``parent_code`` is None for the five band headers (1000/2000/3000/4000/
+    5000). Headers and every account a determination default points at are
+    system accounts; the remaining posting accounts seed as ordinary
+    accounts the user may retype, deactivate or delete. ``report_category``
+    follows the subtree purpose: 4010 Turnover (with 4200/4210 Other Income
+    counted as turnover-adjacent, bank interest 4160 as FINANCE), 5010 Cost
+    of Sales, 5020 Overheads, 5700 Finance Costs, 5800 Taxation, and the
+    balance-sheet fixed/current splits under 1000/2000. The mixed band
+    headers 1000/2000/4000/5000 carry no category (their children do).
+    """
+
+    code: str
+    name: str
+    account_type: str
+    parent_code: str | None
+    is_header: bool
+    is_control: bool
+    is_system: bool
+    report_category: str | None
+
+
+def _seed(
+    code: str,
+    name: str,
+    account_type: str,
+    parent_code: str | None,
+    report_category: str | None,
+    *,
+    is_header: bool = False,
+    is_control: bool = False,
+    is_system: bool = False,
+) -> SeedAccount:
+    return SeedAccount(
+        code=code,
+        name=name,
+        account_type=account_type,
+        parent_code=parent_code,
+        is_header=is_header,
+        is_control=is_control,
+        is_system=is_system,
+        report_category=report_category,
+    )
+
+
+# The one standard chart (issue 112), parents before children so the seed
+# can resolve parent ids in a single pass. Renumbered pre-v1 codes:
+# VAT Input 2300->1420, Bank Interest Received 4110->4160, Bad Debt
+# Write-Off 5160->5620, Bank Charges 5170->5720, Exchange Differences
+# 5180/5185->5730/5735 (see migration 20261231_0084).
+CHART_SEED: tuple[SeedAccount, ...] = (
+    # 1000 Assets
+    _seed("1000", "Assets", "ASSET", None, None, is_header=True, is_system=True),
+    _seed(
+        "1010", "Current Assets", "ASSET", "1000", "CURRENT_ASSET", is_header=True, is_system=True
+    ),
+    _seed("1100", "Cash at Bank", "ASSET", "1010", "CURRENT_ASSET", is_system=True),
+    _seed("1110", "Petty Cash", "ASSET", "1010", "CURRENT_ASSET"),
+    _seed("1120", "Bank Deposit Account", "ASSET", "1010", "CURRENT_ASSET"),
+    _seed(
+        "1200",
+        "Accounts Receivable",
+        "ASSET",
+        "1010",
+        "CURRENT_ASSET",
+        is_control=True,
+        is_system=True,
+    ),
+    _seed("1210", "Provision for Doubtful Debts", "ASSET", "1010", "CURRENT_ASSET"),
+    _seed("1300", "Inventory", "ASSET", "1010", "CURRENT_ASSET", is_control=True, is_system=True),
+    _seed("1310", "Work in Progress", "ASSET", "1010", "CURRENT_ASSET"),
+    _seed("1320", "Goods in Transit", "ASSET", "1010", "CURRENT_ASSET"),
+    _seed("1400", "Prepayments", "ASSET", "1010", "CURRENT_ASSET"),
+    _seed("1410", "Other Debtors", "ASSET", "1010", "CURRENT_ASSET"),
+    _seed("1420", "VAT Input", "ASSET", "1010", "CURRENT_ASSET", is_system=True),
+    _seed("1500", "Fixed Assets", "ASSET", "1000", "FIXED_ASSET", is_header=True, is_system=True),
+    _seed("1510", "Land and Buildings", "ASSET", "1500", "FIXED_ASSET"),
+    _seed("1520", "Plant and Machinery", "ASSET", "1500", "FIXED_ASSET"),
+    _seed("1530", "Motor Vehicles", "ASSET", "1500", "FIXED_ASSET"),
+    _seed("1540", "Office Equipment", "ASSET", "1500", "FIXED_ASSET"),
+    _seed("1550", "Computer Equipment", "ASSET", "1500", "FIXED_ASSET"),
+    _seed("1560", "Fixtures and Fittings", "ASSET", "1500", "FIXED_ASSET"),
+    _seed("1570", "Intangible Assets", "ASSET", "1500", "FIXED_ASSET"),
+    _seed("1590", "Accumulated Depreciation", "ASSET", "1500", "FIXED_ASSET"),
+    # 2000 Liabilities
+    _seed("2000", "Liabilities", "LIABILITY", None, None, is_header=True, is_system=True),
+    _seed(
+        "2010",
+        "Current Liabilities",
+        "LIABILITY",
+        "2000",
+        "CURRENT_LIABILITY",
+        is_header=True,
+        is_system=True,
+    ),
+    _seed(
+        "2100",
+        "Accounts Payable",
+        "LIABILITY",
+        "2010",
+        "CURRENT_LIABILITY",
+        is_control=True,
+        is_system=True,
+    ),
+    _seed("2110", "Other Creditors", "LIABILITY", "2010", "CURRENT_LIABILITY"),
+    _seed("2120", "Credit Cards", "LIABILITY", "2010", "CURRENT_LIABILITY"),
+    _seed(
+        "2150", "GRNI", "LIABILITY", "2010", "CURRENT_LIABILITY", is_control=True, is_system=True
+    ),
+    _seed("2200", "VAT Output", "LIABILITY", "2010", "CURRENT_LIABILITY", is_system=True),
+    _seed("2210", "VAT Clearing", "LIABILITY", "2010", "CURRENT_LIABILITY", is_system=True),
+    _seed("2220", "Accruals", "LIABILITY", "2010", "CURRENT_LIABILITY"),
+    _seed("2230", "Deferred Income", "LIABILITY", "2010", "CURRENT_LIABILITY"),
+    _seed("2240", "PAYE and National Insurance", "LIABILITY", "2010", "CURRENT_LIABILITY"),
+    _seed("2250", "Pension Contributions Payable", "LIABILITY", "2010", "CURRENT_LIABILITY"),
+    _seed("2260", "Wages Payable", "LIABILITY", "2010", "CURRENT_LIABILITY"),
+    _seed("2270", "Corporation Tax Payable", "LIABILITY", "2010", "CURRENT_LIABILITY"),
+    _seed("2280", "Directors' Loan (current)", "LIABILITY", "2010", "CURRENT_LIABILITY"),
+    _seed("2290", "Current Portion of Long-Term Debt", "LIABILITY", "2010", "CURRENT_LIABILITY"),
+    _seed(
+        "2400",
+        "Long-Term Liabilities",
+        "LIABILITY",
+        "2000",
+        "LONG_TERM_LIABILITY",
+        is_header=True,
+        is_system=True,
+    ),
+    _seed("2410", "Bank Loans", "LIABILITY", "2400", "LONG_TERM_LIABILITY"),
+    _seed("2420", "Hire Purchase and Finance Leases", "LIABILITY", "2400", "LONG_TERM_LIABILITY"),
+    _seed("2430", "Mortgages", "LIABILITY", "2400", "LONG_TERM_LIABILITY"),
+    _seed("2440", "Directors' Loan (long-term)", "LIABILITY", "2400", "LONG_TERM_LIABILITY"),
+    _seed("2450", "Deferred Tax", "LIABILITY", "2400", "LONG_TERM_LIABILITY"),
+    _seed("2460", "Provisions", "LIABILITY", "2400", "LONG_TERM_LIABILITY"),
+    # 3000 Capital and Reserves
+    _seed("3000", "Capital and Reserves", "EQUITY", None, "EQUITY", is_header=True, is_system=True),
+    _seed("3100", "Share Capital", "EQUITY", "3000", "EQUITY"),
+    _seed("3110", "Share Premium", "EQUITY", "3000", "EQUITY"),
+    _seed("3200", "Retained Earnings", "EQUITY", "3000", "EQUITY", is_system=True),
+    _seed("3300", "Dividends Paid", "EQUITY", "3000", "EQUITY"),
+    _seed("3400", "Revaluation Reserve", "EQUITY", "3000", "EQUITY"),
+    _seed("3900", "Year-End Clearing", "EQUITY", "3000", "EQUITY", is_system=True),
+    # 4000 Income
+    _seed("4000", "Income", "REVENUE", None, None, is_header=True, is_system=True),
+    _seed("4010", "Turnover", "REVENUE", "4000", "TURNOVER", is_header=True, is_system=True),
+    _seed("4100", "Sales Revenue", "REVENUE", "4010", "TURNOVER", is_system=True),
+    _seed("4120", "Sales Returns", "REVENUE", "4010", "TURNOVER", is_system=True),
+    _seed("4130", "Delivery Income", "REVENUE", "4010", "TURNOVER"),
+    _seed("4140", "Discounts Allowed", "REVENUE", "4010", "TURNOVER"),
+    _seed("4150", "Other Income", "REVENUE", "4000", "TURNOVER", is_header=True, is_system=True),
+    _seed("4160", "Bank Interest Received", "REVENUE", "4150", "FINANCE", is_system=True),
+    _seed("4200", "Other Income", "REVENUE", "4150", "TURNOVER"),
+    _seed("4210", "Profit on Disposal of Assets", "REVENUE", "4150", "TURNOVER"),
+    # 5000 Expenses
+    _seed("5000", "Expenses", "EXPENSE", None, None, is_header=True, is_system=True),
+    _seed(
+        "5010", "Cost of Sales", "EXPENSE", "5000", "COST_OF_SALES", is_header=True, is_system=True
+    ),
+    _seed("5100", "COGS", "EXPENSE", "5010", "COST_OF_SALES", is_system=True),
+    _seed("5105", "Purchases", "EXPENSE", "5010", "COST_OF_SALES", is_system=True),
+    _seed("5110", "Freight In", "EXPENSE", "5010", "COST_OF_SALES", is_system=True),
+    _seed("5120", "Direct Wages", "EXPENSE", "5010", "COST_OF_SALES"),
+    _seed("5130", "Subcontractors", "EXPENSE", "5010", "COST_OF_SALES"),
+    _seed("5140", "Purchase Returns", "EXPENSE", "5010", "COST_OF_SALES", is_system=True),
+    _seed("5150", "PPV", "EXPENSE", "5010", "COST_OF_SALES", is_system=True),
+    _seed("5190", "Stock Adjustment Expense", "EXPENSE", "5010", "COST_OF_SALES", is_system=True),
+    _seed("5020", "Overheads", "EXPENSE", "5000", "OVERHEAD", is_header=True, is_system=True),
+    _seed("5200", "Gross Wages and Salaries", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5210", "Employer's National Insurance", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5220", "Pension Costs", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5230", "Staff Welfare and Training", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5300", "Rent", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5310", "Business Rates", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5320", "Light Heat and Power", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5330", "Insurance", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5340", "Repairs and Maintenance", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5400", "Motor Expenses", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5410", "Travel and Subsistence", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5420", "Entertainment", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5500", "Advertising and Marketing", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5510", "Professional Fees", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5520", "Software and IT", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5530", "Office Expenses", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5540", "Printing and Stationery", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5550", "Telephone and Internet", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5560", "Postage and Courier", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5570", "Freight Out", "EXPENSE", "5020", "OVERHEAD", is_system=True),
+    _seed("5600", "Depreciation", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5620", "Bad Debt Write-Off", "EXPENSE", "5020", "OVERHEAD", is_system=True),
+    _seed("5610", "Sundry Expenses", "EXPENSE", "5020", "OVERHEAD"),
+    _seed("5700", "Finance Costs", "EXPENSE", "5000", "FINANCE", is_header=True, is_system=True),
+    _seed("5720", "Bank Charges", "EXPENSE", "5700", "FINANCE", is_system=True),
+    _seed("5710", "Interest Payable", "EXPENSE", "5700", "FINANCE", is_system=True),
+    _seed("5730", "Exchange Differences", "EXPENSE", "5700", "FINANCE", is_system=True),
+    _seed("5735", "Unrealised Exchange Differences", "EXPENSE", "5700", "FINANCE", is_system=True),
+    _seed("5800", "Taxation", "EXPENSE", "5000", "TAX", is_header=True, is_system=True),
+    _seed("5810", "Corporation Tax", "EXPENSE", "5800", "TAX"),
+    _seed("5900", "Suspense", "EXPENSE", "5000", "OVERHEAD", is_header=True, is_system=True),
+    _seed("5910", "Suspense Account", "EXPENSE", "5900", "OVERHEAD"),
+)
+
+# Back-compatible view of the system subset (code, name, type, is_control),
+# kept for callers/tests written against the pre-112 flat seed.
+SYSTEM_ACCOUNTS: tuple[tuple[str, str, str, bool], ...] = tuple(
+    (seed.code, seed.name, seed.account_type, seed.is_control)
+    for seed in CHART_SEED
+    if seed.is_system and not seed.is_header
 )
 
 SEED_VAT_CODES: tuple[tuple[str, str, str], ...] = (
@@ -107,6 +300,7 @@ _ACCOUNT_FILTER_FIELDS = frozenset(
         "is_control",
         "is_system",
         "parent_id",
+        "report_category",
     }
 )
 _JOURNAL_SORT_COLUMNS: dict[str, Any] = {
@@ -237,23 +431,48 @@ def seed_ledger_defaults(session: Session) -> None:
     mirror after a truncate. It takes no audit side effects of its own.
     """
 
-    for code, name, account_type, is_control in SYSTEM_ACCOUNTS:
-        existing = session.execute(select(Account).where(Account.code == code)).scalar_one_or_none()
-        if existing is None:
-            session.add(
-                Account(
-                    code=code,
-                    name=name,
-                    account_type=account_type,
-                    parent_id=None,
-                    is_header=False,
-                    is_control=is_control,
-                    is_system=True,
-                    is_active=True,
-                    created_by="system",
-                    updated_by="system",
-                )
-            )
+    # Insert-missing-only (issue 112): a code already held by any account —
+    # system or user-created — is never overwritten. Existing system
+    # accounts are reparented only where their parent is still empty, and
+    # backfilled with a report category only where one is unset.
+    seeded_by_code: dict[str, Account] = {}
+    for seed in CHART_SEED:
+        existing = session.execute(
+            select(Account).where(Account.code == seed.code)
+        ).scalar_one_or_none()
+        if existing is not None:
+            seeded_by_code[seed.code] = existing
+            if seed.parent_code is not None and existing.parent_id is None:
+                parent = seeded_by_code.get(seed.parent_code)
+                if parent is not None and existing.is_system:
+                    existing.parent_id = parent.id
+            if (
+                existing.is_system
+                and existing.report_category is None
+                and seed.report_category is not None
+            ):
+                existing.report_category = seed.report_category
+            continue
+        parent_id = None
+        if seed.parent_code is not None:
+            parent = seeded_by_code.get(seed.parent_code)
+            parent_id = parent.id if parent is not None else None
+        account = Account(
+            code=seed.code,
+            name=seed.name,
+            account_type=seed.account_type,
+            parent_id=parent_id,
+            is_header=seed.is_header,
+            is_control=seed.is_control,
+            is_system=seed.is_system,
+            is_active=True,
+            report_category=seed.report_category,
+            created_by="system",
+            updated_by="system",
+        )
+        session.add(account)
+        session.flush()
+        seeded_by_code[seed.code] = account
     for code, name, category in SEED_VAT_CODES:
         existing_code = session.execute(
             select(VatCode).where(VatCode.code == code)
@@ -437,6 +656,8 @@ class AccountService:
                 filters.append(Account.account_type == value.strip().upper())
             elif field == "parent_id":
                 filters.append(Account.parent_id == parse_uuid(value, field="parent_id"))
+            elif field == "report_category":
+                filters.append(Account.report_category == value.strip().upper())
             elif field in {"is_active", "is_header", "is_control", "is_system"}:
                 column = getattr(Account, field)
                 filters.append(column.is_(parse_bool(value, field=field)))
@@ -657,13 +878,15 @@ class AccountService:
         is_header: bool = False,
         is_control: bool = False,
         is_active: bool = True,
+        report_category: str | None = None,
         request_id: str | None = None,
     ) -> Account:
         normalised = _normalise_code(code, field="code")
         clean_name = _text(name, field="name", max_length=100)
         clean_description = _optional_text(description, field="description", max_length=500)
         clean_type = self._validate_type(account_type)
-        self._require_parent(parent_id, exclude_id=None)
+        clean_category = self._validate_report_category(report_category, clean_type)
+        self._require_parent(parent_id, exclude_id=None, account_type=clean_type)
         if self.get_by_code(normalised) is not None:
             raise ConflictError(
                 f"Account code {normalised!r} already exists.", details={"field": "code"}
@@ -678,6 +901,7 @@ class AccountService:
             is_control=is_control,
             is_system=False,
             is_active=is_active,
+            report_category=clean_category,
             created_by=actor,
             updated_by=actor,
         )
@@ -707,6 +931,7 @@ class AccountService:
         is_header: bool | None = None,
         is_control: bool | None = None,
         is_active: bool | None = None,
+        report_category: str | _Unset | None = UNSET,
         request_id: str | None = None,
     ) -> Account:
         account = self.get(account_id)
@@ -733,11 +958,41 @@ class AccountService:
             account.name = _text(name, field="name", max_length=100)
         if not isinstance(description, _Unset):
             account.description = _optional_text(description, field="description", max_length=500)
+        effective_type = (
+            self._validate_type(account_type) if account_type is not None else account.account_type
+        )
+        effective_parent_id = account.parent_id if isinstance(parent_id, _Unset) else parent_id
+        if account_type is not None or not isinstance(parent_id, _Unset):
+            self._require_parent(
+                effective_parent_id, exclude_id=account.id, account_type=effective_type
+            )
+        # Retyping or un-headering an account that already has children
+        # would strand them under a mismatched or non-header parent.
+        effective_is_header = account.is_header if is_header is None else is_header
+        has_children = (
+            self._session.execute(
+                select(Account.id).where(Account.parent_id == account.id).limit(1)
+            ).scalar_one_or_none()
+            is not None
+        )
+        if has_children and effective_type != account.account_type:
+            raise UnprocessableError(
+                "Account type cannot be changed while other accounts use it as their parent.",
+                details={"field": "account_type"},
+            )
+        if has_children and not effective_is_header:
+            raise UnprocessableError(
+                "Header flag cannot be turned off while other accounts use it as their parent.",
+                details={"field": "is_header"},
+            )
         if account_type is not None:
-            account.account_type = self._validate_type(account_type)
+            account.account_type = effective_type
         if not isinstance(parent_id, _Unset):
-            self._require_parent(parent_id, exclude_id=account.id)
             account.parent_id = parent_id
+        if not isinstance(report_category, _Unset):
+            account.report_category = self._validate_report_category(
+                report_category, effective_type
+            )
         if is_header is not None:
             account.is_header = is_header
         if is_control is not None:
@@ -830,17 +1085,89 @@ class AccountService:
         )
         self._session.flush()
 
-    def _require_parent(self, parent_id: uuid.UUID | None, *, exclude_id: uuid.UUID | None) -> None:
+    def _require_parent(
+        self,
+        parent_id: uuid.UUID | None,
+        *,
+        exclude_id: uuid.UUID | None,
+        account_type: str,
+    ) -> None:
+        """Parent must be a header of the same account type (issue 112).
+
+        Reparenting also rejects cycles: walking up from the proposed
+        parent must never come back to the account being saved.
+        """
         if parent_id is None:
             return
         if exclude_id is not None and parent_id == exclude_id:
             raise UnprocessableError(
                 "An account cannot be its own parent.", details={"field": "parent_id"}
             )
-        if self._session.get(Account, parent_id) is None:
+        parent = self._session.get(Account, parent_id)
+        if parent is None:
             raise UnprocessableError(
                 "Parent account does not exist.", details={"field": "parent_id"}
             )
+        if not parent.is_header:
+            raise UnprocessableError(
+                "Parent account must be a header account.", details={"field": "parent_id"}
+            )
+        if parent.account_type != account_type:
+            raise UnprocessableError(
+                "Parent account must have the same account type as the account.",
+                details={"field": "parent_id"},
+            )
+        if exclude_id is not None:
+            seen: set[uuid.UUID] = set()
+            cursor: Account | None = parent
+            while cursor is not None:
+                if cursor.id == exclude_id:
+                    raise UnprocessableError(
+                        "Parent account would create a cycle in the chart.",
+                        details={"field": "parent_id"},
+                    )
+                if cursor.id in seen:  # pre-existing cycle elsewhere: stop walking
+                    break
+                seen.add(cursor.id)
+                cursor = (
+                    self._session.get(Account, cursor.parent_id)
+                    if cursor.parent_id is not None
+                    else None
+                )
+
+    @staticmethod
+    def _validate_report_category(
+        report_category: str | None, account_type: str | None = None
+    ) -> str | None:
+        if report_category is None:
+            return None
+        normalised = report_category.strip().upper()
+        if normalised not in REPORT_CATEGORIES:
+            raise UnprocessableError(
+                "report_category is not a recognised report category.",
+                details={"field": "report_category"},
+            )
+        if account_type is not None:
+            allowed_types: dict[str, frozenset[str]] = {
+                "FIXED_ASSET": frozenset({"ASSET"}),
+                "CURRENT_ASSET": frozenset({"ASSET"}),
+                "CURRENT_LIABILITY": frozenset({"LIABILITY"}),
+                "LONG_TERM_LIABILITY": frozenset({"LIABILITY"}),
+                "EQUITY": frozenset({"EQUITY"}),
+                "TURNOVER": frozenset({"REVENUE"}),
+                "COST_OF_SALES": frozenset({"EXPENSE"}),
+                "OVERHEAD": frozenset({"EXPENSE"}),
+                # FINANCE carries expense-side finance costs and the
+                # revenue-side bank interest received account (4160).
+                "FINANCE": frozenset({"EXPENSE", "REVENUE"}),
+                "TAX": frozenset({"EXPENSE"}),
+            }
+            if account_type not in allowed_types[normalised]:
+                raise UnprocessableError(
+                    "report_category does not fit the account type.",
+                    details={"field": "report_category"},
+                )
+        return normalised
 
     @staticmethod
     def _validate_type(account_type: str) -> str:
@@ -863,6 +1190,7 @@ class AccountService:
             "is_control": account.is_control,
             "is_system": account.is_system,
             "is_active": account.is_active,
+            "report_category": account.report_category,
             "version": account.version,
         }
 

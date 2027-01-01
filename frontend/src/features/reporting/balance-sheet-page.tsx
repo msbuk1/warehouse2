@@ -225,9 +225,33 @@ export function BalanceSheetPage({
                     testId: "bs-total-assets",
                   },
                   {
+                    label: t("reporting.current-assets", "Current assets"),
+                    value: formatMoneyGBP(data.totals.total_current_assets ?? "0"),
+                    testId: "bs-current-assets",
+                  },
+                  {
+                    label: t("reporting.fixed-assets", "Fixed assets"),
+                    value: formatMoneyGBP(data.totals.total_fixed_assets ?? "0"),
+                    testId: "bs-fixed-assets",
+                  },
+                  {
                     label: t("reporting.total-liabilities", "Total liabilities"),
                     value: formatMoneyGBP(data.totals.total_liabilities),
                     testId: "bs-total-liabilities",
+                  },
+                  {
+                    label: t("reporting.current-liabilities", "Current liabilities"),
+                    value: formatMoneyGBP(
+                      data.totals.total_current_liabilities ?? "0",
+                    ),
+                    testId: "bs-current-liabilities",
+                  },
+                  {
+                    label: t("reporting.long-term-liabilities", "Long-term liabilities"),
+                    value: formatMoneyGBP(
+                      data.totals.total_long_term_liabilities ?? "0",
+                    ),
+                    testId: "bs-long-term-liabilities",
                   },
                   {
                     label: t("reporting.total-equity", "Total equity"),

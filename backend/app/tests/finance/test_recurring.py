@@ -226,10 +226,22 @@ def _post_run_in_april(session: Session) -> tuple[Any, RecurringJournalRun, Jour
     return schedule, run, entry
 
 
+def _all_accounts(client: TestClient) -> list[dict[str, Any]]:
+    """Every account row, paging past the first 100 (issue 112 seeds 105)."""
+
+    rows: list[dict[str, Any]] = []
+    page = 1
+    while True:
+        response = client.get("/api/v1/accounts", params={"page_size": 100, "page": page})
+        assert response.status_code == 200, response.text
+        rows.extend(response.json()["data"])
+        if len(rows) >= response.json()["pagination"]["total"]:
+            return rows
+        page += 1
+
+
 def _api_manual_account_id(client: TestClient, code: str) -> str:
-    response = client.get("/api/v1/accounts", params={"page_size": 100})
-    assert response.status_code == 200, response.text
-    rows = {row["code"]: row for row in response.json()["data"]}
+    rows = {row["code"]: row for row in _all_accounts(client)}
     if f"{code}T" in rows:
         return str(rows[f"{code}T"]["id"])
     source = rows[code]
@@ -1339,9 +1351,7 @@ def test_template_line_out_transient_line_and_plain_object() -> None:
 
 
 def _account_id_via_api(client: TestClient, code: str) -> str:
-    response = client.get("/api/v1/accounts", params={"page_size": 100})
-    assert response.status_code == 200, response.text
-    for row in response.json()["data"]:
+    for row in _all_accounts(client):
         if row["code"] == code:
             return str(row["id"])
     raise AssertionError(f"account {code} not listed")

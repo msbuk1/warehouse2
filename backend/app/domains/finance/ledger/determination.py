@@ -10,8 +10,8 @@ without committing so routes complete the idempotency record in the same
 transaction (X-10), mirroring the other ledger services.
 
 Role metadata below is aligned to the seeded canonical accounts (migration
-0017 / ``SYSTEM_ACCOUNTS``): 1200 AR, 1300 Inventory, 2100 AP and 2150 GRNI
-are control accounts; 2200 VAT Output and 2300 VAT Input are not. Hence
+0017 / ``CHART_SEED``): 1200 AR, 1300 Inventory, 2100 AP and 2150 GRNI
+are control accounts; 2200 VAT Output and 1420 VAT Input are not. Hence
 ``INVENTORY`` requires a control account and the VAT roles do not.
 """
 
@@ -170,7 +170,7 @@ ROLE_METADATA: dict[str, RoleMetadata] = {
     # the single company-default bank account (seeded to system account 1100).
     "BANK": RoleMetadata(frozenset({"ASSET"}), False, frozenset()),
     # Bank interest received (feature 13, R2R-37): revenue side of the
-    # interest posting, seeded to system account 4110.
+    # interest posting, seeded to system account 4160.
     "BANK_INTEREST_INCOME": RoleMetadata(frozenset({"REVENUE"}), False, frozenset()),
     "INTEREST": RoleMetadata(frozenset({"EXPENSE"}), False, frozenset()),
     "WRITE_OFF": RoleMetadata(frozenset({"EXPENSE"}), False, frozenset()),
@@ -219,23 +219,32 @@ SETTINGS_ROLE_COLUMNS: dict[str, str] = {
 }
 
 # Company-default GENERIC rules seeded by migration 0019 / the test mirror.
+# Issue 112 renumbers the out-of-band defaults and wires the previously
+# unseeded roles (PURCHASE_EXPENSE, SALES_RETURNS, PURCHASE_RETURNS,
+# FREIGHT_IN, FREIGHT_OUT); INTEREST gets its own account (5710) instead of
+# sharing Bank Charges. VAT_CLEARING is a settings account, not a rule.
 GENERIC_DEFAULTS: tuple[tuple[str, str], ...] = (
     ("INVENTORY", "1300"),
     ("COGS", "5100"),
     ("SALES_REVENUE", "4100"),
+    ("SALES_RETURNS", "4120"),
+    ("PURCHASE_EXPENSE", "5105"),
+    ("PURCHASE_RETURNS", "5140"),
+    ("FREIGHT_IN", "5110"),
+    ("FREIGHT_OUT", "5570"),
     ("AR_CONTROL", "1200"),
     ("AP_CONTROL", "2100"),
     ("VAT_OUTPUT", "2200"),
-    ("VAT_INPUT", "2300"),
+    ("VAT_INPUT", "1420"),
     ("PURCHASE_PRICE_VARIANCE", "5150"),
     ("BANK", "1100"),
-    ("BANK_CHARGES", "5170"),
-    ("INTEREST", "5170"),
-    ("BANK_INTEREST_INCOME", "4110"),
-    ("WRITE_OFF", "5160"),
+    ("BANK_CHARGES", "5720"),
+    ("INTEREST", "5710"),
+    ("BANK_INTEREST_INCOME", "4160"),
+    ("WRITE_OFF", "5620"),
     ("STOCK_ADJUSTMENT_EXPENSE", "5190"),
-    ("FX_REALISED", "5180"),
-    ("FX_UNREALISED", "5185"),
+    ("FX_REALISED", "5730"),
+    ("FX_UNREALISED", "5735"),
 )
 
 SOURCE_RULE = "RULE"
@@ -458,6 +467,10 @@ def seed_determination_defaults(session: Session) -> None:
         grni = account_by_code("2150")
         if grni is not None:
             settings.grni_account_id = grni.id
+    if settings.vat_clearing_account_id is None:
+        vat_clearing = account_by_code("2210")
+        if vat_clearing is not None:
+            settings.vat_clearing_account_id = vat_clearing.id
     if settings.year_end_clearing_account_id is None:
         clearing = account_by_code("3900")
         if clearing is not None:

@@ -326,6 +326,9 @@ def test_R2R_80_variance_reconciles_to_the_pnl(reporting_session: Session) -> No
             expected = {
                 (row.account_id, row.account_name, row.dimension_bucket_label): row.amount
                 for row in pnl.rows
+                # Issue 112: the P&L gained a Gross profit computed subtotal
+                # that budget-vs-actual does not present.
+                if row.account_name != "Gross profit"
             }
             shown = {
                 (row.account_id, row.account_name, row.dimension_bucket_label): getattr(

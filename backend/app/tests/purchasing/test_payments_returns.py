@@ -700,7 +700,7 @@ def test_P2P_23_purchase_return_reduces_stock_and_ap(
     lines = journal_map(platform_engine, body["journal_entry_id"])
     assert lines["2100"] == (Decimal("24.00"), Decimal("0.00"))  # Dr AP gross
     assert lines["1300"] == (Decimal("0.00"), Decimal("20.00"))  # Cr Inventory @ receipt
-    assert lines["2300"] == (Decimal("0.00"), Decimal("4.00"))  # Cr VAT Input
+    assert lines["1420"] == (Decimal("0.00"), Decimal("4.00"))  # Cr VAT Input
     assert body["stock_document_id"] is not None
     _ = po
 
@@ -723,7 +723,7 @@ def test_R2R_48_purchase_return_difference_posts_to_ppv(
     lines = journal_map(platform_engine, body["journal_entry_id"])
     assert lines["2100"] == (Decimal("28.80"), Decimal("0.00"))  # Dr AP 24 + VAT 4.80
     assert lines["1300"] == (Decimal("0.00"), Decimal("20.00"))  # Cr Inventory @ receipt
-    assert lines["2300"] == (Decimal("0.00"), Decimal("4.80"))  # Cr VAT Input
+    assert lines["1420"] == (Decimal("0.00"), Decimal("4.80"))  # Cr VAT Input
     assert lines["5150"] == (Decimal("0.00"), Decimal("4.00"))  # Cr PPV difference
 
 

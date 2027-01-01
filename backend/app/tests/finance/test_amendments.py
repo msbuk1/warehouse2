@@ -274,7 +274,8 @@ def test_account_delete_blocked_by_journal_line(
 
 
 def test_account_delete_blocked_as_parent(admin_client: TestClient) -> None:
-    parent = _create_account_via_api(admin_client, "9301")
+    # Issue 112: a parent must be a header account.
+    parent = _create_account_via_api(admin_client, "9301", is_header=True)
     _create_account_via_api(admin_client, "9302", parent_id=parent["id"], name="Child Account")
     response = admin_client.delete(f"/api/v1/accounts/{parent['id']}")
     assert response.status_code == 409

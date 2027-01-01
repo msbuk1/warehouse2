@@ -340,6 +340,13 @@ async function mockApi(
             comparative_amount: comparatives ? "350.00" : null,
           }),
           glRow({
+            account_name: "Gross profit",
+            row_kind: "COMPUTED",
+            section: "GROSS_PROFIT",
+            amount: "600.00",
+            comparative_amount: comparatives ? "550.00" : null,
+          }),
+          glRow({
             account_name: "Profit for the period",
             row_kind: "COMPUTED",
             section: "PROFIT",
@@ -353,9 +360,15 @@ async function mockApi(
             income_total: "1000.00",
             expenses_total: "400.00",
             profit_for_period: "600.00",
+            turnover_total: "1000.00",
+            cost_of_sales_total: "400.00",
+            gross_profit: "600.00",
             comparative_income_total: comparatives ? "900.00" : null,
             comparative_expenses_total: comparatives ? "350.00" : null,
             comparative_profit_for_period: comparatives ? "550.00" : null,
+            comparative_turnover_total: comparatives ? "900.00" : null,
+            comparative_cost_of_sales_total: comparatives ? "350.00" : null,
+            comparative_gross_profit: comparatives ? "550.00" : null,
             per_bucket_totals: [],
           },
           meta: {
@@ -427,6 +440,14 @@ async function mockApi(
             comparative_profit_for_period_to_date: comparatives ? "170.00" : null,
             comparative_total_equity_including_profit: comparatives ? "270.00" : null,
             comparative_total_liabilities_and_equity: comparatives ? "450.00" : null,
+            total_current_assets: "500.00",
+            total_fixed_assets: "0.00",
+            total_current_liabilities: "200.00",
+            total_long_term_liabilities: "0.00",
+            comparative_total_current_assets: comparatives ? "450.00" : null,
+            comparative_total_fixed_assets: comparatives ? "0.00" : null,
+            comparative_total_current_liabilities: comparatives ? "180.00" : null,
+            comparative_total_long_term_liabilities: comparatives ? "0.00" : null,
             per_bucket_totals: [],
           },
           meta: {
@@ -837,6 +858,7 @@ test("profit and loss comparatives label the comparative dates", async ({ page }
     page.getByTestId("report-gl-table").getByText(/2025-12-01/),
   ).toBeVisible();
   await expect(page.getByTestId("pl-profit-total")).toHaveText("£600.00");
+  await expect(page.getByTestId("pl-gross-profit-total")).toHaveText("£600.00");
   await expect(
     page.getByTestId("pl-comparative-profit-total"),
   ).toHaveText("£550.00");
@@ -926,6 +948,8 @@ test("balance sheet shows profit for the period to date inside equity", async ({
   );
   await expect(page.getByTestId("report-row-3")).toContainText("Computed");
   await expect(page.getByTestId("bs-total-assets")).toHaveText("£500.00");
+  await expect(page.getByTestId("bs-current-assets")).toHaveText("£500.00");
+  await expect(page.getByTestId("bs-fixed-assets")).toHaveText("£0.00");
   await expect(page.getByTestId("bs-balanced")).toContainText("Balanced");
 });
 

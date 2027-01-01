@@ -176,6 +176,7 @@ def create_account(
         is_header=payload.is_header,
         is_control=payload.is_control,
         is_active=payload.is_active,
+        report_category=payload.report_category,
         request_id=request_id(request),
     )
     result = AccountOut.model_validate(account)
@@ -329,6 +330,9 @@ def update_account(
         is_header=payload.is_header,
         is_control=payload.is_control,
         is_active=payload.is_active,
+        report_category=(
+            payload.report_category if "report_category" in payload.model_fields_set else UNSET
+        ),
         request_id=request_id(request),
     )
     result = AccountOut.model_validate(updated)

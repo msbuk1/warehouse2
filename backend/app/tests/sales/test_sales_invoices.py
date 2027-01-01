@@ -928,7 +928,7 @@ def test_R2R_82_write_off_posts_journal_from_ar_to_company_account(
     allocation = post_write_off_ok(admin_client, invoice["id"], "60.00")
     assert allocation["write_off_account_id"] is not None
     lines = journal_map(platform_engine, allocation["journal_entry_id"])
-    assert lines["5160"] == (Decimal("60.00"), Decimal("0.00"))  # Dr WRITE_OFF
+    assert lines["5620"] == (Decimal("60.00"), Decimal("0.00"))  # Dr WRITE_OFF
     assert lines["1200"] == (Decimal("0.00"), Decimal("60.00"))  # Cr AR
 
 
@@ -993,7 +993,7 @@ def test_R2R_82_write_off_does_not_reclaim_vat(
     )
     allocation = post_write_off_ok(admin_client, invoice["id"], "60.00")
     lines = journal_map(platform_engine, allocation["journal_entry_id"])
-    assert set(lines) == {"5160", "1200"}  # gross only; no VAT Output relief
+    assert set(lines) == {"5620", "1200"}  # gross only; no VAT Output relief
 
 
 def test_R2R_83_full_write_off_sets_written_off(

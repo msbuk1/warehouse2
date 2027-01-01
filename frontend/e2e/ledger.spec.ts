@@ -597,6 +597,21 @@ test("accounts list renders system accounts with flags", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("accounts list collapses and expands header groups", async ({ page }) => {
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccounts(page);
+
+  await page.goto("/finance/accounts");
+
+  const table = page.locator(".data-table");
+  await expect(table.getByText("Cash at Bank")).toBeVisible();
+  await page.getByTestId("account-toggle-1000").click();
+  await expect(table.getByText("Cash at Bank")).toHaveCount(0);
+  await expect(table.getByText("Accounts Receivable")).toHaveCount(0);
+  await page.getByRole("button", { name: "Expand all" }).click();
+  await expect(table.getByText("Cash at Bank")).toBeVisible();
+});
+
 test("accounts list fetches every page and renders parent before indented child", async ({
   page,
 }) => {

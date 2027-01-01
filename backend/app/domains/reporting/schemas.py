@@ -84,9 +84,15 @@ class ProfitLossBucketTotalOut(BaseModel):
     income_total: Decimal
     expenses_total: Decimal
     profit_for_period: Decimal
+    turnover_total: Decimal = Decimal("0")
+    cost_of_sales_total: Decimal = Decimal("0")
+    gross_profit: Decimal = Decimal("0")
     comparative_income_total: Decimal | None
     comparative_expenses_total: Decimal | None
     comparative_profit_for_period: Decimal | None
+    comparative_turnover_total: Decimal | None = None
+    comparative_cost_of_sales_total: Decimal | None = None
+    comparative_gross_profit: Decimal | None = None
 
 
 class ProfitLossTotalsOut(BaseModel):
@@ -95,9 +101,15 @@ class ProfitLossTotalsOut(BaseModel):
     income_total: Decimal
     expenses_total: Decimal
     profit_for_period: Decimal
+    turnover_total: Decimal = Decimal("0")
+    cost_of_sales_total: Decimal = Decimal("0")
+    gross_profit: Decimal = Decimal("0")
     comparative_income_total: Decimal | None
     comparative_expenses_total: Decimal | None
     comparative_profit_for_period: Decimal | None
+    comparative_turnover_total: Decimal | None = None
+    comparative_cost_of_sales_total: Decimal | None = None
+    comparative_gross_profit: Decimal | None = None
     per_bucket_totals: list[ProfitLossBucketTotalOut]
 
 
@@ -119,6 +131,14 @@ class BalanceSheetBucketTotalOut(BaseModel):
     comparative_profit_for_period_to_date: Decimal | None
     comparative_total_equity_including_profit: Decimal | None
     comparative_total_liabilities_and_equity: Decimal | None
+    total_current_assets: Decimal = Decimal("0")
+    total_fixed_assets: Decimal = Decimal("0")
+    total_current_liabilities: Decimal = Decimal("0")
+    total_long_term_liabilities: Decimal = Decimal("0")
+    comparative_total_current_assets: Decimal | None = None
+    comparative_total_fixed_assets: Decimal | None = None
+    comparative_total_current_liabilities: Decimal | None = None
+    comparative_total_long_term_liabilities: Decimal | None = None
 
 
 class BalanceSheetTotalsOut(BaseModel):
@@ -136,6 +156,14 @@ class BalanceSheetTotalsOut(BaseModel):
     comparative_profit_for_period_to_date: Decimal | None
     comparative_total_equity_including_profit: Decimal | None
     comparative_total_liabilities_and_equity: Decimal | None
+    total_current_assets: Decimal = Decimal("0")
+    total_fixed_assets: Decimal = Decimal("0")
+    total_current_liabilities: Decimal = Decimal("0")
+    total_long_term_liabilities: Decimal = Decimal("0")
+    comparative_total_current_assets: Decimal | None = None
+    comparative_total_fixed_assets: Decimal | None = None
+    comparative_total_current_liabilities: Decimal | None = None
+    comparative_total_long_term_liabilities: Decimal | None = None
     per_bucket_totals: list[BalanceSheetBucketTotalOut]
 
 

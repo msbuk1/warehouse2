@@ -39,6 +39,8 @@ export interface AccountOut {
   is_active: boolean;
   /** Amendment: optional free-text description. */
   description: string | null;
+  /** Issue 112: report presentation category, or null when unset. */
+  report_category?: string | null;
 }
 
 export interface AccountCreateInput {
@@ -50,6 +52,7 @@ export interface AccountCreateInput {
   is_control?: boolean;
   is_active?: boolean;
   description?: string | null;
+  report_category?: string | null;
 }
 
 export interface AccountUpdateInput {
@@ -60,6 +63,7 @@ export interface AccountUpdateInput {
   is_control?: boolean;
   is_active?: boolean;
   description?: string | null;
+  report_category?: string | null;
 }
 
 export type JournalStatus = "POSTED" | "REVERSED";

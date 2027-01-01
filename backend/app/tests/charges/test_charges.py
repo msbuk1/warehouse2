@@ -444,11 +444,12 @@ def test_X_28_charge_definition_shows_effective_account(
 ) -> None:
     created = _api_definition(admin_client)
     assert created["code"] == "CHG-API"
-    # FREIGHT_IN has no company default: UNRESOLVED shape, not an error.
+    # Issue 112 wires FREIGHT_IN to the seeded company default (5110).
     before = admin_client.get(f"/api/v1/charge-definitions/{created['id']}/effective-account")
     assert before.status_code == 200, before.text
-    assert before.json()["source"] == "UNRESOLVED"
-    assert before.json()["account_id"] is None
+    assert before.json()["source"] == "COMPANY_DEFAULT"
+    assert before.json()["account_id"] == str(_account(ledger_session, "5110").id)
+    assert before.json()["code"] == "5110"
 
     expense = _make_account(ledger_session, "6150", "EXPENSE")
     _rule(
@@ -1274,7 +1275,7 @@ def test_P2I_35_calculate_preview_requires_product_weight(
     assert details["product_sku"] == "SKU-PREV-NOWGT"
 
 
-def test_X_28_calculate_preview_unresolved_account_returns_200(
+def test_X_28_calculate_preview_shows_seeded_default_account(
     ledger_session: Session, admin_client: TestClient
 ) -> None:
     ids = _masters(admin_client, suffix="25")
@@ -1297,12 +1298,14 @@ def test_X_28_calculate_preview_unresolved_account_returns_200(
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["amount"] == "9.00"
-    assert body["account_id"] is None
-    assert body["account_code"] is None
-    assert body["account_name"] is None
+    # Issue 112: FREIGHT_IN previews resolve to the seeded default (5110).
+    freight_in = _account(ledger_session, "5110")
+    assert body["account_id"] == str(freight_in.id)
+    assert body["account_code"] == "5110"
+    assert body["account_name"] == freight_in.name
     assert body["account_role"] == "FREIGHT_IN"
-    assert body["source"] == "UNRESOLVED"
-    assert body["rule_id"] is None
+    assert body["source"] == "COMPANY_DEFAULT"
+    assert body["rule_id"] is not None
 
 
 def test_X_28_calculate_preview_requires_view_permission(

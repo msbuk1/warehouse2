@@ -53,6 +53,7 @@ class AccountOut(BaseModel):
     is_control: bool
     is_system: bool
     is_active: bool
+    report_category: str | None = None
 
 
 class AccountCreateRequest(BaseModel):
@@ -66,6 +67,7 @@ class AccountCreateRequest(BaseModel):
     is_header: bool = False
     is_control: bool = False
     is_active: bool = True
+    report_category: str | None = None
 
 
 class AccountUpdateRequest(BaseModel):
@@ -79,6 +81,7 @@ class AccountUpdateRequest(BaseModel):
     is_header: bool | None = None
     is_control: bool | None = None
     is_active: bool | None = None
+    report_category: str | None = None
 
 
 # ---------------------------------------------------------------------------

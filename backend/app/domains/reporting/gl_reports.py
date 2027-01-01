@@ -141,9 +141,15 @@ class ProfitLossBucketTotal:
     income_total: Decimal
     expenses_total: Decimal
     profit_for_period: Decimal
+    turnover_total: Decimal
+    cost_of_sales_total: Decimal
+    gross_profit: Decimal
     comparative_income_total: Decimal | None
     comparative_expenses_total: Decimal | None
     comparative_profit_for_period: Decimal | None
+    comparative_turnover_total: Decimal | None = None
+    comparative_cost_of_sales_total: Decimal | None = None
+    comparative_gross_profit: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -151,9 +157,15 @@ class ProfitLossTotals:
     income_total: Decimal
     expenses_total: Decimal
     profit_for_period: Decimal
+    turnover_total: Decimal
+    cost_of_sales_total: Decimal
+    gross_profit: Decimal
     comparative_income_total: Decimal | None
     comparative_expenses_total: Decimal | None
     comparative_profit_for_period: Decimal | None
+    comparative_turnover_total: Decimal | None = None
+    comparative_cost_of_sales_total: Decimal | None = None
+    comparative_gross_profit: Decimal | None = None
     per_bucket_totals: builtins.list[ProfitLossBucketTotal] = field(default_factory=list)
 
 
@@ -181,6 +193,14 @@ class BalanceSheetBucketTotal:
     comparative_profit_for_period_to_date: Decimal | None
     comparative_total_equity_including_profit: Decimal | None
     comparative_total_liabilities_and_equity: Decimal | None
+    total_current_assets: Decimal = ZERO
+    total_fixed_assets: Decimal = ZERO
+    total_current_liabilities: Decimal = ZERO
+    total_long_term_liabilities: Decimal = ZERO
+    comparative_total_current_assets: Decimal | None = None
+    comparative_total_fixed_assets: Decimal | None = None
+    comparative_total_current_liabilities: Decimal | None = None
+    comparative_total_long_term_liabilities: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -197,6 +217,14 @@ class BalanceSheetTotals:
     comparative_profit_for_period_to_date: Decimal | None
     comparative_total_equity_including_profit: Decimal | None
     comparative_total_liabilities_and_equity: Decimal | None
+    total_current_assets: Decimal = ZERO
+    total_fixed_assets: Decimal = ZERO
+    total_current_liabilities: Decimal = ZERO
+    total_long_term_liabilities: Decimal = ZERO
+    comparative_total_current_assets: Decimal | None = None
+    comparative_total_fixed_assets: Decimal | None = None
+    comparative_total_current_liabilities: Decimal | None = None
+    comparative_total_long_term_liabilities: Decimal | None = None
     per_bucket_totals: builtins.list[BalanceSheetBucketTotal] = field(default_factory=list)
 
 
@@ -386,6 +414,38 @@ class GlFinancialReportService:
     def _section_total(self, accounts: builtins.list[Account], own: _OwnMap) -> Decimal:
         """Section total: each account's own lines once (never header rows)."""
         return sum((self._presented(account, own) for account in accounts), ZERO)
+
+    @staticmethod
+    def _effective_category(account: Account) -> str:
+        """Stored report category, or the type fallback for unset accounts.
+
+        Fallbacks keep every account in exactly one balance-sheet split
+        and legacy revenue in turnover: ASSET->CURRENT_ASSET,
+        LIABILITY->CURRENT_LIABILITY, EQUITY->EQUITY, REVENUE->TURNOVER,
+        EXPENSE->OVERHEAD (issue 112).
+        """
+        if account.report_category:
+            return account.report_category
+        return {
+            "ASSET": "CURRENT_ASSET",
+            "LIABILITY": "CURRENT_LIABILITY",
+            "EQUITY": "EQUITY",
+            "REVENUE": "TURNOVER",
+            "EXPENSE": "OVERHEAD",
+        }.get(account.account_type, "OVERHEAD")
+
+    def _category_total(
+        self, accounts: builtins.list[Account], own: _OwnMap, category: str
+    ) -> Decimal:
+        """Own-lines total for one report category (headers never double-count)."""
+        return self._section_total(
+            [a for a in accounts if self._effective_category(a) == category], own
+        )
+
+    def _in_category(
+        self, accounts: builtins.list[Account], category: str
+    ) -> builtins.list[Account]:
+        return [a for a in accounts if self._effective_category(a) == category]
 
     @staticmethod
     def _section_debit_credit(
@@ -689,8 +749,15 @@ class GlFinancialReportService:
         per_bucket: builtins.list[ProfitLossBucketTotal] = []
         grand_income = ZERO
         grand_expenses = ZERO
+        grand_turnover = ZERO
+        grand_cos = ZERO
         grand_comp_income: Decimal | None = None
         grand_comp_expenses: Decimal | None = None
+        grand_comp_turnover: Decimal | None = None
+        grand_comp_cos: Decimal | None = None
+        cos_accounts = self._in_category(expenses, "COST_OF_SALES")
+        cos_ids = {a.id for a in cos_accounts}
+        other_expenses = [a for a in expenses if a.id not in cos_ids]
         for bucket in buckets:
             own = self._own_map(matrix, bucket.dimension_value_id)
             comp_own = (
@@ -700,15 +767,32 @@ class GlFinancialReportService:
             )
             income = self._section_total(revenue, own)
             expense_total = self._section_total(expenses, own)
+            turnover = self._category_total(revenue, own, "TURNOVER")
+            cos_total = self._category_total(expenses, own, "COST_OF_SALES")
             comp_income = self._section_total(revenue, comp_own) if comp_own is not None else None
             comp_expenses = (
                 self._section_total(expenses, comp_own) if comp_own is not None else None
             )
+            comp_turnover = (
+                self._category_total(revenue, comp_own, "TURNOVER")
+                if comp_own is not None
+                else None
+            )
+            comp_cos = (
+                self._category_total(expenses, comp_own, "COST_OF_SALES")
+                if comp_own is not None
+                else None
+            )
             grand_income += income
             grand_expenses += expense_total
+            grand_turnover += turnover
+            grand_cos += cos_total
             if comp_income is not None and comp_expenses is not None:
                 grand_comp_income = (grand_comp_income or ZERO) + comp_income
                 grand_comp_expenses = (grand_comp_expenses or ZERO) + comp_expenses
+            if comp_turnover is not None and comp_cos is not None:
+                grand_comp_turnover = (grand_comp_turnover or ZERO) + comp_turnover
+                grand_comp_cos = (grand_comp_cos or ZERO) + comp_cos
             per_bucket.append(
                 ProfitLossBucketTotal(
                     dimension_value_id=bucket.dimension_value_id,
@@ -717,11 +801,21 @@ class GlFinancialReportService:
                     income_total=income,
                     expenses_total=expense_total,
                     profit_for_period=income - expense_total,
+                    turnover_total=turnover,
+                    cost_of_sales_total=cos_total,
+                    gross_profit=turnover - cos_total,
                     comparative_income_total=comp_income,
                     comparative_expenses_total=comp_expenses,
                     comparative_profit_for_period=(
                         comp_income - comp_expenses
                         if comp_income is not None and comp_expenses is not None
+                        else None
+                    ),
+                    comparative_turnover_total=comp_turnover,
+                    comparative_cost_of_sales_total=comp_cos,
+                    comparative_gross_profit=(
+                        comp_turnover - comp_cos
+                        if comp_turnover is not None and comp_cos is not None
                         else None
                     ),
                 )
@@ -762,7 +856,33 @@ class GlFinancialReportService:
             )
             rows.extend(
                 self._render_accounts(
-                    accounts=expenses,
+                    accounts=cos_accounts,
+                    own=own,
+                    comparative_own=comp_own,
+                    show_zeros=show_zeros,
+                    bucket=bucket,
+                    section="COST_OF_SALES",
+                    visibility="AMOUNT",
+                )
+            )
+            rows.append(
+                self._section_row(
+                    name="Gross profit",
+                    account_type=None,
+                    row_kind="COMPUTED",
+                    section="GROSS_PROFIT",
+                    amount=turnover - cos_total,
+                    comparative_amount=(
+                        comp_turnover - comp_cos
+                        if comp_turnover is not None and comp_cos is not None
+                        else None
+                    ),
+                    bucket=bucket,
+                )
+            )
+            rows.extend(
+                self._render_accounts(
+                    accounts=other_expenses,
                     own=own,
                     comparative_own=comp_own,
                     show_zeros=show_zeros,
@@ -817,11 +937,21 @@ class GlFinancialReportService:
                 income_total=grand_income,
                 expenses_total=grand_expenses,
                 profit_for_period=grand_income - grand_expenses,
+                turnover_total=grand_turnover,
+                cost_of_sales_total=grand_cos,
+                gross_profit=grand_turnover - grand_cos,
                 comparative_income_total=grand_comp_income,
                 comparative_expenses_total=grand_comp_expenses,
                 comparative_profit_for_period=(
                     grand_comp_income - grand_comp_expenses
                     if grand_comp_income is not None and grand_comp_expenses is not None
+                    else None
+                ),
+                comparative_turnover_total=grand_comp_turnover,
+                comparative_cost_of_sales_total=grand_comp_cos,
+                comparative_gross_profit=(
+                    grand_comp_turnover - grand_comp_cos
+                    if grand_comp_turnover is not None and grand_comp_cos is not None
                     else None
                 ),
                 per_bucket_totals=per_bucket,
@@ -897,6 +1027,10 @@ class GlFinancialReportService:
         equity = [a for a in accounts if a.account_type == "EQUITY"]
         revenue = [a for a in accounts if a.account_type == "REVENUE"]
         expenses = [a for a in accounts if a.account_type == "EXPENSE"]
+        fixed_assets = self._in_category(assets, "FIXED_ASSET")
+        current_assets = self._in_category(assets, "CURRENT_ASSET")
+        current_liabilities = self._in_category(liabilities, "CURRENT_LIABILITY")
+        long_term_liabilities = self._in_category(liabilities, "LONG_TERM_LIABILITY")
         bs_ids = [a.id for a in assets + liabilities + equity]
         pl_ids = [a.id for a in revenue + expenses]
         comparative_as_at = shift_year_back(as_at) if show_comparatives else None
@@ -929,6 +1063,14 @@ class GlFinancialReportService:
         grand_comp_liabilities: Decimal | None = None
         grand_comp_equity: Decimal | None = None
         grand_comp_cye: Decimal | None = None
+        grand_current_assets = ZERO
+        grand_fixed_assets = ZERO
+        grand_current_liabilities = ZERO
+        grand_long_term_liabilities = ZERO
+        grand_comp_current_assets: Decimal | None = None
+        grand_comp_fixed_assets: Decimal | None = None
+        grand_comp_current_liabilities: Decimal | None = None
+        grand_comp_long_term_liabilities: Decimal | None = None
         for bucket in buckets:
             own = self._own_map(bs_matrix, bucket.dimension_value_id)
             pl_own = self._own_map(pl_matrix, bucket.dimension_value_id)
@@ -956,10 +1098,32 @@ class GlFinancialReportService:
                 if pl_comp_own is not None
                 else None
             )
+            bucket_current_assets = self._section_total(current_assets, own)
+            bucket_fixed_assets = self._section_total(fixed_assets, own)
+            bucket_current_liabilities = self._section_total(current_liabilities, own)
+            bucket_long_term_liabilities = self._section_total(long_term_liabilities, own)
+            comp_current_assets = (
+                self._section_total(current_assets, comp_own) if comp_own is not None else None
+            )
+            comp_fixed_assets = (
+                self._section_total(fixed_assets, comp_own) if comp_own is not None else None
+            )
+            comp_current_liabilities = (
+                self._section_total(current_liabilities, comp_own) if comp_own is not None else None
+            )
+            comp_long_term_liabilities = (
+                self._section_total(long_term_liabilities, comp_own)
+                if comp_own is not None
+                else None
+            )
             grand_assets += total_assets
             grand_liabilities += total_liabilities
             grand_equity += total_equity
             grand_cye += cye
+            grand_current_assets += bucket_current_assets
+            grand_fixed_assets += bucket_fixed_assets
+            grand_current_liabilities += bucket_current_liabilities
+            grand_long_term_liabilities += bucket_long_term_liabilities
             if comp_assets is not None:
                 grand_comp_assets = (grand_comp_assets or ZERO) + comp_assets
             if comp_liabilities is not None:
@@ -968,6 +1132,20 @@ class GlFinancialReportService:
                 grand_comp_equity = (grand_comp_equity or ZERO) + comp_equity
             if comp_cye is not None:
                 grand_comp_cye = (grand_comp_cye or ZERO) + comp_cye
+            if comp_current_assets is not None:
+                grand_comp_current_assets = (
+                    grand_comp_current_assets or ZERO
+                ) + comp_current_assets
+            if comp_fixed_assets is not None:
+                grand_comp_fixed_assets = (grand_comp_fixed_assets or ZERO) + comp_fixed_assets
+            if comp_current_liabilities is not None:
+                grand_comp_current_liabilities = (
+                    grand_comp_current_liabilities or ZERO
+                ) + comp_current_liabilities
+            if comp_long_term_liabilities is not None:
+                grand_comp_long_term_liabilities = (
+                    grand_comp_long_term_liabilities or ZERO
+                ) + comp_long_term_liabilities
             per_bucket.append(
                 BalanceSheetBucketTotal(
                     dimension_value_id=bucket.dimension_value_id,
@@ -995,18 +1173,63 @@ class GlFinancialReportService:
                         and comp_cye is not None
                         else None
                     ),
+                    total_current_assets=bucket_current_assets,
+                    total_fixed_assets=bucket_fixed_assets,
+                    total_current_liabilities=bucket_current_liabilities,
+                    total_long_term_liabilities=bucket_long_term_liabilities,
+                    comparative_total_current_assets=comp_current_assets,
+                    comparative_total_fixed_assets=comp_fixed_assets,
+                    comparative_total_current_liabilities=comp_current_liabilities,
+                    comparative_total_long_term_liabilities=comp_long_term_liabilities,
                 )
             )
 
             rows.extend(
                 self._render_accounts(
-                    accounts=assets,
+                    accounts=current_assets,
                     own=own,
                     comparative_own=comp_own,
                     show_zeros=show_zeros,
                     bucket=bucket,
-                    section="ASSETS",
+                    section="CURRENT_ASSETS",
                     visibility="AMOUNT",
+                )
+            )
+            rows.append(
+                self._bs_total_row(
+                    name="Total current assets",
+                    account_type="ASSET",
+                    section="CURRENT_ASSETS",
+                    amount=bucket_current_assets,
+                    comparative_amount=comp_current_assets,
+                    section_accounts=current_assets,
+                    own=own,
+                    comparative_own=comp_own,
+                    bucket=bucket,
+                )
+            )
+            rows.extend(
+                self._render_accounts(
+                    accounts=fixed_assets,
+                    own=own,
+                    comparative_own=comp_own,
+                    show_zeros=show_zeros,
+                    bucket=bucket,
+                    section="FIXED_ASSETS",
+                    visibility="AMOUNT",
+                )
+            )
+            rows.append(
+                self._bs_total_row(
+                    name="Total fixed assets",
+                    account_type="ASSET",
+                    section="FIXED_ASSETS",
+                    amount=bucket_fixed_assets,
+                    comparative_amount=comp_fixed_assets,
+                    section_accounts=fixed_assets,
+                    own=own,
+                    comparative_own=comp_own,
+                    bucket=bucket,
                 )
             )
             rows.append(
@@ -1024,13 +1247,50 @@ class GlFinancialReportService:
             )
             rows.extend(
                 self._render_accounts(
-                    accounts=liabilities,
+                    accounts=current_liabilities,
                     own=own,
                     comparative_own=comp_own,
                     show_zeros=show_zeros,
                     bucket=bucket,
-                    section="LIABILITIES",
+                    section="CURRENT_LIABILITIES",
                     visibility="AMOUNT",
+                )
+            )
+            rows.append(
+                self._bs_total_row(
+                    name="Total current liabilities",
+                    account_type="LIABILITY",
+                    section="CURRENT_LIABILITIES",
+                    amount=bucket_current_liabilities,
+                    comparative_amount=comp_current_liabilities,
+                    section_accounts=current_liabilities,
+                    own=own,
+                    comparative_own=comp_own,
+                    bucket=bucket,
+                )
+            )
+            rows.extend(
+                self._render_accounts(
+                    accounts=long_term_liabilities,
+                    own=own,
+                    comparative_own=comp_own,
+                    show_zeros=show_zeros,
+                    bucket=bucket,
+                    section="LONG_TERM_LIABILITIES",
+                    visibility="AMOUNT",
+                )
+            )
+            rows.append(
+                self._bs_total_row(
+                    name="Total long-term liabilities",
+                    account_type="LIABILITY",
+                    section="LONG_TERM_LIABILITIES",
+                    amount=bucket_long_term_liabilities,
+                    comparative_amount=comp_long_term_liabilities,
+                    section_accounts=long_term_liabilities,
+                    own=own,
+                    comparative_own=comp_own,
+                    bucket=bucket,
                 )
             )
             rows.append(
@@ -1135,6 +1395,14 @@ class GlFinancialReportService:
                     and grand_comp_cye is not None
                     else None
                 ),
+                total_current_assets=grand_current_assets,
+                total_fixed_assets=grand_fixed_assets,
+                total_current_liabilities=grand_current_liabilities,
+                total_long_term_liabilities=grand_long_term_liabilities,
+                comparative_total_current_assets=grand_comp_current_assets,
+                comparative_total_fixed_assets=grand_comp_fixed_assets,
+                comparative_total_current_liabilities=grand_comp_current_liabilities,
+                comparative_total_long_term_liabilities=grand_comp_long_term_liabilities,
                 per_bucket_totals=per_bucket,
             ),
             meta=meta,

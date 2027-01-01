@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -54,7 +55,10 @@ interface AccountTreeRow {
  * renders as a root at depth 0. Rows unreachable from a root (a parent
  * cycle) still render, in code order, at their `depthOf` depth.
  */
-function orderAccountsTree(accounts: AccountOut[]): AccountTreeRow[] {
+function orderAccountsTree(
+  accounts: AccountOut[],
+  collapsedIds: ReadonlySet<string> = new Set<string>(),
+): AccountTreeRow[] {
   const byId = new Map(accounts.map((row) => [row.id, row]));
   const childrenByParent = new Map<string, AccountOut[]>();
   const roots: AccountOut[] = [];
@@ -82,6 +86,20 @@ function orderAccountsTree(accounts: AccountOut[]): AccountTreeRow[] {
     }
     visited.add(account.id);
     ordered.push({ row: account, depth });
+    if (collapsedIds.has(account.id)) {
+      // Descendants stay visited-but-hidden would break the unreachable
+      // pass below, so mark the whole subtree visited without emitting.
+      const hideSubtree = (node: AccountOut) => {
+        for (const child of childrenByParent.get(node.id) ?? []) {
+          if (!visited.has(child.id)) {
+            visited.add(child.id);
+            hideSubtree(child);
+          }
+        }
+      };
+      hideSubtree(account);
+      return;
+    }
     for (const child of childrenByParent.get(account.id) ?? []) {
       visit(child, depth + 1);
     }
@@ -113,6 +131,9 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
     accountType: AccountType | "";
     isActive: boolean | undefined;
   }>({ search: "", accountType: "", isActive: undefined });
+  const [collapsedIds, setCollapsedIds] = useState<ReadonlySet<string>>(
+    new Set<string>(),
+  );
 
   // The chart of accounts is one hierarchy: fetch every account matching
   // the applied filters, not one server page.
@@ -140,24 +161,71 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
     },
   });
 
+  const accountsWithChildren = useMemo(() => {
+    const parents = new Set<string>();
+    for (const account of query.data?.data ?? []) {
+      if (account.parent_id) {
+        parents.add(account.parent_id);
+      }
+    }
+    return parents;
+  }, [query.data?.data]);
+  const toggleCollapsed = (accountId: string) => {
+    setCollapsedIds((previous) => {
+      const next = new Set(previous);
+      if (next.has(accountId)) {
+        next.delete(accountId);
+      } else {
+        next.add(accountId);
+      }
+      return next;
+    });
+  };
+
   const rows = useMemo(
-    () => orderAccountsTree(query.data?.data ?? []),
-    [query.data?.data],
+    () => orderAccountsTree(query.data?.data ?? [], collapsedIds),
+    [query.data?.data, collapsedIds],
   );
 
   const columns: DataTableColumn<AccountTreeRow>[] = [
     {
       key: "code",
       header: t("common.code", "Code"),
-      render: ({ row, depth }) => (
-        <span
-          className="sku"
-          style={{ paddingLeft: `${depth * 18}px` }}
-          data-testid={`account-indent-${row.code}`}
-        >
-          {row.code}
-        </span>
-      ),
+      render: ({ row, depth }) => {
+        const expanded = !collapsedIds.has(row.id);
+        const canToggle = row.is_header && accountsWithChildren.has(row.id);
+        return (
+          <span
+            className="sku"
+            style={{
+              paddingLeft: `${depth * 18}px`,
+              fontWeight: row.is_header ? 600 : undefined,
+            }}
+            data-testid={`account-indent-${row.code}`}
+          >
+            {canToggle ? (
+              <button
+                type="button"
+                aria-expanded={expanded}
+                aria-label={
+                  expanded
+                    ? t("ledger.collapse-account", "Collapse account")
+                    : t("ledger.expand-account", "Expand account")
+                }
+                data-testid={`account-toggle-${row.code}`}
+                onClick={() => toggleCollapsed(row.id)}
+              >
+                {expanded ? (
+                  <ChevronDown aria-hidden="true" />
+                ) : (
+                  <ChevronRight aria-hidden="true" />
+                )}
+              </button>
+            ) : null}{" "}
+            {row.code}
+          </span>
+        );
+      },
     },
     {
       key: "name",
@@ -165,6 +233,7 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
       render: ({ row }) => (
         <Link
           className="row-link"
+          style={{ fontWeight: row.is_header ? 600 : undefined }}
           to="/finance/accounts/$accountId"
           params={{ accountId: row.id }}
         >
@@ -341,6 +410,23 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
             >
               {t("common.action-reset", "Reset")}
             </Button>
+            <Button
+              type="button"
+              onClick={() =>
+                setCollapsedIds(
+                  new Set(
+                    (query.data?.data ?? [])
+                      .filter((account) => account.is_header)
+                      .map((account) => account.id),
+                  ),
+                )
+              }
+            >
+              {t("ledger.collapse-all", "Collapse all")}
+            </Button>
+            <Button type="button" onClick={() => setCollapsedIds(new Set<string>())}>
+              {t("ledger.expand-all", "Expand all")}
+            </Button>
           </div>
         </form>
         {query.isPending ? (
@@ -366,6 +452,7 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
           <DataTable
             columns={columns}
             rows={rows}
+            rowClassName={({ row }) => (row.is_header ? "gl-row-subtotal" : undefined)}
             getRowKey={({ row }) => row.id}
             caption={t(
               "ledger.chart-of-accounts-with-code-name-account",

@@ -387,7 +387,7 @@ def test_FX_06_supplier_payment_favourable_rate_credits_fx_realised(
     assert lines == {
         "2100": (control, Decimal("0.00")),
         "1100": (Decimal("0.00"), bank),
-        "5180": (Decimal("0.00"), gain),  # Cr FX: the euro cost less sterling
+        "5730": (Decimal("0.00"), gain),  # Cr FX: the euro cost less sterling
     }
 
 
@@ -397,11 +397,11 @@ def test_FX_07_allocation_never_touches_unrealised_role(
     platform_engine: Engine,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """FX-07: slice-4 postings reach 5180 only; 5185 has no caller yet."""
+    """FX-07: slice-4 postings reach 5730 only; 5735 has no caller yet."""
     payment = _fx_supplier_settlement(fx_admin_client, fx_session, monkeypatch)
     lines = journal_map(platform_engine, str(payment["journal_entry_id"]))
-    assert "5185" not in lines
-    assert "5180" in lines
+    assert "5735" not in lines
+    assert "5730" in lines
 
 
 def test_FX_01_allocation_fx_journals_stay_base_currency(
@@ -520,7 +520,7 @@ def test_FX_06_credit_application_posts_fx_only_when_difference_nonzero(
     assert len(journals) == 1
     assert journal_map(platform_engine, str(journals[0].id)) == {
         "1200": (Decimal("0.00"), Decimal("3.33")),  # Cr AR control 3.33
-        "5180": (Decimal("3.33"), Decimal("0.00")),  # Dr FX loss 3.33
+        "5730": (Decimal("3.33"), Decimal("0.00")),  # Dr FX loss 3.33
     }
 
     # Same invoice and credit rates: frozen base equals booked base, so the
@@ -602,7 +602,7 @@ def test_FX_06_debit_note_application_splits_fx_when_rates_differ(
     assert len(journals) == 1
     assert journal_map(platform_engine, str(journals[0].id)) == {
         "2100": (Decimal("2.00"), Decimal("0.00")),  # Dr AP control 2.00
-        "5180": (Decimal("0.00"), Decimal("2.00")),  # Cr FX gain 2.00
+        "5730": (Decimal("0.00"), Decimal("2.00")),  # Cr FX gain 2.00
     }
 
 
@@ -644,7 +644,7 @@ def test_FX_06_credit_note_application_measures_against_original_booked_base(
     assert journal_map(platform_engine, str(note["journal_entry_id"])) == {
         "4100": (Decimal("32.00"), Decimal("0.00")),  # Dr Revenue 32.00
         "2200": (Decimal("6.40"), Decimal("0.00")),  # Dr VAT 6.40
-        "5180": (Decimal("1.60"), Decimal("0.00")),  # Dr FX loss 1.60
+        "5730": (Decimal("1.60"), Decimal("0.00")),  # Dr FX loss 1.60
         "1200": (Decimal("0.00"), Decimal("40.00")),  # Cr AR 40.00
     }
 
@@ -693,7 +693,7 @@ def test_FX_06_reversal_mirrors_realised_fx_and_restores_bases(
     original_id = journals[0].id
     assert journal_map(platform_engine, str(original_id)) == {
         "2100": (Decimal("2.00"), Decimal("0.00")),
-        "5180": (Decimal("0.00"), Decimal("2.00")),
+        "5730": (Decimal("0.00"), Decimal("2.00")),
     }
 
     fx_session.expire_all()
@@ -721,7 +721,7 @@ def test_FX_06_reversal_mirrors_realised_fx_and_restores_bases(
     assert mirror is not None
     assert journal_map(platform_engine, str(mirror.id)) == {
         "2100": (Decimal("0.00"), Decimal("2.00")),
-        "5180": (Decimal("2.00"), Decimal("0.00")),
+        "5730": (Decimal("2.00"), Decimal("0.00")),
     }
     active = int(
         fx_session.execute(
@@ -749,7 +749,7 @@ def test_FX_06_receipt_allocation_posts_realised_fx_against_booked_base(
 ) -> None:
     """Section 6.1 worked example end to end: the receipt takes the bank at
     its own rate while the allocation releases the invoice's booked base, and
-    the difference lands on 5180."""
+    the difference lands on 5730."""
     _enable_flag(monkeypatch)
     _activate(fx_session, EUR)
     _feed_rate(fx_session, EUR, date.today(), "1.200000000000")
@@ -780,7 +780,7 @@ def test_FX_06_receipt_allocation_posts_realised_fx_against_booked_base(
     assert journal_map(platform_engine, str(receipt["journal_entry_id"])) == {
         "1100": (Decimal("80.00"), Decimal("0.00")),  # Dr BANK 80.00
         "1200": (Decimal("0.00"), Decimal("83.33")),  # Cr AR control 83.33
-        "5180": (Decimal("3.33"), Decimal("0.00")),  # Dr FX loss 3.33
+        "5730": (Decimal("3.33"), Decimal("0.00")),  # Dr FX loss 3.33
     }
 
     detail = get_invoice(fx_admin_client, invoice["id"])
@@ -823,7 +823,7 @@ def test_FX_06_part_payment_releases_booked_base_and_final_allocation_takes_rema
     assert journal_map(platform_engine, str(part_one["journal_entry_id"])) == {
         "1100": (Decimal("26.66"), Decimal("0.00")),
         "1200": (Decimal("0.00"), Decimal("27.78")),
-        "5180": (Decimal("1.12"), Decimal("0.00")),
+        "5730": (Decimal("1.12"), Decimal("0.00")),
     }
     halfway = get_invoice(fx_admin_client, invoice["id"])
     assert dec(halfway["open_balance"]) == Decimal("66.67")
@@ -847,7 +847,7 @@ def test_FX_06_part_payment_releases_booked_base_and_final_allocation_takes_rema
     assert journal_map(platform_engine, str(part_two["journal_entry_id"])) == {
         "1100": (Decimal("51.28"), Decimal("0.00")),
         "1200": (Decimal("0.00"), Decimal("55.55")),
-        "5180": (Decimal("4.27"), Decimal("0.00")),
+        "5730": (Decimal("4.27"), Decimal("0.00")),
     }
 
     # Invariant 1: settled, the released bases equal the booked base twin.
@@ -1059,7 +1059,7 @@ def test_gbp_receipts_and_write_off_unchanged_by_slice_four(
     write_off = post_write_off_ok(fx_admin_client, invoice["id"], "28.00")
     assert dec(write_off["amount_base"]) == Decimal("28.00")
     assert journal_map(platform_engine, str(write_off["journal_entry_id"])) == {
-        "5160": (Decimal("28.00"), Decimal("0.00")),
+        "5620": (Decimal("28.00"), Decimal("0.00")),
         "1200": (Decimal("0.00"), Decimal("28.00")),
     }
 
