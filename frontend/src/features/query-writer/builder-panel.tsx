@@ -12,6 +12,7 @@ import {
   type AggregateFunction,
   type BuilderSort,
   type QueryColumnOut,
+  type QueryLimitsOut,
   type QueryViewOut,
 } from "./api";
 import {
@@ -20,14 +21,21 @@ import {
   cleanSort,
   emptyBuilderState,
   operatorNeedsValue,
+  sensibleBuilderStep,
+  validateBuilderStep,
   type BuilderFilterRow,
   type BuilderState,
 } from "./builder";
+import { parseRowLimit } from "./use-query-run";
 
 export interface BuilderPanelProps {
   views: QueryViewOut[];
   value: BuilderState;
   onChange: (next: BuilderState) => void;
+  /** Row limit shown on step 4; the page owns the value. */
+  rowLimit?: string;
+  onRowLimitChange?: (value: string) => void;
+  limits?: QueryLimitsOut;
 }
 
 function columnLabel(column: QueryColumnOut): string {
@@ -42,10 +50,31 @@ function columnLabel(column: QueryColumnOut): string {
  * only offer numeric columns). Values stay strings and are bound as
  * parameters by the server compiler.
  */
-export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
+export function BuilderPanel({
+  views,
+  value,
+  onChange: onChangeProp,
+  rowLimit = "",
+  onRowLimitChange,
+  limits,
+}: BuilderPanelProps) {
   const currentView = views.find((item) => item.name === value.view) ?? views[0];
   const currentCube = viewCubeFor(currentView?.name ?? value.view);
   const columns = currentView?.columns ?? [];
+
+  // Wizard step state is local to this panel (issue 189): the saved-query
+  // format and the builder state itself do not change. A loaded query
+  // opens at the sensible step for its current choices.
+  const [initialStep] = useState(() => sensibleBuilderStep(value, currentView));
+  const [step, setStep] = useState(initialStep);
+  const [maxStep, setMaxStep] = useState(initialStep);
+  const [stepError, setStepError] = useState<string | null>(null);
+
+  // Any edit clears the last step warning; Continue checks the step again.
+  const onChange = (next: BuilderState) => {
+    setStepError(null);
+    onChangeProp(next);
+  };
 
   const [showIds, setShowIds] = useState(false);
   const [fieldPick, setFieldPick] = useState("");
@@ -262,8 +291,91 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
     onChange({ ...value, sort: value.sort.filter((_, i) => i !== index) });
   };
 
+  const goToStep = (target: number) => {
+    if (target < 1 || target > maxStep) {
+      return;
+    }
+    setStepError(null);
+    setStep(target);
+  };
+
+  const goBack = () => {
+    setStepError(null);
+    setStep((current) => Math.max(1, current - 1));
+  };
+
+  const continueStep = () => {
+    let issue = validateBuilderStep(value, step, currentView);
+    if (!issue && step === 4 && limits && onRowLimitChange) {
+      const parsed = parseRowLimit(rowLimit, limits.max_limit);
+      if (typeof parsed === "string") {
+        issue = parsed;
+      }
+    }
+    if (issue) {
+      setStepError(issue);
+      return;
+    }
+    setStepError(null);
+    setStep((current) => Math.min(5, current + 1));
+    setMaxStep((highest) => Math.max(highest, step + 1));
+  };
+
+  const stepDefs = [
+    { n: 1, label: t("query-writer.step-cube", "Cube") },
+    { n: 2, label: t("query-writer.step-fields", "Fields and totals") },
+    { n: 3, label: t("query-writer.step-filters", "Filters") },
+    { n: 4, label: t("query-writer.step-sort", "Sort and limit") },
+    { n: 5, label: t("query-writer.step-run", "Run and save") },
+  ];
+  const joinOrDash = (items: string[]) =>
+    items.length > 0 ? items.join(", ") : "—";
+  const summaryText = t(
+    "query-writer.builder-summary",
+    "Cube {cube} · Fields {fields} · Group by {groupBy} · Totals {aggregates} · Filters {filters} · Sort {sort}",
+    {
+      cube: currentCube.title,
+      fields: joinOrDash(value.fields),
+      groupBy: joinOrDash(value.groupBy),
+      aggregates: joinOrDash(value.aggregates.map(aggregateAlias)),
+      filters: String(value.filters.length),
+      sort: joinOrDash(value.sort.map((item) => item.key)),
+    },
+  );
+  const reviewIssue =
+    step === 5 ? validateBuilderStep(value, 5, currentView) : null;
+
   return (
+    <>
+      <nav aria-label={t("query-writer.builder-steps", "Builder steps")}>
+        <ol className="qw-control-row">
+          {stepDefs.map((def) => (
+            <li key={def.n}>
+              <Button
+                size="sm"
+                data-testid={`qw-step-button-${def.n}`}
+                aria-current={step === def.n ? "step" : undefined}
+                disabled={def.n > maxStep}
+                onClick={() => goToStep(def.n)}
+              >
+                {def.n}. {def.label}
+                {step === def.n ? (
+                  <span className="sr-only">
+                    {" "}
+                    {t("query-writer.current-step", "current step")}
+                  </span>
+                ) : null}
+              </Button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <p className="field-hint" data-testid="qw-builder-summary">
+        {summaryText}
+      </p>
     <div className="form-grid qw-builder">
+      {step === 1 ? (
+        <>
       <Field
         label={t("query-writer.reporting-cube", "Reporting cube")}
         htmlFor="qw-builder-view"
@@ -309,7 +421,17 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
           )}
         </p>
       </div>
+        </>
+      ) : null}
 
+      {step === 2 ? (
+        <>
+          <p className="field-hint">
+            {t(
+              "query-writer.step-fields-help",
+              "Choose plain fields, or group the report and add totals. Grouped reports show grouped columns and totals only.",
+            )}
+          </p>
       <div className="field field--full">
         <span className="field-label">{t("common.fields", "Fields")}</span>
         <div className="field-control">
@@ -496,6 +618,11 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
         </div>
       </div>
 
+        </>
+      ) : null}
+
+      {step === 3 ? (
+        <>
       <div className="field field--full">
         <span className="field-label">{t("query-writer.filters", "Filters")}</span>
         <div className="field-control">
@@ -564,6 +691,11 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
         </div>
       </div>
 
+        </>
+      ) : null}
+
+      {step === 4 ? (
+        <>
       <div className="field field--full">
         <span className="field-label">{t("query-writer.sort", "Sort")}</span>
         <div className="field-control">
@@ -623,6 +755,62 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
           </div>
         </div>
       </div>
+      {limits && onRowLimitChange ? (
+        <Field
+          label={t("query-writer.row-limit", "Row limit")}
+          htmlFor="qw-row-limit"
+          hint={t(
+            "query-writer.optional-default-default-limit-max-max-limit-timeout-timeout",
+            "Optional · Default {defaultLimit} · Max {maxLimit} · Timeout {timeoutMs} s",
+            { defaultLimit: limits.default_limit, maxLimit: limits.max_limit, timeoutMs: Math.round(limits.timeout_ms / 1000) },
+          )}
+        >
+          <Input
+            id="qw-row-limit"
+            data-testid="qw-row-limit"
+            inputMode="numeric"
+            placeholder={String(limits.default_limit)}
+            value={rowLimit}
+            onChange={(event) => onRowLimitChange(event.target.value)}
+          />
+        </Field>
+      ) : null}
+        </>
+      ) : null}
+
+      {step === 5 ? (
+        <div className="field field--full" data-testid="qw-builder-review">
+          <span className="field-label">
+            {t("query-writer.review-your-report", "Review your report")}
+          </span>
+          <div className="field-control">
+            <p>{summaryText}</p>
+            <p className="field-hint">
+              {reviewIssue ??
+                t(
+                  "query-writer.review-ready",
+                  "Ready to run. Use Run at the top of the page to see results, Save query to keep this report, and Export to CSV after a run.",
+                )}
+            </p>
+          </div>
+        </div>
+      ) : null}
     </div>
+    {stepError ? (
+      <div className="error-state" role="alert" data-testid="qw-step-error">
+        {stepError}
+      </div>
+    ) : null}
+    <div className="qw-control-row">
+      <Button data-testid="qw-step-back" disabled={step === 1} onClick={goBack}>
+        {t("query-writer.action-back", "Back")}
+      </Button>
+      {step < 5 ? (
+        <Button data-testid="qw-step-continue" onClick={continueStep}>
+          {t("query-writer.action-continue", "Continue")}
+        </Button>
+      ) : null}
+    </div>
+    </>
   );
 }

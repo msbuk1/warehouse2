@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { autocompletion, type CompletionSource } from "@codemirror/autocomplete";
 import { history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { PostgreSQL, sql } from "@codemirror/lang-sql";
@@ -102,6 +102,13 @@ function columnCompletions(columnsByView: Record<string, string[]>): CompletionS
   };
 }
 
+/** Imperative cursor helpers, used by the Query Writer cube rail. */
+export interface SqlEditorHandle {
+  /** Insert text at the cursor (replacing any selection) and focus the editor. */
+  insertText: (text: string) => void;
+  focus: () => void;
+}
+
 export interface SqlEditorProps {
   value: string;
   onChange: (value: string) => void;
@@ -113,12 +120,16 @@ export interface SqlEditorProps {
   completions?: Record<string, string[]>;
 }
 
-export function SqlEditor({
-  value,
-  onChange,
-  ariaLabel = t("query-writer.sql-query-editor", "SQL query editor"),
-  completions,
-}: SqlEditorProps) {
+export const SqlEditor = forwardRef<SqlEditorHandle, SqlEditorProps>(
+  function SqlEditor(
+    {
+      value,
+      onChange,
+      ariaLabel = t("query-writer.sql-query-editor", "SQL query editor"),
+      completions,
+    },
+    ref,
+  ) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
@@ -129,6 +140,25 @@ export function SqlEditor({
   useEffect(() => {
     onChangeRef.current = onChange;
   }, [onChange]);
+
+  useImperativeHandle(ref, () => ({
+    insertText: (text: string) => {
+      const view = viewRef.current;
+      if (!view) {
+        return;
+      }
+      const { from, to } = view.state.selection.main;
+      view.dispatch({
+        changes: { from, to, insert: text },
+        selection: { anchor: from + text.length },
+        scrollIntoView: true,
+      });
+      view.focus();
+    },
+    focus: () => {
+      viewRef.current?.focus();
+    },
+  }), []);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -186,11 +216,12 @@ export function SqlEditor({
     }
   }, [value]);
 
-  return (
-    <div
-      className="sql-editor"
-      ref={hostRef}
-      data-testid="qw-sql-editor"
-    />
-  );
-}
+    return (
+      <div
+        className="sql-editor"
+        ref={hostRef}
+        data-testid="qw-sql-editor"
+      />
+    );
+  },
+);

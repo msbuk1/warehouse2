@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 
@@ -25,6 +25,7 @@ import {
   shareSavedQuery,
   updateSavedQuery,
   type BuilderDefinition,
+  type QueryColumnOut,
   type QueryMode,
   type QueryRunCreate,
   type QueryRunHistoryOut,
@@ -34,6 +35,7 @@ import {
   type SavedQueryUpdate,
 } from "./api";
 import {
+  cleanSort,
   emptyBuilderState,
   fromBuilderDefinition,
   toBuilderDefinition,
@@ -49,7 +51,7 @@ import {
 } from "./queries";
 import { QueryParameters } from "./query-parameters";
 import { QueryResults } from "./query-results";
-import { SqlEditor } from "./sql-editor";
+import { SqlEditor, type SqlEditorHandle } from "./sql-editor";
 import { clearHandedOverQuery, readHandedOverQuery } from "./handover";
 import { parseRowLimit, rawRunPayload, useQueryRun } from "./use-query-run";
 
@@ -61,6 +63,48 @@ export interface QueryWriterPageProps {
 }
 
 const FALLBACK_LIMITS = { default_limit: 1000, max_limit: 5000, timeout_ms: 30000 };
+
+/**
+ * Starter SQL over approved views only (issue 189). View and column names
+ * verified in migration 20261231_0082 (reporting_stock_balances:
+ * product_code, product_name, warehouse_code, location_code, available,
+ * reorder_point; reporting_sales_invoice_lines: customer_code,
+ * customer_name, net_amount; reporting_products: type_code, type_name),
+ * docs/reporting-views.md and APPROVED_VIEWS in querywriter.py. Starters
+ * only insert editable text; the server checker stays the authority.
+ */
+const STARTER_QUERIES = [
+  {
+    key: "stock-below-reorder-point",
+    label: t("query-writer.starter-stock-below-reorder-point", "Stock below reorder point"),
+    sql: [
+      "SELECT product_code, product_name, warehouse_code, location_code, available, reorder_point",
+      "FROM reporting_stock_balances", // not a label
+      "WHERE reorder_point IS NOT NULL AND available < reorder_point", // not a label
+      "ORDER BY product_code", // not a label
+    ].join("\n"),
+  },
+  {
+    key: "sales-by-customer",
+    label: t("query-writer.starter-sales-by-customer", "Sales by customer"),
+    sql: [
+      "SELECT customer_code, customer_name, SUM(net_amount) AS total_net",
+      "FROM reporting_sales_invoice_lines", // not a label
+      "GROUP BY customer_code, customer_name", // not a label
+      "ORDER BY total_net DESC", // not a label
+    ].join("\n"),
+  },
+  {
+    key: "products-by-type",
+    label: t("query-writer.starter-products-by-type", "Products by type"),
+    sql: [
+      "SELECT type_code, type_name, COUNT(*) AS product_count",
+      "FROM reporting_products", // not a label
+      "GROUP BY type_code, type_name", // not a label
+      "ORDER BY type_name", // not a label
+    ].join("\n"),
+  },
+] as const;
 
 function formatTimestamp(iso: string): string {
   return iso.replace("T", " ").slice(0, 16);
@@ -131,6 +175,19 @@ export function QueryWriterPage({
   const effectiveBuilder: BuilderState = builder.view
     ? builder
     : emptyBuilderState(views[0]?.name ?? "");
+  const sqlEditorRef = useRef<SqlEditorHandle | null>(null);
+  // Schema-aware Raw SQL suggestions, stable between renders (issue 189),
+  // built the same way as the inspector popup.
+  const completions = useMemo(
+    () =>
+      Object.fromEntries(
+        (schema?.views ?? []).map((view) => [
+          view.name,
+          view.columns.map((column) => column.name),
+        ]),
+      ),
+    [schema],
+  );
   const queryRun = useQueryRun({
     onExportQueued: () => showToast(t("query-writer.export-queued-in-the-background", "Export queued in the background.")),
   });
@@ -138,6 +195,36 @@ export function QueryWriterPage({
 
   const invalidateSaved = () => {
     void queryClient.invalidateQueries({ queryKey: queryWriterKeys.saved() });
+  };
+
+  const selectBuilderCube = (viewName: string) => {
+    if (viewName !== effectiveBuilder.view) {
+      setBuilder(emptyBuilderState(viewName));
+    }
+  };
+
+  const insertAtCursor = (text: string) => {
+    sqlEditorRef.current?.insertText(text);
+  };
+
+  // Rail column clicks add a plain Builder field only where that stays a
+  // valid plain-field report for the selected cube (issue 189, QRY-02):
+  // business columns only, never grouped reports or totals reports.
+  const canAddRailColumn = (viewName: string, column: QueryColumnOut) =>
+    viewName === effectiveBuilder.view &&
+    !column.is_key &&
+    column.category !== "jsonb" &&
+    effectiveBuilder.groupBy.length === 0 &&
+    effectiveBuilder.aggregates.length === 0 &&
+    !effectiveBuilder.fields.includes(column.name);
+
+  const addRailField = (name: string) => {
+    setBuilder(
+      cleanSort({
+        ...effectiveBuilder,
+        fields: [...effectiveBuilder.fields, name],
+      }),
+    );
   };
 
   const buildBaseQuery = (): BaseQuery | string => {
@@ -551,17 +638,50 @@ export function QueryWriterPage({
                 </div>
               ) : mode === "BUILDER" ? (
                 <BuilderPanel
+                  key={loadedSaved?.id ?? "new"}
                   views={views}
                   value={effectiveBuilder}
                   onChange={setBuilder}
+                  rowLimit={rowLimit}
+                  onRowLimitChange={setRowLimit}
+                  limits={limits}
                 />
               ) : (
                 <>
+                  <div className="qw-control-row" data-testid="qw-starters">
+                    <span className="field-label">
+                      {t("query-writer.starter-queries", "Starter queries")}
+                    </span>
+                    {STARTER_QUERIES.map((starter) => (
+                      <Button
+                        key={starter.key}
+                        size="sm"
+                        data-testid={`qw-starter-${starter.key}`}
+                        onClick={() => setRawSql(starter.sql)}
+                      >
+                        {starter.label}
+                      </Button>
+                    ))}
+                  </div>
+                  <p className="field-hint">
+                    {t(
+                      "query-writer.starters-replace-the-sql",
+                      "Starters replace the SQL in the editor. Edit them freely. The server checks every run before it executes.",
+                    )}
+                  </p>
                   <SqlEditor
+                    ref={sqlEditorRef}
                     value={rawSql}
                     onChange={setRawSql}
                     ariaLabel={t("query-writer.raw-sql-query", "Raw SQL query")}
+                    completions={completions}
                   />
+                  <p className="field-hint" data-testid="qw-params-help">
+                    {t(
+                      "query-writer.bound-parameters-help",
+                      "Values in boxes such as :code are sent separately and safely bound to the query. They are never pasted into the SQL text.",
+                    )}
+                  </p>
                   <QueryParameters
                     sql={rawSql}
                     values={rawParams}
@@ -569,6 +689,7 @@ export function QueryWriterPage({
                   />
                 </>
               )}
+              {mode === "RAW" ? (
               <div className="form-grid qw-limit-row">
                 <Field
                   label={t("query-writer.row-limit", "Row limit")}
@@ -589,6 +710,7 @@ export function QueryWriterPage({
                   />
                 </Field>
               </div>
+              ) : null}
             </PanelBody>
           </Panel>
 
@@ -659,11 +781,46 @@ export function QueryWriterPage({
                     <div className="qw-schema-meta">
                       <span className="qw-schema-raw">{view.name}</span>
                       <span className="qw-schema-desc">{cube.description}</span>
+                      <div className="qw-control-row">
+                        <Button
+                          size="sm"
+                          data-testid={`qw-rail-cube-${view.name}`}
+                          disabled={mode === "BUILDER" && view.name === effectiveBuilder.view}
+                          onClick={() => {
+                            if (mode === "BUILDER") {
+                              selectBuilderCube(view.name);
+                            } else {
+                              insertAtCursor(`SELECT * FROM ${view.name}`);
+                            }
+                          }}
+                        >
+                          {mode === "BUILDER"
+                            ? view.name === effectiveBuilder.view
+                              ? t("query-writer.selected-cube", "Selected cube")
+                              : t("query-writer.use-this-cube", "Use this cube")
+                            : t("query-writer.insert-view", "Insert view")}
+                        </Button>
+                      </div>
                     </div>
                     <ul className="qw-schema-cols">
                       {businessColumns.map((column) => (
                         <li key={column.name}>
-                          <span>{column.name}</span>
+                          <Button
+                            variant="text"
+                            size="sm"
+                            data-testid={`qw-rail-column-${view.name}-${column.name}`}
+                            disabled={mode === "BUILDER" && !canAddRailColumn(view.name, column)}
+                            title={mode === "BUILDER" && !canAddRailColumn(view.name, column) ? t("query-writer.rail-column-builder-hint", "In Builder, select this cube, then add the column as a plain field. Grouped reports and totals take columns in the builder steps.") : undefined}
+                            onClick={() => {
+                              if (mode === "RAW") {
+                                insertAtCursor(column.name);
+                              } else {
+                                addRailField(column.name);
+                              }
+                            }}
+                          >
+                            {column.name}
+                          </Button>
                           <span className="qw-col-type">
                             {column.category}
                             {column.category === "jsonb"
@@ -682,7 +839,22 @@ export function QueryWriterPage({
                       ) : null}
                       {idColumns.map((column) => (
                         <li key={column.name}>
-                          <span>{column.name}</span>
+                          <Button
+                            variant="text"
+                            size="sm"
+                            data-testid={`qw-rail-column-${view.name}-${column.name}`}
+                            disabled={mode === "BUILDER" && !canAddRailColumn(view.name, column)}
+                            title={mode === "BUILDER" && !canAddRailColumn(view.name, column) ? t("query-writer.rail-column-builder-hint", "In Builder, select this cube, then add the column as a plain field. Grouped reports and totals take columns in the builder steps.") : undefined}
+                            onClick={() => {
+                              if (mode === "RAW") {
+                                insertAtCursor(column.name);
+                              } else {
+                                addRailField(column.name);
+                              }
+                            }}
+                          >
+                            {column.name}
+                          </Button>
                           <span className="qw-col-type">
                             {column.category} · {column.category === "jsonb" ? t("query-writer.id-not-in-builder", "ID · Not in builder") : t("query-writer.id", "ID")}
                           </span>
