@@ -473,6 +473,7 @@ def update_preferences(
         density=payload.density,
         inspector_enabled=payload.inspector_enabled,
         language=payload.language,
+        assistant_context=payload.assistant_context,
         request_id=_request_id(request),
     )
     row = session.get(UserSession, actor.session_id)

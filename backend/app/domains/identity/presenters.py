@@ -76,6 +76,7 @@ def auth_user(
         # Off for anyone who has lost the Reporting role since turning it on (INS-01).
         inspector_enabled=user.inspector_enabled and access.has_permission(INSPECTOR_PERMISSION),
         language=user.language,
+        assistant_context=user.assistant_context or "",
         break_glass=[active_break_glass_out(grant) for grant in access.break_glass_grants],
         reauthenticated_until=reauthenticated_until,
     )

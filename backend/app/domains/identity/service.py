@@ -64,6 +64,8 @@ _SESSION_TOUCH_SECONDS = 30
 _SELF_PERMISSION = "identity:self"
 _MFA_RESET_PERMISSION = "identity:mfa:reset"
 _BREAK_GLASS_REQUEST_PERMISSION = "identity:break_glass:request"
+# Feature 48 (AST-09): cap for the editable assistant preference text.
+_ASSISTANT_CONTEXT_MAX_CHARS = 1000
 _TOTP_SECRET_RE = re.compile(r"^[A-Z2-7]{16,64}$")
 # Mirrors the frontend pattern (frontend/src/features/partners/schemas.ts).
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -581,6 +583,7 @@ class UserService:
         density: str | None = None,
         inspector_enabled: bool | None = None,
         language: str | None = None,
+        assistant_context: str | None = None,
         request_id: str | None = None,
     ) -> AppUser:
         before = {
@@ -589,6 +592,7 @@ class UserService:
             "density": user.density,
             "inspector_enabled": user.inspector_enabled,
             "language": user.language,
+            "assistant_context": user.assistant_context,
         }
         if theme is not None:
             if theme not in THEMES:
@@ -611,6 +615,14 @@ class UserService:
             if row is None or not row.is_active:
                 raise UnprocessableError("This language is not available.")
             user.language = language
+        if assistant_context is not None:
+            cleaned_context = assistant_context.strip()
+            if len(cleaned_context) > _ASSISTANT_CONTEXT_MAX_CHARS:
+                raise UnprocessableError(
+                    "Assistant preferences must be 1,000 characters or fewer.",
+                    details={"field": "assistant_context"},
+                )
+            user.assistant_context = cleaned_context
         self._audit.record(
             actor=actor.login,
             action="identity.display_preferences_changed",
@@ -623,6 +635,7 @@ class UserService:
                 "density": user.density,
                 "inspector_enabled": user.inspector_enabled,
                 "language": user.language,
+                "assistant_context": user.assistant_context,
             },
             request_id=request_id,
         )
