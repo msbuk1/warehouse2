@@ -298,7 +298,7 @@ def _fx_realised_line(
     fx: Decimal,
     debit_positive: bool = False,
 ) -> dict[str, Any]:
-    """The ``FX_REALISED`` (5180) line for a non-zero realised difference.
+    """The ``FX_REALISED`` (5730) line for a non-zero realised difference.
 
     ``fx`` is the control side's base minus the bank side's base: positive
     means the control released more base than the cash was worth. A
@@ -1380,7 +1380,7 @@ class PaymentService:
         # 32C D-C5/D-C6: the control side releases booked base, cash spends
         # the payment's own base and no-cash rows consume their source's
         # frozen base; every difference is the realised exchange difference
-        # on 5180. At rate 1 every side is the document amount and no FX
+        # on 5730. At rate 1 every side is the document amount and no FX
         # line exists.
         for index, item in enumerate(prepared):
             released = released_bases[index]
@@ -1806,7 +1806,7 @@ class PaymentService:
         # 32C D-C5/D-C6: the control side releases booked base, cash receives
         # the receipt's own base and credit-sourced rows consume the credit's
         # frozen base; every difference is the realised exchange difference
-        # on 5180.
+        # on 5730.
         for index, item in enumerate(prepared):
             released = released_bases[index]
             funding = funding_bases.get(index, released_bases[index])

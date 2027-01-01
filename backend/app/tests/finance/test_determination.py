@@ -168,7 +168,7 @@ def test_GLD_01_posting_uses_account_determination_service(
 ) -> None:
     ids = _masters(admin_client)
     ledger_session.expire_all()
-    revenue = _make_account(ledger_session, "4200", "REVENUE")
+    revenue = _make_account(ledger_session, "4290", "REVENUE")
     rule = _rule(
         ledger_session,
         transaction_type="SALES_INVOICE",
@@ -205,8 +205,8 @@ def test_GLD_09_rule_change_does_not_change_posted_journal(
 ) -> None:
     ids = _masters(admin_client)
     ledger_session.expire_all()
-    first = _make_account(ledger_session, "5110", "EXPENSE")
-    second = _make_account(ledger_session, "5120", "EXPENSE")
+    first = _make_account(ledger_session, "5119", "EXPENSE")
+    second = _make_account(ledger_session, "5129", "EXPENSE")
     rule = _rule(
         ledger_session,
         transaction_type="SHIPMENT",
@@ -266,7 +266,7 @@ def test_GLD_02_role_account_type_is_enforced(ledger_session: Session) -> None:
     ledger_session.rollback()
     # A matching control ASSET account is accepted. An exact-type rule is
     # used because the seeded GENERIC company default already owns that scope.
-    stock = _make_account(ledger_session, "1310", "ASSET", is_control=True)
+    stock = _make_account(ledger_session, "1390", "ASSET", is_control=True)
     rule = _rule(
         ledger_session,
         transaction_type="GOODS_RECEIPT",
@@ -338,7 +338,7 @@ def test_GLD_03_master_record_shows_effective_account_and_source(
 ) -> None:
     ids = _masters(admin_client)
     ledger_session.expire_all()
-    stock_product = _make_account(ledger_session, "1320", "ASSET", is_control=True)
+    stock_product = _make_account(ledger_session, "1329", "ASSET", is_control=True)
     stock_category = _make_account(ledger_session, "1330", "ASSET", is_control=True)
     stock_warehouse = _make_account(ledger_session, "1340", "ASSET", is_control=True)
 
@@ -468,7 +468,7 @@ def test_GLD_04_resolution_precedence_cases(
     ids = _masters(admin_client)
     ledger_session.expire_all()
     # AR control: customer beats customer group beats seeded company default.
-    ar_customer = _make_account(ledger_session, "1210", "ASSET", is_control=True)
+    ar_customer = _make_account(ledger_session, "1219", "ASSET", is_control=True)
     ar_group = _make_account(ledger_session, "1220", "ASSET", is_control=True)
     _rule(
         ledger_session,
@@ -494,8 +494,8 @@ def test_GLD_04_resolution_precedence_cases(
     assert resolved.source == "RULE_CUSTOMER"
 
     # AP control: supplier beats country.
-    ap_supplier = _make_account(ledger_session, "2110", "LIABILITY", is_control=True)
-    ap_country = _make_account(ledger_session, "2120", "LIABILITY", is_control=True)
+    ap_supplier = _make_account(ledger_session, "2119", "LIABILITY", is_control=True)
+    ap_country = _make_account(ledger_session, "2129", "LIABILITY", is_control=True)
     _rule(
         ledger_session,
         transaction_type="PURCHASE_INVOICE",
@@ -557,8 +557,8 @@ def test_GLD_04_ambiguous_rule_is_rejected(
 ) -> None:
     ids = _masters(admin_client)
     ledger_session.expire_all()
-    first = _make_account(ledger_session, "5130", "EXPENSE")
-    second = _make_account(ledger_session, "5140", "EXPENSE")
+    first = _make_account(ledger_session, "5139", "EXPENSE")
+    second = _make_account(ledger_session, "5149", "EXPENSE")
     _rule(
         ledger_session,
         transaction_type="SHIPMENT",
@@ -583,7 +583,7 @@ def test_GLD_04_ambiguous_resolution_is_rejected_at_resolve(
 ) -> None:
     ids = _masters(admin_client)
     ledger_session.expire_all()
-    by_category = _make_account(ledger_session, "4210", "REVENUE")
+    by_category = _make_account(ledger_session, "4219", "REVENUE")
     by_customer_country = _make_account(ledger_session, "4220", "REVENUE")
     _rule(
         ledger_session,
@@ -705,7 +705,7 @@ def test_GLD_05_aging_groups_by_control_account(
 
 
 def test_GLD_06_vat_accounts_come_from_vat_code(ledger_session: Session) -> None:
-    output = _make_account(ledger_session, "2210", "LIABILITY")
+    output = _make_account(ledger_session, "2219", "LIABILITY")
     input_account = _make_account(ledger_session, "2310", "ASSET")
     vat_code = VatRateService(ledger_session).create(
         actor="test",
@@ -736,7 +736,7 @@ def test_GLD_06_vat_accounts_come_from_vat_code(ledger_session: Session) -> None
 
 
 def test_GLD_06_vat_applies_to_direction_is_checked(ledger_session: Session) -> None:
-    output = _make_account(ledger_session, "2220", "LIABILITY")
+    output = _make_account(ledger_session, "2229", "LIABILITY")
     input_account = _make_account(ledger_session, "2320", "ASSET")
     sales_only = VatRateService(ledger_session).create(
         actor="test",
@@ -803,7 +803,7 @@ def test_GLD_07_grni_is_company_level_only(
     assert resolved.source == "COMPANY_SETTING"
 
     # Company settings also carry VAT/year-end clearing + payment origin (X-35).
-    vat_clearing = _make_account(ledger_session, "2230", "LIABILITY")
+    vat_clearing = _make_account(ledger_session, "2239", "LIABILITY")
     patched = admin_client.patch(
         "/api/v1/accounting-settings",
         json={
@@ -921,7 +921,7 @@ def test_GLD_10_rule_change_and_override_are_audited(
 
 
 def test_GLD_11_invalid_account_is_rejected(ledger_session: Session) -> None:
-    header = _make_account(ledger_session, "1000", "ASSET", is_header=True)
+    header = _account(ledger_session, "1000")  # seeded Assets header (issue 112)
     with pytest.raises(UnprocessableError):
         _rule(
             ledger_session,
@@ -930,7 +930,7 @@ def test_GLD_11_invalid_account_is_rejected(ledger_session: Session) -> None:
             account_id=header.id,
         )
     ledger_session.rollback()
-    inactive = _make_account(ledger_session, "1400", "ASSET", is_control=True, is_active=False)
+    inactive = _make_account(ledger_session, "1490", "ASSET", is_control=True, is_active=False)
     with pytest.raises(UnprocessableError):
         _rule(
             ledger_session,
@@ -961,9 +961,18 @@ def test_GLD_11_invalid_account_is_rejected(ledger_session: Session) -> None:
 
 
 def test_GLD_12_missing_account_blocks_posting(ledger_session: Session) -> None:
-    # FREIGHT_OUT has no seeded GENERIC default and no settings fallback, so
-    # resolution (which every posting must pass through, GLD-01) is blocked.
-    # (BANK_CHARGES gained a seeded default in feature 13 / migration 0038.)
+    # Issue 112 wires a seeded GENERIC default for every rule role, so the
+    # blocked path is exercised by deactivating the FREIGHT_OUT default:
+    # with no rule and no settings fallback, resolution (which every
+    # posting must pass through, GLD-01) is blocked.
+    default_rule = ledger_session.execute(
+        select(AccountDeterminationRule).where(
+            AccountDeterminationRule.transaction_type == "GENERIC",
+            AccountDeterminationRule.role == "FREIGHT_OUT",
+        )
+    ).scalar_one()
+    default_rule.is_active = False
+    ledger_session.commit()
     with pytest.raises(UnprocessableError) as excinfo:
         _resolve(
             ledger_session,
@@ -1023,8 +1032,8 @@ def test_GLD_03_charge_definition_shows_effective_account(
     assert body["source"] == "RULE_CHARGE_DEFINITION"
     assert body["role"] == "SALES_REVENUE"
 
-    # FREIGHT_IN has no seeded default, so a purchase charge with no rule
-    # shows the UNRESOLVED shape (200) instead of raising.
+    # FREIGHT_IN gained a seeded GENERIC default in issue 112, so a
+    # purchase charge with no charge-scoped rule shows that default.
     purchase = _charge_definition(
         ledger_session,
         code="GLD-FREIGHT-IN",
@@ -1034,12 +1043,16 @@ def test_GLD_03_charge_definition_shows_effective_account(
         rate=Decimal("5.0000"),
         account_role="FREIGHT_IN",
     )
-    unresolved = admin_client.get(f"/api/v1/charge-definitions/{purchase.id}/effective-account")
-    assert unresolved.status_code == 200, unresolved.text
-    unresolved_body = unresolved.json()
-    assert unresolved_body["account_id"] is None
-    assert unresolved_body["code"] is None
-    assert unresolved_body["source"] == "UNRESOLVED"
+    ledger_session.expire_all()
+    resolved_default = admin_client.get(
+        f"/api/v1/charge-definitions/{purchase.id}/effective-account"
+    )
+    assert resolved_default.status_code == 200, resolved_default.text
+    default_body = resolved_default.json()
+    freight_in = _account(ledger_session, "5110")
+    assert default_body["account_id"] == str(freight_in.id)
+    assert default_body["code"] == "5110"
+    assert default_body["source"] == "COMPANY_DEFAULT"
 
 
 def test_GLD_04_charge_definition_rule_beats_company_default(
@@ -1099,3 +1112,35 @@ def test_GLD_04_charge_definition_rule_beats_company_default(
         role="SALES_REVENUE",
     )
     assert _must_account(defaulted).code == "4100"
+
+
+def test_GLD_04_seeded_defaults_point_at_existing_non_header_accounts(
+    ledger_session: Session,
+) -> None:
+    """Issue 112: every GENERIC default resolves to a seeded non-header."""
+    from app.domains.finance.ledger.determination import GENERIC_DEFAULTS
+    from app.domains.finance.ledger.models import CompanyAccountingSetting
+
+    for role, code in GENERIC_DEFAULTS:
+        account = _account(ledger_session, code)
+        assert account.is_system, (role, code)
+        assert not account.is_header, (role, code)
+        resolved = _resolve(ledger_session, transaction_type="GENERIC", role=role)
+        assert _must_account(resolved).code == code, role
+
+    # The six roles wired by issue 112 decision 3.
+    defaults = dict(GENERIC_DEFAULTS)
+    assert defaults["SALES_RETURNS"] == "4120"
+    assert defaults["PURCHASE_RETURNS"] == "5140"
+    assert defaults["FREIGHT_IN"] == "5110"
+    assert defaults["FREIGHT_OUT"] == "5570"
+    assert defaults["PURCHASE_EXPENSE"] == "5105"
+    assert defaults["INTEREST"] == "5710"
+
+    settings = ledger_session.get(CompanyAccountingSetting, 1)
+    assert settings is not None
+    assert settings.grni_account_id == _account(ledger_session, "2150").id
+    assert settings.vat_clearing_account_id == _account(ledger_session, "2210").id
+    assert settings.year_end_clearing_account_id == _account(ledger_session, "3900").id
+    clearing = _resolve(ledger_session, transaction_type="MANUAL_JOURNAL", role="VAT_CLEARING")
+    assert _must_account(clearing).code == "2210"

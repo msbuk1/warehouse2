@@ -255,7 +255,7 @@ flowchart LR
 
 | ID | Rule | Tag |
 |---|---|---|
-| R2R-01 | The chart of accounts is seeded with system accounts at go-live: Cash at Bank (1100), Accounts Receivable (1200), Inventory (1300), Accounts Payable (2100), Goods Received Not Invoiced/GRNI (2150), VAT Output (2200), VAT Input (2300), Retained Earnings (3200), Year-End Clearing (3900), Sales Revenue (4100), COGS (5100), and Purchase Price Variance/PPV (5150). System accounts cannot be deleted or re-typed; their mapping is configuration, not hard-coded IDs. | `INV` |
+| R2R-01 | The chart of accounts is seeded with system accounts at go-live: Cash at Bank (1100), Accounts Receivable (1200), Inventory (1300), Accounts Payable (2100), Goods Received Not Invoiced/GRNI (2150), VAT Output (2200), VAT Input (1420), Retained Earnings (3200), Year-End Clearing (3900), Sales Revenue (4100), COGS (5100), and Purchase Price Variance/PPV (5150). System accounts cannot be deleted or re-typed; their mapping is configuration, not hard-coded IDs. | `INV` |
 | R2R-02 | Account codes are unique and immutable after use. Header accounts (`is_header`) group children and cannot be posted to. Control accounts (`is_control`) are posted only by their subledger. Inactive accounts cannot receive postings. An account carries a name and an optional description. | `INV` |
 | R2R-03 | Normal balance follows account type: ASSET/EXPENSE are debit-normal; LIABILITY/EQUITY/REVENUE are credit-normal. Reports apply the normal side; the ledger stores gross debits and credits. | `CALC` |
 | R2R-04 | Every journal entry has at least two lines. For each line, exactly one of debit or credit is greater than zero. Sum of debits equals sum of credits to 2 decimal places. | `INV` |

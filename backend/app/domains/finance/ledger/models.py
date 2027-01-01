@@ -42,6 +42,23 @@ if TYPE_CHECKING:
 
 ACCOUNT_TYPES = ("ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE")
 _ACCOUNT_TYPE_SQL = ", ".join(f"'{value}'" for value in ACCOUNT_TYPES)
+# Report presentation category (issue 112): drives the P&L gross-profit
+# subtotal and the balance-sheet fixed/current splits. Nullable: user
+# accounts may leave it unset, and the reporting services fall back by
+# account type (see gl_reports._effective_category).
+REPORT_CATEGORIES = (
+    "FIXED_ASSET",
+    "CURRENT_ASSET",
+    "CURRENT_LIABILITY",
+    "LONG_TERM_LIABILITY",
+    "EQUITY",
+    "TURNOVER",
+    "COST_OF_SALES",
+    "OVERHEAD",
+    "FINANCE",
+    "TAX",
+)
+_REPORT_CATEGORY_SQL = ", ".join(f"'{value}'" for value in REPORT_CATEGORIES)
 JOURNAL_STATUSES = ("POSTED", "REVERSED")
 _JOURNAL_STATUS_SQL = ", ".join(f"'{value}'" for value in JOURNAL_STATUSES)
 PERIOD_STATUSES = ("OPEN", "CLOSED")
@@ -137,6 +154,7 @@ class Account(Base, MasterDataMixin):
     is_system: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
+    report_category: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
     parent: Mapped[Account | None] = relationship(remote_side=[id])
 
@@ -151,8 +169,13 @@ class Account(Base, MasterDataMixin):
             name="description_present",
         ),
         CheckConstraint("parent_id IS NULL OR parent_id <> id", name="parent_not_self"),
+        CheckConstraint(
+            f"report_category IS NULL OR report_category IN ({_REPORT_CATEGORY_SQL})",
+            name="report_category_allowed",
+        ),
         Index("ix_account_parent_id", "parent_id"),
         Index("ix_account_account_type", "account_type"),
+        Index("ix_account_report_category", "report_category"),
     )
 
 

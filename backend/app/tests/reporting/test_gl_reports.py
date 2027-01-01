@@ -68,6 +68,7 @@ def _account(
     parent_id: uuid.UUID | None = None,
     is_header: bool = False,
     name: str | None = None,
+    report_category: str | None = None,
 ) -> Any:
     existing = AccountService(session).get_by_code(code)
     if existing is not None:
@@ -79,6 +80,7 @@ def _account(
         account_type=account_type,
         parent_id=parent_id,
         is_header=is_header,
+        report_category=report_category,
     )
     session.commit()
     return account
@@ -738,15 +740,29 @@ def test_zero_rows_hidden_unless_show_zeros(
     _fy(reporting_session)
     _trade(reporting_session)
     untouched = _account(reporting_session, "6010", "EXPENSE")
+
+    def _all_rows(url: str, **params: Any) -> dict[str, Any]:
+        # Issue 112 seeds 105 accounts, so a show_zeros report no longer
+        # fits the first page (100 rows max): page through every row.
+        collected: list[dict[str, Any]] = []
+        body: dict[str, Any] = {}
+        page = 1
+        while True:
+            body = _get(admin_client, url, page_size=100, page=page, **params)
+            collected.extend(body["data"])
+            if len(collected) >= body["pagination"]["total"]:
+                break
+            page += 1
+        return {**body, "data": collected}
+
     tb_default = _get(admin_client, TB_URL, as_at="2026-04-30")
     assert not [row for row in tb_default["data"] if row["account_code"] == "6010"]
-    tb_zeros = _get(admin_client, TB_URL, as_at="2026-04-30", show_zeros="true")
+    tb_zeros = _all_rows(TB_URL, as_at="2026-04-30", show_zeros="true")
     zero_row = _account_row(tb_zeros, "6010")
     assert _dec(zero_row["debit"]) == Decimal("0")
     pl_default = _get(admin_client, PL_URL, from_date="2026-04-01", to_date="2026-04-30")
     assert not [row for row in pl_default["data"] if row["account_code"] == "6010"]
-    pl_zeros = _get(
-        admin_client,
+    pl_zeros = _all_rows(
         PL_URL,
         from_date="2026-04-01",
         to_date="2026-04-30",
@@ -906,3 +922,110 @@ def test_financial_report_dimension_validation_and_ranges_are_422(
         response = admin_client.get(url, params=params)
         assert response.status_code == 422, (url, params, response.text)
     _ = other_values
+
+
+def test_R2R_41_profit_loss_gross_profit_subtotal(
+    admin_client: TestClient, reporting_session: Session
+) -> None:
+    """Issue 112: Gross profit = Turnover less Cost of Sales (own lines only)."""
+    _fy(reporting_session)
+    cash = _manual(reporting_session, "1100")
+    revenue = _account(
+        reporting_session, "9100", "REVENUE", report_category="TURNOVER", name="Sales 9100"
+    )
+    cos = _account(
+        reporting_session, "9500", "EXPENSE", report_category="COST_OF_SALES", name="COS 9500"
+    )
+    overhead = _account(
+        reporting_session, "9510", "EXPENSE", report_category="OVERHEAD", name="Overhead 9510"
+    )
+    _post(reporting_session, [_line(cash, debit="1000.00"), _line(revenue, credit="1000.00")])
+    _post(
+        reporting_session,
+        [_line(cos, debit="400.00"), _line(cash, credit="400.00")],
+        document_date=date(2026, 4, 11),
+    )
+    _post(
+        reporting_session,
+        [_line(overhead, debit="100.00"), _line(cash, credit="100.00")],
+        document_date=date(2026, 4, 12),
+    )
+
+    pl = _get(admin_client, PL_URL, from_date="2026-04-01", to_date="2026-04-30")
+    totals = pl["totals"]
+    assert _dec(totals["income_total"]) == Decimal("1000.00")
+    assert _dec(totals["turnover_total"]) == Decimal("1000.00")
+    assert _dec(totals["cost_of_sales_total"]) == Decimal("400.00")
+    assert _dec(totals["gross_profit"]) == Decimal("600.00")
+    assert _dec(totals["expenses_total"]) == Decimal("500.00")
+    assert _dec(totals["profit_for_period"]) == Decimal("500.00")
+    assert _dec(_named_row(pl, "Gross profit")["amount"]) == Decimal("600.00")
+    assert _named_row(pl, "Gross profit")["section"] == "GROSS_PROFIT"
+
+
+def test_R2R_44_balance_sheet_fixed_current_splits(
+    admin_client: TestClient, reporting_session: Session
+) -> None:
+    """Issue 112: balance sheet splits fixed/current and current/long-term."""
+    _fy(reporting_session)
+    cash = _manual(reporting_session, "1100")  # unset category -> current assets
+    revenue = _manual(reporting_session, "4100")
+    expense = _manual(reporting_session, "5100")
+    fixed = _account(
+        reporting_session,
+        "9150",
+        "ASSET",
+        report_category="FIXED_ASSET",
+        name="Fixed asset 9150",
+    )
+    current_liab = _account(
+        reporting_session,
+        "9200",
+        "LIABILITY",
+        report_category="CURRENT_LIABILITY",
+        name="Current liability 9200",
+    )
+    long_term = _account(
+        reporting_session,
+        "9250",
+        "LIABILITY",
+        report_category="LONG_TERM_LIABILITY",
+        name="Long term 9250",
+    )
+    _post(reporting_session, [_line(cash, debit="1000.00"), _line(revenue, credit="1000.00")])
+    _post(
+        reporting_session,
+        [_line(fixed, debit="300.00"), _line(cash, credit="300.00")],
+        document_date=date(2026, 4, 11),
+    )
+    _post(
+        reporting_session,
+        [_line(cash, debit="200.00"), _line(current_liab, credit="200.00")],
+        document_date=date(2026, 4, 12),
+    )
+    _post(
+        reporting_session,
+        [_line(cash, debit="150.00"), _line(long_term, credit="150.00")],
+        document_date=date(2026, 4, 13),
+    )
+    _post(
+        reporting_session,
+        [_line(expense, debit="400.00"), _line(cash, credit="400.00")],
+        document_date=date(2026, 4, 14),
+    )
+
+    bs = _get(admin_client, BS_URL, as_at="2026-04-30")
+    totals = bs["totals"]
+    assert _dec(totals["total_current_assets"]) == Decimal("650.00")
+    assert _dec(totals["total_fixed_assets"]) == Decimal("300.00")
+    assert _dec(totals["total_assets"]) == Decimal("950.00")
+    assert _dec(totals["total_current_assets"]) + _dec(totals["total_fixed_assets"]) == _dec(
+        totals["total_assets"]
+    )
+    assert _dec(totals["total_current_liabilities"]) == Decimal("200.00")
+    assert _dec(totals["total_long_term_liabilities"]) == Decimal("150.00")
+    assert _dec(totals["total_liabilities"]) == Decimal("350.00")
+    assert _dec(_named_row(bs, "Total current assets")["amount"]) == Decimal("650.00")
+    assert _dec(_named_row(bs, "Total fixed assets")["amount"]) == Decimal("300.00")
+    assert _dec(_named_row(bs, "Total current liabilities")["amount"]) == Decimal("200.00")
+    assert _dec(_named_row(bs, "Total long-term liabilities")["amount"]) == Decimal("150.00")

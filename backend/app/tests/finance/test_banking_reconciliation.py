@@ -799,10 +799,10 @@ def test_R2R_37_bank_charge_is_posted_or_excluded(
     )
     assert charged.status_code == 201, charged.text
     charge_body = charged.json()
-    assert charge_body["account_code"] == "5170"
+    assert charge_body["account_code"] == "5720"
     assert charge_body["match"]["match_type"] == "CHARGE"
     lines = journal_map(platform_engine, str(charge_body["journal_entry_id"]))
-    assert lines["5170"] == (Decimal("12.50"), Decimal("0.00"))  # Dr bank charges
+    assert lines["5720"] == (Decimal("12.50"), Decimal("0.00"))  # Dr bank charges
     assert lines["1100"] == (Decimal("0.00"), Decimal("12.50"))  # Cr bank GL
     assert journal_dates(platform_engine, str(charge_body["journal_entry_id"])) == (base, base)
     version = _etag_version(charged)
@@ -814,10 +814,10 @@ def test_R2R_37_bank_charge_is_posted_or_excluded(
     )
     assert interest.status_code == 201, interest.text
     interest_body = interest.json()
-    assert interest_body["account_code"] == "4110"
+    assert interest_body["account_code"] == "4160"
     lines = journal_map(platform_engine, str(interest_body["journal_entry_id"]))
     assert lines["1100"] == (Decimal("3.25"), Decimal("0.00"))  # Dr bank GL
-    assert lines["4110"] == (Decimal("0.00"), Decimal("3.25"))  # Cr interest income
+    assert lines["4160"] == (Decimal("0.00"), Decimal("3.25"))  # Cr interest income
     version = _etag_version(interest)
 
     wrong_sign = admin_client.post(

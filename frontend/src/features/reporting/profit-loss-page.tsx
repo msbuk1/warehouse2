@@ -262,6 +262,11 @@ export function ProfitLossPage({
                     testId: "pl-expenses-total",
                   },
                   {
+                    label: t("reporting.gross-profit", "Gross profit"),
+                    value: formatMoneyGBP(data.totals.gross_profit ?? "0"),
+                    testId: "pl-gross-profit-total",
+                  },
+                  {
                     label: t("reporting.profit-for-period", "Profit for period"),
                     value: formatMoneyGBP(data.totals.profit_for_period),
                     testId: "pl-profit-total",

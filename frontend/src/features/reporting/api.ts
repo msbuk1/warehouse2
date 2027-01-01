@@ -94,18 +94,30 @@ export interface ProfitLossBucketTotalOut {
   income_total: string;
   expenses_total: string;
   profit_for_period: string;
+  turnover_total?: string;
+  cost_of_sales_total?: string;
+  gross_profit?: string;
   comparative_income_total: string | null;
   comparative_expenses_total: string | null;
   comparative_profit_for_period: string | null;
+  comparative_turnover_total?: string | null;
+  comparative_cost_of_sales_total?: string | null;
+  comparative_gross_profit?: string | null;
 }
 
 export interface ProfitLossTotalsOut {
   income_total: string;
   expenses_total: string;
   profit_for_period: string;
+  turnover_total?: string;
+  cost_of_sales_total?: string;
+  gross_profit?: string;
   comparative_income_total: string | null;
   comparative_expenses_total: string | null;
   comparative_profit_for_period: string | null;
+  comparative_turnover_total?: string | null;
+  comparative_cost_of_sales_total?: string | null;
+  comparative_gross_profit?: string | null;
   per_bucket_totals: ProfitLossBucketTotalOut[];
 }
 
@@ -125,6 +137,14 @@ export interface BalanceSheetBucketTotalOut {
   comparative_profit_for_period_to_date: string | null;
   comparative_total_equity_including_profit: string | null;
   comparative_total_liabilities_and_equity: string | null;
+  total_current_assets?: string;
+  total_fixed_assets?: string;
+  total_current_liabilities?: string;
+  total_long_term_liabilities?: string;
+  comparative_total_current_assets?: string | null;
+  comparative_total_fixed_assets?: string | null;
+  comparative_total_current_liabilities?: string | null;
+  comparative_total_long_term_liabilities?: string | null;
 }
 
 export interface BalanceSheetTotalsOut {
@@ -140,6 +160,14 @@ export interface BalanceSheetTotalsOut {
   comparative_profit_for_period_to_date: string | null;
   comparative_total_equity_including_profit: string | null;
   comparative_total_liabilities_and_equity: string | null;
+  total_current_assets?: string;
+  total_fixed_assets?: string;
+  total_current_liabilities?: string;
+  total_long_term_liabilities?: string;
+  comparative_total_current_assets?: string | null;
+  comparative_total_fixed_assets?: string | null;
+  comparative_total_current_liabilities?: string | null;
+  comparative_total_long_term_liabilities?: string | null;
   per_bucket_totals: BalanceSheetBucketTotalOut[];
 }
 

@@ -125,7 +125,7 @@ def test_R2R_30_payment_uses_selected_bank_account(
 ) -> None:
     w = invoice_world(admin_client, ledger_session)
     _po, _grn, inv = recorded_invoice(admin_client, w, reference="BANK-R30-1")
-    gl_id = _make_gl_account(ledger_session, "1110", "Second Bank GL")
+    gl_id = _make_gl_account(ledger_session, "1191", "Second Bank GL")
     bank = _create_bank(admin_client, gl_account_id=gl_id)
     body = post_payment_ok(
         admin_client,
@@ -140,7 +140,7 @@ def test_R2R_30_payment_uses_selected_bank_account(
     assert body["bank_account_id"] == bank["id"]
     assert body["bank_gl_account_id"] == gl_id
     lines = journal_map(platform_engine, body["journal_entry_id"])
-    assert lines["1110"] == (Decimal("0.00"), Decimal("60.00"))  # Cr chosen bank GL
+    assert lines["1191"] == (Decimal("0.00"), Decimal("60.00"))  # Cr chosen bank GL
     assert lines["2100"] == (Decimal("60.00"), Decimal("0.00"))  # Dr AP
     assert "1100" not in lines
     audit = _audit_row(platform_engine, body["id"], "payment.posted")
@@ -153,7 +153,7 @@ def test_R2R_30_payment_defaults_from_supplier(
     admin_client: TestClient, ledger_session: Session, platform_engine: Engine
 ) -> None:
     _generate_fiscal_year(ledger_session)
-    gl_id = _make_gl_account(ledger_session, "1110", "Second Bank GL")
+    gl_id = _make_gl_account(ledger_session, "1191", "Second Bank GL")
     bank = _create_bank(admin_client, gl_account_id=gl_id)
     supplier = create_supplier(admin_client, code="SUP-BANKDEF", default_bank_account_id=bank["id"])
     assert supplier["default_bank_account_id"] == bank["id"]
@@ -164,7 +164,7 @@ def test_R2R_30_payment_defaults_from_supplier(
     assert body["bank_account_id"] == bank["id"]
     assert body["bank_gl_account_id"] == gl_id
     lines = journal_map(platform_engine, body["journal_entry_id"])
-    assert lines["1110"] == (Decimal("0.00"), Decimal("25.00"))
+    assert lines["1191"] == (Decimal("0.00"), Decimal("25.00"))
     assert lines["2100"] == (Decimal("25.00"), Decimal("0.00"))
     audit = _audit_row(platform_engine, body["id"], "payment.posted")
     assert audit is not None and audit.after_values is not None
@@ -175,7 +175,7 @@ def test_R2R_30_receipt_defaults_from_customer(
     admin_client: TestClient, ledger_session: Session, platform_engine: Engine
 ) -> None:
     _generate_fiscal_year(ledger_session)
-    gl_id = _make_gl_account(ledger_session, "1110", "Second Bank GL")
+    gl_id = _make_gl_account(ledger_session, "1191", "Second Bank GL")
     bank = _create_bank(admin_client, gl_account_id=gl_id)
     customer = create_customer(admin_client, code="CUS-BANKDEF", default_bank_account_id=bank["id"])
     assert customer["default_bank_account_id"] == bank["id"]
@@ -195,7 +195,7 @@ def test_R2R_30_receipt_defaults_from_customer(
     assert body["bank_account_id"] == bank["id"]
     assert body["bank_gl_account_id"] == gl_id
     lines = journal_map(platform_engine, body["journal_entry_id"])
-    assert lines["1110"] == (Decimal("30.00"), Decimal("0.00"))  # Dr chosen bank GL
+    assert lines["1191"] == (Decimal("30.00"), Decimal("0.00"))  # Dr chosen bank GL
     assert lines["1200"] == (Decimal("0.00"), Decimal("30.00"))  # Cr AR
     audit = _audit_row(platform_engine, body["id"], "payment.receipt_posted")
     assert audit is not None and audit.after_values is not None
@@ -227,7 +227,7 @@ def test_R2R_30_inactive_bank_account_blocks_posting(
     admin_client: TestClient, ledger_session: Session, platform_engine: Engine
 ) -> None:
     _generate_fiscal_year(ledger_session)
-    gl_id = _make_gl_account(ledger_session, "1110", "Second Bank GL")
+    gl_id = _make_gl_account(ledger_session, "1191", "Second Bank GL")
     bank = _create_bank(admin_client, gl_account_id=gl_id)
     supplier = create_supplier(
         admin_client, code="SUP-BANKINACT", default_bank_account_id=bank["id"]
@@ -264,7 +264,7 @@ def test_R2R_30_inactive_bank_account_blocks_posting(
     assert defaulted.json()["error"]["details"]["reason"] == "inactive_bank_account"
 
     # A missing (inactive) GL under an active bank account also blocks.
-    gl2_id = _make_gl_account(ledger_session, "1120", "Third Bank GL")
+    gl2_id = _make_gl_account(ledger_session, "1192", "Third Bank GL")
     bank2 = _create_bank(admin_client, gl_account_id=gl2_id, name="Third Bank")
     with Session(platform_engine) as session:
         gl_row = session.get(Account, uuid.UUID(gl2_id))
@@ -293,7 +293,7 @@ def test_R2R_30_inactive_bank_account_blocks_posting(
 def test_bank_account_masked_without_reveal_and_reveal_audited(
     admin_client: TestClient, ledger_session: Session, platform_engine: Engine
 ) -> None:
-    gl_id = _make_gl_account(ledger_session, "1110", "Second Bank GL")
+    gl_id = _make_gl_account(ledger_session, "1191", "Second Bank GL")
     bank = _create_bank(admin_client, gl_account_id=gl_id)
     # The create response itself is masked.
     assert bank["account_number"] == "••••5678"
@@ -382,9 +382,9 @@ def test_bank_account_create_validates_gl_and_gl_is_immutable(
     )
     assert wrong_type.status_code == 422, wrong_type.text
 
-    gl_id = _make_gl_account(ledger_session, "1110", "Second Bank GL")
+    gl_id = _make_gl_account(ledger_session, "1191", "Second Bank GL")
     bank = _create_bank(admin_client, gl_account_id=gl_id)
-    other_gl = _make_gl_account(ledger_session, "1120", "Third Bank GL")
+    other_gl = _make_gl_account(ledger_session, "1192", "Third Bank GL")
     changed = admin_client.patch(
         f"/api/v1/bank-accounts/{bank['id']}",
         json={"gl_account_id": other_gl},

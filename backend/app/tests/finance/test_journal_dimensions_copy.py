@@ -279,7 +279,7 @@ def test_purchase_invoice_journal_copies_po_line_dimensions(
 
     rows = _journal_rows(platform_engine, "PURCHASE_INVOICE", invoice["id"])
     assert _dims_for(rows, "2150") == _BS_DIMS  # Dr GRNI (liability)
-    assert _dims_for(rows, "2300") == _BS_DIMS  # Dr VAT Input (asset)
+    assert _dims_for(rows, "1420") == _BS_DIMS  # Dr VAT Input (asset)
     # PPV is an EXPENSE (P&L) account: it carries the full copied map.
     assert _dims_for(rows, "5150") == _PL_DIMS
     assert _dims_for(rows, "2100") == _BS_DIMS  # Cr AP control (liability)
@@ -375,7 +375,7 @@ def test_write_off_journal_copies_so_line_dimensions(
 
     rows = _journal_rows(platform_engine, "WRITE_OFF", allocation["id"])
     # Write-off expense is P&L: full map. AR control is balance sheet: ALL only.
-    assert _dims_for(rows, "5160") == _PL_DIMS
+    assert _dims_for(rows, "5620") == _PL_DIMS
     assert _dims_for(rows, "1200") == _BS_DIMS
 
 
@@ -390,7 +390,7 @@ def test_purchase_return_journal_copies_po_line_dimensions(
     rows = _journal_rows(platform_engine, "PURCHASE_RETURN", body["id"])
     assert _dims_for(rows, "2100") == _BS_DIMS  # Dr AP control (liability)
     assert _dims_for(rows, "1300") == _BS_DIMS  # Cr Inventory (asset)
-    assert _dims_for(rows, "2300") == _BS_DIMS  # Cr VAT Input (asset)
+    assert _dims_for(rows, "1420") == _BS_DIMS  # Cr VAT Input (asset)
 
 
 def test_sales_return_restock_journal_copies_so_line_dimensions(

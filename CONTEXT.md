@@ -187,7 +187,7 @@ Features 01–22, 24–28, 30, 38, 40 and 41 are implemented. Feature 48 is in p
     excess held as customer credit); credit notes on the same aggregate
     apply to the original invoice first, excess to unapplied customer
     credit; write-offs post Dr Write-Off Expense / Cr AR (new seeded
-    WRITE_OFF account 5160) with a reconciling allocation and mandatory
+    WRITE_OFF account 5620) with a reconciling allocation and mandatory
     reason, no VAT relief; RMA returns pair a Stock IN (restock at the
     COGS cost snapshotted at dispatch, quarantine, or scrap) with a linked
     credit note, completing only when both parts are recorded (non-stocked
@@ -209,7 +209,7 @@ Features 01–22, 24–28, 30, 38, 40 and 41 are implemented. Feature 48 is in p
     as-at-date reconciliation sessions matching journal lines exact → fuzzy
     (±0.01/±3 days) → manual with derived reconciled state and immutable
     finalised sessions (R2R-36); charges/interest post from the rec screen by
-    kind to the seeded 5170/4110 roles or are excluded with a reason (R2R-37)
+    kind to the seeded 5720/4160 roles or are excluded with a reason (R2R-37)
     (`backend/app/domains/finance/banking/`; screens under
     `frontend/src/features/banking/`).
   - **18 Forecasting and reorder suggestions** — one live forecast row per

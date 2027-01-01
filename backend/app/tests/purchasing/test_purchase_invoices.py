@@ -21,7 +21,6 @@ from sqlalchemy.orm import Session
 
 from app.domains.finance.ledger.models import (
     Account,
-    AccountDeterminationRule,
     JournalEntry,
     VatCode,
 )
@@ -58,32 +57,11 @@ def invoice_world(client: TestClient, session: Session) -> dict[str, Any]:
     w = receiving_world(client, session)
     vat_row = session.get(VatCode, uuid.UUID(w["vat"]["id"]))
     assert vat_row is not None
-    vat_input = session.execute(select(Account).where(Account.code == "2300")).scalar_one()
+    vat_input = session.execute(select(Account).where(Account.code == "1420")).scalar_one()
     vat_row.input_account_id = vat_input.id
-    expense = Account(
-        code="5200",
-        name="Purchase Expense",
-        account_type="EXPENSE",
-        is_header=False,
-        is_control=False,
-        is_system=False,
-        is_active=True,
-        created_by="system",
-        updated_by="system",
-    )
-    session.add(expense)
-    session.flush()
-    session.add(
-        AccountDeterminationRule(
-            transaction_type="GENERIC",
-            role="PURCHASE_EXPENSE",
-            account_id=expense.id,
-            priority=0,
-            is_active=True,
-            created_by="system",
-            updated_by="system",
-        )
-    )
+    # Issue 112 seeds 5200 (Gross Wages) and wires PURCHASE_EXPENSE to the
+    # system Purchases account 5105, so reuse that seeded pair directly.
+    expense = session.execute(select(Account).where(Account.code == "5105")).scalar_one()
     session.commit()
     w["expense_account_id"] = str(expense.id)
     return w
@@ -341,7 +319,7 @@ def test_P2P_20_invoice_posts_grni_vat_ppv_ap(
     assert dec(body["grand_total"]) == Decimal("72.00")
     lines = journal_map(platform_engine, body["journal_entry_id"])
     assert lines["2150"] == (Decimal("50.00"), Decimal("0.00"))  # Dr GRNI at receipt net
-    assert lines["2300"] == (Decimal("12.00"), Decimal("0.00"))  # Dr VAT Input
+    assert lines["1420"] == (Decimal("12.00"), Decimal("0.00"))  # Dr VAT Input
     assert lines["5150"] == (Decimal("10.00"), Decimal("0.00"))  # Dr PPV
     assert lines["2100"] == (Decimal("0.00"), Decimal("72.00"))  # Cr AP gross
 
@@ -378,7 +356,7 @@ def test_R2R_25_ppv_posting(
     assert dec(body["lines"][0]["price_variance_amount"]) == Decimal("-10.00")
     lines = journal_map(platform_engine, body["journal_entry_id"])
     assert lines["2150"] == (Decimal("50.00"), Decimal("0.00"))
-    assert lines["2300"] == (Decimal("8.00"), Decimal("0.00"))
+    assert lines["1420"] == (Decimal("8.00"), Decimal("0.00"))
     assert lines["5150"] == (Decimal("0.00"), Decimal("10.00"))  # Cr PPV
     assert lines["2100"] == (Decimal("0.00"), Decimal("48.00"))
     assert dec(body["grand_total"]) == Decimal("48.00")
@@ -428,8 +406,8 @@ def test_P2P_25_purchase_charge_posts_to_expense_not_inventory(
     assert dec(body["charge_vat_total"]) == Decimal("1.00")
     assert dec(body["grand_total"]) == Decimal("66.00")
     lines = journal_map(platform_engine, body["journal_entry_id"])
-    assert lines["5200"] == (Decimal("5.00"), Decimal("0.00"))  # Dr charge expense
-    assert lines["2300"] == (Decimal("11.00"), Decimal("0.00"))  # line VAT 10 + charge VAT 1
+    assert lines["5105"] == (Decimal("5.00"), Decimal("0.00"))  # Dr charge expense (5105)
+    assert lines["1420"] == (Decimal("11.00"), Decimal("0.00"))  # line VAT 10 + charge VAT 1
     assert lines["2100"] == (Decimal("0.00"), Decimal("66.00"))
     assert "1300" not in lines
     assert product_wac(platform_engine, w["product"]["id"]) == dec("10.0000")
@@ -764,8 +742,8 @@ def test_non_stock_invoice_from_confirmed_po(
     assert line["purchase_expense_account_id"] == w["expense_account_id"]
     assert body["match_result"] == "MATCHED"
     lines = journal_map(platform_engine, body["journal_entry_id"])
-    assert lines["5200"] == (Decimal("30.00"), Decimal("0.00"))  # Dr Purchase Expense
-    assert lines["2300"] == (Decimal("6.00"), Decimal("0.00"))  # Dr VAT Input
+    assert lines["5105"] == (Decimal("30.00"), Decimal("0.00"))  # Dr Purchase Expense (5105)
+    assert lines["1420"] == (Decimal("6.00"), Decimal("0.00"))  # Dr VAT Input
     assert lines["2100"] == (Decimal("0.00"), Decimal("36.00"))  # Cr AP
     assert "2150" not in lines  # no GRNI for non-stock
 

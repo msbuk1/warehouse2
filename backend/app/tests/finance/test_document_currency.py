@@ -508,7 +508,7 @@ def test_FX_01_journal_lines_stay_base_currency(
 
     lines = journal_map(platform_engine, invoice["journal_entry_id"])
     assert lines["2150"] == (Decimal("40.00"), Decimal("0.00"))
-    assert lines["2300"] == (Decimal("8.00"), Decimal("0.00"))
+    assert lines["1420"] == (Decimal("8.00"), Decimal("0.00"))
     assert lines["2100"] == (Decimal("0.00"), Decimal("48.00"))
     # Every posted amount is one of the header's base twins; no FC amount
     # (50 / 10 / 60) and no second currency column on the line.
@@ -571,13 +571,13 @@ def test_FX_05_grni_clearing_splits_ppv_and_fx_realised(
     assert receipt_base + ppv + fx == document_base
 
     lines = journal_map(platform_engine, invoice["journal_entry_id"])
-    assert set(lines) == {"2150", "5150", "5180", "2300", "2100"}
+    assert set(lines) == {"2150", "5150", "5730", "1420", "2100"}
     assert lines["2150"] == (Decimal("40.00"), Decimal("0.00"))  # GRNI at receipt rate
     assert lines["5150"] == (Decimal("4.16"), Decimal("0.00"))  # PPV price element
-    assert lines["5180"] == (Decimal("1.67"), Decimal("0.00"))  # FX_REALISED rate element
-    assert lines["2300"] == (Decimal("9.17"), Decimal("0.00"))  # VAT at invoice rate
+    assert lines["5730"] == (Decimal("1.67"), Decimal("0.00"))  # FX_REALISED rate element
+    assert lines["1420"] == (Decimal("9.17"), Decimal("0.00"))  # VAT at invoice rate
     assert lines["2100"] == (Decimal("0.00"), Decimal("55.00"))  # AP = base(net)+base(vat)
-    assert lines["2150"][0] + lines["5150"][0] + lines["5180"][0] == Decimal("45.83")
+    assert lines["2150"][0] + lines["5150"][0] + lines["5730"][0] == Decimal("45.83")
 
     # Both rates NULL is today's GBP behaviour: raw difference to PPV, FX 0.
     assert grni_split(
@@ -618,12 +618,12 @@ def test_FX_05_inventory_converts_at_receipt_rate_not_invoice_rate(
     assert "1300" not in invoice_lines
     assert "5150" not in invoice_lines  # only the rate move here, PPV is zero
     assert invoice_lines["2150"] == (Decimal("40.00"), Decimal("0.00"))
-    assert invoice_lines["5180"] == (Decimal("1.67"), Decimal("0.00"))
-    assert invoice_lines["2300"] == (Decimal("8.33"), Decimal("0.00"))
+    assert invoice_lines["5730"] == (Decimal("1.67"), Decimal("0.00"))
+    assert invoice_lines["1420"] == (Decimal("8.33"), Decimal("0.00"))
     assert invoice_lines["2100"] == (Decimal("0.00"), Decimal("50.00"))
     # Inventory was debited once at the receipt rate (40.00) and the invoice's
     # 41.67 base never restated it.
-    assert invoice_lines["2150"][0] + invoice_lines["5180"][0] + invoice_lines["2300"][0] == (
+    assert invoice_lines["2150"][0] + invoice_lines["5730"][0] + invoice_lines["1420"][0] == (
         Decimal("50.00")
     )
 
@@ -776,7 +776,7 @@ def test_gbp_documents_unchanged_by_slice_two(
     }
     assert journal_map(platform_engine, invoice["journal_entry_id"]) == {
         "2150": (Decimal("50.00"), Decimal("0.00")),
-        "2300": (Decimal("12.00"), Decimal("0.00")),
+        "1420": (Decimal("12.00"), Decimal("0.00")),
         "5150": (Decimal("10.00"), Decimal("0.00")),
         "2100": (Decimal("0.00"), Decimal("72.00")),
     }

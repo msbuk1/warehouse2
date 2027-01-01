@@ -34,6 +34,7 @@ from app.domains.finance.ledger.models import (
     JournalEntry,
 )
 from app.domains.finance.ledger.service import (
+    CHART_SEED,
     SYSTEM_ACCOUNTS,
     AccountService,
     FiscalCalendarService,
@@ -158,10 +159,22 @@ def _simple_lines(
     ]
 
 
+def _all_accounts(client: TestClient) -> list[dict[str, Any]]:
+    """Every account row, paging past the first 100 (issue 112 seeds 105)."""
+
+    rows: list[dict[str, Any]] = []
+    page = 1
+    while True:
+        response = client.get("/api/v1/accounts", params={"page_size": 100, "page": page})
+        assert response.status_code == 200, response.text
+        rows.extend(response.json()["data"])
+        if len(rows) >= response.json()["pagination"]["total"]:
+            return rows
+        page += 1
+
+
 def _api_account_id(client: TestClient, code: str) -> str:
-    response = client.get("/api/v1/accounts", params={"page_size": 100})
-    assert response.status_code == 200, response.text
-    for row in response.json()["data"]:
+    for row in _all_accounts(client):
         if row["code"] == code:
             return str(row["id"])
     raise AssertionError(f"account {code} not listed")
@@ -170,9 +183,7 @@ def _api_account_id(client: TestClient, code: str) -> str:
 def _api_manual_account_id(client: TestClient, code: str) -> str:
     """API mirror of :func:`_manual_account` for journal payloads (R2R-86)."""
 
-    response = client.get("/api/v1/accounts", params={"page_size": 100})
-    assert response.status_code == 200, response.text
-    rows = {row["code"]: row for row in response.json()["data"]}
+    rows = {row["code"]: row for row in _all_accounts(client)}
     if f"{code}T" in rows:
         return str(rows[f"{code}T"]["id"])
     source = rows[code]
@@ -516,7 +527,8 @@ def test_R2R_50_fiscal_year_start_month_is_a_setting(
     # GRNI and year-end clearing are seeded to the canonical accounts.
     assert body["grni_account_id"] is not None
     assert body["year_end_clearing_account_id"] is not None
-    assert body["vat_clearing_account_id"] is None
+    # Issue 112 seeds the VAT clearing setting to account 2210.
+    assert body["vat_clearing_account_id"] == str(_account(ledger_session, "2210").id)
     assert body["payment_run_sun"] is None
     assert body["originating_sort_code"] is None
     assert body["originating_account_number"] is None
@@ -1078,12 +1090,24 @@ def test_R2R_65_journal_import_posts_no_drafts(
 def test_system_accounts_cannot_be_retyped_or_deactivated(
     admin_client: TestClient, ledger_session: Session
 ) -> None:
-    accounts = admin_client.get("/api/v1/accounts", params={"page_size": 100})
-    assert accounts.status_code == 200, accounts.text
-    seeded = [row for row in accounts.json()["data"] if row["is_system"]]
-    assert {row["code"] for row in seeded} == {code for code, _name, _t, _c in SYSTEM_ACCOUNTS}
-    # 16 before feature 32; 5180/5185 (FX_REALISED/FX_UNREALISED) take it to 18.
-    assert len(seeded) == 18
+    all_rows: list[dict[str, Any]] = []
+    page = 1
+    while True:
+        accounts = admin_client.get("/api/v1/accounts", params={"page_size": 100, "page": page})
+        assert accounts.status_code == 200, accounts.text
+        all_rows.extend(accounts.json()["data"])
+        if len(all_rows) >= accounts.json()["pagination"]["total"]:
+            break
+        page += 1
+    seeded = [row for row in all_rows if row["is_system"]]
+    # Issue 112: the full standard chart seeds headers plus every
+    # determination-pointed account as system accounts (41 rows), and
+    # SYSTEM_ACCOUNTS keeps the pre-112 non-header system view (25).
+    assert {row["code"] for row in seeded} == {seed.code for seed in CHART_SEED if seed.is_system}
+    assert {code for code, _name, _t, _c in SYSTEM_ACCOUNTS} == {
+        seed.code for seed in CHART_SEED if seed.is_system and not seed.is_header
+    }
+    assert len(seeded) == 41
 
     cash_id = _api_account_id(admin_client, "1100")
     retyped = admin_client.patch(
@@ -1127,9 +1151,7 @@ def test_system_accounts_cannot_be_retyped_or_deactivated(
 
     _generate_for_today(ledger_session)
     ledger_session.expire_all()
-    header = AccountService(ledger_session).create(
-        actor="admin", code="1000", name="Assets Header", account_type="ASSET", is_header=True
-    )
+    header = _account(ledger_session, "1000")  # seeded Assets header (issue 112)
     control = AccountService(ledger_session).create(
         actor="admin", code="1199", name="Control", account_type="ASSET", is_control=True
     )
@@ -1241,6 +1263,122 @@ def test_permission_catalogue_includes_ledger_scopes_and_roles(
     assert administrator >= LEDGER_SCOPES
 
 
+def test_R2R_01_standard_chart_seeded_with_headers_and_categories(
+    ledger_session: Session,
+) -> None:
+    """Issue 112: every chart code seeds once, headers flagged, renumbered."""
+    accounts = list(ledger_session.execute(select(Account)).scalars().all())
+    by_code = {account.code: account for account in accounts}
+    assert len(by_code) == len(accounts)  # each code present exactly once
+    assert set(by_code) == {seed.code for seed in CHART_SEED}
+    for seed in CHART_SEED:
+        account = by_code[seed.code]
+        assert account.name == seed.name
+        assert account.account_type == seed.account_type
+        assert account.is_header is seed.is_header
+        assert account.is_control is seed.is_control
+        assert account.is_system is seed.is_system
+        assert account.report_category == seed.report_category
+        if seed.parent_code is None:
+            assert account.parent_id is None
+        else:
+            assert account.parent_id == by_code[seed.parent_code].id
+    # Renumbered pre-v1 codes present; the out-of-band codes are gone.
+    assert {"1420", "4160", "5620", "5720", "5730", "5735"} <= set(by_code)
+    assert not ({"2300", "4110", "5160", "5170", "5180", "5185"} & set(by_code))
+    assert by_code["5105"].parent_id == by_code["5010"].id
+
+
+def test_account_parent_must_be_same_type_header(ledger_session: Session) -> None:
+    """Issue 112: parent must be a header of the same account type."""
+    service = AccountService(ledger_session)
+    plain = service.create(actor="test", code="1093", name="Plain", account_type="ASSET")
+    ledger_session.commit()
+    with pytest.raises(UnprocessableError):
+        service.create(
+            actor="test",
+            code="1094",
+            name="Child",
+            account_type="ASSET",
+            parent_id=plain.id,
+        )
+    ledger_session.rollback()
+
+    liability_header = service.create(
+        actor="test",
+        code="2091",
+        name="Liability Header",
+        account_type="LIABILITY",
+        is_header=True,
+    )
+    ledger_session.commit()
+    with pytest.raises(UnprocessableError):
+        service.create(
+            actor="test",
+            code="1096",
+            name="Wrong Type Child",
+            account_type="ASSET",
+            parent_id=liability_header.id,
+        )
+    ledger_session.rollback()
+
+    # A same-type header parent is accepted (create and reparent).
+    asset_header = service.create(
+        actor="test",
+        code="1095",
+        name="Asset Header",
+        account_type="ASSET",
+        is_header=True,
+    )
+    child = service.create(actor="test", code="1097", name="Child", account_type="ASSET")
+    ledger_session.commit()
+    updated = service.update(actor="test", account_id=child.id, parent_id=asset_header.id)
+    assert updated.parent_id == asset_header.id
+    ledger_session.commit()
+    # Reparenting onto a non-header is refused on update too.
+    with pytest.raises(UnprocessableError):
+        service.update(actor="test", account_id=child.id, parent_id=plain.id)
+    ledger_session.rollback()
+
+
+def test_account_reparent_rejects_cycle(ledger_session: Session) -> None:
+    """Issue 112: reparenting beneath a descendant would create a cycle."""
+    service = AccountService(ledger_session)
+    top = service.create(
+        actor="test", code="1098", name="Top", account_type="ASSET", is_header=True
+    )
+    middle = service.create(
+        actor="test",
+        code="1099",
+        name="Middle",
+        account_type="ASSET",
+        is_header=True,
+        parent_id=top.id,
+    )
+    leaf = service.create(
+        actor="test",
+        code="1090",
+        name="Leaf Header",
+        account_type="ASSET",
+        is_header=True,
+        parent_id=middle.id,
+    )
+    ledger_session.commit()
+    with pytest.raises(UnprocessableError):
+        service.update(actor="test", account_id=top.id, parent_id=leaf.id)
+    ledger_session.rollback()
+    with pytest.raises(UnprocessableError):
+        service.update(actor="test", account_id=top.id, parent_id=middle.id)
+    ledger_session.rollback()
+    with pytest.raises(UnprocessableError):
+        service.update(actor="test", account_id=top.id, parent_id=top.id)
+    ledger_session.rollback()
+    # Type change on a header with children is refused as well.
+    with pytest.raises(UnprocessableError):
+        service.update(actor="test", account_id=top.id, account_type="LIABILITY")
+    ledger_session.rollback()
+
+
 def test_0017_migration_reversibility_and_seeds(test_database_url: str) -> None:
     """0017 upgrades and downgrades cleanly; seeds land; line check refuses
     a two-sided journal line at the database boundary."""
@@ -1272,8 +1410,8 @@ def test_0017_migration_reversibility_and_seeds(test_database_url: str) -> None:
             system_accounts = connection.execute(
                 text("SELECT count(*) FROM account WHERE is_system")
             ).scalar_one()
-            # 16 before feature 32; 5180/5185 take it to 18 (32B, answer 7).
-            assert system_accounts == 18
+            # Issue 112 standard chart: 16 headers + 25 determination accounts.
+            assert system_accounts == 41
             vat_codes = connection.execute(text("SELECT count(*) FROM vat_code")).scalar_one()
             assert vat_codes == 5
             settings_row = connection.execute(
