@@ -510,6 +510,32 @@ const SCHEMA = {
         },
       ],
     },
+    {
+      name: "reporting_stock_balances",
+      columns: [
+        { name: "product_code", category: "text", data_type: "text", is_key: false },
+        { name: "product_name", category: "text", data_type: "text", is_key: false },
+        { name: "warehouse_code", category: "text", data_type: "text", is_key: false },
+        { name: "location_code", category: "text", data_type: "text", is_key: false },
+        { name: "on_hand", category: "numeric", data_type: "numeric", is_key: false },
+        { name: "allocated", category: "numeric", data_type: "numeric", is_key: false },
+        { name: "available", category: "numeric", data_type: "numeric", is_key: false },
+        { name: "reorder_point", category: "numeric", data_type: "numeric", is_key: false },
+      ],
+    },
+    {
+      name: "reporting_products",
+      columns: [
+        { name: "product_code", category: "text", data_type: "text", is_key: false },
+        { name: "product_name", category: "text", data_type: "text", is_key: false },
+        { name: "type_code", category: "text", data_type: "text", is_key: false },
+        { name: "type_name", category: "text", data_type: "text", is_key: false },
+        { name: "category_code", category: "text", data_type: "text", is_key: false },
+        { name: "category_name", category: "text", data_type: "text", is_key: false },
+        { name: "retail_price", category: "numeric", data_type: "numeric", is_key: false },
+        { name: "wac", category: "numeric", data_type: "numeric", is_key: false },
+      ],
+    },
   ],
   limits: { default_limit: 1000, max_limit: 5000, timeout_ms: 30000 },
   configured: true,
@@ -847,6 +873,14 @@ async function typeSql(page: Page, sql: string) {
   await page.keyboard.insertText(sql);
 }
 
+async function continueBuilder(page: Page) {
+  await page.getByTestId("qw-step-continue").click();
+}
+
+async function goToBuilderStep(page: Page, step: number) {
+  await page.getByTestId(`qw-step-button-${step}`).click();
+}
+
 async function optionValues(page: Page, testId: string): Promise<string[]> {
   return page
     .getByTestId(testId)
@@ -879,7 +913,7 @@ test("reporting cubes panel and builder present friendly cube metadata", async (
   await setup(page);
   await page.goto("/query-writer");
   await expect(page.locator("#qw-schema-title")).toHaveText("Reporting cubes");
-  await expect(page.getByText("7 cubes · Read only")).toBeVisible();
+  await expect(page.getByText("9 cubes · Read only")).toBeVisible();
   await expect(page.getByText("Approved views")).toHaveCount(0);
 
   const journalCube = page.getByTestId(
@@ -932,7 +966,7 @@ test("reporting cubes panel and builder present friendly cube metadata", async (
 test("new reporting cubes show friendly metadata and appear in the picker", async ({ page }) => {
   await setup(page);
   await page.goto("/query-writer");
-  await expect(page.getByText("7 cubes · Read only")).toBeVisible();
+  await expect(page.getByText("9 cubes · Read only")).toBeVisible();
   const viewSelect = page.getByTestId("qw-view-select");
   const cubes = [
     {
@@ -983,6 +1017,10 @@ test("new reporting cubes show friendly metadata and appear in the picker", asyn
   await expect(viewHint).toContainText(
     "Shipment header, sales order, customer, warehouse, product, picked/shipped quantities and COGS already joined.",
   );
+  await page
+    .getByTestId("qw-rail-column-reporting_shipment_lines-shipment_number")
+    .click();
+  await continueBuilder(page);
   await expect(
     page.getByTestId("qw-field-select").locator('option[value="shipment_number"]'),
   ).toHaveCount(1);
@@ -1010,6 +1048,7 @@ test("view-only reporter sees the read-only banner and no run or save buttons", 
 test("visual builder run posts a parameterised definition and renders results", async ({ page }) => {
   const state = await setup(page);
   await page.goto("/query-writer");
+  await continueBuilder(page);
   await page.getByTestId("qw-field-select").selectOption("account_code");
   await page.getByTestId("qw-add-field").click();
   await page.getByTestId("qw-field-select").selectOption("debit");
@@ -1017,11 +1056,13 @@ test("visual builder run posts a parameterised definition and renders results", 
   await expect(page.getByTestId("qw-field-chip-account_code")).toBeVisible();
   await expect(page.getByTestId("qw-field-chip-debit")).toBeVisible();
 
+  await continueBuilder(page);
   await page.getByTestId("qw-add-filter").click();
   await page.getByTestId("qw-filter-field-0").selectOption("debit");
   await page.getByTestId("qw-filter-op-0").selectOption("gte");
   await page.getByTestId("qw-filter-value-0").fill("100");
 
+  await continueBuilder(page);
   await page.getByTestId("qw-sort-key").selectOption("account_code");
   await page.getByTestId("qw-add-sort").click();
 
@@ -1045,6 +1086,7 @@ test("visual builder run posts a parameterised definition and renders results", 
 test("builder group by and aggregate runs with the compiled definition", async ({ page }) => {
   const state = await setup(page);
   await page.goto("/query-writer");
+  await continueBuilder(page);
   await page.getByTestId("qw-group-select").selectOption("account_code");
   await page.getByTestId("qw-add-group").click();
   await page.getByTestId("qw-aggregate-function").selectOption("sum");
@@ -1071,6 +1113,7 @@ test("builder hides ID columns by default in every selector", async ({ page }) =
     .getByTestId("qw-view-select")
     .selectOption("reporting_sales_invoice_lines");
 
+  await continueBuilder(page);
   const fieldValues = await optionValues(page, "qw-field-select");
   expect(fieldValues).toContain("customer_code");
   expect(fieldValues).toContain("product_code");
@@ -1097,15 +1140,19 @@ test("builder hides ID columns by default in every selector", async ({ page }) =
   expect(sumValues).not.toContain("customer_code");
   expect(sumValues).not.toContain("customer_id");
 
+  await page.getByTestId("qw-field-select").selectOption("customer_code");
+  await page.getByTestId("qw-add-field").click();
+
+  await continueBuilder(page);
   await page.getByTestId("qw-add-filter").click();
   const filterValues = await optionValues(page, "qw-filter-field-0");
   expect(filterValues).toContain("customer_code");
   expect(filterValues).not.toContain("customer_id");
   expect(filterValues).not.toContain("product_id");
   expect(filterValues).not.toContain("dimension_value_ids");
+  await page.getByTestId("qw-filter-value-0").fill("test");
 
-  await page.getByTestId("qw-field-select").selectOption("customer_code");
-  await page.getByTestId("qw-add-field").click();
+  await continueBuilder(page);
   const sortValues = await optionValues(page, "qw-sort-key");
   expect(sortValues).toContain("customer_code");
   expect(sortValues).not.toContain("customer_id");
@@ -1122,6 +1169,7 @@ test("toggling SHOW ID COLUMNS reveals ID columns with ID labels", async ({ page
   await showIds.check();
   await expect(showIds).toBeChecked();
 
+  await continueBuilder(page);
   await expect(
     page.getByTestId("qw-field-select").locator('option[value="customer_id"]'),
   ).toHaveText("customer_id · text · ID");
@@ -1133,10 +1181,6 @@ test("toggling SHOW ID COLUMNS reveals ID columns with ID labels", async ({ page
   await expect(
     page.getByTestId("qw-group-select").locator('option[value="customer_id"]'),
   ).toHaveCount(1);
-  await page.getByTestId("qw-add-filter").click();
-  await expect(
-    page.getByTestId("qw-filter-field-0").locator('option[value="product_id"]'),
-  ).toHaveText("product_id · text · ID");
   await page.getByTestId("qw-aggregate-function").selectOption("count");
   await expect(
     page.getByTestId("qw-aggregate-field").locator('option[value="customer_id"]'),
@@ -1144,17 +1188,29 @@ test("toggling SHOW ID COLUMNS reveals ID columns with ID labels", async ({ page
 
   await page.getByTestId("qw-field-select").selectOption("customer_id");
   await page.getByTestId("qw-add-field").click();
+
+  await continueBuilder(page);
+  await page.getByTestId("qw-add-filter").click();
+  await expect(
+    page.getByTestId("qw-filter-field-0").locator('option[value="product_id"]'),
+  ).toHaveText("product_id · text · ID");
+  await page.getByTestId("qw-filter-value-0").fill("test");
+
+  await continueBuilder(page);
   await expect(
     page.getByTestId("qw-sort-key").locator('option[value="customer_id"]'),
   ).toHaveCount(1);
 
+  await goToBuilderStep(page, 1);
   await showIds.uncheck();
+  await goToBuilderStep(page, 2);
   expect(await optionValues(page, "qw-field-select")).not.toContain("product_id");
   expect(await optionValues(page, "qw-group-select")).not.toContain("product_id");
-  expect(await optionValues(page, "qw-filter-field-0")).not.toContain(
+  expect(await optionValues(page, "qw-aggregate-field")).not.toContain(
     "product_id",
   );
-  expect(await optionValues(page, "qw-aggregate-field")).not.toContain(
+  await goToBuilderStep(page, 3);
+  expect(await optionValues(page, "qw-filter-field-0")).not.toContain(
     "product_id",
   );
 });
@@ -1207,6 +1263,7 @@ test("builder run over business columns shows friendly values", async ({ page })
   await page
     .getByTestId("qw-view-select")
     .selectOption("reporting_sales_invoice_lines");
+  await continueBuilder(page);
   await page.getByTestId("qw-field-select").selectOption("customer_code");
   await page.getByTestId("qw-add-field").click();
   await page.getByTestId("qw-field-select").selectOption("product_code");
@@ -1257,23 +1314,26 @@ test("loading a saved builder query with ID columns keeps chips and filters edit
   await expect(page.getByTestId("qw-loaded-query")).toContainText(
     "Invoices per customer id",
   );
+  await goToBuilderStep(page, 1);
   await expect(page.getByTestId("qw-show-ids")).not.toBeChecked();
+  await goToBuilderStep(page, 2);
   await expect(page.getByTestId("qw-field-chip-customer_id")).toBeVisible();
   await expect(page.getByTestId("qw-field-chip-customer_id")).toContainText(
     "customer_id",
   );
-  const filterField = page.getByTestId("qw-filter-field-0");
-  await expect(filterField).toHaveValue("customer_id");
-  await expect(
-    filterField.locator('option[value="customer_id"]'),
-  ).toHaveText("customer_id · text · ID");
-  await expect(page.getByTestId("qw-filter-value-0")).toHaveValue(customerId);
   await expect(
     page.getByTestId("qw-field-select").locator('option[value="customer_id"]'),
   ).toHaveCount(1);
   await expect(
     page.getByTestId("qw-field-select").locator('option[value="product_id"]'),
   ).toHaveCount(0);
+  await continueBuilder(page);
+  const filterField = page.getByTestId("qw-filter-field-0");
+  await expect(filterField).toHaveValue("customer_id");
+  await expect(
+    filterField.locator('option[value="customer_id"]'),
+  ).toHaveText("customer_id · text · ID");
+  await expect(page.getByTestId("qw-filter-value-0")).toHaveValue(customerId);
   await page.getByTestId("qw-run-button").click();
   await expect(page.getByTestId("qw-results-table")).toContainText("CUST-001");
   expect(state.runBodies[0]).toMatchObject({
@@ -1388,9 +1448,11 @@ test("clicking a saved builder query loads it into the builder and runs it", asy
   await expect(page.getByTestId("qw-loaded-query")).toContainText(
     "Balances by account",
   );
+  await goToBuilderStep(page, 1);
   await expect(page.getByTestId("qw-view-select")).toHaveValue(
     "reporting_account_daily_balances",
   );
+  await goToBuilderStep(page, 2);
   await expect(page.getByTestId("qw-group-chip-account_code")).toBeVisible();
   await expect(
     page.getByTestId("qw-aggregate-chip-sum_total_debit"),
@@ -1504,4 +1566,180 @@ test("unconfigured reporting login disables running and shows a banner", async (
     "The Query Writer is not configured",
   );
   await expect(page.getByTestId("qw-run-button")).toBeDisabled();
+});
+
+test("QRY-02 wizard steps build a grouped report in thinking order", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto("/query-writer");
+  await expect(page.getByTestId("qw-step-button-1")).toBeVisible();
+  await page
+    .getByTestId("qw-view-select")
+    .selectOption("reporting_sales_invoice_lines");
+  await continueBuilder(page);
+
+  await page.getByTestId("qw-group-select").selectOption("customer_code");
+  await page.getByTestId("qw-add-group").click();
+  await page.getByTestId("qw-aggregate-function").selectOption("sum");
+  await page.getByTestId("qw-aggregate-field").selectOption("line_amount");
+  await page.getByTestId("qw-add-aggregate").click();
+  await expect(page.getByTestId("qw-builder-summary")).toContainText(
+    "customer_code",
+  );
+
+  await continueBuilder(page);
+  await expect(page.getByTestId("qw-field-select")).toHaveCount(0);
+  await page.getByTestId("qw-add-filter").click();
+  await page.getByTestId("qw-filter-value-0").fill("CUST-001");
+
+  await continueBuilder(page);
+  await expect(page.getByTestId("qw-row-limit")).toBeVisible();
+  await page.getByTestId("qw-sort-key").selectOption("sum_line_amount");
+  await page.getByTestId("qw-add-sort").click();
+
+  await continueBuilder(page);
+  await expect(page.getByTestId("qw-builder-review")).toContainText(
+    "customer_code",
+  );
+
+  await page.getByTestId("qw-step-back").click();
+  await page.getByTestId("qw-step-back").click();
+  await page.getByTestId("qw-step-back").click();
+  await expect(page.getByTestId("qw-group-chip-customer_code")).toBeVisible();
+
+  await page.getByTestId("qw-run-button").click();
+  await expect(page.getByTestId("qw-results-table")).toContainText("125.50");
+  expect(state.runBodies[0]).toMatchObject({
+    mode: "BUILDER",
+    definition: {
+      view: "reporting_sales_invoice_lines",
+      group_by: ["customer_code"],
+      aggregates: [{ function: "sum", field: "line_amount" }],
+      filters: [{ field: "customer_code", operator: "eq", value: "CUST-001" }],
+      sort: [{ key: "sum_line_amount", direction: "asc" }],
+    },
+  });
+});
+
+test("QRY-02 wizard validation stops a grouped report with a plain field and a total over text", async ({ page }) => {
+  await setup(page, {
+    saved: [
+      savedRow({
+        id: "saved-grouped-plain",
+        name: "Grouped with plain field",
+        mode: "BUILDER",
+        sql_text: null,
+        definition: {
+          view: "reporting_sales_invoice_lines",
+          fields: ["customer_code", "product_name"],
+          group_by: ["customer_code"],
+          aggregates: [{ field: "line_amount", function: "sum" }],
+          filters: [],
+          sort: [],
+        },
+      }),
+      savedRow({
+        id: "saved-sum-text",
+        name: "Total over text",
+        mode: "BUILDER",
+        sql_text: null,
+        definition: {
+          view: "reporting_sales_invoice_lines",
+          fields: [],
+          group_by: ["customer_name"],
+          aggregates: [{ field: "customer_code", function: "sum" }],
+          filters: [],
+          sort: [],
+        },
+      }),
+    ],
+  });
+  await page.goto("/query-writer");
+  await page.getByText("Grouped with plain field").click();
+  await expect(page.getByTestId("qw-field-chip-product_name")).toBeVisible();
+  await continueBuilder(page);
+  await expect(page.getByTestId("qw-step-error")).toContainText("plain field");
+  await expect(page.getByTestId("qw-add-filter")).toHaveCount(0);
+
+  await page
+    .getByTestId("qw-field-chip-product_name")
+    .getByRole("button", { name: "Remove field product_name" })
+    .click();
+  await continueBuilder(page);
+  await expect(page.getByTestId("qw-add-filter")).toBeVisible();
+
+  await page.getByText("Total over text").click();
+  await continueBuilder(page);
+  await expect(page.getByTestId("qw-step-error")).toContainText(
+    "needs a number column",
+  );
+});
+
+test("QRY-03 raw mode suggests approved names and starters insert runnable SQL", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto("/query-writer");
+  await page.getByRole("button", { name: "Raw SQL", exact: true }).click();
+  await expect(page.getByTestId("qw-params-help")).toContainText(":code");
+
+  await page.getByTestId("qw-starter-sales-by-customer").click();
+  const editor = page.getByTestId("qw-sql-editor");
+  await expect(editor).toContainText("reporting_sales_invoice_lines");
+  await expect(editor).toContainText("SUM(net_amount)");
+  await page.getByTestId("qw-run-button").click();
+  await expect(page.getByTestId("qw-results-table")).toContainText(
+    "warehouse2_reporting",
+  );
+  expect(String(state.runBodies[0]?.sql ?? "")).toContain(
+    "FROM reporting_sales_invoice_lines",
+  );
+
+  await editor.locator(".cm-content").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" cust");
+  await expect(page.locator(".cm-tooltip-autocomplete")).toContainText(
+    "customer_code",
+  );
+
+  await page.getByTestId("qw-starter-stock-below-reorder-point").click();
+  await expect(editor).toContainText("reporting_stock_balances");
+  await expect(editor).toContainText("available < reorder_point");
+
+  await page.getByTestId("qw-starter-products-by-type").click();
+  await expect(editor).toContainText("reporting_products");
+  await expect(editor).toContainText("type_code");
+});
+
+test("QRY-09 rail selects a cube in builder mode and inserts names in raw mode", async ({ page }) => {
+  await setup(page);
+  await page.goto("/query-writer");
+
+  const salesCube = page.getByTestId(
+    "qw-schema-view-reporting_sales_invoice_lines",
+  );
+  await salesCube.locator("summary").click();
+  await page
+    .getByTestId("qw-rail-cube-reporting_sales_invoice_lines")
+    .click();
+  await expect(page.getByTestId("qw-view-select")).toHaveValue(
+    "reporting_sales_invoice_lines",
+  );
+  await salesCube
+    .getByTestId("qw-rail-column-reporting_sales_invoice_lines-customer_code")
+    .click();
+  await continueBuilder(page);
+  await expect(page.getByTestId("qw-field-chip-customer_code")).toBeVisible();
+
+  await page.getByRole("button", { name: "Raw SQL", exact: true }).click();
+  const editor = page.getByTestId("qw-sql-editor");
+  await editor.locator(".cm-content").click();
+  const journalCube = page.getByTestId(
+    "qw-schema-view-reporting_journal_lines",
+  );
+  await journalCube
+    .getByTestId("qw-rail-column-reporting_journal_lines-account_code")
+    .click();
+  await expect(editor).toContainText("account_code");
+  await journalCube
+    .getByTestId("qw-rail-cube-reporting_journal_lines")
+    .click();
+  await expect(editor).toContainText("SELECT * FROM reporting_journal_lines");
 });
