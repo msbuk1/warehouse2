@@ -29,7 +29,13 @@ def test_20261231_0084_standard_chart_migration_and_downgrade(
     get_settings.cache_clear()
     engine = create_engine(test_database_url)
     try:
-        command.downgrade(config, PREVIOUS)
+        # Rebuild to the previous revision instead of downgrading to it:
+        # finance fixtures truncate the seeded master-data tables
+        # (account, determination rules, settings) at teardown in a
+        # shared worker DB, so the starting state must be reseeded from
+        # base, not assumed.
+        command.downgrade(config, "base")
+        command.upgrade(config, PREVIOUS)
         # Pre-existing install: user accounts already hold two seed codes.
         # 5105 collides with the new Purchases account; 1420 blocks the
         # VAT Input renumber (2300 -> 1420).
