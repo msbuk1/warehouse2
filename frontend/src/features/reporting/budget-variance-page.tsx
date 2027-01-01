@@ -5,10 +5,9 @@ import { Pagination } from "@/components/ui/pagination";
 import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
-import { periodMonth } from "@/features/budgets/grid";
 import { yearBudgetsQueryOptions } from "@/features/budgets/queries";
 import type { FiscalYearOut } from "@/features/ledger/api";
-import { fiscalYearLabel, formatDate, formatMoneyGBP } from "@/features/ledger/format";
+import { fiscalYearLabel, formatDate, formatMoneyGBP, formatPeriod } from "@/features/ledger/format";
 import { fiscalYearsQueryOptions } from "@/features/ledger/queries";
 import { t } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
@@ -202,7 +201,7 @@ export function BudgetVariancePage({
       >
         {(year?.periods ?? []).map((period) => (
           <option key={period.id} value={String(period.period_number)}>
-            {periodMonth(period)}
+            {year ? formatPeriod(year, period.period_number) : String(period.period_number)}
           </option>
         ))}
       </Select>

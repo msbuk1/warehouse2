@@ -101,6 +101,9 @@ interface State {
   exportStatusCalls: number;
   downloads: number;
   profitLossQueries: string[];
+  supplierQueries: string[];
+  salesAnalysisQueries: string[];
+  purchaseAnalysisQueries: string[];
 }
 
 interface SetupOptions {
@@ -540,6 +543,98 @@ async function mockApi(
         });
       }
 
+      if (path === "/reports/operational/supplier-performance" && method === "GET") {
+        state.supplierQueries.push(url.search);
+        const rows: MockRecord[] = [
+          {
+            supplier_id: "supplier-1",
+            supplier_code: "SUP-001",
+            supplier_name: "Acme Supplies",
+            fill_rate: "0.9000",
+            ordered_quantity: "100",
+            received_quantity: "90",
+            on_time_rate: "0.8000",
+            on_time_receipt_lines: 8,
+            receipt_lines_with_expected_date: 10,
+            price_variance_total: "12.50",
+            variance_line_count: 2,
+            return_rate: "0.0100",
+            returned_quantity: "1",
+          },
+        ];
+        return json(route, {
+          ...pageSlice(rows, url),
+          meta: {
+            report_key: "supplier_performance",
+            from_date: url.searchParams.get("from_date") ?? "2026-12-01",
+            to_date: url.searchParams.get("to_date") ?? "2026-12-31",
+            population_current_only: false,
+            semantics_note:
+              "Derived from posted receipts, invoices and returns.",
+          },
+        });
+      }
+
+      if (path === "/reports/operational/sales-analysis" && method === "GET") {
+        state.salesAnalysisQueries.push(url.search);
+        const rows: MockRecord[] = [
+          {
+            party_id: "customer-1",
+            party_code: "ACME-001",
+            party_name: "Acme Retail",
+            product_id: null,
+            product_code: null,
+            product_name: null,
+            category_code: null,
+            category_name: null,
+            net_revenue: "600.00",
+            vat_amount: "120.00",
+            document_count: 3,
+          },
+        ];
+        return json(route, {
+          ...pageSlice(rows, url),
+          meta: {
+            report_key: "sales_analysis",
+            from_date: url.searchParams.get("from_date") ?? "2026-12-01",
+            to_date: url.searchParams.get("to_date") ?? "2026-12-31",
+            group_by: url.searchParams.get("group_by") ?? "customer",
+            semantics_note:
+              "Posted sales invoices and credit notes.",
+          },
+        });
+      }
+
+      if (path === "/reports/operational/purchase-analysis" && method === "GET") {
+        state.purchaseAnalysisQueries.push(url.search);
+        const rows: MockRecord[] = [
+          {
+            party_id: "supplier-1",
+            party_code: "SUP-001",
+            party_name: "Acme Supplies",
+            product_id: null,
+            product_code: null,
+            product_name: null,
+            category_code: null,
+            category_name: null,
+            net_amount: "400.00",
+            vat_amount: "80.00",
+            document_count: 2,
+          },
+        ];
+        return json(route, {
+          ...pageSlice(rows, url),
+          meta: {
+            report_key: "purchase_analysis",
+            from_date: url.searchParams.get("from_date") ?? "2026-12-01",
+            to_date: url.searchParams.get("to_date") ?? "2026-12-31",
+            group_by: url.searchParams.get("group_by") ?? "supplier",
+            semantics_note:
+              "Posted purchase invoices and supplier credits.",
+          },
+        });
+      }
+
       if (path === "/reports/exports" && method === "POST") {
         const body = bodyJson(route);
         state.exportCreates.push(body);
@@ -657,6 +752,9 @@ async function setup(
     exportStatusCalls: 0,
     downloads: 0,
     profitLossQueries: [],
+    supplierQueries: [],
+    salesAnalysisQueries: [],
+    purchaseAnalysisQueries: [],
   };
   await mockApi(page, state, permissions, opts);
   return state;
@@ -864,6 +962,253 @@ test("VAT return labels box 5 as a repayment when is_repayment", async ({ page }
   await page.goto("/reports/vat-return");
   await expect(page.getByTestId("vat-box5")).toContainText("repayment");
   await expect(page.getByText("Repayment due to you")).toBeVisible();
+});
+
+test("VAT return refuses a start date after the end date", async ({ page }) => {
+  await setup(page);
+  await page.goto("/reports/vat-return?from=2026-12-01&to=2026-12-31");
+  await expect(page.getByTestId("vat-box1")).toContainText("£120.00");
+
+  await page.locator("#vat-from").fill("2026-12-31");
+  await page.locator("#vat-to").fill("2026-12-01");
+  await page.getByRole("button", { name: "Run" }).click();
+
+  const alert = page.getByTestId("vat-date-error");
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText("From date must be on or before to date.");
+  await expect(page.locator("#vat-from")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#vat-to")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#vat-from")).toHaveAttribute(
+    "aria-describedby",
+    "vat-date-error",
+  );
+  await expect(page.locator("#vat-to")).toHaveAttribute(
+    "aria-describedby",
+    "vat-date-error",
+  );
+  await expect(page).toHaveURL(/from=2026-12-01/);
+  await expect(page).toHaveURL(/to=2026-12-31/);
+
+  await page.getByRole("button", { name: "Reset" }).click();
+  await expect(alert).toHaveCount(0);
+  await expect(page.locator("#vat-from")).toHaveValue("");
+  await expect(page.locator("#vat-to")).toHaveValue("");
+});
+
+test("supplier performance runs between the chosen start and end dates", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto("/reports/supplier-performance");
+  await expect(page.getByRole("cell", { name: /Acme Supplies/ })).toBeVisible();
+
+  await page.locator("#supplier-perf-from").fill("2026-11-01");
+  await page.locator("#supplier-perf-to").fill("2026-11-30");
+  await page.getByRole("button", { name: "Run" }).click();
+
+  await expect(page).toHaveURL(/from_date=2026-11-01/);
+  await expect(page).toHaveURL(/to_date=2026-11-30/);
+  expect(
+    state.supplierQueries.some(
+      (query) =>
+        query.includes("from_date=2026-11-01") &&
+        query.includes("to_date=2026-11-30"),
+    ),
+  ).toBe(true);
+});
+
+test("supplier performance refuses a start date after the end date", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto("/reports/supplier-performance?from_date=2026-12-01&to_date=2026-12-31");
+  await expect(page.getByRole("cell", { name: /Acme Supplies/ })).toBeVisible();
+  const requestCount = state.supplierQueries.length;
+
+  await page.locator("#supplier-perf-from").fill("2026-12-31");
+  await page.locator("#supplier-perf-to").fill("2026-12-01");
+  await page.getByRole("button", { name: "Run" }).click();
+
+  const alert = page.getByTestId("supplier-perf-date-error");
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText("From date must be on or before to date.");
+  await expect(page.locator("#supplier-perf-from")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(page.locator("#supplier-perf-to")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(page.locator("#supplier-perf-from")).toHaveAttribute(
+    "aria-describedby",
+    "supplier-perf-date-error",
+  );
+  await expect(page.locator("#supplier-perf-to")).toHaveAttribute(
+    "aria-describedby",
+    "supplier-perf-date-error",
+  );
+  await expect(page).toHaveURL(/from_date=2026-12-01/);
+  await expect(page).toHaveURL(/to_date=2026-12-31/);
+  expect(state.supplierQueries.length).toBe(requestCount);
+  expect(
+    state.supplierQueries.filter((query) =>
+      query.includes("from_date=2026-12-31"),
+    ),
+  ).toHaveLength(0);
+
+  await page.getByRole("button", { name: "Reset" }).click();
+  await expect(alert).toHaveCount(0);
+  await expect(page.locator("#supplier-perf-from")).toHaveValue("");
+  await expect(page.locator("#supplier-perf-to")).toHaveValue("");
+  await expect(page.locator("#supplier-perf-from")).not.toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(page.locator("#supplier-perf-to")).not.toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+});
+
+test("sales analysis runs between the chosen start and end dates", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto("/reports/sales-analysis");
+  await expect(page.getByRole("cell", { name: /Acme Retail/ })).toBeVisible();
+
+  await page.locator("#sales-analysis-from").fill("2026-11-01");
+  await page.locator("#sales-analysis-to").fill("2026-11-30");
+  await page.getByRole("button", { name: "Run" }).click();
+
+  await expect(page).toHaveURL(/from_date=2026-11-01/);
+  await expect(page).toHaveURL(/to_date=2026-11-30/);
+  expect(
+    state.salesAnalysisQueries.some(
+      (query) =>
+        query.includes("from_date=2026-11-01") &&
+        query.includes("to_date=2026-11-30"),
+    ),
+  ).toBe(true);
+});
+
+test("sales analysis refuses a start date after the end date", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto("/reports/sales-analysis?from_date=2026-12-01&to_date=2026-12-31");
+  await expect(page.getByRole("cell", { name: /Acme Retail/ })).toBeVisible();
+  const requestCount = state.salesAnalysisQueries.length;
+
+  await page.locator("#sales-analysis-from").fill("2026-12-31");
+  await page.locator("#sales-analysis-to").fill("2026-12-01");
+  await page.getByRole("button", { name: "Run" }).click();
+
+  const alert = page.getByTestId("sales-analysis-date-error");
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText("From date must be on or before to date.");
+  await expect(page.locator("#sales-analysis-from")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(page.locator("#sales-analysis-to")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(page.locator("#sales-analysis-from")).toHaveAttribute(
+    "aria-describedby",
+    "sales-analysis-date-error",
+  );
+  await expect(page.locator("#sales-analysis-to")).toHaveAttribute(
+    "aria-describedby",
+    "sales-analysis-date-error",
+  );
+  await expect(page).toHaveURL(/from_date=2026-12-01/);
+  await expect(page).toHaveURL(/to_date=2026-12-31/);
+  expect(state.salesAnalysisQueries.length).toBe(requestCount);
+  expect(
+    state.salesAnalysisQueries.filter((query) =>
+      query.includes("from_date=2026-12-31"),
+    ),
+  ).toHaveLength(0);
+
+  await page.getByRole("button", { name: "Reset" }).click();
+  await expect(alert).toHaveCount(0);
+  await expect(page.locator("#sales-analysis-from")).toHaveValue("");
+  await expect(page.locator("#sales-analysis-to")).toHaveValue("");
+  await expect(page.locator("#sales-analysis-from")).not.toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(page.locator("#sales-analysis-to")).not.toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+});
+
+test("purchase analysis runs between the chosen start and end dates", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto("/reports/purchase-analysis");
+  await expect(page.getByRole("cell", { name: /Acme Supplies/ })).toBeVisible();
+
+  await page.locator("#purchase-analysis-from").fill("2026-11-01");
+  await page.locator("#purchase-analysis-to").fill("2026-11-30");
+  await page.getByRole("button", { name: "Run" }).click();
+
+  await expect(page).toHaveURL(/from_date=2026-11-01/);
+  await expect(page).toHaveURL(/to_date=2026-11-30/);
+  expect(
+    state.purchaseAnalysisQueries.some(
+      (query) =>
+        query.includes("from_date=2026-11-01") &&
+        query.includes("to_date=2026-11-30"),
+    ),
+  ).toBe(true);
+});
+
+test("purchase analysis refuses a start date after the end date", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto("/reports/purchase-analysis?from_date=2026-12-01&to_date=2026-12-31");
+  await expect(page.getByRole("cell", { name: /Acme Supplies/ })).toBeVisible();
+  const requestCount = state.purchaseAnalysisQueries.length;
+
+  await page.locator("#purchase-analysis-from").fill("2026-12-31");
+  await page.locator("#purchase-analysis-to").fill("2026-12-01");
+  await page.getByRole("button", { name: "Run" }).click();
+
+  const alert = page.getByTestId("purchase-analysis-date-error");
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText("From date must be on or before to date.");
+  await expect(page.locator("#purchase-analysis-from")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(page.locator("#purchase-analysis-to")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(page.locator("#purchase-analysis-from")).toHaveAttribute(
+    "aria-describedby",
+    "purchase-analysis-date-error",
+  );
+  await expect(page.locator("#purchase-analysis-to")).toHaveAttribute(
+    "aria-describedby",
+    "purchase-analysis-date-error",
+  );
+  await expect(page).toHaveURL(/from_date=2026-12-01/);
+  await expect(page).toHaveURL(/to_date=2026-12-31/);
+  expect(state.purchaseAnalysisQueries.length).toBe(requestCount);
+  expect(
+    state.purchaseAnalysisQueries.filter((query) =>
+      query.includes("from_date=2026-12-31"),
+    ),
+  ).toHaveLength(0);
+
+  await page.getByRole("button", { name: "Reset" }).click();
+  await expect(alert).toHaveCount(0);
+  await expect(page.locator("#purchase-analysis-from")).toHaveValue("");
+  await expect(page.locator("#purchase-analysis-to")).toHaveValue("");
+  await expect(page.locator("#purchase-analysis-from")).not.toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(page.locator("#purchase-analysis-to")).not.toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
 });
 
 test("dashboard KPIs come from the dashboard read model", async ({ page }) => {

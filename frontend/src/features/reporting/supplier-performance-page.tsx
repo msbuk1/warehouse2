@@ -26,6 +26,7 @@ export interface SupplierPerformanceSearch {
 }
 
 const PAGE_SIZE = 20;
+const DATE_RANGE_ERROR = t("reporting.from-date-must-be-on-or-before", "From date must be on or before to date.");
 
 export function SupplierPerformancePage({
   search,
@@ -34,6 +35,7 @@ export function SupplierPerformancePage({
 }: ReportSearchProps<SupplierPerformanceSearch>) {
   const [fromInput, setFromInput] = useState(search.fromDate);
   const [toInput, setToInput] = useState(search.toDate);
+  const [dateError, setDateError] = useState<string | null>(null);
 
   const query = useQuery(
     supplierPerformanceQueryOptions({
@@ -45,9 +47,16 @@ export function SupplierPerformancePage({
   );
   const data = query.data;
 
-  const apply = () =>
+  const apply = () => {
+    if (fromInput && toInput && fromInput > toInput) {
+      setDateError(DATE_RANGE_ERROR);
+      return;
+    }
+    setDateError(null);
     onSearchChange({ fromDate: fromInput, toDate: toInput, page: 1 });
+  };
   const reset = () => {
+    setDateError(null);
     setFromInput("");
     setToInput("");
     onSearchChange({ fromDate: "", toDate: "", page: 1 });
@@ -171,15 +180,31 @@ export function SupplierPerformancePage({
               label={t("common.from", "From")}
               value={fromInput}
               onChange={setFromInput}
+              invalid={Boolean(dateError)}
+              describedBy={dateError ? "supplier-perf-date-error" : undefined}
             />
             <DateField
               id="supplier-perf-to"
               label={t("common.to", "To")}
               value={toInput}
               onChange={setToInput}
+              invalid={Boolean(dateError)}
+              describedBy={dateError ? "supplier-perf-date-error" : undefined}
             />
             <ParamActions onReset={reset} />
           </form>
+          {dateError ? (
+            <PanelBody>
+              <div
+                className="error-state"
+                id="supplier-perf-date-error"
+                role="alert"
+                data-testid="supplier-perf-date-error"
+              >
+                {dateError}
+              </div>
+            </PanelBody>
+          ) : null}
         </Panel>
       }
     >

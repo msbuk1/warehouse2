@@ -23,6 +23,8 @@ export interface VatReturnSearch {
   toDate: string;
 }
 
+const DATE_RANGE_ERROR = t("reporting.from-date-must-be-on-or-before", "From date must be on or before to date.");
+
 const BOX_LABELS: { key: keyof VatBoxes; label: string }[] = [
   { key: "box1", label: t("reporting.box-1-output-vat-on-sales", "Box 1 — output VAT on sales") },
   { key: "box2", label: t("reporting.box-2-vat-on-ec-acquisitions", "Box 2 — VAT on EC acquisitions") },
@@ -47,6 +49,7 @@ export function VatReturnPage({
 }: ReportSearchProps<VatReturnSearch>) {
   const [fromInput, setFromInput] = useState(search.fromDate);
   const [toInput, setToInput] = useState(search.toDate);
+  const [dateError, setDateError] = useState<string | null>(null);
 
   const query = useQuery(
     vatReturnQueryOptions({
@@ -56,9 +59,16 @@ export function VatReturnPage({
   );
   const data = query.data;
 
-  const apply = () =>
+  const apply = () => {
+    if (fromInput && toInput && fromInput > toInput) {
+      setDateError(DATE_RANGE_ERROR);
+      return;
+    }
+    setDateError(null);
     onSearchChange({ fromDate: fromInput, toDate: toInput });
+  };
   const reset = () => {
+    setDateError(null);
     setFromInput("");
     setToInput("");
     onSearchChange({ fromDate: "", toDate: "" });
@@ -122,12 +132,16 @@ export function VatReturnPage({
               label={t("common.from", "From")}
               value={fromInput}
               onChange={setFromInput}
+              invalid={Boolean(dateError)}
+              describedBy={dateError ? "vat-date-error" : undefined}
             />
             <DateField
               id="vat-to"
               label={t("common.to", "To")}
               value={toInput}
               onChange={setToInput}
+              invalid={Boolean(dateError)}
+              describedBy={dateError ? "vat-date-error" : undefined}
             />
             <ParamActions onReset={reset} />
             {canExport ? (
@@ -139,6 +153,18 @@ export function VatReturnPage({
               </span>
             ) : null}
           </form>
+          {dateError ? (
+            <PanelBody>
+              <div
+                className="error-state"
+                id="vat-date-error"
+                role="alert"
+                data-testid="vat-date-error"
+              >
+                {dateError}
+              </div>
+            </PanelBody>
+          ) : null}
         </Panel>
       }
     >
