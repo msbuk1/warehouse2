@@ -1134,10 +1134,20 @@ test("template line dimension saves in the payload, reopens selected, and shows 
   await expect(
     page.getByRole("button", { name: "Save" }),
   ).toBeEnabled();
-  const deptSelect = page.locator("#template-line-1-dimension-DEPT");
+  // Issue 46: dimensions open behind the line's summary button.
+  const dimensionsButton = page.getByTestId(
+    "template-line-1-dimensions-button",
+  );
+  await expect(dimensionsButton).toBeVisible();
+  await expect(page.locator("#template-line-1-dimension-DEPT")).toHaveCount(0);
+  await dimensionsButton.click();
+  const deptSelect = page
+    .getByRole("dialog")
+    .locator("#template-line-1-dimension-DEPT");
   await expect(deptSelect).toBeVisible();
 
   await deptSelect.selectOption(OPS_VALUE_ID);
+  await page.getByTestId("template-line-dimensions-confirm").click();
   await expect(
     page.getByTestId("template-line-1-dimension-chip-DEPT"),
   ).toContainText("DEPT=OPS");
@@ -1159,12 +1169,14 @@ test("template line dimension saves in the payload, reopens selected, and shows 
 
   // Reopening the template shows the saved selection.
   await page.getByRole("link", { name: "Edit" }).first().click();
-  await expect(page.locator("#template-line-1-dimension-DEPT")).toHaveValue(
-    OPS_VALUE_ID,
-  );
   await expect(
     page.getByTestId("template-line-1-dimension-chip-DEPT"),
   ).toContainText("DEPT=OPS");
+  await page.getByTestId("template-line-1-dimensions-button").click();
+  await expect(
+    page.getByRole("dialog").locator("#template-line-1-dimension-DEPT"),
+  ).toHaveValue(OPS_VALUE_ID);
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
 
   // The recurring template-mode snapshot shows the dimension chip.
   await page.goto("/finance/recurring/new");

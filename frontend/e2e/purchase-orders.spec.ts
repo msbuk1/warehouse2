@@ -1637,7 +1637,7 @@ test("cancel requires a reason, then renders read-only CANCELLED", async ({
   await expect(page.locator("#po-line-0-quantity")).toHaveCount(0);
 });
 
-test("changing an inline dimension select sends the dimensions map", async ({
+test("changing a dimension in the pop-out modal sends the dimensions map", async ({
   page,
 }) => {
   const state = await setup(page);
@@ -1646,9 +1646,20 @@ test("changing an inline dimension select sends the dimensions map", async ({
     page.getByRole("heading", { name: "PO-20261202-001" }),
   ).toBeVisible();
 
-  await page
+  // Issue 46: the dimension is edited behind the summary button, not
+  // laid out inline on the line.
+  await expect(
+    page.locator("select[id^='po-line-'][id*='-dimension-']"),
+  ).toHaveCount(0);
+  await page.getByTestId("po-line-0-dimensions-button").click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "Dimensions" }),
+  ).toBeVisible();
+  await dialog
     .locator("#po-line-0-dimension-DEPT")
     .selectOption(DIMENSION_VALUE_OPS_ID);
+  await page.getByTestId("po-line-dimensions-confirm").click();
   await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => state.patchRequests.length).toBeGreaterThan(0);
@@ -1657,9 +1668,54 @@ test("changing an inline dimension select sends the dimensions map", async ({
   expect(patchLines[0]?.dimensions).toMatchObject({
     [DIMENSION_ID]: DIMENSION_VALUE_OPS_ID,
   });
-  await expect(page.locator("#po-line-0-dimension-DEPT")).toHaveValue(
-    DIMENSION_VALUE_OPS_ID,
+  await expect(page.getByTestId("po-line-0-dimension-chip-DEPT")).toHaveText(
+    "DEPT=OPS",
   );
+});
+
+test("purchase order line dimensions open in a modal that applies on confirm and discards on cancel (issue 46)", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto(`/purchasing/purchase-orders/${ORDER_E_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "PO-20261202-001" }),
+  ).toBeVisible();
+
+  const summary = page.getByTestId("po-line-0-dimensions-button");
+  await expect(summary).toBeVisible();
+  await summary.click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "Dimensions" }),
+  ).toBeVisible();
+  const deptSelect = dialog.locator("#po-line-0-dimension-DEPT");
+  const current = await deptSelect.inputValue();
+  const optionValues = await deptSelect
+    .locator("option")
+    .evaluateAll((elements) =>
+      elements.map((element) => (element as HTMLOptionElement).value),
+    );
+  const other = optionValues.find((value) => value && value !== current) ?? "";
+  await deptSelect.selectOption(other);
+
+  // Cancel discards the modal edit: reopening shows the original choice.
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  await summary.click();
+  await expect(dialog.locator("#po-line-0-dimension-DEPT")).toHaveValue(
+    current,
+  );
+
+  // Confirm applies it: the chip appears on the line and the modal
+  // reopens on the confirmed choice.
+  await dialog.locator("#po-line-0-dimension-DEPT").selectOption(other);
+  await page.getByTestId("po-line-dimensions-confirm").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId("po-line-0-dimension-chip-DEPT")).toBeVisible();
+  await summary.click();
+  await expect(dialog.locator("#po-line-0-dimension-DEPT")).toHaveValue(other);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
 });
 
 test("export selected downloads the CSV for the ticked rows", async ({ page }) => {
@@ -1967,15 +2023,21 @@ test("line copy inserts the duplicate after the original and saves it as a new l
   await expect(page.locator("#po-line-0-quantity")).toHaveValue("10.0000");
 
   // The dimension carries to a copy made after it was set on the original.
-  await page.locator("#po-line-0-dimension-DEPT").selectOption(DIMENSION_VALUE_OPS_ID);
+  // (Issue 46: it is set through the line's dimension modal.)
+  await page.getByTestId("po-line-0-dimensions-button").click();
+  await page
+    .getByRole("dialog")
+    .locator("#po-line-0-dimension-DEPT")
+    .selectOption(DIMENSION_VALUE_OPS_ID);
+  await page.getByTestId("po-line-dimensions-confirm").click();
   await page.getByTestId("po-line-0-copy").click();
   await expect(skuInputs).toHaveCount(3);
 
   // Position: the new copy sits directly after the original (line 2), which
   // pushes the earlier copy (edited quantity) down to line 3.
   await expect(page.locator("#po-line-1-quantity")).toHaveValue("10.0000");
-  await expect(page.locator("#po-line-1-dimension-DEPT")).toHaveValue(
-    DIMENSION_VALUE_OPS_ID,
+  await expect(page.getByTestId("po-line-1-dimension-chip-DEPT")).toHaveText(
+    "DEPT=OPS",
   );
   await expect(page.locator("#po-line-2-quantity")).toHaveValue("15");
   await expect(page.locator("#po-line-0-quantity")).toHaveValue("10.0000");

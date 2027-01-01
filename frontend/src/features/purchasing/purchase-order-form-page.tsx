@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -47,6 +47,11 @@ import {
   vatCodesQueryOptions,
 } from "@/features/ledger/queries";
 import { ReasonDialog } from "@/features/ledger/reason-dialog";
+import { DimensionLineModal } from "@/features/ledger/dimension-line-modal";
+import {
+  countSetDimensions,
+  dimensionValuesDiffer,
+} from "@/features/ledger/dimension-line-modal-utils";
 import {
   downloadPdfBlob,
   generatePurchaseOrderPdf,
@@ -62,7 +67,7 @@ import {
 import { IncotermFields } from "@/features/partners/incoterm-fields";
 import type { ProductRecord } from "@/lib/api/catalog";
 import type { ApiResult } from "@/lib/api/client";
-import { t, tx } from "@/lib/labels";
+import { t, tn, tx } from "@/lib/labels";
 import { sentenceCase } from "@/lib/wording";
 import {
   productsQueryOptions,
@@ -366,6 +371,11 @@ export function PurchaseOrderFormPage({
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [supplierPickerOpen, setSupplierPickerOpen] = useState(false);
   const [productPickerIndex, setProductPickerIndex] = useState<number | null>(null);
+  // Issue 46: line dimensions edit in the shared pop-out modal; the line
+  // behind the button is the only state kept here.
+  const [dimensionsLineIndex, setDimensionsLineIndex] = useState<number | null>(
+    null,
+  );
   const [removeIndex, setRemoveIndex] = useState<number | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelBusy, setCancelBusy] = useState(false);
@@ -1073,6 +1083,9 @@ export function PurchaseOrderFormPage({
     );
     setIsDirty(true);
   };
+
+  const modalDimensionLine =
+    dimensionsLineIndex !== null ? lines[dimensionsLineIndex] : undefined;
 
   const findPrices = useFindPrices(setLines, purchaseOrderId ?? null);
 
@@ -1799,6 +1812,11 @@ export function PurchaseOrderFormPage({
                     const costError = Boolean(assessment.lineCostError[index]);
                     const discError = Boolean(assessment.lineDiscountError[index]);
                     const expectedError = Boolean(assessment.lineExpectedError[index]);
+                    const dimensionSetCount = countSetDimensions(line.dimensions);
+                    const dimensionSummary =
+                      dimensionSetCount === 0
+                        ? t("purchasing.no-dimensions-set", "No dimensions set")
+                        : tn("purchasing.count-dimensions-set", dimensionSetCount, { one: "{count} dimension set", other: "{count} dimensions set" });
                     const supplierLine = supplierLineByProduct.get(line.productId);
                     // An unchanged line keeps what it took when it was saved.
                     const keepsTaken =
@@ -2080,66 +2098,37 @@ export function PurchaseOrderFormPage({
                         {activeDimensions.length > 0 ? (
                           <td className="col-dimensions">
                             <div className="dimension-cell">
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={!editable}
+                                data-testid={`po-line-${index}-dimensions-button`}
+                                aria-label={t(
+                                  "purchasing.dimensions-for-line-index-line",
+                                  "Dimensions for line {index}: {line}",
+                                  { index: index + 1, line: dimensionSummary },
+                                )}
+                                onClick={() => setDimensionsLineIndex(index)}
+                              >
+                                {dimensionSummary}
+                              </Button>
                               {activeDimensions.map((dimension) => {
                                 const values =
                                   dimensionValuesById.get(dimension.id) ?? [];
-                                const activeValues = values.filter(
-                                  (row) => row.is_active,
-                                );
                                 const selectedId =
                                   line.dimensions[dimension.id] ?? "";
                                 const selectedValue = values.find(
                                   (row) => row.id === selectedId,
                                 );
-                                const selectId = `po-line-${index}-dimension-${dimension.code}`;
-                                return (
-                                  <Fragment key={dimension.id}>
-                                    <span className="dimension-control">
-                                      <label className="sr-only" htmlFor={selectId}>
-                                        {dimension.code}
-                                      </label>
-                                      <Select
-                                        id={selectId}
-                                        aria-label={t(
-                                          "common.dimension-dimension2-for-line-index",
-                                          "{dimension} ({dimension2}) for line {index}",
-                                          { dimension: dimension.name, dimension2: dimension.code, index: index + 1 },
-                                        )}
-                                        disabled={!editable}
-                                        value={selectedId}
-                                        onChange={(event) =>
-                                          updateLine(index, {
-                                            dimensions: {
-                                              ...line.dimensions,
-                                              [dimension.id]: event.target.value,
-                                            },
-                                          })
-                                        }
-                                      >
-                                        <option value="">{t("common.not-set", "Not set")}</option>
-                                        {selectedValue && !selectedValue.is_active ? (
-                                          <option value={selectedValue.id}>
-                                            {selectedValue.code} · {t(
-                                              "common.selected-value-inactive",
-                                              "{selectedValue} (inactive)",
-                                              { selectedValue: selectedValue.name },
-                                            )}
-                                          </option>
-                                        ) : null}
-                                        {activeValues.map((row) => (
-                                          <option key={row.id} value={row.id}>
-                                            {row.code} · {row.name}
-                                          </option>
-                                        ))}
-                                      </Select>
-                                    </span>
-                                    {selectedValue ? (
-                                      <span className="cell-sub dimension-chip">
-                                        {dimension.code}={selectedValue.code}
-                                      </span>
-                                    ) : null}
-                                  </Fragment>
-                                );
+                                return selectedValue ? (
+                                  <span
+                                    key={dimension.id}
+                                    className="cell-sub dimension-chip"
+                                    data-testid={`po-line-${index}-dimension-chip-${dimension.code}`}
+                                  >
+                                    {dimension.code}={selectedValue.code}
+                                  </span>
+                                ) : null;
                               })}
                             </div>
                           </td>
@@ -2478,6 +2467,42 @@ export function PurchaseOrderFormPage({
           }
         }}
         onClose={() => setRemoveIndex(null)}
+      />
+
+      <DimensionLineModal
+        open={dimensionsLineIndex !== null}
+        idPrefix={`po-line-${dimensionsLineIndex ?? 0}`}
+        lineNumber={(dimensionsLineIndex ?? 0) + 1}
+        eyebrow={t(
+          "purchasing.line-dimensions-line-index",
+          "Line {dimensionsLineIndex}",
+          { dimensionsLineIndex: (dimensionsLineIndex ?? 0) + 1 },
+        )}
+        subtitle={
+          modalDimensionLine
+            ? [modalDimensionLine.productSku, modalDimensionLine.productDescription]
+                .filter(Boolean)
+                .join(" · ") || null
+            : null
+        }
+        dimensions={activeDimensions}
+        valuesById={dimensionValuesById}
+        value={modalDimensionLine?.dimensions ?? {}}
+        disabled={!editable}
+        onClose={() => setDimensionsLineIndex(null)}
+        onConfirm={(next) => {
+          if (
+            dimensionsLineIndex !== null &&
+            modalDimensionLine &&
+            dimensionValuesDiffer(modalDimensionLine.dimensions, next)
+          ) {
+            updateLine(dimensionsLineIndex, {
+              dimensions: { ...next },
+            });
+          }
+          setDimensionsLineIndex(null);
+        }}
+        confirmTestId="po-line-dimensions-confirm"
       />
 
       {detail ? (
