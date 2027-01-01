@@ -112,6 +112,49 @@ function messagesPage(conversationId: string, cursor: string | null) {
   };
 }
 
+/** An answer in the shape models actually send — emphasis, a heading,
+ * lists, inline code, a table — plus hostile raw HTML, a remote image
+ * and an unsafe link, for the AST-07 rendering contract. */
+function markdownMessagesPage(conversationId: string, cursor: string | null) {
+  if (cursor) {
+    return {
+      data: [
+        storedMessage("m0", "user", "The oldest question", conversationId),
+      ],
+      next_cursor: null,
+    };
+  }
+  const answer = [
+    "I'm a **read-only Warehouse 2 assistant**.",
+    "",
+    "### What I can do",
+    "",
+    "- Search `reporting_products` and other approved views",
+    "- Run [the docs](https://example.com/docs) reports",
+    "",
+    "1. First item",
+    "2. Second item",
+    "",
+    "| View | Use |",
+    "| --- | --- |",
+    "| `reporting_products` | Stock |",
+    "",
+    '![Tracker image](https://example.com/tracker.png)',
+    "",
+    '<script>alert("xss")</script>',
+    "",
+    "[bad link](javascript:alert(1))",
+  ].join("\n");
+  return {
+    data: [
+      storedMessage("m3", "assistant", answer, conversationId),
+      storedMessage("m2", "user", "what can you do **not bold**", conversationId),
+      storedMessage("m1", "user", "Hello", conversationId),
+    ],
+    next_cursor: "older",
+  };
+}
+
 /** Fifty rows in one page, to prove the list virtualises instead of
  * mounting every message at once. */
 function manyMessagesPage(conversationId: string) {
@@ -133,7 +176,7 @@ interface MockOptions {
   /** Initial mode; the test can flip `state` later for mid-session changes. */
   capabilities?: "configured" | "not-configured";
   conversations?: "ok" | "error";
-  messages?: "normal" | "many";
+  messages?: "normal" | "many" | "markdown";
   /** Sends inspector_enabled on the session user, which mounts the tab. */
   inspector?: boolean;
 }
@@ -208,7 +251,9 @@ async function mockPanel(page: Page, options: MockOptions = {}) {
       const body =
         options.messages === "many"
           ? manyMessagesPage(conversationId)
-          : messagesPage(conversationId, cursor);
+          : options.messages === "markdown"
+            ? markdownMessagesPage(conversationId, cursor)
+            : messagesPage(conversationId, cursor);
       return route.fulfill({ json: body });
     },
   );
@@ -364,6 +409,73 @@ test("resuming a conversation shows history oldest first with older loading", as
   if (process.env.SCREENSHOT_DIR)
     await page.screenshot({
       path: `${process.env.SCREENSHOT_DIR}/01-assistant-panel-thread.png`,
+      fullPage: true,
+    });
+});
+
+test("assistant answers render as safe Markdown and your messages sit apart (AST-07)", async ({
+  page,
+}) => {
+  await mockPanel(page, { messages: "markdown" });
+  await page.goto("/system/settings");
+  await openHistory(page);
+  await panel(page)
+    .locator(".assistant-conversation-open")
+    .first()
+    .click();
+
+  const answer = panel(page).locator(".assistant-message-assistant");
+  await expect(answer.locator("strong")).toContainText(
+    "read-only Warehouse 2 assistant",
+  );
+  await expect(
+    answer.getByRole("heading", { name: "What I can do" }),
+  ).toBeVisible();
+  await expect(answer.locator("li")).toHaveCount(4);
+  await expect(
+    answer.locator("ul").evaluate((el) => getComputedStyle(el).listStyleType),
+  ).resolves.toBe("disc");
+  await expect(
+    answer.locator("ol").evaluate((el) => getComputedStyle(el).listStyleType),
+  ).resolves.toBe("decimal");
+  await expect(answer.locator("code").first()).toContainText(
+    "reporting_products",
+  );
+  await expect(answer.locator("th")).toContainText(["View", "Use"]);
+
+  // AST-07: raw HTML never becomes an element, remote images never load
+  // (their alt text stays as plain words), and only web links are links.
+  await expect(answer.locator("script, img")).toHaveCount(0);
+  await expect(answer).toContainText("Tracker image");
+  const docs = answer.getByRole("link", { name: "the docs" });
+  await expect(docs).toHaveAttribute("href", "https://example.com/docs");
+  await expect(docs).toHaveAttribute("target", "_blank");
+  await expect(docs).toHaveAttribute("rel", /noopener/);
+  await expect(answer.locator("a[href^=\"javascript:\"]")).toHaveCount(0);
+  await expect(answer.getByText("bad link")).toBeVisible();
+
+  // Your words stay exactly as typed, in a bubble on the right that no
+  // answer can be mistaken for.
+  const yours = panel(page).locator(".assistant-message-user").last();
+  await expect(yours).toContainText("what can you do **not bold**");
+  await expect(yours.locator("strong")).toHaveCount(0);
+  const userBody = yours.locator(".assistant-message-body");
+  const answerBody = answer.locator(".assistant-message-body");
+  const [userBg, answerBg] = await Promise.all([
+    userBody.evaluate((el) => getComputedStyle(el).backgroundColor),
+    answerBody.evaluate((el) => getComputedStyle(el).backgroundColor),
+  ]);
+  expect(userBg).not.toBe(answerBg);
+  expect(userBg).not.toBe("rgba(0, 0, 0, 0)");
+  const align = await yours.evaluate(
+    (el) => getComputedStyle(el).alignItems,
+  );
+  // Chrome serialises flex-end as its logical equivalent, flow-end.
+  expect(["flex-end", "flow-end"]).toContain(align);
+
+  if (process.env.SCREENSHOT_DIR)
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/03-assistant-markdown.png`,
       fullPage: true,
     });
 });

@@ -5,6 +5,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { t } from "@/lib/labels";
+import { AssistantMarkdown } from "./assistant-markdown";
 import { assistantErrorMessage } from "./errors";
 import type { AssistantMessage } from "./api";
 import { assistantMessagesQueryOptions } from "./queries";
@@ -38,8 +39,8 @@ function roleLabel(role: string): string {
  * tokens, server-labelled tool steps, recovery badge and exactly one
  * terminal outcome (feature 48 decision 14; design §8.1 event catalogue).
  *
- * Rows are plain text — there is no Markdown renderer in this app, so an
- * answer shows exactly the characters the server stored. When a completed
+ * Assistant answers render as Markdown (AST-07; see assistant-markdown);
+ * user messages stay plain text exactly as typed. When a completed
  * turn's stored row lands, the live bubble is dropped; until then the
  * stored row with the same id is hidden, so nothing ever renders twice.
  */
@@ -225,7 +226,7 @@ export function MessageList({
                     </ul>
                   ) : null}
                   {live.content ? (
-                    <div className="assistant-message-body">{live.content}</div>
+                    <AssistantMarkdown content={live.content} />
                   ) : null}
                   {!live.content &&
                   live.activities.length === 0 &&
@@ -270,9 +271,11 @@ export function MessageList({
                 <span className="assistant-message-role">
                   {roleLabel(message.role)}
                 </span>
-                <div className="assistant-message-body">
-                  {message.content}
-                </div>
+                {message.role === "user" ? (
+                  <div className="assistant-message-body">{message.content}</div>
+                ) : (
+                  <AssistantMarkdown content={message.content} />
+                )}
                 {badge ? (
                   <span className="assistant-badge">{badge}</span>
                 ) : null}
