@@ -33,6 +33,7 @@ export interface AnalysisSearch {
 }
 
 const PAGE_SIZE = 20;
+const DATE_RANGE_ERROR = t("reporting.from-date-must-be-on-or-before", "From date must be on or before to date.");
 
 interface AnalysisRowShape {
   party_code: string | null;
@@ -91,6 +92,7 @@ export function SalesAnalysisPage(props: SalesAnalysisPageProps) {
   );
   const [fromInput, setFromInput] = useState(search.fromDate);
   const [toInput, setToInput] = useState(search.toDate);
+  const [dateError, setDateError] = useState<string | null>(null);
   const groupBy = (search.groupBy || "customer") as SalesGroupBy;
 
   const query = useQuery(
@@ -104,14 +106,21 @@ export function SalesAnalysisPage(props: SalesAnalysisPageProps) {
   );
   const data = query.data;
 
-  const apply = () =>
+  const apply = () => {
+    if (fromInput && toInput && fromInput > toInput) {
+      setDateError(DATE_RANGE_ERROR);
+      return;
+    }
+    setDateError(null);
     onSearchChange({
       groupBy: groupByInput,
       fromDate: fromInput,
       toDate: toInput,
       page: 1,
     });
+  };
   const reset = () => {
+    setDateError(null);
     setGroupByInput("customer");
     setFromInput("");
     setToInput("");
@@ -214,10 +223,36 @@ export function SalesAnalysisPage(props: SalesAnalysisPageProps) {
               value={groupByInput}
               onChange={setGroupByInput}
             />
-            <DateField id="sales-analysis-from" label={t("common.from", "From")} value={fromInput} onChange={setFromInput} />
-            <DateField id="sales-analysis-to" label={t("common.to", "To")} value={toInput} onChange={setToInput} />
+            <DateField
+              id="sales-analysis-from"
+              label={t("common.from", "From")}
+              value={fromInput}
+              onChange={setFromInput}
+              invalid={Boolean(dateError)}
+              describedBy={dateError ? "sales-analysis-date-error" : undefined}
+            />
+            <DateField
+              id="sales-analysis-to"
+              label={t("common.to", "To")}
+              value={toInput}
+              onChange={setToInput}
+              invalid={Boolean(dateError)}
+              describedBy={dateError ? "sales-analysis-date-error" : undefined}
+            />
             <ParamActions onReset={reset} />
           </form>
+          {dateError ? (
+            <PanelBody>
+              <div
+                className="error-state"
+                id="sales-analysis-date-error"
+                role="alert"
+                data-testid="sales-analysis-date-error"
+              >
+                {dateError}
+              </div>
+            </PanelBody>
+          ) : null}
         </Panel>
       }
     >
@@ -290,6 +325,7 @@ export function PurchaseAnalysisPage(props: PurchaseAnalysisPageProps) {
   );
   const [fromInput, setFromInput] = useState(search.fromDate);
   const [toInput, setToInput] = useState(search.toDate);
+  const [dateError, setDateError] = useState<string | null>(null);
   const groupBy = (search.groupBy || "supplier") as PurchaseGroupBy;
 
   const query = useQuery(
@@ -303,14 +339,21 @@ export function PurchaseAnalysisPage(props: PurchaseAnalysisPageProps) {
   );
   const data = query.data;
 
-  const apply = () =>
+  const apply = () => {
+    if (fromInput && toInput && fromInput > toInput) {
+      setDateError(DATE_RANGE_ERROR);
+      return;
+    }
+    setDateError(null);
     onSearchChange({
       groupBy: groupByInput,
       fromDate: fromInput,
       toDate: toInput,
       page: 1,
     });
+  };
   const reset = () => {
+    setDateError(null);
     setGroupByInput("supplier");
     setFromInput("");
     setToInput("");
@@ -416,10 +459,36 @@ export function PurchaseAnalysisPage(props: PurchaseAnalysisPageProps) {
               value={groupByInput}
               onChange={setGroupByInput}
             />
-            <DateField id="purchase-analysis-from" label={t("common.from", "From")} value={fromInput} onChange={setFromInput} />
-            <DateField id="purchase-analysis-to" label={t("common.to", "To")} value={toInput} onChange={setToInput} />
+            <DateField
+              id="purchase-analysis-from"
+              label={t("common.from", "From")}
+              value={fromInput}
+              onChange={setFromInput}
+              invalid={Boolean(dateError)}
+              describedBy={dateError ? "purchase-analysis-date-error" : undefined}
+            />
+            <DateField
+              id="purchase-analysis-to"
+              label={t("common.to", "To")}
+              value={toInput}
+              onChange={setToInput}
+              invalid={Boolean(dateError)}
+              describedBy={dateError ? "purchase-analysis-date-error" : undefined}
+            />
             <ParamActions onReset={reset} />
           </form>
+          {dateError ? (
+            <PanelBody>
+              <div
+                className="error-state"
+                id="purchase-analysis-date-error"
+                role="alert"
+                data-testid="purchase-analysis-date-error"
+              >
+                {dateError}
+              </div>
+            </PanelBody>
+          ) : null}
         </Panel>
       }
     >

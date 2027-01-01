@@ -250,11 +250,11 @@ test("another version and other periods can be chosen, and exported", async ({ p
   const { runs, exports } = await mockApi(page);
   await page.goto("/reports/budget-vs-actual");
   await page.getByLabel("Budget version").selectOption({ label: "2 · Growth plan (draft)" });
-  await page.getByLabel("From", { exact: true }).selectOption({ label: "May 26" });
-  await page.getByLabel("To", { exact: true }).selectOption({ label: "Apr 26" });
+  await page.getByLabel("From", { exact: true }).selectOption({ label: "2026/27-02" });
+  await page.getByLabel("To", { exact: true }).selectOption({ label: "2026/27-01" });
   await page.getByRole("button", { name: "Run" }).click();
   await expect(page.getByRole("alert")).toHaveText("The first period must not be after the last.");
-  await page.getByLabel("To", { exact: true }).selectOption({ label: "Jul 26" });
+  await page.getByLabel("To", { exact: true }).selectOption({ label: "2026/27-04" });
   await page.getByRole("button", { name: "Run" }).click();
   await expect(page.getByText(/Growth plan, version 2 \(draft\)/).first()).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
@@ -276,6 +276,20 @@ test("another version and other periods can be chosen, and exported", async ({ p
       show_zeros: false,
     },
   });
+});
+
+test("period choices read as financial year and period, for example 2026/27-01", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/reports/budget-vs-actual");
+  await expect(line(page, "Trade sales")).toBeVisible();
+  await page.getByLabel("Fiscal year").selectOption({ label: "2026/27" });
+  const fromOptions = await page.locator("#bva-from option").allTextContents();
+  expect(fromOptions).toContain("2026/27-01");
+  expect(fromOptions).toContain("2026/27-12");
+  expect(fromOptions).not.toContain("Apr 26");
+  const toOptions = await page.locator("#bva-to option").allTextContents();
+  expect(toOptions).toContain("2026/27-01");
+  expect(toOptions).toContain("2026/27-12");
 });
 
 test("a year without an active budget says what to do", async ({ page }) => {
