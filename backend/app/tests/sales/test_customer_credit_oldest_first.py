@@ -54,6 +54,19 @@ def _dec(value: Any) -> Decimal:
     return Decimal(str(value))
 
 
+def _document_dates(today: date, count: int) -> list[date]:
+    """``count`` distinct document dates, oldest first, inside the open period.
+
+    An AR document dated in a period that has already ended is refused (the
+    AR cutoff, R2R-11), so back-dating has to stop at the first day of the
+    month that contains ``today``. On the 1st or 2nd of a month there is not
+    enough room behind ``today``, so the window runs forward instead: that
+    period is still open, so those dates are accepted too.
+    """
+    start = max(today.replace(day=1), today - timedelta(days=count - 1))
+    return [start + timedelta(days=offset) for offset in range(count)]
+
+
 def _credit_from_prepayment(client: TestClient, w: dict[str, Any], amount: str) -> str:
     body = post_receipt_ok(client, w["customer"]["id"], amount, is_prepayment=True)
     assert body["unallocated_amount"] is not None
@@ -121,17 +134,17 @@ def test_R2R_34_oldest_first_credit_apply_orders_by_date_then_number(
     admin_client: TestClient, so_session: Session
 ) -> None:
     w = sales_world(admin_client, so_session)
-    today = date.today()
-    paid_older = _invoice_359_70(admin_client, w, document_date=today - timedelta(days=3))
+    paid_older_date, earlier_date, same_date = _document_dates(date.today(), 3)
+    paid_older = _invoice_359_70(admin_client, w, document_date=paid_older_date)
     post_receipt_ok(
         admin_client,
         w["customer"]["id"],
         "359.70",
         allocations=[{"sales_invoice_id": paid_older["id"], "amount": "359.70"}],
     )
-    same_a = _invoice_359_70(admin_client, w, document_date=today)
-    same_b = _invoice_359_70(admin_client, w, document_date=today)
-    earlier = _invoice_359_70(admin_client, w, document_date=today - timedelta(days=2))
+    same_a = _invoice_359_70(admin_client, w, document_date=same_date)
+    same_b = _invoice_359_70(admin_client, w, document_date=same_date)
+    earlier = _invoice_359_70(admin_client, w, document_date=earlier_date)
     assert same_a["document_number"] < same_b["document_number"]
     credit_id = _credit_from_prepayment(admin_client, w, "729.40")
 
@@ -202,9 +215,9 @@ def test_R2R_34_oldest_first_credit_apply_partial_settlement_matches_example(
     admin_client: TestClient, so_session: Session
 ) -> None:
     w = sales_world(admin_client, so_session)
-    today = date.today()
-    first = _invoice_359_70(admin_client, w, document_date=today - timedelta(days=1))
-    second = _invoice_359_70(admin_client, w, document_date=today)
+    first_date, second_date = _document_dates(date.today(), 2)
+    first = _invoice_359_70(admin_client, w, document_date=first_date)
+    second = _invoice_359_70(admin_client, w, document_date=second_date)
     credit_id = _credit_from_prepayment(admin_client, w, "600.00")
 
     response = _apply(admin_client, credit_id, "600.00")
@@ -263,9 +276,9 @@ def test_R2R_34_oldest_first_credit_apply_amount_above_open_ar_leaves_credit(
     admin_client: TestClient, so_session: Session
 ) -> None:
     w = sales_world(admin_client, so_session)
-    today = date.today()
-    first = _invoice_359_70(admin_client, w, document_date=today - timedelta(days=2))
-    second = _invoice_359_70(admin_client, w, document_date=today - timedelta(days=1))
+    first_date, second_date = _document_dates(date.today(), 2)
+    first = _invoice_359_70(admin_client, w, document_date=first_date)
+    second = _invoice_359_70(admin_client, w, document_date=second_date)
     credit_id = _credit_from_prepayment(admin_client, w, "1000.00")
 
     response = _apply(admin_client, credit_id, "900.00")
@@ -297,9 +310,9 @@ def test_R2R_34_oldest_first_credit_apply_status_open_until_remaining_zero(
     admin_client: TestClient, so_session: Session
 ) -> None:
     w = sales_world(admin_client, so_session)
-    today = date.today()
-    _invoice_359_70(admin_client, w, document_date=today - timedelta(days=1))
-    _invoice_359_70(admin_client, w, document_date=today)
+    first_date, second_date = _document_dates(date.today(), 2)
+    _invoice_359_70(admin_client, w, document_date=first_date)
+    _invoice_359_70(admin_client, w, document_date=second_date)
     credit_id = _credit_from_prepayment(admin_client, w, "500.00")
 
     first = _apply(admin_client, credit_id, "100.00")

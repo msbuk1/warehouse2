@@ -46,7 +46,12 @@ from app.tests.purchasing.test_purchase_invoices import invoice_world
 from app.tests.purchasing.test_purchase_orders import PASSWORD, dec
 
 AP_URL = "/api/v1/reports/financial/aged-payables"
-TODAY = date.today()
+
+# The tests below read the clock where they use it. A module-level
+# ``TODAY = date.today()`` is captured when the worker imports this module —
+# during collection — and goes stale for a suite run that crosses midnight,
+# so the run date the test proposes no longer matches the date the
+# application stamps on the invoices it just posted (issue 202).
 
 
 # -- helpers -------------------------------------------------------------------
@@ -82,10 +87,16 @@ def _propose(
     client: TestClient,
     bank_id: str,
     *,
-    run_date: date = TODAY,
+    run_date: date | None = None,
     supplier_id: str | None = None,
 ) -> Any:
-    payload: dict[str, Any] = {"bank_account_id": bank_id, "run_date": run_date.isoformat()}
+    # Read here, not at import: the server checks the run date against its
+    # own clock, so the test has to propose the date the server has now.
+    effective_run_date = run_date if run_date is not None else date.today()
+    payload: dict[str, Any] = {
+        "bank_account_id": bank_id,
+        "run_date": effective_run_date.isoformat(),
+    }
     if supplier_id is not None:
         payload["supplier_id"] = supplier_id
     return client.post("/api/v1/payment-runs", json=payload, headers=idempotency_headers())
@@ -95,7 +106,7 @@ def _propose_ok(
     client: TestClient,
     bank_id: str,
     *,
-    run_date: date = TODAY,
+    run_date: date | None = None,
     supplier_id: str | None = None,
 ) -> dict[str, Any]:
     response = _propose(client, bank_id, run_date=run_date, supplier_id=supplier_id)
@@ -160,13 +171,13 @@ def test_R2R_66_run_selects_invoices_due_on_or_before_run_date(
     _set_bank_details(admin_client, w["supplier"]["id"])
     _po, _grn, due_today = recorded_invoice(admin_client, w, reference="PR66-DUE")
     _po, _grn, future_due = recorded_invoice(admin_client, w, reference="PR66-LATE")
-    _restamp_invoice(ledger_session, future_due["id"], due_date=TODAY + timedelta(days=5))
+    _restamp_invoice(ledger_session, future_due["id"], due_date=date.today() + timedelta(days=5))
     _po, _grn, future_doc = recorded_invoice(admin_client, w, reference="PR66-FDOC")
     _restamp_invoice(
         ledger_session,
         future_doc["id"],
-        document_date=TODAY + timedelta(days=2),
-        due_date=TODAY + timedelta(days=2),
+        document_date=date.today() + timedelta(days=2),
+        due_date=date.today() + timedelta(days=2),
     )
     run = _propose_ok(admin_client, _bank_id(admin_client), supplier_id=w["supplier"]["id"])
     assert run["document_number"].startswith("PRUN-")
@@ -250,7 +261,7 @@ def test_R2R_66_propose_rejects_future_run_date_and_inactive_bank(
     future = _propose(
         admin_client,
         bank_id,
-        run_date=TODAY + timedelta(days=1),
+        run_date=date.today() + timedelta(days=1),
         supplier_id=w["supplier"]["id"],
     )
     assert future.status_code == 422, future.text
@@ -285,14 +296,14 @@ def test_R2R_67_run_nets_credits_and_debit_notes(
     _restamp_invoice(
         ledger_session,
         inv1["id"],
-        document_date=TODAY - timedelta(days=2),
-        due_date=TODAY - timedelta(days=2),
+        document_date=date.today() - timedelta(days=2),
+        due_date=date.today() - timedelta(days=2),
     )
     _restamp_invoice(
         ledger_session,
         inv2["id"],
-        document_date=TODAY - timedelta(days=1),
-        due_date=TODAY - timedelta(days=1),
+        document_date=date.today() - timedelta(days=1),
+        due_date=date.today() - timedelta(days=1),
     )
     # Two debit notes on inv1 (12.00 each); one 50.00 credit spanning both.
     post_return_ok(admin_client, return_payload(grn1, inv1, quantity="1"))
