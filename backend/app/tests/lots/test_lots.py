@@ -331,10 +331,13 @@ def test_P2I_29_fefo_consumes_earliest_expiry(admin_client: TestClient) -> None:
     warehouse = make_warehouse(admin_client)
     location = make_location(admin_client, warehouse["id"])
 
+    # Expiries are relative to today so the lots stay sellable (P2I-32);
+    # a fixed date would turn these lots expired and fail the suite.
+    today = date.today()
     specs = [
-        ("LATE", "2027-06-01", "2026-01-01", 5),
-        ("EARLY", "2027-01-01", "2026-02-01", 5),
-        ("MID", "2027-03-01", "2026-01-15", 5),
+        ("LATE", (today + timedelta(days=180)).isoformat(), "2026-01-01", 5),
+        ("EARLY", (today + timedelta(days=30)).isoformat(), "2026-02-01", 5),
+        ("MID", (today + timedelta(days=90)).isoformat(), "2026-01-15", 5),
     ]
     lot_ids: dict[str, str] = {}
     for lot_number, expiry, received, qty in specs:
@@ -411,10 +414,13 @@ def test_P2I_29_fefo_ordering_property(admin_client: TestClient) -> None:
 
     warehouse = make_warehouse(admin_client)
     location = make_location(admin_client, warehouse["id"], code="PROP-F")
+    # Relative expiries keep every lot sellable (P2I-32); fixed dates would
+    # expire the earliest lots and make this property test fail over time.
+    today = date.today()
     expiry_pool: list[date | None] = [
-        date(2027, 1, 1),
-        date(2027, 3, 1),
-        date(2027, 6, 1),
+        today + timedelta(days=30),
+        today + timedelta(days=90),
+        today + timedelta(days=180),
         None,
     ]
     for trial in range(4):
